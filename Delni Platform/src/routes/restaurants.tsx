@@ -6,6 +6,7 @@ import { useLanguage } from "@/lib/i18n";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { RestaurantDetailsModal } from "@/components/RestaurantDetailsModal";
 import { apiGetRestaurants } from "@/lib/api";
+import { Search, MapPin, X, UtensilsCrossed, Clock, Heart, Phone, ChevronLeft, SearchX } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
 
 export const Route = createFileRoute("/restaurants")({
@@ -181,7 +182,7 @@ function RestaurantDetailsView({
 
       {/* ── 2. HERO IDENTITY & CINEMA STAGE CONTAINER ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 pb-24">
-        
+
         {/* Luxury Hero Header Bar */}
         <div className="relative overflow-hidden rounded-3xl bg-slate-800/90 border border-white/15 p-6 sm:p-8 shadow-md backdrop-blur-xl">
           <div className="absolute top-0 right-0 -mt-8 -mr-8 w-64 h-64 bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
@@ -195,7 +196,7 @@ function RestaurantDetailsView({
                   <span>🍽️</span>
                   <span>{restaurant.type}</span>
                 </span>
-                
+
                 {/* Verified Partner */}
                 <span className="px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 font-black flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -252,10 +253,10 @@ function RestaurantDetailsView({
 
         {/* ── 3. BENTO PHOTO SHOWCASE & LIGHTBOX PREVIEW ── */}
         <div className="space-y-4">
-          
+
           {/* Main Photo Gallery Bento Layout */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            
+
             {/* Featured Hero Photo (8 cols) */}
             <div className="lg:col-span-8 relative h-[360px] sm:h-[460px] md:h-[500px] rounded-3xl overflow-hidden bg-slate-950 border border-white/15 shadow-md group cursor-pointer"
               onClick={() => setLightboxOpen(true)}
@@ -323,7 +324,7 @@ function RestaurantDetailsView({
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
                   <span>{restaurant.name} — {restaurant.specialty}</span>
                 </div>
-                
+
                 {/* Dots indicator */}
                 <div className="flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20">
                   {photos.map((_, idx) => (
@@ -405,10 +406,10 @@ function RestaurantDetailsView({
 
         {/* ── 4. TWO-COLUMN BENTO CONTENT & VIP CONCIERGE ── */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
+
           {/* Main Column (8 cols) */}
           <div className="lg:col-span-8 space-y-6">
-            
+
             {/* Interactive Tab Navigator */}
             <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xl">
               {[
@@ -493,7 +494,7 @@ function RestaurantDetailsView({
                   <span>📍</span>
                   <h2>{isAr ? "الموقع الجغرافي وساعات العمل" : "Location & Operating Hours"}</h2>
                 </div>
-                
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
                   <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
                     <div className="text-slate-400 font-bold flex items-center gap-1.5">
@@ -544,7 +545,7 @@ function RestaurantDetailsView({
 
           {/* Sticky Sidebar Column (4 cols) (ZERO PRICES - GOURMET CONCIERGE) */}
           <div className="lg:col-span-4 sticky top-20 space-y-4">
-            
+
             {/* VIP Dallani Pass Card */}
             <div className="relative overflow-hidden rounded-3xl bg-amber-500/20 border border-amber-400/30 p-6 shadow-md backdrop-blur-xl space-y-5">
               <div className="absolute top-0 right-0 -mt-6 -mr-6 w-32 h-32 bg-amber-400/20 rounded-full blur-2xl pointer-events-none" />
@@ -658,7 +659,7 @@ function RestaurantDetailsView({
               alt={restaurant.name}
               className="max-h-[70vh] max-w-full rounded-3xl object-contain shadow-md border border-white/20"
             />
-            
+
             {/* Chevrons */}
             <button
               type="button"
@@ -897,7 +898,7 @@ function RestaurantsPage() {
       <Header active="restaurants" />
 
       {/* ── 1. HERO SECTION (Professional Animated Slideshow) ── */}
-      <div className="relative h-80 sm:h-96 overflow-hidden bg-[#00736F]">
+      <div className="relative h-[420px] sm:h-[480px] overflow-hidden bg-[#0B1424]">
         <HeroSlideshow
           images={[
             "/assets/restaurant-libya.jpg",
@@ -908,32 +909,29 @@ function RestaurantsPage() {
           alt="المطاعم والمقاهي في ليبيا"
           brightness="brightness-90"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#00736F]/90 via-[#00736F]/45 to-transparent z-10" />
-        <div className="relative z-20 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-12 text-white">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-md text-xs font-black w-fit mb-2.5 border border-white/25">
-            🍽️ {isAr ? "دليل واستعراض المطاعم والمقاهي في ليبيا (للعرض والتعريف فقط)" : "Dining & Cafes Directory in Libya (Showcase Only)"}
-          </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black drop-shadow-lg tracking-tight">
-            {isAr ? "تذوق أشهى المأكولات الليبية والمتوسطية" : "Taste the finest culinary delights in Libya"}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/10 z-10" />
+        <div className="relative z-20 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-end pb-16 sm:pb-20 text-white">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-[1.05] drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]">
+            {isAr ? "مطاعم ومقاهي ليبيا" : "Restaurants & cafés of Libya"}
           </h1>
-          <p className="mt-2 text-white/95 max-w-2xl text-xs sm:text-sm md:text-base leading-relaxed drop-shadow-sm">
+          <p className="mt-4 text-white/95 max-w-2xl text-base sm:text-lg leading-relaxed">
             {isAr
-              ? "استكشف أروع المطاعم الشعبية، المأكولات البحرية الطازجة، الفاست فود، والمقاهي مع تفاصيل الأطباق ومواقع خرائط Google وأرقام التواصل المباشرة."
-              : "Discover authentic traditional restaurants, fresh seafood spots, fast food, and historic cafes across all Libyan cities with verified contacts."}
+              ? "دليل المطاعم الشعبية والبحرية والمقاهي في المدن الليبية: الأطباق، ساعات العمل، الموقع على الخريطة ورقم التواصل — وخصومات خاصة لرواد دلّني."
+              : "A guide to traditional and seafood restaurants and cafés across Libya: dishes, opening hours, the map and the phone number — with special discounts for Delni visitors."}
           </p>
         </div>
       </div>
 
       {/* ── 2. UNIFIED FLOATING FILTER PANEL (Matching Hotels & Attractions) ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20 mb-8">
-        <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-4 sm:p-5 shadow-md border border-[#E8E2D6] text-[#0F172A]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 p-3 bg-[#F0F4F8] rounded-2xl border border-teal-100">
+        <div className="bg-white rounded-3xl p-2.5 sm:p-3 shadow-[0_18px_40px_-24px_rgba(11,20,36,0.45)] text-[#0F172A]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
             {/* Search Input */}
-            <div className="lg:col-span-5 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <span className="text-[#00736F] font-bold text-base">🔍</span>
+            <div className="lg:col-span-5 bg-[#F4F6F8] hover:bg-[#EEF3F3] transition-colors p-3 rounded-2xl flex items-center gap-2">
+              <span className="w-10 h-10 shrink-0 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><Search className="w-5 h-5" aria-hidden="true" /></span>
               <div className="relative flex-1">
-                <label className="text-[11px] font-black text-[#00736F] block mb-0.5">
-                  {isAr ? "البحث عن مطعم أو طبق:" : "Search Restaurant or Dish:"}
+                <label className="text-xs font-bold text-slate-600 block mb-0.5">
+                  {isAr ? "ابحث عن مطعم أو طبق" : "Restaurant or dish"}
                 </label>
                 <input
                   type="text"
@@ -945,7 +943,7 @@ function RestaurantsPage() {
                     if (val.trim()) scrollToResults();
                   }}
                   placeholder={isAr ? "ابحث باسم المطعم، المدينة، أو نوع الوجبة..." : "Search by name, city, or cuisine..."}
-                  className="w-full h-7 text-xs font-bold text-[#0F172A] outline-none bg-transparent"
+                  className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent"
                 />
                 {searchQuery && (
                   <button
@@ -959,11 +957,11 @@ function RestaurantsPage() {
             </div>
 
             {/* City / Destination Select */}
-            <div className="lg:col-span-4 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <span className="text-[#00736F] font-bold text-base">📍</span>
+            <div className="lg:col-span-4 bg-[#F4F6F8] hover:bg-[#EEF3F3] transition-colors p-3 rounded-2xl flex items-center gap-2">
+              <span className="w-10 h-10 shrink-0 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><MapPin className="w-5 h-5" aria-hidden="true" /></span>
               <div className="flex-1">
-                <label className="text-[11px] font-black text-[#00736F] block mb-0.5">
-                  {isAr ? "المدينة والمنطقة:" : "City & Region:"}
+                <label className="text-xs font-bold text-slate-600 block mb-0.5">
+                  {isAr ? "المدينة" : "City"}
                 </label>
                 <select
                   value={city}
@@ -973,7 +971,7 @@ function RestaurantsPage() {
                     if (!selectedCategory) setSelectedCategory("all");
                     scrollToResults();
                   }}
-                  className="w-full h-7 text-xs font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
+                  className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
                 >
                   {cities.map((c) => (
                     <option key={c.key} value={c.key}>
@@ -985,10 +983,10 @@ function RestaurantsPage() {
             </div>
 
             {/* Cuisine Category Dropdown Filter */}
-            <div className="lg:col-span-3 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center justify-between gap-2">
+            <div className="lg:col-span-3 bg-[#F4F6F8] hover:bg-[#EEF3F3] transition-colors p-3 rounded-2xl flex items-center justify-between gap-2">
               <div className="flex-1">
-                <label className="text-[11px] font-black text-[#00736F] block mb-0.5">
-                  {isAr ? "تصنيف المأكولات:" : "Cuisine Category:"}
+                <label className="text-xs font-bold text-slate-600 block mb-0.5">
+                  {isAr ? "التصنيف" : "Category"}
                 </label>
                 <select
                   value={selectedCategory || "none"}
@@ -997,7 +995,7 @@ function RestaurantsPage() {
                     setSelectedCategory(val === "none" ? null : val);
                     if (val !== "none") scrollToResults();
                   }}
-                  className="w-full h-7 text-xs font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
+                  className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
                 >
                   <option value="none">{isAr ? "اختر تصنيفاً..." : "Select category..."}</option>
                   <option value="all">{isAr ? "جميع الخيارات (الكل)" : "All Categories"}</option>
@@ -1007,37 +1005,36 @@ function RestaurantsPage() {
                   <option value="cafe">{isAr ? "مقاهي ومشاريب راقية" : "Cafes & Coffee"}</option>
                 </select>
               </div>
-              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200 shrink-0">
-                {filtered.length} {isAr ? "أماكن" : "spots"}
-              </span>
+              {filtered.length > 0 && (
+                <span className="text-xs font-black text-[#00736F] bg-white px-2.5 py-1 rounded-lg shrink-0 tabular-nums">
+                  {filtered.length} {isAr ? "أماكن" : "spots"}
+                </span>
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 pb-16">
-        
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 pb-20 sm:pb-28">
+
         {/* ── 4. BROWSE BY 4 STRICT CUISINE CATEGORIES (USER DEMAND) ── */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
+        <section className="space-y-6 pt-6">
+          <div className="flex items-end justify-between gap-4">
             <div>
-              <h3 className="text-xl sm:text-2xl font-black text-[#0F172A] flex items-center gap-2">
-                <span>🍱</span>
-                <span>{isAr ? "اختر نوع وتصنيف المأكولات والمقاهي" : "Browse by Dining Categories"}</span>
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
-                {isAr
-                  ? "انقر على أي تصنيف أدناه لفتح الخيارات وعرض المطاعم والمقاهي التابعة له فوراً"
-                  : "Click any category below to immediately reveal its curated restaurants"}
+              <h2 className="text-3xl sm:text-4xl font-black text-[#0F172A] tracking-tight">
+                {isAr ? "ماذا تشتهي اليوم؟" : "What are you craving?"}
+              </h2>
+              <p className="text-[15px] text-slate-600 mt-2">
+                {isAr ? "اختر تصنيفاً لتظهر لك أماكنه مع الأطباق والمواعيد وطريقة الوصول." : "Pick a category to see its places with dishes, hours and directions."}
               </p>
             </div>
             {selectedCategory && (
               <button
                 type="button"
                 onClick={() => setSelectedCategory(null)}
-                className="text-xs font-black text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-xl border border-red-200 transition cursor-pointer"
+                className="press inline-flex items-center gap-1.5 text-[13px] font-black text-slate-700 bg-white hover:bg-slate-100 px-4 h-10 rounded-full transition-colors cursor-pointer"
               >
-                ✕ {isAr ? "إلغاء التحديد" : "Clear Filter"}
+                <X className="w-4 h-4" aria-hidden="true" /> {isAr ? "إلغاء التحديد" : "Clear"}
               </button>
             )}
           </div>
@@ -1084,7 +1081,7 @@ function RestaurantsPage() {
                 badgeBg: "bg-emerald-700",
                 border: "border-emerald-600 ring-4 ring-emerald-600/25",
               },
-            ].map((cat) => {
+            ].map((cat, catIndex) => {
               const isSelected = selectedCategory === cat.id;
               return (
                 <div
@@ -1092,16 +1089,25 @@ function RestaurantsPage() {
                   onClick={() => {
                     setSelectedCategory(cat.id === selectedCategory ? null : cat.id);
                   }}
-                  className={`group relative h-64 sm:h-72 rounded-3xl overflow-hidden shadow-md hover:shadow-md transition duration-300 cursor-pointer border select-none flex flex-col justify-between p-4 ${
-                    isSelected
-                      ? `${cat.border} scale-[1.02]`
-                      : "border-slate-200 hover:border-slate-400"
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedCategory(cat.id === selectedCategory ? null : cat.id);
+                    }
+                  }}
+                  style={{ animationDelay: `${catIndex * 70}ms` }}
+                  className={`animate-fade-up group relative h-64 sm:h-80 rounded-3xl overflow-hidden cursor-pointer select-none flex flex-col justify-between p-4 sm:p-5 outline-none focus-visible:ring-4 focus-visible:ring-[#00736F]/40 ${
+                    isSelected ? `${cat.border}` : ""
                   }`}
                 >
                   <img
                     src={cat.img}
                     alt={cat.title}
-                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 brightness-100"
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-700"
+                    style={{ transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)" }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
 
@@ -1119,14 +1125,16 @@ function RestaurantsPage() {
 
                   {/* Bottom Text */}
                   <div className="relative z-10 text-white space-y-1">
-                    <h4 className="font-black text-lg sm:text-xl group-hover:text-amber-300 transition-colors leading-snug drop-shadow-sm">
+                    <h3 className="font-black text-xl sm:text-2xl leading-snug">
                       {cat.title}
-                    </h4>
-                    <p className="text-[11px] text-white/85 line-clamp-1 font-medium">
+                    </h3>
+                    <p className="text-[13px] text-white/85 line-clamp-1">
                       {cat.sub}
                     </p>
-                    <div className="text-xs text-amber-300 font-bold flex items-center justify-between pt-1">
-                      <span>{cat.count} {isAr ? "أماكن معتمدة" : "spots"}</span>
+                    <div className="text-[13px] text-[#F2C46D] font-bold pt-1">
+                      {cat.count > 0
+                        ? (isAr ? `${cat.count} ${cat.count <= 10 ? "أماكن" : "مكاناً"}` : `${cat.count} places`)
+                        : (isAr ? "تُضاف أماكنه قريباً" : "Places coming soon")}
                     </div>
                   </div>
                 </div>
@@ -1137,28 +1145,40 @@ function RestaurantsPage() {
 
         {/* ── 5. RESTAURANTS RESULTS LISTING (SHOWN ONLY WHEN A CATEGORY IS CLICKED) ── */}
         <section ref={resultsSectionRef} id="restaurants-results-section" className="space-y-4 scroll-mt-24">
-          
+
           {/* A. If NO Category Selected -> Friendly Prompt */}
           {!selectedCategory ? (
-            <div className="text-center py-14 px-4 bg-white rounded-3xl border-2 border-dashed border-amber-300 shadow-sm space-y-3 my-4">
-              <div className="text-5xl">🍽️</div>
-              <h4 className="text-lg sm:text-xl font-black text-[#00736F]">
-                {isAr ? "اختر أحد تصنيفات المأكولات والمقاهي أعلاه لعرض الخيارات المتاحة" : "Select a Dining Category Above"}
-              </h4>
-              <p className="text-xs sm:text-sm text-slate-600 font-semibold max-w-lg mx-auto leading-relaxed">
-                {isAr
-                  ? "انقر على أحد الكروت أعلاه (مأكولات بحرية، مأكولات شعبية، الفاست فود، أو مقاهي ومشاريب راقية) ليتم نقلك فوراً إلى خيارات المطاعم وقوائم الطعام وأرقام التواصل المباشرة."
-                  : "Click any category above (Seafood, Traditional, Fast Food, or Cafes) to immediately view matching verified spots, menus, and phone contacts."}
-              </p>
+            <div className="flex flex-col sm:flex-row items-center gap-5 p-6 sm:p-8 bg-[#EAF4F3] rounded-3xl text-center sm:text-start">
+              <span className="w-16 h-16 shrink-0 rounded-2xl bg-white text-[#00736F] grid place-items-center">
+                <UtensilsCrossed className="w-8 h-8" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <div className="flex-1">
+                <h3 className="text-xl sm:text-2xl font-black text-[#0F172A]">
+                  {restaurants.length === 0
+                    ? (isAr ? "تُضاف المطاعم والمقاهي قريباً" : "Restaurants and cafés are coming soon")
+                    : (isAr ? "اختر تصنيفاً لتظهر الأماكن هنا" : "Pick a category to see its places here")}
+                </h3>
+                <p className="mt-1.5 text-[15px] text-slate-600 leading-relaxed">
+                  {restaurants.length === 0
+                    ? (isAr ? "تعمل إدارة دلّني على اعتماد شركاء جدد في المدن الليبية؛ عُد لاحقاً أو ابدأ بحجز رحلتك." : "Delni is onboarding partners across Libyan cities; come back soon or start by booking a trip.")
+                    : (isAr ? "أو اكتب اسم مطعم أو طبق في خانة البحث، أو اختر مدينة." : "Or type a restaurant or dish in the search box, or choose a city.")}
+                </p>
+              </div>
+              {restaurants.length > 0 && <button
+                type="button"
+                onClick={() => setSelectedCategory("all")}
+                className="press shrink-0 h-12 px-6 rounded-full bg-[#00736F] hover:bg-[#005B57] text-white font-black text-sm transition-colors cursor-pointer"
+              >
+                {isAr ? "عرض كل الأماكن" : "Show all places"}
+              </button>}
             </div>
           ) : (
             /* B. When Category IS Selected -> Show Filtered Results */
             <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-[#EBF3FF] rounded-2xl border border-teal-200">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:p-5 bg-[#EAF4F3] rounded-2xl">
                 <div className="flex items-center gap-2">
-                  <span className="text-xl">✅</span>
                   <div>
-                    <h3 className="text-base sm:text-lg font-black text-[#00736F]">
+                    <h3 className="text-lg sm:text-xl font-black text-[#0F172A]">
                       {isAr ? "قائمة الخيارات المتاحة لـ: " : "Available Places for: "}
                       <span className="text-[#D96B27]">
                         {selectedCategory === "seafood"
@@ -1167,11 +1187,13 @@ function RestaurantsPage() {
                           ? (isAr ? "مأكولات شعبية وتراثية" : "Traditional Libyan")
                           : selectedCategory === "fastfood"
                           ? (isAr ? "الفاست فود والوجبات السريعة" : "Fast Food & Burgers")
-                          : (isAr ? "مقاهي ومشاريب راقية" : "Cafes & Specialty Coffee")}
+                          : selectedCategory === "cafe"
+                          ? (isAr ? "مقاهي ومشاريب راقية" : "Cafes & Specialty Coffee")
+                          : (isAr ? "كل الأماكن" : "All places")}
                       </span>
                     </h3>
-                    <div className="text-xs text-slate-500 font-bold">
-                      {filtered.length} {isAr ? "أماكن معتمدة تطابق بحثك" : "verified places found"}
+                    <div className="text-[13px] text-slate-600 font-semibold mt-0.5">
+                      {filtered.length} {isAr ? "مكان يطابق اختيارك" : "places match"}
                     </div>
                   </div>
                 </div>
@@ -1179,9 +1201,9 @@ function RestaurantsPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedCategory(null)}
-                  className="self-start sm:self-auto px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#00736F] text-xs font-black border border-[#00736F]/30 transition cursor-pointer"
+                  className="press self-start sm:self-auto inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-white hover:bg-slate-100 text-[#00736F] text-[13px] font-black transition-colors cursor-pointer"
                 >
-                  {isAr ? "اختيار تصنيف آخر ✕" : "Change Category ✕"}
+                  <X className="w-4 h-4" aria-hidden="true" /> {isAr ? "تصنيف آخر" : "Change"}
                 </button>
               </div>
 
@@ -1193,7 +1215,7 @@ function RestaurantsPage() {
                     <article
                       key={r.id}
                       onClick={() => setSelectedRest(r)}
-                      className="group bg-white rounded-3xl border border-slate-200 hover:border-[#D96B27]/50 shadow-sm hover:shadow-md transition p-4 sm:p-5 cursor-pointer flex flex-col md:flex-row gap-5"
+                      className="group bg-white rounded-3xl hover:bg-[#FBFCFC] transition-colors p-4 sm:p-5 cursor-pointer flex flex-col md:flex-row gap-5"
                     >
                       {/* Photo */}
                       <div className="relative w-full md:w-72 h-52 sm:h-56 rounded-2xl overflow-hidden shrink-0 bg-slate-900">
@@ -1219,37 +1241,39 @@ function RestaurantsPage() {
                       <div className="flex-1 flex flex-col justify-between space-y-3">
                         <div>
                           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                            <h4 className="text-lg sm:text-xl font-black text-[#00736F] group-hover:text-[#D96B27] transition-colors">
+                            <h3 className="text-xl sm:text-2xl font-black text-[#0F172A] group-hover:text-[#00736F] transition-colors">
                               {r.name}
-                            </h4>
-                            <span className="text-[11px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                              مفتوح الآن · {r.hours}
-                            </span>
-                            <span className="text-[11px] font-black text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                              <span>❤️</span>
+                            </h3>
+                            {r.hours && (
+                              <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full">
+                                <Clock className="w-3.5 h-3.5" aria-hidden="true" /> {r.hours}
+                              </span>
+                            )}
+                            <span className="text-xs font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full flex items-center gap-1">
+                              <Heart className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>{isFav ? (Number(r.reviewsCount) || 0) + 1 : (Number(r.reviewsCount) || 0)} {isAr ? "إعجاب" : "likes"}</span>
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-                            <span className="text-[#00736F] font-bold">📍 {r.city}</span>
+                          <div className="flex items-center gap-2 text-sm text-slate-600">
+                            <span className="inline-flex items-center gap-1 text-[#00736F] font-bold"><MapPin className="w-4 h-4" aria-hidden="true" /> {r.city}</span>
                             <span>·</span>
                             <span>{r.address}</span>
                           </div>
 
-                          <div className="mt-3 p-3 bg-slate-50 rounded-2xl border border-slate-100 text-xs space-y-1">
-                            <div className="font-black text-[#0F172A]">
-                              🍽️ {isAr ? "نوع وتصنيف المأكولات:" : "Cuisine Type & Specialty:"}
+                          <div className="mt-3 p-3.5 bg-[#F4F6F8] rounded-2xl space-y-1">
+                            <div className="text-[13px] font-black text-[#0F172A]">
+                              {isAr ? "المطبخ والأطباق المميزة" : "Cuisine & signature dishes"}
                             </div>
-                            <div className="text-slate-600 text-xs leading-relaxed font-semibold">
+                            <div className="text-slate-700 text-sm leading-relaxed">
                               {r.type} · {r.specialty}
                             </div>
                           </div>
                         </div>
 
-                        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                          <div className="text-xs text-slate-500 font-bold flex items-center gap-2">
-                            <span>📞 {r.phone}</span>
+                        <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+                          <div className="text-[13px] text-slate-600 font-bold flex items-center gap-2">
+                            <span className="inline-flex items-center gap-1" dir="ltr"><Phone className="w-4 h-4 text-[#00736F]" aria-hidden="true" /> {r.phone}</span>
                             {(r.discountPct ?? 0) > 0 && (
                               <>
                                 <span>·</span>
@@ -1266,10 +1290,10 @@ function RestaurantsPage() {
                               e.stopPropagation();
                               setSelectedRest(r);
                             }}
-                            className="py-2.5 px-5 rounded-xl bg-[#D96B27] hover:opacity-95 text-white font-black text-xs transition cursor-pointer flex items-center gap-1.5 shadow-sm hover:scale-105 active:scale-95"
+                            className="press h-11 px-5 rounded-full bg-[#D96B27] hover:bg-[#C45C1C] text-white font-black text-[13px] transition-colors cursor-pointer flex items-center gap-1.5"
                           >
-                            <span>{isAr ? "معرفة المزيد" : "Learn More"}</span>
-                            <span>➔</span>
+                            <span>{isAr ? "التفاصيل والقائمة" : "Details & menu"}</span>
+                            <ChevronLeft className={`w-4 h-4 ${isAr ? "" : "rotate-180"}`} aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -1279,13 +1303,13 @@ function RestaurantsPage() {
                 })}
 
                 {filtered.length === 0 && (
-                  <div className="text-center py-12 bg-white rounded-3xl border border-slate-200">
-                    <div className="text-4xl mb-2">🍽️</div>
-                    <h4 className="font-black text-slate-800 text-base">
+                  <div className="text-center py-12 px-4 bg-white rounded-3xl">
+                    <SearchX className="w-10 h-10 mx-auto mb-3 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
+                    <h4 className="font-black text-slate-800 text-lg">
                       {isAr ? "لا توجد مطاعم مطابقة لبحثك في هذه المدينة" : "No restaurants found for this filter"}
                     </h4>
-                    <p className="text-xs text-slate-500 mt-1">
-                      {isAr ? "جرب مسح حقل البحث أو اختيار (جميع المدن)." : "Try clearing search query or choosing All Cities."}
+                    <p className="text-sm text-slate-600 mt-1">
+                      {isAr ? "جرّب مسح البحث أو اختيار «جميع المدن»." : "Try clearing the search or choosing all cities."}
                     </p>
                   </div>
                 )}

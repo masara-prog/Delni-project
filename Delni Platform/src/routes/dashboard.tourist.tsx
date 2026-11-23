@@ -11,7 +11,7 @@ import { getStoredSession, apiGetTouristBookings, apiUpdateTouristProfile, apiGe
 import { submitTripReview, fetchMyTripReviews } from "@/lib/reviews";
 import { useFavorites } from "@/lib/favorites";
 import { FavoritesWishlist } from "@/components/FavoritesWishlist";
-import { Star, Heart } from "lucide-react";
+import { Star, Heart, Phone, Mail } from "lucide-react";
 
 function formatTripDate(val: any): string {
   if (!val) return "غير محدد";
@@ -290,7 +290,7 @@ function TouristDashboard() {
     { id: "history", label: isAr ? "سجل رحلاتي السابقة" : "My Trip History", icon: "🕘", badge: awaitingReview || historyBookings.length },
     { id: "favorites", label: isAr ? "عناصري المفضلة" : "My Wishlist", icon: "❤️", badge: favorites.size },
     { id: "private_trips", label: isAr ? "رحلاتي الخاصة VIP" : "Custom Private Trips", icon: "👑", badge: privateTrips.length },
-    { id: "company_payment", label: isAr ? "تعليمات سداد الحجز بمقر الشركة" : "Payment Instructions", icon: "🏢" },
+    { id: "company_payment", label: isAr ? "تعليمات السداد" : "Payment Instructions", icon: "🏢" },
     { id: "profile", label: isAr ? "الملف الشخصي والحساب" : "My Profile & Account", icon: "👤" },
   ];
 
@@ -334,36 +334,36 @@ function TouristDashboard() {
       active={active}
       onNavigate={setActive}
     >
-      {/* Calm, Eye-Friendly Executive Welcome Banner - Matched exactly with Guide Dashboard */}
-      <div className="rounded-2xl p-5 md:p-6 bg-[#0B1727] text-white border border-[#162942] shadow-xs mb-6 relative overflow-hidden text-right">
-        <div className="absolute top-0 left-0 w-80 h-80 bg-[#0B4F57]/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative flex flex-wrap items-center gap-4 justify-between">
-          <div>
-            <div className="text-xs text-stone-400 font-medium">مرحباً بك 👋</div>
-            <h1 className="text-xl md:text-2xl font-bold mt-1 text-white tracking-tight">{touristInfo.full_name || "سائح دَلِّني"}</h1>
-            <p className="mt-1 text-xs text-stone-300 font-medium">
-              كود السائح:{" "}
-              <span className="font-mono text-amber-300 font-bold">{touristInfo.tourist_id || "قيد التسجيل"}</span> · إجمالي
-              الحجوزات النشطة: <span className="text-amber-300 font-bold">{bookings.length}</span> تذكرة مسجلة
+      {/* Welcome banner: name, active bookings and contact details (the passport / national ID is not shown here) */}
+      <div className="dash-hero relative overflow-hidden rounded-3xl p-5 md:p-7 mb-6 text-white text-right">
+        <div className="pointer-events-none absolute -top-24 -left-16 w-80 h-80 rounded-full bg-[#1ABC9C]/20 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-28 right-1/3 w-72 h-72 rounded-full bg-[#F2C46D]/10 blur-3xl" aria-hidden="true" />
+        <div className="relative flex flex-wrap items-center gap-5 justify-between">
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-[#F2C46D]/90 tracking-wide">{isAr ? "مرحباً بك من جديد" : "Welcome back"}</div>
+            <h1 className="text-2xl md:text-[28px] font-black mt-1 leading-tight tracking-tight">{touristInfo.full_name || (isAr ? "سائح دَلِّني" : "Delni traveller")}</h1>
+            <p className="mt-1.5 text-[13px] text-white/70 font-medium">
+              {isAr ? "لديك" : "You have"} <span className="text-[#F2C46D] font-black tabular-nums">{bookings.length}</span>{" "}
+              {isAr ? "حجوزات نشطة — رحلة سعيدة!" : "active bookings — have a great trip!"}
             </p>
-            <div className="flex flex-wrap gap-2 mt-3">
-              <span className="text-[11px] bg-white/10 text-stone-200 px-2.5 py-0.5 rounded-md font-medium border border-white/10">
-                📱 {touristInfo.phone_number || "غير مسجل"}
+            <div className="flex flex-wrap gap-2 mt-4">
+              <span className="inline-flex items-center gap-1.5 text-[11.5px] bg-white/[0.08] text-white/85 px-3 py-1 rounded-full font-semibold border border-white/10 backdrop-blur-sm">
+                <Phone className="w-3.5 h-3.5 text-[#5EEAD4]" aria-hidden="true" />
+                <span dir="ltr">{touristInfo.phone_number || (isAr ? "غير مسجل" : "Not set")}</span>
               </span>
-              <span className="text-[11px] bg-white/10 text-stone-200 px-2.5 py-0.5 rounded-md font-medium border border-white/10">
-                ✉️ {touristInfo.email || "غير مسجل"}
+              <span className="inline-flex items-center gap-1.5 text-[11.5px] bg-white/[0.08] text-white/85 px-3 py-1 rounded-full font-semibold border border-white/10 backdrop-blur-sm">
+                <Mail className="w-3.5 h-3.5 text-[#5EEAD4]" aria-hidden="true" />
+                <span dir="ltr">{touristInfo.email || (isAr ? "غير مسجل" : "Not set")}</span>
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Link
-              to="/trips"
-              className="px-4 py-2 rounded-xl bg-[#0B4F57] hover:bg-[#13445C] text-white font-bold text-xs transition shadow-xs flex items-center gap-1.5"
-            >
-              <span>🧭</span>
-              <span>استكشاف وحجز رحلة جديدة</span>
-            </Link>
-          </div>
+          <Link
+            to="/trips"
+            className="press inline-flex items-center gap-2 px-5 h-11 rounded-2xl bg-gradient-to-l from-primary to-primary-glow text-white font-black text-[13px] shadow-[0_10px_24px_-10px_rgba(0,154,148,0.8)] hover:brightness-110 transition-[filter,transform] duration-200"
+          >
+            <Compass className="w-4 h-4" aria-hidden="true" />
+            <span>{isAr ? "استكشف واحجز رحلة جديدة" : "Explore & book a trip"}</span>
+          </Link>
         </div>
       </div>
 
@@ -1029,7 +1029,7 @@ function TouristDashboard() {
 
       {/* Payment Instructions Tab */}
       {active === "company_payment" && (
-        <SectionCard title="تعليمات سداد الحجز بمقر الشركة">
+        <SectionCard title={isAr ? "تعليمات السداد" : "Payment Instructions"}>
           <div className="space-y-4 text-right">
             <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1.5 text-amber-900 font-medium leading-relaxed">
               <div className="text-sm font-bold text-amber-800">📌 الدفع الفيزيائي بموقع الشركة:</div>
@@ -1060,14 +1060,14 @@ function TouristDashboard() {
           <form className="max-w-xl space-y-3.5 text-right" onSubmit={handleUpdateProfile}>
             {/* Read-only Tourist ID (National ID / Passport) */}
             <div>
-              <label className="text-xs font-bold text-foreground mb-1 block">كود السائح بالمنصة / رقم جواز السفر</label>
+              <label className="text-xs font-bold text-foreground mb-1 block">رقم جواز السفر / الرقم الوطني</label>
               <input
                 type="text"
                 value={touristInfo.tourist_id}
                 disabled
                 className="w-full h-9 px-3 rounded-xl border border-border bg-stone-100 text-stone-600 font-mono text-xs font-bold text-right cursor-not-allowed select-none"
               />
-              <span className="text-[11px] text-stone-400 mt-0.5 block">كود الحساب ورقم جواز السفر المعتمد عند التسجيل (غير قابل للتعديل لأسباب أمنية)</span>
+              <span className="text-[11px] text-stone-400 mt-0.5 block">الرقم المعتمد عند التسجيل (غير قابل للتعديل لأسباب أمنية)</span>
             </div>
 
             <Field

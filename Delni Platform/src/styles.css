@@ -337,3 +337,82 @@ html[dir="ltr"] .text-right { text-align: left; }
 html[dir="ltr"] input:not([type="number"]):not([dir]),
 html[dir="ltr"] textarea:not([dir]),
 html[dir="ltr"] select:not([dir]) { text-align: left; }
+
+/* ── Dashboards: sidebar ─────────────────────────────────────────────────────
+   The drawer slides on an iOS-like curve; menu items answer the press; the open section gets a lit
+   background and a gold bar on the reading-start side (right in Arabic, left in English). */
+.dash-sidebar {
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.dash-nav-item {
+  transition: background-color 180ms ease, color 180ms ease, transform 140ms var(--ease-out);
+}
+.dash-nav-item:active { transform: scale(0.98); }
+.dash-nav-active {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-glow) 100%);
+  box-shadow: 0 6px 18px -8px rgba(0, 154, 148, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.dash-nav-indicator {
+  position: absolute;
+  inset-block: 10px;
+  inset-inline-start: -4px;
+  width: 3px;
+  border-radius: 999px;
+  background: #F2C46D;
+  box-shadow: 0 0 10px rgba(242, 196, 109, 0.7);
+  animation: dash-indicator-in 220ms var(--ease-out) both;
+}
+@keyframes dash-indicator-in {
+  from { opacity: 0; transform: scaleY(0.4); }
+  to { opacity: 1; transform: scaleY(1); }
+}
+
+/* ── Language switch: icon only, the globe turns a little on each switch ── */
+.lang-toggle {
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 140ms var(--ease-out);
+}
+.lang-toggle:active { transform: scale(0.94); }
+.lang-toggle svg { transition: transform 420ms var(--ease-out); }
+.lang-toggle[data-lang="en"] svg { transform: rotate(180deg); }
+@media (hover: hover) and (pointer: fine) {
+  .lang-toggle:hover { box-shadow: 0 6px 16px -6px rgba(0, 115, 111, 0.45); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-sidebar, .dash-nav-item, .lang-toggle, .lang-toggle svg { transition-duration: 0ms; }
+  .dash-nav-indicator { animation: none; }
+  .dash-nav-item:active, .lang-toggle:active { transform: none; }
+}
+
+/* ── Dashboards: figures and cards ── */
+.stat-card {
+  transition: box-shadow 200ms ease, border-color 200ms ease, transform 200ms var(--ease-out);
+}
+.stat-card-action:active { transform: scale(0.98); }
+@media (hover: hover) and (pointer: fine) {
+  .stat-card:hover { box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.22), 0 1px 2px rgba(15, 23, 42, 0.04); }
+  .stat-card-action:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--primary) 40%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stat-card { transition-duration: 0ms; }
+  .stat-card-action:hover, .stat-card-action:active { transform: none; }
+}
+
+/* ── Dashboards: welcome banner and press feedback ── */
+.dash-hero {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(0, 154, 148, 0.28) 0%, rgba(0, 154, 148, 0) 55%),
+    linear-gradient(135deg, #0E1B30 0%, #0B1424 60%, #0A1220 100%);
+  border: 1px solid rgba(94, 234, 212, 0.12);
+  box-shadow: 0 18px 40px -24px rgba(11, 20, 36, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.press { transition: transform 140ms var(--ease-out); }
+.press:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .press:active { transform: none; } }
+
+/* ── Platform message box: a quick exit (faster than the entrance) ── */
+@keyframes alert-dialog-out { to { opacity: 0; transform: scale(0.97); } }
+@keyframes alert-overlay-out { to { opacity: 0; } }
+.alert-dialog-out { animation: alert-dialog-out 140ms var(--ease-out) both; }
+.alert-overlay-out { animation: alert-overlay-out 140ms ease both; }
+

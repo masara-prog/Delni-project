@@ -74,8 +74,8 @@ import { getOffers, getTrips, getTripTypesData, getOffices, getPlaces, getPopula
 import { BookingModal, DetailsModal, useModalPair, type DetailsItem, type BookableItem, TripScheduleModal, PrivateTripModal } from "@/components/Modals";
 
 /* ---------- Modals context ---------- */
-type ModalsCtx = { 
-  openDetails: (i: DetailsItem) => void; 
+type ModalsCtx = {
+  openDetails: (i: DetailsItem) => void;
   openBooking: (i: BookableItem) => void;
   openSchedule: (kind: "daily" | "weekly", customSchedules?: any[], customTitle?: string, customImage?: string, customPrice?: number, customTripId?: string) => void;
   openPrivate: () => void;
@@ -96,8 +96,8 @@ function HomePage() {
   const [privateOpen, setPrivateOpen] = useState(false);
 
   return (
-    <ModalsContext.Provider value={{ 
-      openDetails: modals.openDetails, 
+    <ModalsContext.Provider value={{
+      openDetails: modals.openDetails,
       openBooking: modals.openBooking,
       openSchedule: (kind: "daily" | "weekly", schedules?: any[], title?: string, image?: string, price?: number, tripId?: string) => {
         setCustomSchedules(schedules);
@@ -134,8 +134,8 @@ function HomePage() {
         });
       }} />
       <BookingModal open={!!modals.bookingItem} onClose={modals.closeBooking} item={modals.bookingItem} />
-      <TripScheduleModal 
-        open={!!scheduleKind} 
+      <TripScheduleModal
+        open={!!scheduleKind}
         onClose={() => {
           setScheduleKind(null);
           setCustomSchedules(undefined);
@@ -143,8 +143,8 @@ function HomePage() {
           setCustomImage(undefined);
           setCustomPrice(undefined);
           setCustomTripId(undefined);
-        }} 
-        kind={scheduleKind} 
+        }}
+        kind={scheduleKind}
         tripId={customTripId}
         customPrice={customPrice}
         customSchedules={customSchedules}
@@ -161,6 +161,7 @@ function HomePage() {
 
 
 import { useLanguage } from "@/lib/i18n";
+import { Smartphone } from "lucide-react";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { ROLE_DASHBOARDS } from "@/components/Header";
 
@@ -211,12 +212,12 @@ function Navbar() {
     : "/auth/login");
 
   return (
-    <div className="absolute top-6 inset-x-0 z-50 flex items-center justify-between px-6 md:px-12">
-      <Link to="/" className="flex items-center drop-shadow-md hover:scale-105 transition-transform">
-        <Logo size="xl" showText={false} />
+    <div className="absolute top-4 md:top-6 inset-x-0 z-50 mx-auto max-w-7xl flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <Link to="/" className="flex items-center shrink-0" aria-label={language === 'ar' ? "دلّني — الصفحة الرئيسية" : "Delni — home"}>
+        <Logo size="hero" showText={false} />
       </Link>
-      <div className="flex items-center gap-3">
-        <LanguageToggle className="bg-black/30 backdrop-blur-xl" />
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <LanguageToggle className="w-10 h-10 bg-black/25" />
         {accountName ? (
           <div className="flex items-center gap-2 p-1.5 pl-2 bg-black/30 hover:bg-black/40 backdrop-blur-xl rounded-full border border-white/25 shadow-md transition">
             <Link
@@ -242,13 +243,13 @@ function Navbar() {
           <>
             <Link
               to="/auth/login"
-              className="px-3.5 sm:px-5 py-2.5 rounded-full whitespace-nowrap bg-white/15 backdrop-blur-md border border-white/30 text-white text-xs sm:text-sm font-black hover:bg-white/25 transition shadow-md"
+              className="press px-3.5 sm:px-5 h-10 inline-flex items-center rounded-full whitespace-nowrap bg-black/25 border border-white/30 text-white text-[13px] sm:text-sm font-black hover:bg-black/40 transition-colors"
             >
               {language === 'ar' ? 'تسجيل الدخول' : 'Sign In'}
             </Link>
             <Link
               to="/auth/signup"
-              className="px-4 sm:px-6 py-2.5 rounded-full whitespace-nowrap bg-[#D96B27] hover:brightness-110 text-white text-xs sm:text-sm font-black shadow-lg hover:scale-105 transition border border-white/20"
+              className="press px-4 sm:px-6 h-10 inline-flex items-center rounded-full whitespace-nowrap bg-[#D96B27] hover:bg-[#C45C1C] text-white text-[13px] sm:text-sm font-black transition-colors"
             >
               {language === 'ar' ? 'إنشاء حساب' : 'Sign Up'}
             </Link>
@@ -391,7 +392,7 @@ function SearchCard() {
             to={tItem.to}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-black whitespace-nowrap transition duration-300 cursor-pointer ${
               tab === tItem.id
-                ? "bg-[#00736F] text-white shadow-md border border-[#00736F] scale-105"
+                ? "bg-[#00736F] text-white border border-[#00736F]"
                 : "text-slate-700 hover:text-[#00736F] hover:bg-slate-100/80 border border-transparent"
             }`}
             style={{ fontFamily: "'Cairo', sans-serif" }}
@@ -440,7 +441,7 @@ function SearchCard() {
         <div className="md:col-span-2 flex">
           <button
             type="submit"
-            className="w-full h-full min-h-[56px] rounded-2xl bg-[#00736F] hover:bg-[#005B57] text-white font-black text-base shadow-md hover:-translate-y-0.5 transition flex items-center justify-center gap-2 cursor-pointer"
+            className="press w-full h-full min-h-[56px] rounded-2xl bg-[#00736F] hover:bg-[#005B57] text-white font-black text-base transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             <Icon.Search className="w-5 h-5" />
             {t("search_button")}
@@ -478,7 +479,7 @@ function SearchField({
     <label className={`group flex items-center gap-3 p-3 rounded-2xl border border-border hover:border-primary/50 hover:bg-muted/40 transition cursor-pointer ${className}`}>
       <div className={`w-11 h-11 shrink-0 rounded-xl border grid place-items-center ${iconColor}`}>{icon}</div>
       <div className="flex-1 min-w-0">
-        <div className="text-[11px] font-black text-foreground/70 uppercase tracking-wide">{label}</div>
+        <div className="text-xs font-bold text-foreground/70">{label}</div>
         <input
           type={type}
           placeholder={placeholder}
@@ -496,34 +497,34 @@ function SearchField({
 function TrustStrip() {
   const { language } = useLanguage();
   const items = [
-    { 
-      icon: <Icon.Shield className="w-6 h-6" />, 
-      title: language === 'ar' ? "حجز آمن ١٠٠٪" : "100% Secure Booking", 
-      sub: language === 'ar' ? "دفع محمي ومضمون" : "Protected & Guaranteed",
+    {
+      icon: <Icon.Shield className="w-6 h-6" />,
+      title: language === 'ar' ? "احجز الآن وادفع بالمكتب" : "Book now, pay at the office",
+      sub: language === 'ar' ? "سداد نقدي برقم تذكرتك" : "Cash, with your ticket number",
       color: "bg-emerald-500/10 text-emerald-600"
     },
-    { 
-      icon: <Icon.Star className="w-6 h-6" />, 
-      title: language === 'ar' ? "تقييمات موثوقة" : "Verified Reviews", 
-      sub: language === 'ar' ? "من زوار حقيقيين" : "By Real Travelers",
+    {
+      icon: <Icon.Star className="w-6 h-6" />,
+      title: language === 'ar' ? "تقييمات بعد الرحلة" : "Reviews after the trip",
+      sub: language === 'ar' ? "من سياح شاركوا فعلاً" : "Only from travellers who went",
       color: "bg-amber-500/10 text-amber-600"
     },
-    { 
-      icon: <Icon.Car className="w-6 h-6" />, 
-      title: language === 'ar' ? "مرشدون وسائقون معتمدون" : "Certified Guides & Drivers", 
+    {
+      icon: <Icon.Car className="w-6 h-6" />,
+      title: language === 'ar' ? "مرشدون وسائقون معتمدون" : "Certified Guides & Drivers",
       sub: language === 'ar' ? "تغطية في كافة المدن" : "Full Coverage Across Libya",
       color: "bg-teal-600/10 text-teal-600"
     },
-    { 
-      icon: <Icon.Users className="w-6 h-6" />, 
-      title: language === 'ar' ? "دعم على مدار الساعة" : "24/7 Dedicated Support", 
-      sub: language === 'ar' ? "فريق متخصص" : "Expert Team",
+    {
+      icon: <Icon.Users className="w-6 h-6" />,
+      title: language === 'ar' ? "دعم مباشر يومياً" : "Live support every day",
+      sub: language === 'ar' ? "من 8 صباحاً حتى منتصف الليل" : "From 8 am to midnight",
       color: "bg-[#D96B27]/10 text-[#D96B27]"
     },
   ];
 
   return (
-    <div className="border-y border-border bg-white py-6">
+    <div className="bg-white py-7">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid grid-cols-2 md:grid-cols-4 gap-6">
         {items.map((it, idx) => (
           <div key={idx} className="flex items-center gap-4">
@@ -531,8 +532,8 @@ function TrustStrip() {
               {it.icon}
             </div>
             <div>
-              <div className="font-bold text-foreground text-sm md:text-base">{it.title}</div>
-              <div className="text-xs text-muted-foreground">{it.sub}</div>
+              <div className="font-black text-foreground text-sm md:text-base">{it.title}</div>
+              <div className="text-[13px] text-slate-600 mt-0.5">{it.sub}</div>
             </div>
           </div>
         ))}
@@ -606,18 +607,18 @@ function Destinations() {
 function WhyUs() {
   const { language } = useLanguage();
   const feats = language === 'ar' ? [
-    { icon: <Icon.Shield className="w-7 h-7" />, title: "حجوزات محمية", desc: "دفعات آمنة مع ضمان استرداد الأموال في حال الإلغاء." },
+    { icon: <Icon.Shield className="w-7 h-7" />, title: "حجز واضح بلا مفاجآت", desc: "رقم تذكرة فوري، وتلغي حجزك بنفسك قبل موعد الرحلة ما لم تسدّده." },
     { icon: <Icon.Car className="w-7 h-7" />, title: "شركات نقل موثوقة", desc: "أسطول متكامل من السيارات مع سائقين معتمدين ومقيمين." },
-    { icon: <Icon.Star className="w-7 h-7" />, title: "تقييمات حقيقية", desc: "تقييمات من مسافرين فعليين لضمان جودة الخدمة." },
+    { icon: <Icon.Star className="w-7 h-7" />, title: "تقييمات حقيقية", desc: "لا يقيّم الرحلة إلا من شارك فيها، فترى رأي من سبقك فعلاً." },
     { icon: <Icon.Sparkle className="w-7 h-7" />, title: "خدمات ذكية بالذكاء الاصطناعي", desc: "توصيات مخصصة تناسب اهتماماتك وميزانيتك." },
   ] : [
-    { icon: <Icon.Shield className="w-7 h-7" />, title: "Protected Bookings", desc: "Secure payments with money-back guarantee on cancellation." },
+    { icon: <Icon.Shield className="w-7 h-7" />, title: "Clear bookings", desc: "A ticket number at once, and you can cancel an unpaid booking yourself before the trip." },
     { icon: <Icon.Car className="w-7 h-7" />, title: "Reliable Transport", desc: "A full fleet of vehicles with certified resident drivers." },
-    { icon: <Icon.Star className="w-7 h-7" />, title: "Real Reviews", desc: "Reviews from actual travelers to ensure service quality." },
+    { icon: <Icon.Star className="w-7 h-7" />, title: "Real reviews", desc: "Only travellers who took part can rate a trip." },
     { icon: <Icon.Sparkle className="w-7 h-7" />, title: "AI-Powered Services", desc: "Personalized recommendations to suit your interests and budget." },
   ];
   return (
-    <section id="why" className="py-10 md:py-14">
+    <section id="why" className="py-16 md:py-24 overflow-x-clip">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
         <Reveal>
           <div className="relative">
@@ -626,10 +627,7 @@ function WhyUs() {
             </div>
             <div className="absolute -bottom-6 -left-6 hidden md:block w-56 rounded-3xl overflow-hidden shadow-card rotate-[-4deg] hover:rotate-0 transition-transform">
               <img src="/assets/libya/ubari-oasis-dunes.jpg" alt={language === 'ar' ? "واحات أوباري" : "Ubari oases"} className="w-full h-40 object-cover" />
-              <div className="p-3 bg-white">
-                <div className="text-xs text-muted-foreground">{language === 'ar' ? "الأكثر شعبية" : "Most Popular"}</div>
-                <div className="font-black text-sm">{language === 'ar' ? "واحات أوباري" : "Ubari Oases"}</div>
-              </div>
+              <div className="px-4 py-3 bg-white font-black text-sm">{language === 'ar' ? "واحات أوباري" : "Ubari Oases"}</div>
             </div>
           </div>
         </Reveal>
@@ -642,8 +640,8 @@ function WhyUs() {
               <span className="text-gradient-sea">{language === 'ar' ? "تقنية عصرية." : "Modern Technology."}</span>
             </h2>
             <p className="mt-4 text-muted-foreground text-lg leading-relaxed">
-              {language === 'ar' 
-                ? "دلّني منصة متكاملة تجمع لك أفضل مقدمي الخدمات السياحية في ليبيا — من الفنادق وشركات النقل إلى المرشدين المحليين، بواجهة سهلة وتجربة موثوقة." 
+              {language === 'ar'
+                ? "دلّني منصة متكاملة تجمع لك أفضل مقدمي الخدمات السياحية في ليبيا — من الفنادق وشركات النقل إلى المرشدين المحليين، بواجهة سهلة وتجربة موثوقة."
                 : "Dallani is an integrated platform bringing you the best tourism service providers in Libya — from hotels and transport to local guides, with an easy interface and reliable experience."}
             </p>
           </Reveal>
@@ -658,12 +656,12 @@ function WhyUs() {
               ];
               return (
                 <Reveal key={f.title} delay={i * 90}>
-                  <div className="group p-5 rounded-2xl bg-card border border-border hover:border-primary/30 hover:shadow-card transition">
-                    <div className={`w-12 h-12 rounded-xl grid place-items-center shadow-md mb-3 group-hover:scale-110 transition ${bgColors[i % 4]}`}>
+                  <div className="group h-full p-5 rounded-2xl bg-white hover:bg-[#F3FAF9] transition-colors duration-200">
+                    <div className={`w-12 h-12 rounded-xl grid place-items-center mb-3 ${bgColors[i % 4]}`}>
                       {f.icon}
                     </div>
                     <div className="font-black text-foreground">{f.title}</div>
-                    <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{f.desc}</p>
+                    <p className="text-[15px] text-slate-600 mt-1 leading-relaxed">{f.desc}</p>
                   </div>
                 </Reveal>
               );
@@ -697,9 +695,9 @@ function CTABanner() {
   }, []);
 
   return (
-    <section className="py-10 md:py-12">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-[2.5rem] shadow-card">
+    <section className="pb-16 md:pb-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-[2.5rem]">
           {CTA_SLIDES.map((src, i) => (
             <img
               key={src}
@@ -732,7 +730,7 @@ function CTABanner() {
                 {language === 'ar' ? "جاهز لاكتشاف ليبيا؟" : "Ready to discover Libya?"}
               </h2>
               <p className="mt-4 text-white/95 max-w-xl mx-auto text-lg font-bold drop-shadow-sm">
-                {language === 'ar' ? "انضم إلى آلاف المسافرين الذين يخططون لرحلاتهم بذكاء عبر دلني." : "Join thousands of travelers who plan their trips smartly via Dallani."}
+                {language === 'ar' ? "رحلات يومية وأسبوعية وخاصة، مرشدون معتمدون، ونقل موثوق — كلها في مكان واحد." : "Daily, weekly and private trips, certified guides and reliable transport — all in one place."}
               </p>
               <div className="mt-8 flex flex-wrap gap-4 justify-center">
                 <button
@@ -740,14 +738,14 @@ function CTABanner() {
                     e.preventDefault();
                     alert(language === 'ar' ? "تطبيق دلّني متوفر حالياً كنسخة ويب متجاوبة بالكامل. سيتم إطلاق تطبيقات الأندرويد والآيفون على المتاجر قريباً!" : "The Dallani app is currently available as a fully responsive web version. Android and iPhone apps will be launched in stores soon!");
                   }}
-                  className="px-8 py-4 rounded-full bg-[#D96B27] hover:brightness-110 text-white font-black text-sm sm:text-base shadow-md hover:scale-105 transition cursor-pointer flex items-center gap-2"
+                  className="press px-8 h-14 rounded-full bg-[#D96B27] hover:bg-[#C45C1C] text-white font-black text-sm sm:text-base transition-colors cursor-pointer flex items-center gap-2"
                 >
-                  <span>📱</span>
+                  <Smartphone className="w-5 h-5" aria-hidden="true" />
                   {language === 'ar' ? "حمّل التطبيق" : "Download App"}
                 </button>
                 <Link
                   to="/trips"
-                  className="px-8 py-4 rounded-full bg-white/15 backdrop-blur-md border border-white/40 text-white font-black text-sm sm:text-base hover:bg-white/25 transition shadow-md hover:scale-105"
+                  className="press px-8 h-14 inline-flex items-center rounded-full bg-black/25 border border-white/50 text-white font-black text-sm sm:text-base hover:bg-black/40 transition-colors"
                 >
                   {language === 'ar' ? "ابدأ رحلتك الآن" : "Start your journey now"}
                 </Link>

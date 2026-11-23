@@ -72,7 +72,7 @@ export function Header({ active }: HeaderProps) {
 
   return (
     <header className="absolute top-0 left-0 right-0 z-40 bg-gradient-to-b from-black/80 via-black/30 to-transparent border-b border-white/10 text-white" dir={dir}>
-      <div className="max-w-[1440px] mx-auto flex items-center justify-between px-4 sm:px-6 lg:px-8 h-20 gap-2 sm:gap-4">
+      <div className="max-w-7xl mx-auto flex items-center justify-between px-4 sm:px-6 lg:px-8 h-20 gap-2 sm:gap-4">
         {/* Left/Right Logo Emblem Only */}
         <div className="flex items-center gap-3 shrink-0">
           {/* Mobile Hamburger Button */}
@@ -160,7 +160,7 @@ export function Header({ active }: HeaderProps) {
               <span className="text-[11px] font-black text-white/70 tracking-wider uppercase">
                 {language === 'ar' ? 'أقسام المنصة' : 'Platform Navigation'}
               </span>
-              <LanguageToggle className="text-xs py-1 px-2.5 bg-white/10 border-white/20 text-white" />
+              <LanguageToggle />
             </div>
 
             {/* Mobile Auth Status Card */}

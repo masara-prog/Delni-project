@@ -179,26 +179,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ],
             ),
           ),
-        const SizedBox(height: Gap.sm),
-        Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                ApiService.isConnectedToLiveDb ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
-                size: 15,
-                color: ApiService.isConnectedToLiveDb ? AppColors.accent : AppColors.gold,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                ApiService.isConnectedToLiveDb
-                    ? context.tr('متصل بخادم دلّني', 'Connected to the Delni server')
-                    : context.tr('لم يتم الوصول إلى الخادم بعد', 'Server not reached yet'),
-                style: AppText.caption.copyWith(fontSize: 11.5),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }
