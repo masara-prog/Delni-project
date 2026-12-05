@@ -1,7 +1,7 @@
 import { sessionGet, sessionSet, sessionRemove } from "@/lib/session";
 import { useEffect, useState, useMemo, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
-import { MapPin, Check, Search, CalendarDays, X, Loader2, Lock } from "lucide-react";
+import { MapPin, Check, Search, CalendarDays, X, Loader2, Lock, Bus, User, AlertTriangle, Clock, CheckCircle2, Landmark, Compass, ArrowLeft, ArrowRight, Camera, Car, UtensilsCrossed, ExternalLink, Phone, Star, ChevronUp, ChevronDown, PenLine, Bell, Tag, ShieldAlert, Ticket, Minus, Plus, Sun, Sparkles } from "lucide-react";
 import heroImg from "@/assets/hero-leptis.jpg";
 import destCyrene from "@/assets/dest-cyrene.jpg";
 import destGhadames from "@/assets/dest-ghadames.jpg";
@@ -96,7 +96,7 @@ export function Modal({ open, onClose, children, size = "md" }: { open: boolean;
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4" dir={dir}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in" onClick={onClose} />
       <div className={`relative bg-white rounded-3xl shadow-card overflow-hidden w-full ${sizeClass} max-h-[92vh] overflow-y-auto`}>
-        <button onClick={onClose} aria-label="Close" className="absolute top-3 left-3 z-10 w-9 h-9 rounded-full bg-white shadow-soft grid place-items-center hover:bg-muted text-lg cursor-pointer">✕</button>
+        <button onClick={onClose} aria-label="Close" className="absolute top-3 left-3 z-10 w-9 h-9 rounded-full bg-white shadow-soft grid place-items-center hover:bg-muted cursor-pointer"><X className="w-4 h-4" /></button>
         {children}
       </div>
     </div>
@@ -232,12 +232,16 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
             <HeroSlideshow images={slideshowImages} alt={item.title} brightness="brightness-105" intervalMs={4000} />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0B132B]/90 via-[#0B132B]/35 to-transparent z-10" />
             <div className="absolute bottom-4 right-4 left-4 text-white z-20">
-              <div className="text-xs opacity-80 font-bold mb-1">{isAr ? "📍 تفاصيل حجز الرحلة" : "📍 Trip Booking Details"}</div>
+              <div className="text-xs opacity-80 font-bold mb-1 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5" />
+                <span>{isAr ? "تفاصيل حجز الرحلة" : "Trip Booking Details"}</span>
+              </div>
               <div className="text-xl md:text-2xl font-black drop-shadow-sm">{item.title}</div>
               {item.subtitle && <div className="text-xs opacity-90 mt-1 font-semibold">{item.subtitle}</div>}
               {item.departure && (
-                <div className="mt-2 text-[11px] font-bold bg-white/20 backdrop-blur-md px-2.5 py-0.5 rounded-md w-fit text-white">
-                  🚌 {item.departure}
+                <div className="mt-2 text-[11px] font-bold bg-white/20 backdrop-blur-md px-2.5 py-0.5 rounded-md w-fit text-white flex items-center gap-1.5">
+                  <Bus className="w-3.5 h-3.5" />
+                  <span>{item.departure}</span>
                 </div>
               )}
             </div>
@@ -300,7 +304,7 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
             {!isTourist ? (
               <div className="rounded-xl bg-amber-50 border-2 border-amber-300 p-3.5 text-xs space-y-2">
                 <div className="flex items-center gap-1.5 font-black text-amber-900">
-                  <span>🔒</span>
+                  <Lock className="w-3.5 h-3.5" />
                   <span>{isAr ? "تنبيه: حجز الرحلات متاح لحسابات السياح" : "Tourist Account Required"}</span>
                 </div>
                 <p className="text-[11px] text-amber-900 leading-relaxed font-medium">
@@ -325,7 +329,10 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
               </div>
             ) : (
               <div className="rounded-xl bg-[#F4F1EA] border border-[#E6E1D6] p-3 text-xs">
-                <div className="font-black text-[#0B132B] mb-1">👤 {isAr ? `الحساب: ${accountName}` : `Account: ${accountName}`}</div>
+                <div className="font-black text-[#0B132B] mb-1 flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-[#00736F]" />
+                  <span>{isAr ? `الحساب: ${accountName}` : `Account: ${accountName}`}</span>
+                </div>
                 <div className="text-[#526078]">{isAr ? "بياناتك ورقم هاتفك المسجلين مسبقاً مرتبطان تلقائياً بهذا الحجز." : "Your registered account details and phone are automatically linked to this booking."}</div>
               </div>
             )}
@@ -334,7 +341,7 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
             <div className="p-3.5 rounded-2xl bg-teal-50/90 border border-teal-200/80 text-xs space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-black text-[#00736F] flex items-center gap-1.5 text-xs">
-                  <span>🚌</span>
+                  <Bus className="w-3.5 h-3.5" />
                   <span>{isAr ? `سعة الحافلة: ${busCapacity} راكب` : `Coach Capacity: ${busCapacity} Passengers`}</span>
                 </span>
                 <span className="font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] border border-emerald-200">
@@ -394,7 +401,7 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
               {/* Real-time Error Alert */}
               {isSeatExceeded && (
                 <div className="p-3 rounded-xl bg-red-50 border border-red-300 text-red-700 text-xs font-bold flex items-start gap-2 animate-in fade-in duration-200">
-                  <span className="text-base leading-none">⚠️</span>
+                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                   <div>
                     <span className="font-black block">{isAr ? "تجاوزت المقاعد المتاحة!" : "Seats limit exceeded!"}</span>
                     <span>
@@ -408,7 +415,7 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
 
               {isSeatTooLow && (
                 <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-bold flex items-center gap-2">
-                  <span>⚠️</span>
+                  <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
                   <span>{isAr ? "يرجى تحديد مقعد واحد (1) على الأقل لإكمال الحجز." : "Please select at least 1 seat."}</span>
                 </div>
               )}
@@ -426,7 +433,7 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
             {/* 24-Hour Advance Cutoff Notice */}
             {isWithin24h && date && (
               <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-bold flex items-start gap-2 animate-in fade-in">
-                <span className="text-base leading-none">⏳</span>
+                <Clock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-black block">
                     {isAr ? "إغلاق الحجوزات قبل 24 ساعة:" : "24-Hour Cutoff:"}
@@ -443,7 +450,7 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
             {/* Server Error Alert */}
             {bookingError && (
               <div className="p-3 rounded-xl bg-red-50 border border-red-300 text-red-700 text-xs font-bold flex items-start gap-2 animate-in fade-in">
-                <span className="text-base leading-none">⚠️</span>
+                <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-black block">{isAr ? "تعذر إتمام الحجز" : "Booking Error"}</span>
                   <span>{bookingError}</span>
@@ -461,7 +468,7 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
             />
             {phone && !phone.match(/^09\d{8}$/) && (
               <div className="p-2.5 rounded-xl bg-red-50 border border-red-300 text-red-700 text-xs font-bold flex items-center gap-2">
-                <span>⚠️</span>
+                <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
                 <span>{isAr ? "الرجاء إدخال رقم هاتف ليبي صحيح (مثال: 0912345678)" : "Please enter a valid Libyan phone number (e.g., 0912345678)"}</span>
               </div>
             )}
@@ -497,7 +504,7 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
         </div>
       ) : (
         <div className="p-8 text-center" dir={dir}>
-          <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 grid place-items-center text-3xl">✅</div>
+          <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 grid place-items-center"><CheckCircle2 className="w-8 h-8" /></div>
           <h3 className="mt-4 text-2xl font-black text-[#0B132B]">{isAr ? "تم تسجيل حجزك المبدئي!" : "Booking Registered!"}</h3>
           <p className="mt-2 text-[#526078] text-sm">
             {isAr
@@ -584,15 +591,16 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-2">
                   <span className="px-3 py-1 rounded-full bg-[#00736F]/10 text-[#00736F] text-xs font-black border border-[#00736F]/20 flex items-center gap-1.5 shadow-2xs">
-                    <span>📍</span>
+                    <MapPin className="w-3.5 h-3.5 shrink-0" />
                     <span>{item.subtitle || nearbyData.destination}</span>
                   </span>
                   <span className="text-xs font-black text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 flex items-center gap-1.5 shadow-2xs">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     <span>{isAr ? "الدخول: مجاني بدون تذاكر" : "Free Entry"}</span>
                   </span>
-                  <span className="text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
-                    🏛️ {isAr ? "معلم أثري محمي" : "Protected Heritage"}
+                  <span className="text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200 inline-flex items-center gap-1">
+                    <Landmark className="w-3.5 h-3.5" />
+                    <span>{isAr ? "معلم أثري محمي" : "Protected Heritage"}</span>
                   </span>
                 </div>
                 
@@ -629,9 +637,10 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
                     {item.features.map((feat, idx) => (
                       <span
                         key={idx}
-                        className="px-3 py-1 rounded-full bg-teal-50/70 text-[#00736F] text-xs font-bold border border-teal-200/70 hover:bg-teal-100/70 transition shadow-2xs"
+                        className="px-3 py-1 rounded-full bg-teal-50/70 text-[#00736F] text-xs font-bold border border-teal-200/70 hover:bg-teal-100/70 transition shadow-2xs inline-flex items-center gap-1"
                       >
-                        ✓ {feat}
+                        <Check className="w-3 h-3 stroke-[3]" />
+                        <span>{feat}</span>
                       </span>
                     ))}
                   </div>
@@ -648,9 +657,9 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
                   }}
                   className="flex-1 min-w-[200px] px-7 py-3.5 rounded-full bg-[#D96B27] hover:bg-[#C2410C] text-white font-black text-xs sm:text-sm shadow-md hover:shadow-lg transition cursor-pointer flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99]"
                 >
-                  <span>🧭</span>
+                  <Compass className="w-4 h-4" />
                   <span>{isAr ? "ذهاب برحلة خاصة لهذا المعلم" : "Book Private Tour to this Site"}</span>
-                  <span className="text-sm">➔</span>
+                  {isAr ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
                 </button>
 
                 <button
@@ -673,11 +682,13 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent pointer-events-none" />
               
               <div className="absolute top-3.5 right-3.5 left-3.5 flex items-center justify-between pointer-events-none text-white">
-                <span className="px-3 py-1 rounded-full bg-[#00736F]/90 backdrop-blur-md text-[11px] font-black border border-white/20 shadow-md">
-                  📍 {nearbyData.destination}
+                <span className="px-3 py-1 rounded-full bg-[#00736F]/90 backdrop-blur-md text-[11px] font-black border border-white/20 shadow-md inline-flex items-center gap-1">
+                  <MapPin className="w-3 h-3 text-amber-300" />
+                  <span>{nearbyData.destination}</span>
                 </span>
-                <span className="px-3 py-1 rounded-full bg-emerald-600/90 backdrop-blur-md text-[11px] font-black text-white border border-white/20 shadow-md">
-                  ✨ {isAr ? "دخول مجاني" : "Free Entry"}
+                <span className="px-3 py-1 rounded-full bg-emerald-600/90 backdrop-blur-md text-[11px] font-black text-white border border-white/20 shadow-md inline-flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-amber-300" />
+                  <span>{isAr ? "دخول مجاني" : "Free Entry"}</span>
                 </span>
               </div>
 
@@ -737,8 +748,9 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
 
           {/* Quick Info & Photos Badge Overlay */}
           <div className="absolute bottom-14 sm:bottom-16 left-4 right-4 z-20 flex items-center justify-between text-white pointer-events-none">
-            <span className="px-3.5 py-1.5 rounded-full bg-black/60 backdrop-blur-md text-amber-300 font-black text-xs border border-white/20 shadow-md">
-              📸 {gallery.length > 1 ? (isAr ? `${gallery.length} صور متحركة` : `${gallery.length} Animated Photos`) : (isAr ? "معرض الصور" : "Photo Gallery")}
+            <span className="px-3.5 py-1.5 rounded-full bg-black/60 backdrop-blur-md text-amber-300 font-black text-xs border border-white/20 shadow-md inline-flex items-center gap-1.5">
+              <Camera className="w-3.5 h-3.5" />
+              <span>{gallery.length > 1 ? (isAr ? `${gallery.length} صور متحركة` : `${gallery.length} Animated Photos`) : (isAr ? "معرض الصور" : "Photo Gallery")}</span>
             </span>
           </div>
 
@@ -766,8 +778,9 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
           {/* Header Title & Subtitle */}
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="px-3 py-1 rounded-full bg-[#00736F]/10 text-[#00736F] font-black text-xs border border-[#00736F]/20">
-                📍 {nearbyData.destination}
+              <span className="px-3 py-1 rounded-full bg-[#00736F]/10 text-[#00736F] font-black text-xs border border-[#00736F]/20 inline-flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5" />
+                <span>{nearbyData.destination}</span>
               </span>
               {item.subtitle && <span className="text-xs text-slate-500 font-bold">· {item.subtitle}</span>}
             </div>
@@ -780,7 +793,7 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
           {item.vehicle && (
             <div className="p-4 rounded-2xl bg-white border border-[#E2E8F0] shadow-xs space-y-2.5">
               <div className="flex items-center gap-2 text-xs font-black text-[#00736F]">
-                <span className="text-base">🚌</span>
+                <Bus className="w-4 h-4 shrink-0" />
                 <span>{isAr ? "بيانات وسيلة النقل السياحية" : "Tour Transport Details"}</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -819,8 +832,8 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
           {item.guide && (
             <div className="p-3.5 rounded-2xl bg-white border border-[#E8E2D6] shadow-xs flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-teal-100 text-[#00736F] flex items-center justify-center text-xl shrink-0">
-                  🚘
+                <div className="w-10 h-10 rounded-xl bg-teal-100 text-[#00736F] flex items-center justify-center shrink-0">
+                  <Car className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="text-[11px] font-bold text-[#526078]">{isAr ? "المرشد السياحي المرافق" : "Accompanying Tour Guide"}</div>
@@ -839,7 +852,7 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
           <div className="rounded-3xl bg-white border border-[#E8E2D6] p-4 sm:p-5 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F0EBE1] pb-3">
               <div className="flex items-center gap-2">
-                <span className="text-xl">🏛️</span>
+                <Landmark className="w-5 h-5 text-[#00736F] shrink-0" />
                 <div>
                   <h4 className="font-black text-sm text-[#0F172A]">{nearbyData.cityName || nearbyData.destination}</h4>
                   <p className="text-[11px] text-[#526078]">{isAr ? "أبرز المعالم السياحية والمذاق الليبي الأصيل" : "Top sights & authentic Libyan cuisine"}</p>
@@ -857,7 +870,7 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
                       : "text-[#526078] hover:text-[#0F172A]"
                   }`}
                 >
-                  <span>🏛️</span>
+                  <Landmark className="w-3.5 h-3.5" />
                   <span>{isAr ? "أبرز المعالم" : "Landmarks"}</span>
                 </button>
                 <button
@@ -869,7 +882,7 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
                       : "text-[#526078] hover:text-[#0F172A]"
                   }`}
                 >
-                  <span>🍽️</span>
+                  <UtensilsCrossed className="w-3.5 h-3.5" />
                   <span>{isAr ? "أشهر الأكلات" : "Local Foods"}</span>
                 </button>
               </div>
@@ -903,7 +916,7 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
                   <div key={idx} className="p-3.5 rounded-2xl bg-[#FAF9F6] border border-[#EAE4D9] hover:border-[#D96B27]/30 transition space-y-1.5 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center gap-1.5 mb-1">
-                        <span className="text-sm">🍲</span>
+                        <UtensilsCrossed className="w-3.5 h-3.5 text-[#D96B27]" />
                         <span className="font-black text-xs text-[#0F172A]">{f.name}</span>
                       </div>
                       <p className="text-[11px] text-[#526078] leading-relaxed">
@@ -920,18 +933,19 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
             <div className="grid sm:grid-cols-2 gap-2">
               {item.address && (
                 <div className="p-3 rounded-xl bg-muted border border-border col-span-full sm:col-span-1">
-                  <div className="text-[11px] font-black text-primary">📍 {isAr ? "العنوان" : "Address"}</div>
+                  <div className="text-[11px] font-black text-primary flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /><span>{isAr ? "العنوان" : "Address"}</span></div>
                   <div className="text-sm font-bold text-foreground mt-1">{item.address}</div>
                   {mapHref && (
                     <a href={mapHref} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-black text-primary hover:underline">
-                      {isAr ? "عرض على Google Maps ↗" : "View on Google Maps ↗"}
+                      <span>{isAr ? "عرض على Google Maps" : "View on Google Maps"}</span>
+                      <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
                 </div>
               )}
               {item.phone && (
                 <div className="p-3 rounded-xl bg-muted border border-border">
-                  <div className="text-[11px] font-black text-primary">📞 {isAr ? "رقم الهاتف" : "Phone Number"}</div>
+                  <div className="text-[11px] font-black text-primary flex items-center gap-1"><Phone className="w-3.5 h-3.5" /><span>{isAr ? "رقم الهاتف" : "Phone Number"}</span></div>
                   <a href={`tel:${item.phone}`} className="text-sm font-black text-foreground mt-1 block hover:text-primary" dir="ltr">{item.phone}</a>
                 </div>
               )}
@@ -955,7 +969,7 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
               <div className="flex flex-wrap gap-2">
                 {item.features.map((f) => (
                   <span key={f} className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-[#1ABC9C]/10 text-[#1ABC9C]">
-                    <span className="text-emerald-500">✓</span> {f}
+                    <Check className="w-3.5 h-3.5 text-emerald-500 stroke-[3]" /> {f}
                   </span>
                 ))}
               </div>
@@ -973,8 +987,9 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
               </div>
             ) : <span />}
             {item.bookable && onBook ? (
-              <button onClick={onBook} className="px-6 h-12 rounded-xl bg-[#D96B27] hover:bg-[#C25B1E] text-white font-black shadow-soft hover:-translate-y-0.5 transition">
-                {item.bookLabel || (isAr ? "احجز الرحلة الآن 🚀" : "Book Trip Now 🚀")}
+              <button onClick={onBook} className="px-6 h-12 rounded-xl bg-[#D96B27] hover:bg-[#C25B1E] text-white font-black shadow-soft hover:-translate-y-0.5 transition inline-flex items-center gap-2 cursor-pointer">
+                <Compass className="w-4 h-4 shrink-0" />
+                <span>{item.bookLabel || (isAr ? "احجز الرحلة الآن" : "Book Trip Now")}</span>
               </button>
             ) : (
               <span className="text-[11px] font-black text-muted-foreground bg-muted px-3 py-2 rounded-lg">{isAr ? "للعرض فقط — غير قابل للحجز" : "Display only — Not bookable"}</span>
@@ -1041,14 +1056,24 @@ function ReviewsSection({ itemId, itemTitle }: { itemId: string; itemTitle: stri
         className="w-full flex items-center justify-between p-3 rounded-2xl bg-muted hover:bg-muted/80 border border-border transition text-xs font-black text-foreground"
       >
         <div className="flex items-center gap-2">
-          <span className="text-amber-500 text-sm">⭐</span>
+          <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
           <span>{isAr ? "تقييمات وآراء السياح والزوار" : "Tourist Reviews & Feedback"}</span>
           <span className="text-[11px] font-bold text-muted-foreground bg-white px-2 py-0.5 rounded-full border border-border">
             {reviews.length} {isAr ? "تقييمات" : "reviews"}
           </span>
         </div>
-        <span className="text-muted-foreground transition-transform duration-200">
-          {isOpen ? (isAr ? "▲ إخفاء" : "▲ Hide") : (isAr ? "▼ عرض التقييمات" : "▼ Show Reviews")}
+        <span className="text-muted-foreground transition-transform duration-200 inline-flex items-center gap-1">
+          {isOpen ? (
+            <>
+              <ChevronUp className="w-3.5 h-3.5" />
+              <span>{isAr ? "إخفاء" : "Hide"}</span>
+            </>
+          ) : (
+            <>
+              <ChevronDown className="w-3.5 h-3.5" />
+              <span>{isAr ? "عرض التقييمات" : "Show Reviews"}</span>
+            </>
+          )}
         </span>
       </button>
 
@@ -1065,7 +1090,11 @@ function ReviewsSection({ itemId, itemTitle }: { itemId: string; itemTitle: stri
                     {r.name}
                   </span>
                   <div className="flex items-center gap-1">
-                    <span className="text-amber-500 text-xs">{"★".repeat(r.rating)}</span>
+                    <span className="inline-flex items-center gap-0.5">
+                      {Array.from({ length: r.rating }).map((_, idx) => (
+                        <Star key={idx} className="w-3 h-3 text-amber-500 fill-amber-500" />
+                      ))}
+                    </span>
                     <span className="text-[11px] text-muted-foreground">({r.date})</span>
                   </div>
                 </div>
@@ -1080,13 +1109,15 @@ function ReviewsSection({ itemId, itemTitle }: { itemId: string; itemTitle: stri
               onClick={() => setShowForm(true)}
               className="w-full py-2.5 rounded-xl border border-dashed border-primary/40 text-primary text-xs font-black hover:bg-primary/5 transition flex items-center justify-center gap-1.5"
             >
-              ✍️ {isAr ? "أضف تقييمك وتجربتك" : "Write a Review"}
+              <PenLine className="w-3.5 h-3.5" />
+              <span>{isAr ? "أضف تقييمك وتجربتك" : "Write a Review"}</span>
             </button>
           ) : (
             <form onSubmit={handleSubmit} className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200/80 space-y-2.5 animate-in fade-in">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-xs font-black text-amber-900">
-                  <span>👤 {isAr ? "الحساب: أحمد الشريف" : "Account: Ahmed Sharif"}</span>
+                  <User className="w-3.5 h-3.5" />
+                  <span>{isAr ? "الحساب: أحمد الشريف" : "Account: Ahmed Sharif"}</span>
                 </div>
                 <div className="flex items-center gap-1">
                   {[1, 2, 3, 4, 5].map((star) => (
@@ -1096,7 +1127,7 @@ function ReviewsSection({ itemId, itemTitle }: { itemId: string; itemTitle: stri
                       onClick={() => setRating(star)}
                       className={`text-lg transition-transform ${star <= rating ? "text-amber-500 scale-110" : "text-slate-300"}`}
                     >
-                      ★
+                      <Star className={`w-4 h-4 ${star <= rating ? "fill-amber-500 text-amber-500" : "text-slate-300"}`} />
                     </button>
                   ))}
                 </div>
@@ -1112,8 +1143,9 @@ function ReviewsSection({ itemId, itemTitle }: { itemId: string; itemTitle: stri
               />
 
               {submitted ? (
-                <div className="text-center py-2 bg-emerald-100 text-emerald-800 text-xs font-black rounded-xl">
-                  ✅ {isAr ? "شكراً لك! تم إضافة تقييمك بنجاح" : "Thank you! Review submitted successfully"}
+                <div className="text-center py-2 bg-emerald-100 text-emerald-800 text-xs font-black rounded-xl flex items-center justify-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                  <span>{isAr ? "شكراً لك! تم إضافة تقييمك بنجاح" : "Thank you! Review submitted successfully"}</span>
                 </div>
               ) : (
                 <div className="flex gap-2">
@@ -1350,7 +1382,7 @@ export function TripScheduleModal({
       {
         id: realId,
         tripId: realId,
-        date: isAr ? `الانطلاق: ${start} ⬅ العودة: ${end}` : `Depart: ${start} — Return: ${end}`,
+        date: isAr ? `الانطلاق: ${start} — العودة: ${end}` : `Depart: ${start} — Return: ${end}`,
         time: isAr ? `برنامج ${days} أيام` : `${days}-day program`,
         seats: realSeats,
         taken: Math.max(0, realSeats - Number(realAvail)),
@@ -1384,7 +1416,7 @@ export function TripScheduleModal({
   const total = selectedTrip ? selectedTrip.price * (parseInt(seats) || 1) : 0;
 
   const kindLabel = customTitle || tripTitle || (kind === "daily" ? (isAr ? "الرحلات اليومية" : "Daily Trips") : (isAr ? "الرحلات الأسبوعية" : "Weekly Trips"));
-  const kindIcon = kind === "daily" ? "☀️" : "🗓️";
+  const kindIcon = kind === "daily" ? <Sun className="w-3.5 h-3.5 text-amber-300" /> : <CalendarDays className="w-3.5 h-3.5 text-amber-300" />;
   const slideshowImages = resolveTripGallery(kindLabel, kind, customImage);
 
   if (!open) return null;
@@ -1446,7 +1478,10 @@ export function TripScheduleModal({
                         {full && <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-600 font-bold">{s.closedReason ? (isAr ? "غير متاح" : "Not available") : (isAr ? "مكتمل" : "Full")}</span>}
                       </div>
                       <div className="mt-1 flex items-center gap-4 text-xs text-[#526078]">
-                        <span>🧭 {s.guide}</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Compass className="w-3.5 h-3.5 text-[#00736F]" />
+                          <span>{s.guide}</span>
+                        </span>
                         <span className={avail <= 3 ? "text-[#D96B27] font-bold" : ""}>
                           {s.closedReason ? s.closedReason : full ? (isAr ? "لا توجد مقاعد" : "No seats left") : (isAr ? `${avail} مقعد متاح` : `${avail} seats available`)}
                         </span>
@@ -1463,7 +1498,7 @@ export function TripScheduleModal({
                       <div className="text-[11px] text-[#526078]">{isAr ? "د.ل / شخص" : "LYD / person"}</div>
                     </div>
                     {isSelected && (
-                      <div className="w-6 h-6 rounded-full bg-[#D96B27] grid place-items-center text-white text-xs font-black shrink-0">✓</div>
+                      <div className="w-6 h-6 rounded-full bg-[#D96B27] grid place-items-center text-white text-xs font-black shrink-0"><Check className="w-3.5 h-3.5 stroke-[3]" /></div>
                     )}
                   </div>
                 </button>
@@ -1474,7 +1509,7 @@ export function TripScheduleModal({
             {showAuthWarning && (
               <div className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-950 text-xs space-y-2 animate-in fade-in">
                 <div className="flex items-center gap-2 font-black text-sm text-amber-900">
-                  <span>🔒</span>
+                  <Lock className="w-4 h-4" />
                   <span>{isAr ? "الحجز متاح لحسابات السياح فقط" : "Booking restricted to tourist accounts"}</span>
                 </div>
                 <p className="text-[11px] font-medium leading-relaxed text-amber-900">
@@ -1514,11 +1549,18 @@ export function TripScheduleModal({
               }}
               className="w-full h-12 rounded-xl bg-[#D96B27] hover:bg-[#C25B1E] text-white font-black shadow-soft hover:-translate-y-0.5 transition disabled:opacity-40 disabled:cursor-not-allowed mt-2 cursor-pointer"
             >
-              {selectedTrip && (selectedTrip.seats - selectedTrip.taken) <= 0
-                ? (isAr ? "عذراً، هذه الرحلة مكتملة المقاعد بالكامل" : "Sorry, this tour is fully booked")
-                : effectiveSelectedId
-                ? (isAr ? "متابعة الحجز ←" : "Proceed to Booking →")
-                : (isAr ? "اختر موعداً متاحاً أولاً" : "Select an available date first")}
+              <span className="inline-flex items-center justify-center gap-1.5">
+                {selectedTrip && (selectedTrip.seats - selectedTrip.taken) <= 0 ? (
+                  <span>{isAr ? "عذراً، هذه الرحلة مكتملة المقاعد بالكامل" : "Sorry, this tour is fully booked"}</span>
+                ) : effectiveSelectedId ? (
+                  <>
+                    <span>{isAr ? "متابعة الحجز" : "Proceed to Booking"}</span>
+                    {isAr ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
+                  </>
+                ) : (
+                  <span>{isAr ? "اختر موعداً متاحاً أولاً" : "Select an available date first"}</span>
+                )}
+              </span>
             </button>
           </div>
         </div>
@@ -1535,13 +1577,20 @@ export function TripScheduleModal({
                 onClick={() => setStep("pick")}
                 className="text-xs font-black bg-black/40 hover:bg-black/60 backdrop-blur-md px-3 py-1 rounded-full text-white/90 hover:text-white mb-2 flex items-center gap-1.5 w-fit border border-white/20 transition cursor-pointer"
               >
-                ← {isAr ? "العودة لاختيار الموعد" : "Back to Date Selection"}
+                {isAr ? <ArrowRight className="w-3.5 h-3.5" /> : <ArrowLeft className="w-3.5 h-3.5" />}
+                <span>{isAr ? "العودة لاختيار الموعد" : "Back to Date Selection"}</span>
               </button>
               <h3 className="text-2xl font-black drop-shadow-md">{kindLabel}</h3>
               <div className="mt-1 text-xs font-bold text-white/95 drop-shadow-xs flex items-center gap-2">
-                <span>🗓️ {selectedTrip.date}</span>
+                <span className="inline-flex items-center gap-1">
+                  <CalendarDays className="w-3.5 h-3.5 text-amber-300" />
+                  <span>{selectedTrip.date}</span>
+                </span>
                 <span>·</span>
-                <span>⏰ {selectedTrip.time}</span>
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-amber-300" />
+                  <span>{selectedTrip.time}</span>
+                </span>
               </div>
             </div>
           </div>
@@ -1549,7 +1598,7 @@ export function TripScheduleModal({
           {isAccountRestricted && (
             <div className="mx-6 mt-4 p-4 rounded-2xl bg-red-50 border-2 border-red-500 text-red-950 text-xs space-y-2 animate-in fade-in">
               <div className="flex items-center gap-2 font-black text-sm text-red-900">
-                <span className="text-xl">⛔</span>
+                <ShieldAlert className="w-5 h-5 text-red-700 shrink-0" />
                 <span>{isAr ? "تنبيه أمني: حساب السائح مقيّد حالياً من قِبل الإدارة" : "Tourist Account Restricted"}</span>
               </div>
               <p className="text-xs font-semibold leading-relaxed text-red-900">
@@ -1564,7 +1613,7 @@ export function TripScheduleModal({
           {(!getStoredSession().token || getStoredSession().role !== "tourist") && (
             <div className="mx-6 mt-4 p-4 rounded-2xl bg-amber-50 border-2 border-amber-400 text-amber-950 text-xs space-y-2.5 animate-in fade-in">
               <div className="flex items-center gap-2 font-black text-sm text-amber-900">
-                <span>🔒</span>
+                <Lock className="w-4 h-4 shrink-0" />
                 <span>{isAr ? "تنبيه: يجب التسجيل في المنصة كسائح" : "Tourist Account Required"}</span>
               </div>
               <p className="text-xs font-semibold leading-relaxed text-amber-900">
@@ -1575,9 +1624,10 @@ export function TripScheduleModal({
               <div className="flex items-center gap-2 pt-1 flex-wrap">
                 <a
                   href="/auth/signup?role=tourist"
-                  className="px-4 py-2 rounded-xl bg-[#00736F] hover:bg-[#00224f] text-white font-black text-xs transition shadow-sm inline-block"
+                  className="px-4 py-2 rounded-xl bg-[#00736F] hover:bg-[#00224f] text-white font-black text-xs transition shadow-sm inline-flex items-center gap-1.5"
                 >
-                  {isAr ? "سجل في المنصة كسائح ➔" : "Sign Up as Tourist ➔"}
+                  <span>{isAr ? "سجل في المنصة كسائح" : "Sign Up as Tourist"}</span>
+                  {isAr ? <ArrowLeft className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
                 </a>
                 <a
                   href="/auth/login?role=tourist"
@@ -1594,7 +1644,7 @@ export function TripScheduleModal({
             onSubmit={async (e) => {
               e.preventDefault();
               if (isAccountRestricted) {
-                alert("⛔ عذراً، حسابك مقيّد حالياً من قِبل إدارة المنصة ولا يمكنك إتمام أي حجوزات جديدة.");
+                alert("عذراً، حسابك مقيّد حالياً من قِبل إدارة المنصة ولا يمكنك إتمام أي حجوزات جديدة.");
                 return;
               }
               const session = getStoredSession();
@@ -1617,14 +1667,14 @@ export function TripScheduleModal({
                   ? await apiBookWeeklyTrip({ tourist_id: touristId, weekly_trip_id: targetTripId, number_of_seats: n })
                   : await apiBookDailyTrip({ tourist_id: touristId, daily_trip_id: targetTripId, number_of_seats: n, trip_date: selectedTrip.tripDate || "" });
                 if (res.status !== "success") {
-                  alert("❌ لم يتم تسجيل الحجز.\n" + (res.message || ""));
+                  alert("لم يتم تسجيل الحجز.\n" + (res.message || ""));
                   return;
                 }
                 // The ticket number is the booking id stored in DelniDB
                 setBookingConfirmedCode(res.booking_id || "");
                 setTotalSeatsAfterBooking(priorBookedSeats + n);
               } catch (err: any) {
-                alert("❌ تعذر الاتصال بخادم المنصة لإتمام الحجز.\n" + (err?.message || ""));
+                alert("تعذر الاتصال بخادم المنصة لإتمام الحجز.\n" + (err?.message || ""));
                 return;
               }
 
@@ -1635,7 +1685,7 @@ export function TripScheduleModal({
             {priorBookedSeats > 0 && (
               <div className="p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-950 text-xs flex items-center justify-between gap-2 shadow-xs animate-in fade-in">
                 <div className="flex items-center gap-2">
-                  <span className="text-base leading-none">🔔</span>
+                  <Bell className="w-4 h-4 text-amber-700 shrink-0" />
                   <span className="font-black text-amber-900">
                     {isAr
                       ? `تنبيه: لديك حجز مسبق في هذه الرحلة بمجموع (${priorBookedSeats}) مقاعد.`
@@ -1662,7 +1712,7 @@ export function TripScheduleModal({
                   <div className="p-3.5 rounded-2xl bg-teal-50/90 border border-teal-200/80 text-xs space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-black text-[#00736F] flex items-center gap-1.5 text-xs">
-                        <span>🚌</span>
+                        <Bus className="w-3.5 h-3.5" />
                         <span>{isAr ? `سعة الحافلة: ${busCap} راكب` : `Coach: ${busCap} Seats`}</span>
                       </span>
                       <span className="font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] border border-emerald-200">
@@ -1727,7 +1777,7 @@ export function TripScheduleModal({
 
                     {isExceeded && (
                       <div className="p-3 rounded-xl bg-red-50 border border-red-300 text-red-700 text-xs font-bold flex items-start gap-2">
-                        <span className="text-base leading-none">⚠️</span>
+                        <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                         <div>
                           <span className="font-black block">{isAr ? "تجاوزت المقاعد المتاحة!" : "Limit exceeded!"}</span>
                           <span>
@@ -1752,8 +1802,9 @@ export function TripScheduleModal({
                         </span>
                       </div>
                       {selectedTrip.discount ? (
-                        <div className="mt-2 text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-1.5">
-                          🏷️ {isAr ? `عرض ترويجي: خصم ${selectedTrip.discount}% على موعد هذه الرحلة` : `Promotion: ${selectedTrip.discount}% off this date`}
+                        <div className="mt-2 text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-1.5 flex items-center gap-1.5">
+                          <Tag className="w-3.5 h-3.5 shrink-0" />
+                          <span>{isAr ? `عرض ترويجي: خصم ${selectedTrip.discount}% على موعد هذه الرحلة` : `Promotion: ${selectedTrip.discount}% off this date`}</span>
                         </div>
                       ) : null}
                       <div className="mt-3 pt-3 border-t border-[#E6E1D6] flex justify-between items-center">
@@ -1772,13 +1823,23 @@ export function TripScheduleModal({
                         disabled={isBtnDisabled}
                         className="w-full h-12 rounded-xl bg-[#D96B27] hover:bg-[#C25B1E] disabled:opacity-40 disabled:cursor-not-allowed text-white font-black shadow-soft hover:-translate-y-0.5 transition cursor-pointer"
                       >
-                        {isAccountRestricted
-                          ? (isAr ? "⛔ حسابك مقيّد من قِبل الإدارة ولا يمكنك الحجز" : "Account Restricted from Booking")
-                          : !isTourist
-                          ? (isAr ? "🔒 يجب التسجيل في المنصة كسائح لتأكيد الحجز" : "Tourist account required to book")
-                          : hasErr
-                          ? (isAr ? "يرجى تحديد مقاعد متاحة" : "Select valid seats")
-                          : (isAr ? "تأكيد الحجز (الدفع بموقع الشركة)" : "Confirm Booking (Pay at Company Office)")}
+                        <span className="inline-flex items-center justify-center gap-1.5">
+                          {isAccountRestricted ? (
+                            <>
+                              <ShieldAlert className="w-4 h-4" />
+                              <span>{isAr ? "حسابك مقيّد من قِبل الإدارة ولا يمكنك الحجز" : "Account Restricted from Booking"}</span>
+                            </>
+                          ) : !isTourist ? (
+                            <>
+                              <Lock className="w-4 h-4" />
+                              <span>{isAr ? "يجب التسجيل في المنصة كسائح لتأكيد الحجز" : "Tourist account required to book"}</span>
+                            </>
+                          ) : hasErr ? (
+                            <span>{isAr ? "يرجى تحديد مقاعد متاحة" : "Select valid seats"}</span>
+                          ) : (
+                            <span>{isAr ? "تأكيد الحجز (الدفع بموقع الشركة)" : "Confirm Booking (Pay at Company Office)"}</span>
+                          )}
+                        </span>
                       </button>
                     );
                   })()}
@@ -1791,8 +1852,8 @@ export function TripScheduleModal({
 
       {step === "done" && selectedTrip && (
         <div className="p-8 sm:p-10 text-center" dir={dir}>
-          <div className="w-20 h-20 mx-auto rounded-full bg-emerald-100 text-emerald-600 grid place-items-center text-4xl shadow-inner">
-            ✅
+          <div className="w-20 h-20 mx-auto rounded-full bg-emerald-100 text-emerald-600 grid place-items-center shadow-inner">
+            <CheckCircle2 className="w-10 h-10" />
           </div>
           <h3 className="mt-5 text-2xl font-black text-[#0B132B]">
             {isAr ? "تمت عملية الحجز بنجاح" : "Booking Completed Successfully"}
@@ -1816,7 +1877,7 @@ export function TripScheduleModal({
             </div>
             {priorBookedSeats > 0 && (
               <div className="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black flex items-center justify-between">
-                <span>⚠️ {isAr ? "تنبيه (حجز مسبق):" : "Notice (Prior Booking):"}</span>
+                <span className="inline-flex items-center gap-1.5"><AlertTriangle className="w-3.5 h-3.5 text-amber-700" /><span>{isAr ? "تنبيه (حجز مسبق):" : "Notice (Prior Booking):"}</span></span>
                 <span>{isAr ? `إجمالي حجزك الآن: حجز عدد ${priorBookedSeats + (parseInt(seats, 10) || 1)} مقاعد` : `Total booked: ${priorBookedSeats + (parseInt(seats, 10) || 1)} seats`}</span>
               </div>
             )}
@@ -1831,9 +1892,10 @@ export function TripScheduleModal({
             </button>
             <a
               href="/dashboard/tourist"
-              className="w-full sm:w-auto px-6 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm inline-flex items-center justify-center transition"
+              className="w-full sm:w-auto px-6 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm inline-flex items-center justify-center gap-1.5 transition"
             >
-              {isAr ? "عرض تذكرتي الإلكترونية 🎫" : "View My E-Ticket"}
+              <Ticket className="w-4 h-4" />
+              <span>{isAr ? "عرض تذكرتي الإلكترونية" : "View My E-Ticket"}</span>
             </a>
           </div>
         </div>
@@ -2344,9 +2406,9 @@ export function PrivateTripModal({
           type="button"
           aria-label={isAr ? "إنقاص" : "Decrease"}
           onClick={() => set(String(Math.max(min, (parseInt(value, 10) || min) - 1)))}
-          className="w-8 h-8 rounded-lg text-lg font-bold text-primary hover:bg-primary/10 cursor-pointer transition focus-visible:outline-2 focus-visible:outline-primary"
+          className="w-8 h-8 rounded-lg text-lg font-bold text-primary hover:bg-primary/10 cursor-pointer transition focus-visible:outline-2 focus-visible:outline-primary grid place-items-center"
         >
-          −
+          <Minus className="w-3.5 h-3.5" />
         </button>
         <span className="min-w-14 text-center text-sm font-black tabular-nums text-foreground">
           {Math.min(max, Math.max(min, parseInt(value, 10) || min))} <span className="text-xs font-semibold text-muted-foreground">{unit}</span>
@@ -2355,9 +2417,9 @@ export function PrivateTripModal({
           type="button"
           aria-label={isAr ? "زيادة" : "Increase"}
           onClick={() => set(String(Math.min(max, (parseInt(value, 10) || min) + 1)))}
-          className="w-8 h-8 rounded-lg text-lg font-bold text-primary hover:bg-primary/10 cursor-pointer transition focus-visible:outline-2 focus-visible:outline-primary"
+          className="w-8 h-8 rounded-lg text-lg font-bold text-primary hover:bg-primary/10 cursor-pointer transition focus-visible:outline-2 focus-visible:outline-primary grid place-items-center"
         >
-          +
+          <Plus className="w-3.5 h-3.5" />
         </button>
       </div>
     </div>
@@ -2655,7 +2717,7 @@ export function PrivateTripModal({
                             <span className="flex-1 min-w-0">
                               <span className="block text-sm font-black text-foreground truncate">{g.name}</span>
                               <span className="block text-xs text-muted-foreground truncate">
-                                {[g.gender === "female" ? (isAr ? "مرشدة" : "Guide") : (isAr ? "مرشد" : "Guide"), g.languages.map((l) => (isAr ? l.nameAr : l.nameEn)).join("، "), g.reviewsCount > 0 ? `★ ${g.rating.toFixed(1)}` : ""].filter(Boolean).join(isAr ? " — " : " — ")}
+                                {[g.gender === "female" ? (isAr ? "مرشدة" : "Guide") : (isAr ? "مرشد" : "Guide"), g.languages.map((l) => (isAr ? l.nameAr : l.nameEn)).join("، "), g.reviewsCount > 0 ? `${isAr ? "التقييم" : "Rating"} ${g.rating.toFixed(1)}` : ""].filter(Boolean).join(isAr ? " — " : " — ")}
                               </span>
                             </span>
                             <span className="shrink-0 text-sm font-bold text-foreground tabular-nums">

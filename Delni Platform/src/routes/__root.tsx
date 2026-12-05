@@ -9,7 +9,7 @@ import {
   useLocation,
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { Home, RotateCw } from "lucide-react";
+import { Building2, Bus, Compass, Home, Landmark, Map, Plane, RotateCw, UtensilsCrossed } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { FloatingChat } from "@/components/FloatingChat";
@@ -19,13 +19,13 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 
 // ========= شريط جانبي مؤقت للوحات التحكم (Role Dashboards Sidebar) =========
 const GENERAL_LINKS = [
-  { label: "🏠 الرئيسية", labelEn: "🏠 Home", to: "/" },
-  { label: "🏛️ معالم ليبيا", labelEn: "🏛️ Landmarks", to: "/attractions" },
-  { label: "✈️ الرحلات السياحية", labelEn: "✈️ Trips", to: "/trips" },
-  { label: "🏨 الفنادق", labelEn: "🏨 Hotels", to: "/hotels" },
-  { label: "🍽️ المطاعم والمقاهي", labelEn: "🍽️ Dining & Cafes", to: "/restaurants" },
-  { label: "🗺️ المرشدون السياحيون", labelEn: "🗺️ Guides", to: "/guides" },
-  { label: "🚌 المركبات والنقل", labelEn: "🚌 Transport", to: "/transport" },
+  { label: "الرئيسية", labelEn: "Home", to: "/", icon: Home },
+  { label: "معالم ليبيا", labelEn: "Landmarks", to: "/attractions", icon: Landmark },
+  { label: "الرحلات السياحية", labelEn: "Trips", to: "/trips", icon: Plane },
+  { label: "الفنادق", labelEn: "Hotels", to: "/hotels", icon: Building2 },
+  { label: "المطاعم والمقاهي", labelEn: "Dining & Cafes", to: "/restaurants", icon: UtensilsCrossed },
+  { label: "المرشدون السياحيون", labelEn: "Guides", to: "/guides", icon: Map },
+  { label: "المركبات والنقل", labelEn: "Transport", to: "/transport", icon: Bus },
 ];
 
 const DASHBOARD_LINKS = [
@@ -114,7 +114,7 @@ function RoleDashboardsSidebar() {
                     : "text-slate-350 hover:bg-slate-800 hover:text-white"
                 }`}
               >
-                <span>{language === 'ar' ? link.label : link.labelEn}</span>
+                <span className="inline-flex items-center gap-2"><link.icon className="w-4 h-4 shrink-0" aria-hidden="true" /><span>{language === 'ar' ? link.label : link.labelEn}</span></span>
               </a>
             );
           })}

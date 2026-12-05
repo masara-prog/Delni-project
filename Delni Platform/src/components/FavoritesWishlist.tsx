@@ -1,28 +1,29 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Heart, MapPin, Search, Star, Users, Calendar, ArrowLeft, Undo2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { Heart, MapPin, Search, Star, Users, Calendar, ArrowLeft, Undo2, Compass, CalendarDays, Landmark, Building2, UtensilsCrossed, Bus } from "lucide-react";
 import { getStoredSession } from "@/lib/api";
 import { fetchTouristFavorites, useFavorites, type FavoriteRecord, type FavoriteType } from "@/lib/favorites";
 
 /** A saved item as the server returns it: the favourite plus its name, place and first picture. */
 type Item = FavoriteRecord & { title?: string | null; subtitle?: string | null; image?: string | null; extra?: string | number | null };
 
-const KINDS: Record<FavoriteType, { label: string; icon: string; tone: string; fallback: string }> = {
-  daily_trip: { label: "رحلة يومية", icon: "🧭", tone: "bg-teal-600", fallback: "/assets/dest-leptis-arch.jpg" },
-  weekly_trip: { label: "رحلة أسبوعية", icon: "🗓️", tone: "bg-cyan-700", fallback: "/assets/dest-jabal-akhdar.jpg" },
-  landmark: { label: "معلم سياحي", icon: "🏛️", tone: "bg-amber-600", fallback: "/assets/dest-ghadames.jpg" },
-  hotel: { label: "فندق وإقامة", icon: "🏨", tone: "bg-indigo-600", fallback: "/assets/ai_hotel.jpg" },
-  restaurant: { label: "مطعم ومقهى", icon: "🍽️", tone: "bg-rose-600", fallback: "/assets/category-libyan-real.jpg" },
-  vehicle: { label: "مركبة نقل", icon: "🚍", tone: "bg-emerald-700", fallback: "/assets/dest-tripoli-harbor.jpg" },
+const KINDS: Record<FavoriteType, { label: string; icon: ReactNode; tone: string; fallback: string }> = {
+  daily_trip: { label: "رحلة يومية", icon: <Compass className="w-3.5 h-3.5" aria-hidden="true" />, tone: "bg-teal-600", fallback: "/assets/dest-leptis-arch.jpg" },
+  weekly_trip: { label: "رحلة أسبوعية", icon: <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />, tone: "bg-cyan-700", fallback: "/assets/dest-jabal-akhdar.jpg" },
+  landmark: { label: "معلم سياحي", icon: <Landmark className="w-3.5 h-3.5" aria-hidden="true" />, tone: "bg-amber-600", fallback: "/assets/dest-ghadames.jpg" },
+  hotel: { label: "فندق وإقامة", icon: <Building2 className="w-3.5 h-3.5" aria-hidden="true" />, tone: "bg-indigo-600", fallback: "/assets/ai_hotel.jpg" },
+  restaurant: { label: "مطعم ومقهى", icon: <UtensilsCrossed className="w-3.5 h-3.5" aria-hidden="true" />, tone: "bg-rose-600", fallback: "/assets/category-libyan-real.jpg" },
+  vehicle: { label: "مركبة نقل", icon: <Bus className="w-3.5 h-3.5" aria-hidden="true" />, tone: "bg-emerald-700", fallback: "/assets/dest-tripoli-harbor.jpg" },
 };
 
-const FILTERS: { id: "all" | "trips" | FavoriteType; label: string; icon: string }[] = [
-  { id: "all", label: "الكل", icon: "❤️" },
-  { id: "trips", label: "الرحلات", icon: "🧭" },
-  { id: "landmark", label: "المعالم", icon: "🏛️" },
-  { id: "hotel", label: "الفنادق", icon: "🏨" },
-  { id: "restaurant", label: "المطاعم", icon: "🍽️" },
-  { id: "vehicle", label: "المركبات", icon: "🚍" },
+const FILTERS: { id: "all" | "trips" | FavoriteType; label: string; icon: ReactNode }[] = [
+  { id: "all", label: "الكل", icon: <Heart className="w-3.5 h-3.5" aria-hidden="true" /> },
+  { id: "trips", label: "الرحلات", icon: <Compass className="w-3.5 h-3.5" aria-hidden="true" /> },
+  { id: "landmark", label: "المعالم", icon: <Landmark className="w-3.5 h-3.5" aria-hidden="true" /> },
+  { id: "hotel", label: "الفنادق", icon: <Building2 className="w-3.5 h-3.5" aria-hidden="true" /> },
+  { id: "restaurant", label: "المطاعم", icon: <UtensilsCrossed className="w-3.5 h-3.5" aria-hidden="true" /> },
+  { id: "vehicle", label: "المركبات", icon: <Bus className="w-3.5 h-3.5" aria-hidden="true" /> },
 ];
 
 /** Where «عرض في الدليل» takes the tourist: the guide page with this exact item opened. */
@@ -147,19 +148,20 @@ export function FavoritesWishlist() {
           اضغط على القلب في أي رحلة أو معلم أو فندق أو مطعم أو مركبة، فيُحفظ هنا لترجع إليه متى شئت.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
-          {[
-            ["/trips", "🧭 الرحلات"],
-            ["/attractions", "🏛️ المعالم"],
-            ["/hotels", "🏨 الفنادق"],
-            ["/restaurants", "🍽️ المطاعم"],
-            ["/transport", "🚍 النقل"],
-          ].map(([to, label]) => (
+          {([
+            ["/trips", "الرحلات", <Compass className="w-3.5 h-3.5" aria-hidden="true" />],
+            ["/attractions", "المعالم", <Landmark className="w-3.5 h-3.5" aria-hidden="true" />],
+            ["/hotels", "الفنادق", <Building2 className="w-3.5 h-3.5" aria-hidden="true" />],
+            ["/restaurants", "المطاعم", <UtensilsCrossed className="w-3.5 h-3.5" aria-hidden="true" />],
+            ["/transport", "النقل", <Bus className="w-3.5 h-3.5" aria-hidden="true" />],
+          ] as const).map(([to, label, icon]) => (
             <Link
               key={to}
               to={to}
-              className="px-4 h-9 inline-flex items-center rounded-full bg-white border border-stone-200 text-stone-700 font-bold text-xs hover:border-[#0B4F57] hover:text-[#0B4F57] hover:-translate-y-0.5 transition"
+              className="px-4 h-9 inline-flex items-center gap-1.5 rounded-full bg-white border border-stone-200 text-stone-700 font-bold text-xs hover:border-[#0B4F57] hover:text-[#0B4F57] hover:-translate-y-0.5 transition"
             >
-              {label}
+              {icon}
+              <span>{label}</span>
             </Link>
           ))}
         </div>

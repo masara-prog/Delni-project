@@ -1,5 +1,5 @@
 import React from "react";
-import { X, Award, Star, ShieldCheck, Languages, CheckCircle2, MapPin, Calendar, User } from "lucide-react";
+import { X, Award, Star, ShieldCheck, Languages, CheckCircle2, MapPin, Calendar, User, Check, FileBadge, Landmark, Compass } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
 import { formatOperatingRegions } from "@/lib/guidesData";
@@ -74,18 +74,19 @@ export function GuideCVModal({ open, onClose, guide, onSelectForPrivateTrip }: G
                   className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover border-4 border-white shadow-md bg-white"
                 />
               ) : (
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-slate-100 border-4 border-white shadow-md flex flex-col items-center justify-center text-slate-500">
-                  <span className="text-3xl sm:text-4xl">👤</span>
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-slate-100 border-4 border-white shadow-md flex flex-col items-center justify-center text-slate-400">
+                  <User className="w-10 h-10 sm:w-12 sm:h-12" />
                 </div>
               )}
               <span className="absolute bottom-1 left-1 w-6 h-6 rounded-full bg-[#0B4F57] text-white grid place-items-center text-xs font-black border-2 border-white shadow-xs" title="معتمد">
-                ✓
+                <Check className="w-3.5 h-3.5 stroke-[3]" />
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="px-3.5 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#E8E2D6] text-[#0F172A] font-black text-xs">
-                📜 ترخيص رقم: {guide.licenseNumber || "G-8821"}
+              <span className="px-3.5 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#E8E2D6] text-[#0F172A] font-black text-xs inline-flex items-center gap-1.5">
+                <FileBadge className="w-3.5 h-3.5 text-[#00736F]" />
+                <span>ترخيص رقم: {guide.licenseNumber || "G-8821"}</span>
               </span>
             </div>
           </div>
@@ -131,14 +132,19 @@ export function GuideCVModal({ open, onClose, guide, onSelectForPrivateTrip }: G
                 <Star className="w-3 h-3 text-amber-500 fill-current" />
                 <span>التقييم</span>
               </div>
-              <div className="text-xs sm:text-sm font-black text-amber-600 mt-1">
-                {guide.rating && guide.rating > 0 ? `★ ${guide.rating.toFixed(1)}` : "جديد"}
+              <div className="text-xs sm:text-sm font-black text-amber-600 mt-1 flex items-center justify-center gap-1">
+                {guide.rating && guide.rating > 0 ? (
+                  <>
+                    <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                    <span>{guide.rating.toFixed(1)}</span>
+                  </>
+                ) : "جديد"}
               </div>
             </div>
 
             <div className="p-2.5 sm:p-3 rounded-2xl bg-[#FAF7F2] border border-[#E8E2D6] text-center">
               <div className="text-[11px] text-[#718096] font-bold flex items-center justify-center gap-1">
-                <span>🛡️</span>
+                <ShieldCheck className="w-3.5 h-3.5 text-[#00736F]" />
                 <span>الاعتماد</span>
               </div>
               <div className="text-xs sm:text-sm font-black text-emerald-700 mt-1">
@@ -166,8 +172,9 @@ export function GuideCVModal({ open, onClose, guide, onSelectForPrivateTrip }: G
               <div className="text-xs font-bold text-[#718096] mb-2">المعالم السياحية والآثار المعتمدة لخبرة المرشد:</div>
               <div className="flex flex-wrap gap-2">
                 {guide.specialties.map((s, idx) => (
-                  <span key={idx} className="px-4 py-1.5 rounded-full bg-amber-50/90 border border-amber-200/90 text-amber-950 font-bold text-xs shadow-2xs">
-                    🏛️ {s}
+                  <span key={idx} className="px-4 py-1.5 rounded-full bg-amber-50/90 border border-amber-200/90 text-amber-950 font-bold text-xs shadow-2xs inline-flex items-center gap-1.5">
+                    <Landmark className="w-3.5 h-3.5 text-amber-700" />
+                    <span>{s}</span>
                   </span>
                 ))}
               </div>
@@ -214,9 +221,10 @@ export function GuideCVModal({ open, onClose, guide, onSelectForPrivateTrip }: G
                 onClose();
                 onSelectForPrivateTrip(guide.name);
               }}
-              className="px-7 py-2.5 rounded-full bg-[#EA580C] text-white font-black text-xs sm:text-sm shadow-md hover:scale-105 active:scale-95 transition cursor-pointer"
+              className="px-7 py-2.5 rounded-full bg-[#EA580C] text-white font-black text-xs sm:text-sm shadow-md hover:scale-105 active:scale-95 transition cursor-pointer inline-flex items-center gap-1.5"
             >
-              اختيار المرشد لرحلة خاصة 🧭
+              <span>اختيار المرشد لرحلة خاصة</span>
+              <Compass className="w-4 h-4" />
             </button>
           ) : (
             <Link
@@ -225,7 +233,7 @@ export function GuideCVModal({ open, onClose, guide, onSelectForPrivateTrip }: G
               className="px-7 py-2.5 rounded-full bg-[#EA580C] text-white font-black text-xs sm:text-sm shadow-md hover:scale-105 active:scale-95 transition cursor-pointer flex items-center gap-1.5"
             >
               <span>اختيار المرشد لرحلة خاصة</span>
-              <span>🧭</span>
+              <Compass className="w-4 h-4" />
             </Link>
           )}
         </div>

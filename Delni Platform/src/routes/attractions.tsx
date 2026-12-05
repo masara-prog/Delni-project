@@ -58,6 +58,15 @@ import {
   Sparkles,
   Star,
   Eye,
+  Landmark,
+  Compass,
+  Search,
+  Ticket,
+  ShieldCheck,
+  ArrowRight,
+  ArrowLeft,
+  LayoutGrid,
+  GalleryHorizontalEnd,
 } from "lucide-react";
 
 export const Route = createFileRoute("/attractions")({
@@ -184,11 +193,11 @@ function AttractionsPage() {
 
   // Categories list
   const categoryFilters = useMemo(() => [
-    { id: "all", label: isAr ? "جميع المعالم" : "All Landmarks", icon: "✨" },
-    { id: "آثار تاريخية", label: isAr ? "آثار رومانية وإغريقية" : "Roman & Greek Ruins", icon: "🏛️" },
-    { id: "واحات صحراوية", label: isAr ? "واحات وكثبان صحراوية" : "Desert Oases & Dunes", icon: "🏜️" },
-    { id: "مدن قديمة وقلاع", label: isAr ? "مدن وقلاع تاريخية" : "Old Cities & Castles", icon: "🏰" },
-    { id: "طبيعة وجبال", label: isAr ? "جبال وشواطئ طبيعية" : "Mountains & Coastlines", icon: "⛰️" },
+    { id: "all", label: isAr ? "جميع المعالم" : "All Landmarks", icon: <Sparkles className="w-4 h-4" /> },
+    { id: "آثار تاريخية", label: isAr ? "آثار رومانية وإغريقية" : "Roman & Greek Ruins", icon: <Landmark className="w-4 h-4" /> },
+    { id: "واحات صحراوية", label: isAr ? "واحات وكثبان صحراوية" : "Desert Oases & Dunes", icon: <Compass className="w-4 h-4" /> },
+    { id: "مدن قديمة وقلاع", label: isAr ? "مدن وقلاع تاريخية" : "Old Cities & Castles", icon: <Award className="w-4 h-4" /> },
+    { id: "طبيعة وجبال", label: isAr ? "جبال وشواطئ طبيعية" : "Mountains & Coastlines", icon: <MapPin className="w-4 h-4" /> },
   ], [isAr]);
 
   // Dynamic touristic cities from DelniDB
@@ -329,7 +338,7 @@ function AttractionsPage() {
       image: att.img,
       description: isAr ? att.description : att.descriptionEn,
       bookable: true,
-      bookLabel: isAr ? "ذهاب برحلة خاصة لهذا المعلم 🧭" : "Book Private Tour to this Site 🧭",
+      bookLabel: isAr ? "ذهاب برحلة خاصة لهذا المعلم" : "Book Private Tour to this Site",
       info: [
         { label: isAr ? "المدينة والمنطقة" : "City & Region", value: `${isAr ? att.city : att.cityEn} (${isAr ? att.region : att.regionEn})` },
         { label: isAr ? "رسوم الدخول" : "Entry Fee", value: isAr ? "مجاني للجميع (بدون تذاكر)" : "Free for Everyone (No Tickets)" },
@@ -341,7 +350,7 @@ function AttractionsPage() {
   }
 
   function handleOpenCityDetails(city: CityDestinationItem) {
-    const tripSystemSummary = isAr ? "🧭 إمكانية حجز وتصميم رحلات خاصة مخصصة" : "🧭 Custom Private Trips Available";
+    const tripSystemSummary = isAr ? "إمكانية حجز وتصميم رحلات خاصة مخصصة" : "Custom Private Trips Available";
 
     modals.openDetails({
       title: isAr ? city.name : city.nameEn,
@@ -349,12 +358,12 @@ function AttractionsPage() {
       image: city.img,
       description: isAr ? city.description : city.descriptionEn,
       bookable: true,
-      bookLabel: isAr ? "إنشاء رحلة خاصة لهذه الوجهة 🧭" : "Create Private Trip 🧭",
+      bookLabel: isAr ? "إنشاء رحلة خاصة لهذه الوجهة" : "Create Private Trip",
       info: [
         { label: isAr ? "المنطقة والإقليم" : "Region", value: city.region },
         { label: isAr ? "نظام الرحلات المتوفرة" : "Available Trip System", value: tripSystemSummary },
         { label: isAr ? "عدد المعالم السياحية" : "Documented Landmarks", value: isAr ? `${city.landmarksCount} معالم موثقة بالكامل` : `${city.landmarksCount} Documented Sites` },
-        { label: isAr ? "تقييم السياح والزوار" : "Guest Rating", value: city.reviewsCount > 0 ? `⭐ ${city.rating} / 5 (${city.reviewsCount} تقييم)` : (isAr ? "لا توجد تقييمات بعد" : "No reviews yet") },
+        { label: isAr ? "تقييم السياح والزوار" : "Guest Rating", value: city.reviewsCount > 0 ? `${city.rating} / 5 (${city.reviewsCount} تقييم)` : (isAr ? "لا توجد تقييمات بعد" : "No reviews yet") },
       ],
       features: city.highlights,
     });
@@ -380,7 +389,7 @@ function AttractionsPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A] via-[#0F172A]/40 to-transparent" />
         <div className="relative z-10 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-16 text-white">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-md text-xs font-black w-fit mb-2 border border-white/30 shadow-lg">
-            <span>🏛️</span>
+            <Landmark className="w-3.5 h-3.5 text-amber-300 shrink-0" />
             <span>{isAr ? "معالم ليبيا الخالدة وأسرار التاريخ" : "Immortal Landmarks of Libya & Ancient Wonders"}</span>
           </div>
 
@@ -401,7 +410,7 @@ function AttractionsPage() {
               <span className="text-[11px] sm:text-xs">{isAr ? "مواقع تراث عالمي (UNESCO)" : "UNESCO World Heritage Sites"}</span>
             </div>
             <div className="flex items-center gap-2 bg-black/30 backdrop-blur-md px-3 py-1 rounded-xl border border-white/10">
-              <span className="text-amber-400 font-black text-xs sm:text-sm">🧭</span>
+              <Compass className="w-4 h-4 text-amber-400 shrink-0" />
               <span className="text-[11px] sm:text-xs">{isAr ? "إنشاء رحلات خاصة مخصصة بالكامل" : "Customized Private Trips"}</span>
             </div>
             <div className="flex items-center gap-2 bg-black/30 backdrop-blur-md px-3 py-1 rounded-xl border border-white/10">
@@ -419,7 +428,7 @@ function AttractionsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 p-3 bg-[#F0F4F8] rounded-2xl border border-teal-100">
             {/* Search Input */}
             <div className="sm:col-span-2 lg:col-span-4 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <span className="text-teal-900 font-bold text-base">🔍</span>
+              <Search className="w-4 h-4 text-teal-900 shrink-0" />
               <div className="relative flex-1">
                 <label className="text-[11px] font-black text-[#00736F] block mb-0.5">البحث عن مدينة أو معلم سياحي:</label>
                 <input
@@ -430,8 +439,8 @@ function AttractionsPage() {
                   className="w-full h-7 text-xs font-bold text-[#0F172A] outline-none bg-transparent"
                 />
                 {searchQuery && (
-                  <button onClick={() => setSearchQuery("")} className="absolute left-0 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5A6A85]">
-                    ✕
+                  <button onClick={() => setSearchQuery("")} aria-label={isAr ? "مسح البحث" : "Clear search"} className="absolute left-0 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5A6A85] hover:text-[#0F172A] cursor-pointer">
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
@@ -439,7 +448,7 @@ function AttractionsPage() {
 
             {/* City / Region Select */}
             <div className="lg:col-span-4 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <span className="text-teal-900 font-bold text-base">📍</span>
+              <MapPin className="w-4 h-4 text-teal-900 shrink-0" />
               <div className="flex-1">
                 <label className="text-[11px] font-black text-[#00736F] block mb-0.5">اختر المدينة والمنطقة:</label>
                 <select
@@ -457,7 +466,7 @@ function AttractionsPage() {
 
             {/* Category Select (archaeological sites, oases, old cities...) */}
             <div className="lg:col-span-4 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <span className="text-teal-900 font-bold text-base">🏛️</span>
+              <Landmark className="w-4 h-4 text-teal-900 shrink-0" />
               <div className="flex-1">
                 <label className="text-[11px] font-black text-[#00736F] block mb-0.5">{isAr ? "تصنيف المعلم:" : "Landmark type:"}</label>
                 <select
@@ -488,7 +497,7 @@ function AttractionsPage() {
             {/* Header Banner - Royal Blue & Vibrant Orange Vibrancy */}
             <div className="text-center mb-7 relative z-10">
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#00736F]/10 text-[#00736F] text-xs font-black border border-[#00736F]/20 shadow-2xs mb-2.5">
-                <span>🏛️</span>
+                <Landmark className="w-3.5 h-3.5 text-[#00736F]" />
                 <span>{isAr ? "التراث العالمي لليونسكو في ليبيا" : "UNESCO World Heritage in Libya"}</span>
                 <span className="w-2 h-2 rounded-full bg-[#EA580C] animate-pulse" />
               </div>
@@ -518,7 +527,7 @@ function AttractionsPage() {
                           : "bg-white hover:bg-teal-50/70 text-[#00736F] border border-teal-900/15 shadow-2xs hover:border-[#00736F]/40 font-bold"
                       }`}
                     >
-                      <span>{isActive ? "📍" : "🏛️"}</span>
+                      <span className="flex items-center">{isActive ? <MapPin className="w-3.5 h-3.5" /> : <Landmark className="w-3.5 h-3.5" />}</span>
                       <span>{getUnescoShortName(site, isAr)}</span>
                     </button>
                   );
@@ -555,8 +564,9 @@ function AttractionsPage() {
                 {/* Structured Specifications Grid (Compact, High-Contrast & Clean) */}
                 <div className="grid grid-cols-2 gap-2 my-2 text-xs">
                   <div className="p-2.5 rounded-xl bg-teal-50/60 border border-teal-100 shadow-2xs">
-                    <span className="text-[11px] text-[#00736F] font-bold block mb-0.5">
-                      📍 {isAr ? "الموقع" : "Location"}
+                    <span className="text-[11px] text-[#00736F] font-bold flex items-center gap-1 mb-0.5">
+                      <MapPin className="w-3 h-3 shrink-0" />
+                      <span>{isAr ? "الموقع" : "Location"}</span>
                     </span>
                     <strong className="text-slate-900 font-black text-xs block truncate">
                       {isAr ? activeUnescoSite.city : activeUnescoSite.cityEn}
@@ -564,8 +574,9 @@ function AttractionsPage() {
                   </div>
 
                   <div className="p-2.5 rounded-xl bg-orange-50/60 border border-orange-100 shadow-2xs">
-                    <span className="text-[11px] text-[#EA580C] font-bold block mb-0.5">
-                      📅 {isAr ? "أفضل وقت للزيارة" : "Best Season"}
+                    <span className="text-[11px] text-[#EA580C] font-bold flex items-center gap-1 mb-0.5">
+                      <Calendar className="w-3 h-3 shrink-0" />
+                      <span>{isAr ? "أفضل وقت للزيارة" : "Best Season"}</span>
                     </span>
                     <strong className="text-slate-900 font-black text-xs block truncate">
                       {isAr ? activeUnescoSite.bestSeason : activeUnescoSite.bestSeasonEn}
@@ -573,8 +584,9 @@ function AttractionsPage() {
                   </div>
 
                   <div className="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-100 shadow-2xs">
-                    <span className="text-[11px] text-emerald-700 font-bold block mb-0.5">
-                      🎟️ {isAr ? "الدخول" : "Entry"}
+                    <span className="text-[11px] text-emerald-700 font-bold flex items-center gap-1 mb-0.5">
+                      <Ticket className="w-3 h-3 shrink-0" />
+                      <span>{isAr ? "الدخول" : "Entry"}</span>
                     </span>
                     <strong className="text-emerald-800 font-black text-xs block truncate">
                       {isAr ? "معلومات الزيارة / مجاني" : "Free Access"}
@@ -582,8 +594,9 @@ function AttractionsPage() {
                   </div>
 
                   <div className="p-2.5 rounded-xl bg-amber-50/60 border border-amber-100 shadow-2xs">
-                    <span className="text-[11px] text-amber-800 font-bold block mb-0.5">
-                      🛡️ {isAr ? "الحالة" : "Status"}
+                    <span className="text-[11px] text-amber-800 font-bold flex items-center gap-1 mb-0.5">
+                      <ShieldCheck className="w-3 h-3 shrink-0" />
+                      <span>{isAr ? "الحالة" : "Status"}</span>
                     </span>
                     <strong className="text-slate-900 font-black text-xs block truncate">
                       {isAr ? "معلم أثري محمي" : "Protected Site"}
@@ -595,7 +608,7 @@ function AttractionsPage() {
                 <div className="pt-1">
                   <div className="w-full p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300 text-amber-950 text-xs font-bold flex items-center justify-between gap-3 shadow-2xs">
                     <div className="flex items-center gap-2.5">
-                      <span className="text-xl">🏛️</span>
+                      <Landmark className="w-5 h-5 text-[#00736F] shrink-0" />
                       <div>
                         <span className="font-black block text-amber-900">
                           {isAr ? "معلم تراث عالمي معتمد (اليونسكو)" : "UNESCO World Heritage Site"}
@@ -607,8 +620,9 @@ function AttractionsPage() {
                         </span>
                       </div>
                     </div>
-                    <span className="px-2.5 py-1 rounded-xl bg-amber-200/80 text-amber-900 text-[11px] font-black shrink-0 border border-amber-300">
-                      {isAr ? "محمي دولياً 🛡️" : "Protected 🛡️"}
+                    <span className="px-2.5 py-1 rounded-xl bg-amber-200/80 text-amber-900 text-[11px] font-black shrink-0 border border-amber-300 inline-flex items-center gap-1">
+                      <span>{isAr ? "محمي دولياً" : "Protected"}</span>
+                      <ShieldCheck className="w-3.5 h-3.5" />
                     </span>
                   </div>
                 </div>
@@ -627,7 +641,7 @@ function AttractionsPage() {
                 {/* Top Badges on Photo */}
                 <div className="absolute top-3.5 right-3.5 z-10 pointer-events-none flex items-center gap-2">
                   <span className="px-3.5 py-1.5 rounded-full bg-[#00736F]/90 backdrop-blur-md text-amber-300 border border-amber-400/30 text-[11px] font-black flex items-center gap-1.5 shadow-md">
-                    <span>🏛️</span>
+                    <Landmark className="w-3.5 h-3.5 text-amber-300" />
                     <span>{isAr ? `مسجل في اليونسكو • ${activeUnescoSite.unescoYear || 1982}` : `UNESCO Inscribed ${activeUnescoSite.unescoYear}`}</span>
                   </span>
                 </div>
@@ -639,7 +653,7 @@ function AttractionsPage() {
                       {isAr ? activeUnescoSite.name : activeUnescoSite.nameEn}
                     </h4>
                     <p className="text-xs text-slate-200 mt-0.5 flex items-center gap-1 font-medium">
-                      <span className="text-[#EA580C]">📍</span>
+                      <MapPin className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
                       <span>{isAr ? activeUnescoSite.city : activeUnescoSite.cityEn} • ليبيا</span>
                     </p>
                   </div>
@@ -712,7 +726,7 @@ function AttractionsPage() {
                   aria-label={isAr ? "السابق" : "Previous"}
                   title={isAr ? "تحريك لليمين" : "Scroll Right"}
                 >
-                  →
+                  <ArrowRight className="w-5 h-5" />
                 </button>
                 <button
                   type="button"
@@ -721,7 +735,7 @@ function AttractionsPage() {
                   aria-label={isAr ? "التالي" : "Next"}
                   title={isAr ? "تحريك لليسار" : "Scroll Left"}
                 >
-                  ←
+                  <ArrowLeft className="w-5 h-5" />
                 </button>
               </div>
             )}
@@ -730,7 +744,7 @@ function AttractionsPage() {
           {/* Pure Photo Cards Showcase (Simple, Calm, Clean Short City Name at Bottom) */}
           {displayedCities.length === 0 ? (
             <div className="w-full text-center py-12 bg-white/90 backdrop-blur-md rounded-3xl border border-dashed border-slate-300 p-8 space-y-3">
-              <div className="text-4xl">🏛️</div>
+              <div className="flex justify-center"><Landmark className="w-10 h-10 text-slate-400" /></div>
               <h3 className="text-base font-black text-slate-800">
                 {isAr ? "لا توجد مدن أو وجهات سياحية مطابقة للبحث" : "No touristic destinations match your search"}
               </h3>
@@ -768,13 +782,13 @@ function AttractionsPage() {
                   <div className="absolute top-5 right-5 left-5 flex items-center justify-between text-white z-10 pointer-events-none">
                     {city.reviewsCount > 0 ? (
                       <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-black/55 backdrop-blur-md border border-white/20 text-white font-black text-xs shadow-md">
-                        <span className="text-amber-400 text-sm">★</span>
+                        <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
                         <span>{city.rating.toFixed(1)}</span>
                         <span className="text-[11px] text-white/75 font-semibold">({city.reviewsCount} {isAr ? "تقييم" : "reviews"})</span>
                       </div>
                     ) : (
                       <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-black/55 backdrop-blur-md border border-white/20 text-white font-bold text-xs shadow-md">
-                        <span className="text-emerald-400 text-xs">🏛️</span>
+                        <Landmark className="w-3.5 h-3.5 text-emerald-400" />
                         <span>{isAr ? "معلم معتمد" : "Landmark"}</span>
                       </div>
                     )}
@@ -809,7 +823,7 @@ function AttractionsPage() {
                       className="py-2.5 px-4 rounded-2xl bg-[#D96B27] hover:bg-[#C25B1E] text-white font-black text-xs shadow-lg border border-white/20 transition duration-300 flex items-center gap-1.5 cursor-pointer shrink-0"
                     >
                       <span>{isAr ? "اعرف أكثر" : "Know More"}</span>
-                      <span className="text-xs">➔</span>
+                      {isAr ? <ArrowLeft className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
                     </button>
                   </div>
                 </div>
@@ -835,13 +849,13 @@ function AttractionsPage() {
                   <div className="absolute top-5 right-5 left-5 flex items-center justify-between text-white z-10 pointer-events-none">
                     {city.reviewsCount > 0 ? (
                       <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-black/55 backdrop-blur-md border border-white/20 text-white font-black text-xs shadow-md">
-                        <span className="text-amber-400 text-sm">★</span>
+                        <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
                         <span>{city.rating.toFixed(1)}</span>
                         <span className="text-[11px] text-white/75 font-semibold">({city.reviewsCount} {isAr ? "تقييم" : "reviews"})</span>
                       </div>
                     ) : (
                       <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-black/55 backdrop-blur-md border border-white/20 text-white font-bold text-xs shadow-md">
-                        <span className="text-emerald-400 text-xs">🏛️</span>
+                        <Landmark className="w-3.5 h-3.5 text-emerald-400" />
                         <span>{isAr ? "معلم معتمد" : "Landmark"}</span>
                       </div>
                     )}
@@ -876,7 +890,7 @@ function AttractionsPage() {
                       className="py-2.5 px-4 rounded-2xl bg-[#D96B27] hover:bg-[#C25B1E] text-white font-black text-xs shadow-lg border border-white/20 transition duration-300 flex items-center gap-1.5 cursor-pointer shrink-0"
                     >
                       <span>{isAr ? "اعرف أكثر" : "Know More"}</span>
-                      <span className="text-xs">➔</span>
+                      {isAr ? <ArrowLeft className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
                     </button>
                   </div>
                 </div>
@@ -891,11 +905,11 @@ function AttractionsPage() {
               onClick={() => setCityViewMode((prev) => (prev === "carousel" ? "grid" : "carousel"))}
               className="px-8 py-3.5 rounded-full bg-white hover:bg-[#00736F] text-[#00736F] hover:text-white border-2 border-[#00736F] font-black text-xs sm:text-sm shadow-md hover:shadow-md transition duration-300 flex items-center gap-2 cursor-pointer hover:scale-105 active:scale-95"
             >
-              <span className="text-base">{cityViewMode === "carousel" ? "✨" : "🔄"}</span>
+              <span className="flex items-center">{cityViewMode === "carousel" ? <LayoutGrid className="w-4 h-4" /> : <GalleryHorizontalEnd className="w-4 h-4" />}</span>
               <span>
                 {cityViewMode === "carousel"
-                  ? (isAr ? "عرض الكل ⬇" : "View All ⬇")
-                  : (isAr ? "العودة للشريط الأفقي ⬅" : "Back to Carousel View ⬅")}
+                  ? (isAr ? "عرض الكل" : "View All")
+                  : (isAr ? "العودة للشريط الأفقي" : "Back to Carousel View")}
               </span>
             </button>
           </div>

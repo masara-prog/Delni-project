@@ -18,6 +18,18 @@ import {
   Sparkles,
   Star,
   Eye,
+  Landmark,
+  Compass,
+  ExternalLink,
+  BookOpen,
+  Gift,
+  Waves,
+  Trees,
+  Check,
+  PenLine,
+  Lightbulb,
+  ArrowLeft,
+  ArrowRight,
 } from "lucide-react";
 
 /**
@@ -170,10 +182,10 @@ export function LandmarkDetailsModal({
     : (city.rating && city.rating > 0 ? city.rating.toFixed(1) : "0.0");
 
   const modalTabs = [
-    { id: "history", label: isAr ? "📖 نبذة وتاريخ المعلم" : "History & Heritage", icon: "🏛️" },
-    { id: "highlights", label: isAr ? "✨ أبرز ٤ محطات وتجارب" : "Top 4 Highlights", icon: "⭐" },
-    { id: "reviews", label: isAr ? `⭐ التقييمات (${reviewsList.length})` : `⭐ Reviews (${reviewsList.length})`, icon: "⭐" },
-    ...(!isUnescoSite ? [{ id: "trips", label: isAr ? "🧭 تفاصيل الرحلات الخاصة" : "Private Tours Info", icon: "🧭" }] : []),
+    { id: "history", label: isAr ? "نبذة وتاريخ المعلم" : "History & Heritage", icon: <Landmark className="w-3.5 h-3.5" /> },
+    { id: "highlights", label: isAr ? "أبرز ٤ محطات وتجارب" : "Top 4 Highlights", icon: <Sparkles className="w-3.5 h-3.5" /> },
+    { id: "reviews", label: isAr ? `التقييمات (${reviewsList.length})` : `Reviews (${reviewsList.length})`, icon: <Star className="w-3.5 h-3.5" /> },
+    ...(!isUnescoSite ? [{ id: "trips", label: isAr ? "تفاصيل الرحلات الخاصة" : "Private Tours Info", icon: <Compass className="w-3.5 h-3.5" /> }] : []),
   ];
 
   return (
@@ -192,7 +204,7 @@ export function LandmarkDetailsModal({
           {/* Floating Top Controls */}
           <div className="absolute top-4 right-4 left-4 z-30 flex items-center justify-between">
             <span className="bg-white/95 backdrop-blur-md text-[#00736F] text-xs font-black px-3.5 py-1.5 rounded-full border border-teal-100 shadow-md flex items-center gap-1.5">
-              <span>🏛️</span>
+              <Landmark className="w-3.5 h-3.5 text-[#00736F]" />
               <span>{isAr ? "معلم سياحي موثق" : "Verified Landmark"}</span>
             </span>
 
@@ -220,12 +232,13 @@ export function LandmarkDetailsModal({
             <div className="drop-shadow-lg space-y-1">
               <div className="text-xl sm:text-3xl font-black text-white">{isAr ? city.name : city.nameEn}</div>
               <div className="text-xs sm:text-sm text-amber-300 font-bold flex items-center gap-2 drop-shadow">
-                <span>✨</span>
+                <Sparkles className="w-4 h-4 shrink-0" />
                 <span>{isAr ? city.subtitle : city.subtitleEn}</span>
               </div>
             </div>
-            <div className="px-3.5 py-1.5 rounded-xl bg-black/60 backdrop-blur-md border border-white/20 text-xs font-bold text-slate-100">
-              📍 {city.region}
+            <div className="px-3.5 py-1.5 rounded-xl bg-black/60 backdrop-blur-md border border-white/20 text-xs font-bold text-slate-100 flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-amber-300" />
+              <span>{city.region}</span>
             </div>
           </div>
         </div>
@@ -236,14 +249,16 @@ export function LandmarkDetailsModal({
           {/* Header Section: City Title + Region Badges + Rating */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 rounded-xl bg-[#00736F] text-white font-black text-xs shadow-xs">
-                📍 {city.region}
+              <span className="px-3 py-1 rounded-xl bg-[#00736F] text-white font-black text-xs shadow-xs inline-flex items-center gap-1">
+                <MapPin className="w-3 h-3" />
+                <span>{city.region}</span>
               </span>
-              <span className="px-3 py-1 rounded-xl bg-amber-50 text-[#D96B27] font-black text-xs border border-amber-200 shadow-xs">
-                🏛️ {isAr ? city.categoryTag : city.categoryTagEn}
+              <span className="px-3 py-1 rounded-xl bg-amber-50 text-[#D96B27] font-black text-xs border border-amber-200 shadow-xs inline-flex items-center gap-1">
+                <Landmark className="w-3 h-3" />
+                <span>{isAr ? city.categoryTag : city.categoryTagEn}</span>
               </span>
               <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 text-xs font-black shadow-xs">
-                <span className="text-amber-500">★</span>
+                <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
                 <span>{avgRating} / 5</span>
                 <span className="text-slate-500 font-bold">({reviewsList.length} {isAr ? "تقييم" : "reviews"})</span>
               </div>
@@ -256,8 +271,9 @@ export function LandmarkDetailsModal({
               rel="noopener noreferrer"
               className="px-4 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-[#00736F] font-black text-xs border border-teal-200 shadow-xs flex items-center gap-1.5 transition cursor-pointer"
             >
-              <span>🗺️</span>
-              <span>{isAr ? "عرض الموقع في خرائط Google ↗" : "View Map ↗"}</span>
+              <MapPin className="w-4 h-4" />
+              <span>{isAr ? "عرض الموقع في خرائط Google" : "View Map"}</span>
+              <ExternalLink className="w-3.5 h-3.5" />
             </a>
           </div>
 
@@ -285,7 +301,7 @@ export function LandmarkDetailsModal({
             <div className="space-y-4 animate-in fade-in duration-200">
               <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2.5">
                 <h4 className="text-sm font-black text-[#00736F] flex items-center gap-2">
-                  <span>📖</span>
+                  <BookOpen className="w-4 h-4" />
                   <span>{isAr ? "عن المعلم وأهميته التاريخية:" : "About the Landmark & Heritage:"}</span>
                 </h4>
                 <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal">
@@ -297,8 +313,8 @@ export function LandmarkDetailsModal({
               {showPromo && (
                 <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 shadow-xs flex items-center justify-between gap-3 text-xs relative">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-[#D96B27] text-white flex items-center justify-center font-black text-lg shrink-0 shadow-xs">
-                      🎁
+                    <div className="w-10 h-10 rounded-2xl bg-[#D96B27] text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <Gift className="w-5 h-5" />
                     </div>
                     <div>
                       <span className="font-black text-xs sm:text-sm block text-amber-950">
@@ -315,7 +331,7 @@ export function LandmarkDetailsModal({
                     className="w-7 h-7 rounded-full bg-amber-200/60 hover:bg-amber-200 text-amber-900 flex items-center justify-center font-bold text-xs cursor-pointer transition shrink-0"
                     title={isAr ? "إغلاق العرض" : "Dismiss"}
                   >
-                    ✕
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}
@@ -327,7 +343,7 @@ export function LandmarkDetailsModal({
             <div className="space-y-3 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-black text-[#00736F] flex items-center gap-2">
-                  <span>✨</span>
+                  <Sparkles className="w-4 h-4 text-[#D96B27]" />
                   <span>{isAr ? "أبرز المعالم والمحطات الرئيسية (٤ محطات):" : "Top 4 Highlights & Stations:"}</span>
                 </h4>
                 <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -337,7 +353,12 @@ export function LandmarkDetailsModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {city.highlights.slice(0, 4).map((hl, idx) => {
-                  const icons = ["🏛️", "🌊", "🏺", "🌴"];
+                  const icons = [
+                    <Landmark className="w-4 h-4" key="landmark" />,
+                    <Waves className="w-4 h-4" key="waves" />,
+                    <Award className="w-4 h-4" key="award" />,
+                    <Trees className="w-4 h-4" key="trees" />,
+                  ];
                   return (
                     <div
                       key={idx}
@@ -355,7 +376,7 @@ export function LandmarkDetailsModal({
                         </span>
                       </div>
                       <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center text-[11px] font-black shrink-0">
-                        ✓
+                        <Check className="w-3.5 h-3.5 stroke-[3]" />
                       </div>
                     </div>
                   );
@@ -371,7 +392,7 @@ export function LandmarkDetailsModal({
               <div className="p-5 rounded-2xl bg-amber-50/70 border border-amber-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h4 className="text-sm sm:text-base font-black text-[#00736F] flex items-center gap-2">
-                    <span>⭐</span>
+                    <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
                     <span>{isAr ? "تقييمات وتجارب الزوار المعتمدة لهذا المعلم:" : "Verified Visitor Reviews & Ratings:"}</span>
                   </h4>
                   <p className="text-xs text-slate-500 font-bold mt-1">
@@ -382,7 +403,7 @@ export function LandmarkDetailsModal({
                 </div>
 
                 <div className="flex items-center gap-3 bg-white px-4 py-2 rounded-2xl border border-amber-200 shadow-xs">
-                  <span className="text-amber-500 text-2xl font-black">★</span>
+                  <Star className="w-6 h-6 text-amber-500 fill-amber-500" />
                   <div>
                     <div className="text-base font-black text-amber-950">
                       {avgRating} / 5
@@ -407,8 +428,9 @@ export function LandmarkDetailsModal({
                           <div>
                             <div className="text-xs font-black text-[#0F172A] flex items-center gap-1.5">
                               <span>{rev.authorName}</span>
-                              <span className="text-[11px] text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full font-bold">
-                                {isAr ? "زائر موثق ✓" : "Verified ✓"}
+                              <span className="text-[11px] text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full font-bold inline-flex items-center gap-1">
+                                <span>{isAr ? "زائر موثق" : "Verified"}</span>
+                                <Check className="w-3 h-3 stroke-[3]" />
                               </span>
                             </div>
                             <div className="text-[11px] text-slate-400 font-medium">
@@ -417,11 +439,13 @@ export function LandmarkDetailsModal({
                           </div>
                         </div>
 
-                        <div className="text-amber-500 text-sm font-black">
-                          {"★".repeat(Math.max(1, Math.min(5, rev.rating)))}
-                          <span className="text-slate-300 text-xs mr-1">
-                            {"☆".repeat(Math.max(0, 5 - rev.rating))}
-                          </span>
+                        <div className="flex items-center gap-0.5">
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star
+                              key={s}
+                              className={`w-3.5 h-3.5 ${s <= rev.rating ? "text-amber-500 fill-amber-500" : "text-slate-300"}`}
+                            />
+                          ))}
                         </div>
                       </div>
 
@@ -432,7 +456,7 @@ export function LandmarkDetailsModal({
                   ))
                 ) : (
                   <div className="p-8 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2">
-                    <div className="text-3xl">⭐</div>
+                    <div className="flex justify-center"><Star className="w-8 h-8 text-amber-400" /></div>
                     <div className="text-sm font-bold text-slate-700">
                       {isAr ? "لا توجد تقييمات مسجلة بعد لهذا المعلم" : "No reviews recorded yet for this landmark"}
                     </div>
@@ -447,13 +471,13 @@ export function LandmarkDetailsModal({
               {isTourist ? (
                 <form onSubmit={handleAddReview} className="p-5 rounded-2xl bg-white border-2 border-teal-100 shadow-xs space-y-3">
                   <h5 className="text-xs sm:text-sm font-black text-[#00736F] flex items-center gap-1.5">
-                    <span>✍️</span>
+                    <PenLine className="w-4 h-4" />
                     <span>{isAr ? "أضف تقييمك وتجربتك لهذا المعلم السياحي:" : "Add Your Review for this Landmark:"}</span>
                   </h5>
 
                   {reviewSuccessMsg && (
                     <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
-                      <span>✓</span>
+                      <Check className="w-4 h-4 text-emerald-700 shrink-0 stroke-[3]" />
                       <span>{reviewSuccessMsg}</span>
                     </div>
                   )}
@@ -470,7 +494,7 @@ export function LandmarkDetailsModal({
                             star <= newRating ? "text-amber-500 scale-110" : "text-slate-300 hover:text-amber-300"
                           }`}
                         >
-                          ★
+                          <Star className={`w-5 h-5 ${star <= newRating ? "fill-amber-500 text-amber-500" : "text-slate-300"}`} />
                         </button>
                       ))}
                     </div>
@@ -490,16 +514,17 @@ export function LandmarkDetailsModal({
                     <button
                       type="submit"
                       disabled={isSubmittingReview || !newComment.trim()}
-                      className="px-6 py-2.5 rounded-xl bg-[#00736F] hover:bg-[#00224f] text-white font-black text-xs shadow-md transition cursor-pointer disabled:opacity-50"
+                      className="px-6 py-2.5 rounded-xl bg-[#00736F] hover:bg-[#00224f] text-white font-black text-xs shadow-md transition cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
                     >
-                      {isSubmittingReview ? (isAr ? "جاري النشر..." : "Posting...") : (isAr ? "نشر التقييم ⭐" : "Submit Review ⭐")}
+                      <Star className="w-3.5 h-3.5 fill-current" />
+                      <span>{isSubmittingReview ? (isAr ? "جاري النشر..." : "Posting...") : (isAr ? "نشر التقييم" : "Submit Review")}</span>
                     </button>
                   </div>
                 </form>
               ) : (
                 <div className="p-4 rounded-2xl bg-teal-50/70 border border-teal-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-2 text-slate-700 font-bold">
-                    <span className="text-lg">💡</span>
+                    <Lightbulb className="w-4 h-4 text-amber-600 shrink-0" />
                     <span>
                       {isAr
                         ? "هل قمت بزيارة هذا المعلم؟ سجّل الدخول بحساب سائح لإضافة تقييمك ورأيك وتجربتك."
@@ -510,7 +535,10 @@ export function LandmarkDetailsModal({
                     href="/auth/login?role=tourist"
                     className="px-4 py-2 rounded-xl bg-[#00736F] hover:bg-[#00224f] text-white font-black text-xs shrink-0 transition"
                   >
-                    {isAr ? "تسجيل الدخول كسائح ➔" : "Login as Tourist ➔"}
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>{isAr ? "تسجيل الدخول كسائح" : "Login as Tourist"}</span>
+                      {isAr ? <ArrowLeft className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
+                    </span>
                   </a>
                 </div>
               )}
@@ -522,8 +550,9 @@ export function LandmarkDetailsModal({
             <div className="space-y-4 animate-in fade-in duration-200">
               <div className="p-5 rounded-2xl bg-teal-50/60 border border-teal-200/80 space-y-3 shadow-xs">
                 <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-full bg-[#00736F] text-white font-black text-xs shadow-xs">
-                    🧭 {isAr ? "رحلات خاصة مخصصة بالكامل" : "Custom Private Tours"}
+                  <span className="px-3 py-1 rounded-full bg-[#00736F] text-white font-black text-xs shadow-xs inline-flex items-center gap-1.5">
+                    <Compass className="w-3.5 h-3.5" />
+                    <span>{isAr ? "رحلات خاصة مخصصة بالكامل" : "Custom Private Tours"}</span>
                   </span>
                   <span className="text-xs font-bold text-slate-700">{isAr ? "سيارة خاصة + مرشد معتمد" : "Private Vehicle + Guide"}</span>
                 </div>
@@ -542,7 +571,7 @@ export function LandmarkDetailsModal({
         <div className="p-4 bg-white border-t border-slate-200 flex items-center justify-center shrink-0">
           {isUnescoSite ? (
             <div className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs text-center">
-              <span className="text-base">🏛️</span>
+              <Landmark className="w-4 h-4 text-amber-700 shrink-0" />
               <span>
                 {isAr
                   ? "موقع تراث عالمي محمي (اليونسكو) — متاح للزيارة حصرياً عبر الرحلات المجدولة المعتمدة ولا تقام رحلات خاصة فردية حمايةً للآثار"
@@ -555,7 +584,7 @@ export function LandmarkDetailsModal({
               onClick={onBookPrivate}
               className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-[#00736F] hover:bg-[#00224f] text-white font-black text-xs sm:text-sm shadow-lg transition cursor-pointer flex items-center justify-center gap-2 active:scale-98"
             >
-              <span>🧭</span>
+              <Compass className="w-4 h-4" />
               <span>{isAr ? "إنشاء رحلة خاصة لهذا المعلم (مع اختيار المرشد والمركبة)" : "Create Custom Trip for this Landmark"}</span>
             </button>
           )}

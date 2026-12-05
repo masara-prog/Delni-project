@@ -1672,7 +1672,7 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
           )}
 
         {list(r.hotels).length > 0 && (
-          <Section title="🏨 الإقامة">
+          <Section title="الإقامة">
             <ul className="text-xs text-stone-700 space-y-1">
               {list(r.hotels).map((h) => (
                 <li key={h.hotel_id}>• {h.hotel_name} — {h.city}{h.star_rating ? ` (${h.star_rating}★)` : ""}</li>

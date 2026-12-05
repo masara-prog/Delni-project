@@ -77,7 +77,7 @@ import {
   apiGetWeeklyOffers,
   apiGetPlaces,
 } from "@/lib/api";
-import { ArrowLeft, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock, Flag, MapPin, Users, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock, Flag, MapPin, Users, UtensilsCrossed, Tag, ChevronUp, ChevronDown, Landmark, Check, Star, Phone, Sparkles, User, Car, Building2, Bus, Flame, Loader2, Compass, Search, X, RotateCcw, Sun, Map, Ticket, type LucideIcon } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { FloatingNearbyPromo } from "@/components/FloatingNearbyPromo";
 import { fetchTripReviews, type TripReview } from "@/lib/reviews";
@@ -937,12 +937,15 @@ function TripDetailsView({
                 <div className="absolute -left-6 -top-6 w-28 h-28 rounded-full bg-white/10" aria-hidden="true" />
                 <div className="relative flex flex-wrap items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <div className="text-xs font-black text-white/80">🏷️ {isAr ? "عرض ترويجي على هذه الرحلة" : "Promotion on this tour"}</div>
+                    <div className="text-xs font-black text-white/80 flex items-center gap-1.5">
+                      <Tag className="w-3.5 h-3.5 text-amber-300" />
+                      <span>{isAr ? "عرض ترويجي على هذه الرحلة" : "Promotion on this tour"}</span>
+                    </div>
                     <div className="mt-1 text-lg font-black leading-snug">{trip.activeOffer.title}</div>
                     <div className="mt-1.5 text-xs font-bold text-white/90">
                       {isAr
                         ? `من ${trip.activeOffer.start_date} إلى ${trip.activeOffer.end_date} — يُطبق الخصم تلقائياً عند حجز موعد ضمن هذه الفترة`
-                        : `${trip.activeOffer.start_date} → ${trip.activeOffer.end_date} — applied automatically to dates in this period`}
+                        : `${trip.activeOffer.start_date} – ${trip.activeOffer.end_date} — applied automatically to dates in this period`}
                     </div>
                   </div>
                   <div className="flex-shrink-0 w-20 h-20 rounded-2xl bg-white text-[#C56A3D] flex flex-col items-center justify-center shadow-md">
@@ -968,7 +971,7 @@ function TripDetailsView({
 
               {info.itinerary.length === 0 ? (
                 <div className="py-8 px-4 text-center bg-[#FAF7F2] border border-dashed border-[#E8E2D6] rounded-2xl space-y-2">
-                  <span className="text-3xl block">📍</span>
+                  <MapPin className="w-8 h-8 text-[#00736F] mx-auto" />
                   <h4 className="text-xs sm:text-sm font-black text-[#00736F]">
                     {isAr ? "لم يتم تسجيل محطات تفصيلية لهذا المسار بعد." : "No detailed itinerary stations registered for this tour yet."}
                   </h4>
@@ -979,10 +982,14 @@ function TripDetailsView({
               ) : (
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center gap-2 text-[11px] font-black">
-                    <span className="px-3 py-1 rounded-full bg-[#00736F]/10 text-[#00736F]">📍 {info.itinerary.length} {isAr ? "محطات" : "stops"}</span>
+                    <span className="px-3 py-1 rounded-full bg-[#00736F]/10 text-[#00736F] inline-flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5" />
+                      <span>{info.itinerary.length} {isAr ? "محطات" : "stops"}</span>
+                    </span>
                     {info.itinerary[0]?.time && (
-                      <span className="px-3 py-1 rounded-full bg-[#D96B27]/10 text-[#B4541A]">
-                        🕘 {info.itinerary[0].time} ← {info.itinerary[info.itinerary.length - 1].time}
+                      <span className="px-3 py-1 rounded-full bg-[#D96B27]/10 text-[#B4541A] inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>{info.itinerary[0].time} – {info.itinerary[info.itinerary.length - 1].time}</span>
                       </span>
                     )}
                   </div>
@@ -1012,9 +1019,19 @@ function TripDetailsView({
                       onClick={() => setShowAllStops((v) => !v)}
                       className="w-full py-2.5 rounded-xl border border-[#00736F]/20 bg-[#00736F]/5 hover:bg-[#00736F]/10 text-[#00736F] text-xs font-black transition cursor-pointer"
                     >
-                      {showAllStops
-                        ? (isAr ? "إخفاء المحطات ▲" : "Show fewer stops ▲")
-                        : (isAr ? `عرض كل المحطات (${info.itinerary.length - 2} أخرى) ▼` : `Show all stops (${info.itinerary.length - 2} more) ▼`)}
+                      <span className="inline-flex items-center justify-center gap-1.5">
+                        {showAllStops ? (
+                          <>
+                            <span>{isAr ? "إخفاء المحطات" : "Show fewer stops"}</span>
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          </>
+                        ) : (
+                          <>
+                            <span>{isAr ? `عرض كل المحطات (${info.itinerary.length - 2} أخرى)` : `Show all stops (${info.itinerary.length - 2} more)`}</span>
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          </>
+                        )}
+                      </span>
                     </button>
                   )}
                 </div>
@@ -1035,8 +1052,9 @@ function TripDetailsView({
                       {isAr ? "اضغط على أي معلم للتعرف عليه أكثر" : "Tap a landmark to learn more about it"}
                     </p>
                   </div>
-                  <span className="px-3 py-1 rounded-full bg-[#1ABC9C]/10 text-[#0E8C74] text-xs font-black">
-                    🏛️ {trip.attractions.length} {isAr ? (trip.attractions.length === 1 ? "معلم" : "معالم") : "sites"}
+                  <span className="px-3 py-1 rounded-full bg-[#1ABC9C]/10 text-[#0E8C74] text-xs font-black inline-flex items-center gap-1.5">
+                    <Landmark className="w-3.5 h-3.5" />
+                    <span>{trip.attractions.length} {isAr ? (trip.attractions.length === 1 ? "معلم" : "معالم") : "sites"}</span>
                   </span>
                 </div>
                 <div className={`grid gap-4 ${trip.attractions.length === 1 ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}>
@@ -1063,10 +1081,23 @@ function TripDetailsView({
                         <div className="text-xl font-black text-white drop-shadow">{attr.name}</div>
                         <div className="mt-1.5 flex items-center justify-between gap-2">
                           {attr.location && attr.location !== attr.name ? (
-                            <span className="text-xs font-bold text-white/80">📍 {attr.location}</span>
+                            <span className="text-xs font-bold text-white/80 flex items-center gap-1">
+                              <MapPin className="w-3 h-3 shrink-0" />
+                              <span>{attr.location}</span>
+                            </span>
                           ) : <span />}
                           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#D96B27] text-white text-[11px] font-black transition-transform duration-300 group-hover:-translate-x-1">
-                            {isAr ? "اعرف المزيد ←" : "Learn more →"}
+                            {isAr ? (
+                              <>
+                                <span>اعرف المزيد</span>
+                                <ArrowLeft className="w-3 h-3" />
+                              </>
+                            ) : (
+                              <>
+                                <span>Learn more</span>
+                                <ArrowRight className="w-3 h-3" />
+                              </>
+                            )}
                           </span>
                         </div>
                       </div>
@@ -1097,7 +1128,7 @@ function TripDetailsView({
                     className="text-xs font-black text-[#00736F] hover:underline flex items-center gap-1"
                   >
                     <span>{isAr ? "استعراض جميع الفنادق" : "View All"}</span>
-                    <span>➔</span>
+                    {isAr ? <ArrowLeft className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
                   </Link>
                 </div>
 
@@ -1119,15 +1150,23 @@ function TripDetailsView({
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center justify-between gap-1 mb-0.5">
                                 <h4 className="font-black text-sm text-[#0F172A] truncate">{hName}</h4>
-                                <span className="text-[11px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full shrink-0">
-                                  {isAr ? "مشمول بالرحلة ✓" : "Included ✓"}
+                                <span className="text-[11px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full shrink-0 inline-flex items-center gap-1">
+                                  <span>{isAr ? "مشمول بالرحلة" : "Included"}</span>
+                                  <Check className="w-3 h-3 stroke-[3]" />
                                 </span>
                               </div>
-                              <div className="text-xs text-amber-500 font-bold">
-                                {"★".repeat(Math.min(5, Math.max(1, hStars)))} · {isAr ? `فندق ${hStars} نجوم` : `${hStars} Stars`}
+                              <div className="text-xs text-amber-500 font-bold flex items-center gap-1">
+                                <span className="inline-flex items-center gap-0.5">
+                                  {Array.from({ length: Math.min(5, Math.max(1, hStars)) }).map((_, sIdx) => (
+                                    <Star key={sIdx} className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                  ))}
+                                </span>
+                                <span>·</span>
+                                <span>{isAr ? `فندق ${hStars} نجوم` : `${hStars} Stars`}</span>
                               </div>
-                              <div className="text-[11px] text-[#00736F] font-black mt-1">
-                                📍 {hCity}
+                              <div className="text-[11px] text-[#00736F] font-black mt-1 flex items-center gap-1">
+                                <MapPin className="w-3 h-3 shrink-0" />
+                                <span>{hCity}</span>
                               </div>
                             </div>
                           </div>
@@ -1143,7 +1182,7 @@ function TripDetailsView({
                                 href={`tel:${hPhone}`}
                                 className="flex-1 py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs text-center transition flex items-center justify-center gap-1"
                               >
-                                <span>📞</span>
+                                <Phone className="w-3.5 h-3.5" />
                                 <span>{hPhone}</span>
                               </a>
                             ) : (
@@ -1185,7 +1224,7 @@ function TripDetailsView({
                   className="text-xs font-black text-[#00736F] hover:underline flex items-center gap-1"
                 >
                   <span>{isAr ? "استعراض المطاعم" : "View Dining"}</span>
-                  <span>➔</span>
+                  {isAr ? <ArrowLeft className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
                 </Link>
               </div>
 
@@ -1208,12 +1247,14 @@ function TripDetailsView({
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-1 mb-0.5">
                               <span className="font-black text-sm text-[#0F172A] truncate">{rName}</span>
-                              <span className="text-[11px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full shrink-0">
-                                {isAr ? "مشمول بالرحلة ✓" : "Included ✓"}
+                              <span className="text-[11px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full shrink-0 inline-flex items-center gap-1">
+                                <span>{isAr ? "مشمول بالرحلة" : "Included"}</span>
+                                <Check className="w-3 h-3 stroke-[3]" />
                               </span>
                             </div>
-                            <div className="text-[11px] text-amber-700 font-bold">
-                              🍲 {rType}
+                            <div className="text-[11px] text-amber-700 font-bold flex items-center gap-1">
+                              <UtensilsCrossed className="w-3 h-3 shrink-0" />
+                              <span>{rType}</span>
                             </div>
                             <div className="text-[11px] text-slate-600 font-medium leading-relaxed mt-1 line-clamp-2">
                               {r.description || `مطعم معتمد لتقديم أشهى الوجبات والضيافة في ${rCity}.`}
@@ -1221,7 +1262,10 @@ function TripDetailsView({
                           </div>
                         </div>
                         <div className="flex items-center justify-between pt-2 border-t border-[#E8E2D6] text-xs font-bold text-[#00736F]">
-                          <span>📍 {rCity}</span>
+                          <span className="flex items-center gap-1">
+                            <MapPin className="w-3.5 h-3.5 shrink-0" />
+                            <span>{rCity}</span>
+                          </span>
                           <div className="flex items-center gap-2">
                             <FavoriteButton
                               itemType="restaurant"
@@ -1238,11 +1282,14 @@ function TripDetailsView({
                             </Link>
                             {rPhone ? (
                               <a href={`tel:${rPhone}`} className="text-emerald-700 font-black hover:underline flex items-center gap-1">
-                                <span>📞</span>
+                                <Phone className="w-3.5 h-3.5" />
                                 <span>{rPhone}</span>
                               </a>
                             ) : (
-                              <span className="text-emerald-700 font-bold">شامل بالرحلة ✓</span>
+                              <span className="text-emerald-700 font-bold inline-flex items-center gap-1">
+                                <span>شامل بالرحلة</span>
+                                <Check className="w-3.5 h-3.5 stroke-[3]" />
+                              </span>
                             )}
                           </div>
                         </div>
@@ -1261,8 +1308,8 @@ function TripDetailsView({
                           className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0"
                         />
                       ) : (
-                        <div className="w-16 h-16 rounded-xl bg-orange-100 border border-orange-200 flex items-center justify-center text-2xl shrink-0">
-                          🍽️
+                        <div className="w-16 h-16 rounded-xl bg-orange-100 border border-orange-200 flex items-center justify-center shrink-0">
+                          <UtensilsCrossed className="w-6 h-6 text-[#D96B27]" />
                         </div>
                       )}
                       <div className="flex-1 min-w-0">
@@ -1270,8 +1317,9 @@ function TripDetailsView({
                           <span className="font-black text-sm text-[#0F172A] truncate">
                             {info.restaurant.name}
                           </span>
-                          <span className="text-[11px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full shrink-0">
-                            {isAr ? "مشمول بالرحلة ✓" : "Included ✓"}
+                          <span className="text-[11px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full shrink-0 inline-flex items-center gap-1">
+                            <span>{isAr ? "مشمول بالرحلة" : "Included"}</span>
+                            <Check className="w-3 h-3 stroke-[3]" />
                           </span>
                         </div>
                         <div className="text-[11px] text-amber-700 font-bold">
@@ -1283,7 +1331,10 @@ function TripDetailsView({
                       </div>
                     </div>
                     <div className="flex items-center justify-between pt-2 border-t border-[#E8E2D6] text-xs font-bold text-[#00736F]">
-                      <span>📍 {info.restaurant.city || "طرابلس"} {info.restaurant.address ? `— ${info.restaurant.address}` : ""}</span>
+                      <span className="flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 shrink-0" />
+                        <span>{info.restaurant.city || "طرابلس"} {info.restaurant.address ? `— ${info.restaurant.address}` : ""}</span>
+                      </span>
                       <div className="flex items-center gap-2">
                         <FavoriteButton
                           itemType="restaurant"
@@ -1293,11 +1344,14 @@ function TripDetailsView({
                         />
                         {info.restaurant.phone ? (
                           <a href={`tel:${info.restaurant.phone}`} className="text-emerald-700 font-black hover:underline flex items-center gap-1">
-                            <span>📞</span>
+                            <Phone className="w-3.5 h-3.5" />
                             <span>{info.restaurant.phone}</span>
                           </a>
                         ) : (
-                          <span className="text-emerald-700 font-bold">شامل بالرحلة ✓</span>
+                          <span className="text-emerald-700 font-bold inline-flex items-center gap-1">
+                            <span>شامل بالرحلة</span>
+                            <Check className="w-3.5 h-3.5 stroke-[3]" />
+                          </span>
                         )}
                       </div>
                     </div>
@@ -1322,7 +1376,7 @@ function TripDetailsView({
                 </div>
                 {reviews.length > 0 && (
                   <div className="flex items-center gap-2 bg-amber-50 px-3 py-1.5 rounded-2xl border border-amber-200">
-                    <span className="text-amber-500 text-base">★</span>
+                    <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
                     <span className="text-sm font-black text-amber-900">
                       {(reviews.reduce((sum, r) => sum + r.stars_rating, 0) / reviews.length).toFixed(1)} / 5
                     </span>
@@ -1347,8 +1401,9 @@ function TripDetailsView({
                           <div>
                             <div className="text-xs font-black text-[#0F172A] flex items-center gap-1.5">
                               <span>{rev.tourist_name || (isAr ? "سائح معتمد" : "Verified Tourist")}</span>
-                              <span className="text-[11px] text-emerald-800 bg-emerald-100 px-2 py-0.2 rounded-full font-bold">
-                                {isAr ? "مشارك مؤكد ✓" : "Verified ✓"}
+                              <span className="text-[11px] text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full font-bold inline-flex items-center gap-1">
+                                <span>{isAr ? "مشارك مؤكد" : "Verified"}</span>
+                                <Check className="w-3 h-3 stroke-[3]" />
                               </span>
                             </div>
                             <div className="text-[11px] text-slate-400 font-medium">
@@ -1356,11 +1411,13 @@ function TripDetailsView({
                             </div>
                           </div>
                         </div>
-                        <div className="text-amber-500 text-sm font-black">
-                          {"★".repeat(Math.max(1, Math.min(5, rev.stars_rating)))}
-                          <span className="text-slate-300 text-xs mr-1">
-                            {"☆".repeat(Math.max(0, 5 - rev.stars_rating))}
-                          </span>
+                        <div className="flex items-center gap-0.5">
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star
+                              key={s}
+                              className={`w-3.5 h-3.5 ${s <= rev.stars_rating ? "text-amber-500 fill-amber-500" : "text-slate-300"}`}
+                            />
+                          ))}
                         </div>
                       </div>
                       {rev.comment_text && (
@@ -1373,7 +1430,7 @@ function TripDetailsView({
                 </div>
               ) : (
                 <div className="p-6 rounded-2xl bg-[#FAF7F2] border border-[#E8E2D6] text-center space-y-1.5">
-                  <div className="text-2xl">🌟</div>
+                  <div className="flex justify-center"><Sparkles className="w-6 h-6 text-amber-500" /></div>
                   <h4 className="text-xs font-black text-slate-800">
                     {isAr ? "كن أول من يقيّم هذه الرحلة بعد خوض تجربتك السياحية معنا!" : "Be the first to review this tour after your experience!"}
                   </h4>
@@ -1447,7 +1504,7 @@ function TripDetailsView({
                     ? (isAr ? "طلب تصميم الرحلة الخاصة" : "Request Custom Tour")
                     : (isAr ? "حجز مقاعدك الآن" : "Book Your Seat Now")}
                 </span>
-                {info.availableSeats > 0 && <span>➔</span>}
+                {info.availableSeats > 0 && (isAr ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />)}
               </button>
             </div>
 
@@ -1465,12 +1522,12 @@ function TripDetailsView({
                     {info.guide.avatar ? (
                       <img src={info.guide.avatar} alt={info.guide.name} className="w-12 h-12 rounded-xl object-cover border border-white shadow-xs flex-shrink-0" />
                     ) : (
-                      <span className="w-12 h-12 rounded-xl bg-white border border-[#E8E2D6] flex items-center justify-center text-xl flex-shrink-0">👤</span>
+                      <span className="w-12 h-12 rounded-xl bg-white border border-[#E8E2D6] flex items-center justify-center flex-shrink-0"><User className="w-6 h-6 text-slate-500" /></span>
                     )}
                     <div className="min-w-0">
                       <div className="font-black text-[#0F172A] text-sm">{info.guide.name}</div>
                       <div className="text-[11px] text-slate-500 font-medium">{info.guide.title || (isAr ? "مرشد سياحي معتمد" : "Certified Guide")}</div>
-                      {info.guide.phone && <div className="text-xs text-[#00736F] font-bold mt-1">📞 {info.guide.phone}</div>}
+                      {info.guide.phone && <div className="text-xs text-[#00736F] font-bold mt-1 flex items-center gap-1"><Phone className="w-3 h-3" /><span>{info.guide.phone}</span></div>}
                     </div>
                   </div>
 
@@ -1484,7 +1541,7 @@ function TripDetailsView({
                     })}
                     className="w-full py-2 rounded-xl bg-white hover:bg-slate-50 text-[#00736F] font-black text-xs border border-[#E8E2D6] transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    <span>🚘</span>
+                    <User className="w-3.5 h-3.5" />
                     <span>{isAr ? "عرض السيرة الذاتية ورخصة الإرشاد" : "View Certified CV"}</span>
                   </button>
                 </>
@@ -1501,8 +1558,9 @@ function TripDetailsView({
                 <h3 className="text-sm font-bold text-[#0F172A]">
                   {isAr ? "مركبة وسائق الرحلة" : "Vehicle and driver"}
                 </h3>
-                <span className="text-[11px] font-black text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                  {isAr ? "معتمدة ✓" : "Certified ✓"}
+                <span className="text-[11px] font-black text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 inline-flex items-center gap-1">
+                  <span>{isAr ? "معتمدة" : "Certified"}</span>
+                  <Check className="w-3 h-3 stroke-[3]" />
                 </span>
               </div>
 
@@ -1511,7 +1569,7 @@ function TripDetailsView({
                   <div className="p-3 bg-[#FAF7F2] rounded-2xl border border-[#E8E2D6] space-y-2 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <div className="font-black text-[#0F172A] text-sm flex items-center gap-1.5">
-                        <span>{info.vehicle.model.includes("50") ? "🚍" : info.vehicle.model.includes("15") ? "🚐" : "🚌"}</span>
+                        <Bus className="w-4 h-4 text-[#00736F]" />
                         <span>{info.vehicle.model}</span>
                       </div>
                       <span className="text-[11px] text-emerald-700 font-bold bg-white px-2 py-0.5 rounded-lg border border-[#E8E2D6]">
@@ -1520,7 +1578,7 @@ function TripDetailsView({
                     </div>
 
                     <div className="text-[11px] text-slate-500 font-bold flex items-center gap-1">
-                      <span>🏢</span>
+                      <Building2 className="w-3.5 h-3.5 text-[#00736F]" />
                       <span className="text-[#00736F]">{info.vehicle.company}</span>
                       <span className="text-slate-400">·</span>
                       <span className="font-mono text-slate-700">{(info.vehicle.plateNumber || "").replace(/\?+/g, "").trim() || (isAr ? "لوحة معتمدة" : "Verified")}</span>
@@ -1528,12 +1586,13 @@ function TripDetailsView({
 
                     <div className="pt-1.5 border-t border-[#E8E2D6]/60 flex items-center justify-between text-xs">
                       <div className="font-bold text-slate-700 flex items-center gap-1">
-                        <span>🚘</span>
+                        <Car className="w-3.5 h-3.5 text-[#00736F]" />
                         <span>{info.vehicle.driver}</span>
                       </div>
                       {info.vehicle.driverPhone && (
-                        <div className="text-[#00736F] font-mono font-bold text-[11px]">
-                          📞 {info.vehicle.driverPhone}
+                        <div className="text-[#00736F] font-mono font-bold text-[11px] flex items-center gap-1">
+                          <Phone className="w-3 h-3" />
+                          <span>{info.vehicle.driverPhone}</span>
                         </div>
                       )}
                     </div>
@@ -1555,7 +1614,7 @@ function TripDetailsView({
                     })}
                     className="w-full py-2 rounded-xl bg-white hover:bg-slate-50 text-[#00736F] font-black text-xs border border-[#E8E2D6] transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    <span>🚍</span>
+                    <Bus className="w-3.5 h-3.5" />
                     <span>{isAr ? "عرض بيانات المركبة والسائق والتأمين" : "View Details"}</span>
                   </button>
                 </>
@@ -1646,7 +1705,7 @@ function SpecialOffersSpotlight({
         {/* Section Top Tag & Title */}
         <div className="text-center max-w-xl mx-auto mb-8 space-y-1 relative z-10">
           <span className="px-3.5 py-1 rounded-full bg-[#D96B27]/10 text-[#D96B27] text-xs font-black border border-[#D96B27]/25 inline-flex items-center gap-1.5">
-            <span>🔥</span>
+            <Flame className="w-3.5 h-3.5" />
             <span>{isAr ? "عروض حصرية وخصومات قوية على الرحلات" : "Exclusive Trip Discounts"}</span>
           </span>
           <h2 className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
@@ -1680,8 +1739,9 @@ function SpecialOffersSpotlight({
             <div className="absolute bottom-6 inset-x-6 text-white z-20 flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2 flex-wrap">
-                  <span className="px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-amber-300 text-xs font-black border border-white/20 inline-block">
-                    📍 {currentOffer.departure}
+                  <span className="px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-amber-300 text-xs font-black border border-white/20 inline-flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>{currentOffer.departure}</span>
                   </span>
                 </div>
                 <h4 className="font-black text-2xl md:text-4xl text-white drop-shadow-md">
@@ -1709,7 +1769,7 @@ function SpecialOffersSpotlight({
                     className="py-3 px-8 rounded-xl bg-[#D96B27] hover:opacity-95 text-white font-black text-sm md:text-base shadow-lg transition cursor-pointer hover:scale-105 active:scale-95 flex items-center gap-2"
                   >
                     <span>{isAr ? "عرض تفاصيل العرض" : "View Offer Details"}</span>
-                    <span>➔</span>
+                    {isAr ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
@@ -1782,12 +1842,12 @@ function CompactLocationHotelsFinder() {
           }
         }
         setSelectedCity(closest.id);
-        setGeoStatus(isAr ? `📍 تم رصد موقعك: ${closest.label}` : `📍 Detected: ${closest.label}`);
+        setGeoStatus(isAr ? `تم رصد موقعك: ${closest.label}` : `Detected: ${closest.label}`);
       },
       () => {
         setIsDetecting(false);
         setSelectedCity("طرابلس");
-        setGeoStatus(isAr ? "📍 تم اختيار طرابلس (النوفليين) كوجهة انطلاق." : "Set to Tripoli.");
+        setGeoStatus(isAr ? "تم اختيار طرابلس (النوفليين) كوجهة انطلاق." : "Set to Tripoli.");
       },
       { timeout: 8000 }
     );
@@ -1805,7 +1865,7 @@ function CompactLocationHotelsFinder() {
             disabled={isDetecting}
             className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#D96B27]/10 hover:bg-[#D96B27]/20 text-[#D96B27] text-xs font-black border border-[#D96B27]/25 transition cursor-pointer"
           >
-            <span>{isDetecting ? "⏳" : "📍"}</span>
+            <span className="flex items-center">{isDetecting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MapPin className="w-3.5 h-3.5" />}</span>
             <span>{isAr ? "تحديد الموقع الجغرافي المباشر" : "Nearby Accommodation & Dining"}</span>
           </button>
           <h3 className="text-lg sm:text-xl font-black text-[#00736F] tracking-tight">
@@ -1820,8 +1880,9 @@ function CompactLocationHotelsFinder() {
           {/* Location Status */}
           <div className="flex flex-wrap items-center gap-3 pt-1">
             {geoStatus && (
-              <span className="text-xs font-black text-[#D96B27] bg-amber-50 px-3 py-1 rounded-xl border border-amber-200">
-                {geoStatus}
+              <span className="text-xs font-black text-[#D96B27] bg-amber-50 px-3 py-1 rounded-xl border border-amber-200 inline-flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 shrink-0" />
+                <span>{geoStatus}</span>
               </span>
             )}
           </div>
@@ -1841,7 +1902,7 @@ function CompactLocationHotelsFinder() {
           >
             <UtensilsCrossed className="w-8 h-8 sm:w-10 sm:h-10 text-white drop-shadow-md group-hover:rotate-12 group-hover:scale-110 transition duration-300" />
             <span className="absolute -bottom-1 -left-1 w-5 h-5 rounded-full bg-white text-[#D96B27] shadow-md flex items-center justify-center text-xs font-black group-hover:-translate-x-0.5 transition-transform">
-              ➔
+              {isAr ? <ArrowLeft className="w-3 h-3" /> : <ArrowRight className="w-3 h-3" />}
             </span>
           </Link>
         </div>
@@ -2045,7 +2106,7 @@ function TripsPage() {
             gallery: [primaryImg, ...(trip?.images || [])],
             kind: "daily" as const,
             departure: trip?.departure ? `مكتب ${trip.departure}` : (o.departure_city ? `مكتب ${o.departure_city}` : "مكتب طرابلس"),
-            perk: `🎯 يشمل برنامج الجولة المتكامل مع مرشد سياحي ونقل مريح`,
+            perk: `يشمل برنامج الجولة المتكامل مع مرشد سياحي ونقل مريح`,
             schedules: [
               {
                 id: `sch-${o.offer_daily_id}`,
@@ -2081,7 +2142,7 @@ function TripsPage() {
             gallery: [primaryImg, ...(trip?.images || [])],
             kind: "weekly" as const,
             departure: trip?.departure ? `مكتب ${trip.departure}` : (w.departure_city ? `مكتب ${w.departure_city}` : "مكتب طرابلس"),
-            perk: `🏨 شامل الإقامة الفندقية والمخيمات ووجبات البرنامج والمركبات السياحية`,
+            perk: `شامل الإقامة الفندقية والمخيمات ووجبات البرنامج والمركبات السياحية`,
             schedules: [
               {
                 id: `sch-${w.offer_weekly_id}`,
@@ -2340,7 +2401,7 @@ function TripsPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A] via-[#0F172A]/60 to-transparent z-10" />
         <div className="relative z-20 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-12 text-white">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-md text-xs font-black w-fit mb-2 text-amber-300 border border-white/30 shadow-md">
-            <span>🧭</span>
+            <Compass className="w-3.5 h-3.5" />
             <span>{isAr ? "اكتشف دروب ليبيا الساحرة" : "Discover Libya's Enchanting Paths"}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-black drop-shadow-md tracking-tight leading-tight">
@@ -2362,13 +2423,17 @@ function TripsPage() {
           
           {dateRange && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800">
-              <span>
-                📅 {isAr ? "الرحلات التي تنطلق" : "Trips running"}
-                {dateRange.from ? (isAr ? ` من ${dateRange.from}` : ` from ${dateRange.from}`) : ""}
-                {dateRange.to ? (isAr ? ` إلى ${dateRange.to}` : ` to ${dateRange.to}`) : ""}
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {isAr ? "الرحلات التي تنطلق" : "Trips running"}
+                  {dateRange.from ? (isAr ? ` من ${dateRange.from}` : ` from ${dateRange.from}`) : ""}
+                  {dateRange.to ? (isAr ? ` إلى ${dateRange.to}` : ` to ${dateRange.to}`) : ""}
+                </span>
               </span>
-              <button type="button" onClick={() => setDateRange(null)} className="px-3 h-7 rounded-lg bg-white border border-emerald-200 hover:bg-emerald-100 cursor-pointer">
-                {isAr ? "إلغاء فلتر التاريخ ✕" : "Clear dates ✕"}
+              <button type="button" onClick={() => setDateRange(null)} className="px-3 h-7 rounded-lg bg-white border border-emerald-200 hover:bg-emerald-100 cursor-pointer inline-flex items-center gap-1.5">
+                <span>{isAr ? "إلغاء فلتر التاريخ" : "Clear dates"}</span>
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
@@ -2377,7 +2442,7 @@ function TripsPage() {
             {/* Search Box */}
             <form onSubmit={handleSearchSubmit} className="flex-1 relative">
               <div className="bg-[#FAF7F2] p-2.5 px-3.5 rounded-2xl border border-[#E8E2D6] flex items-center gap-2.5 shadow-xs focus-within:border-[#00736F] focus-within:bg-white transition">
-                <span className="text-[#00736F] font-black text-sm">🔍</span>
+                <Search className="w-4 h-4 text-[#00736F] shrink-0" />
                 <input
                   type="text"
                   value={searchInput}
@@ -2399,9 +2464,9 @@ function TripsPage() {
                       setSearchInput("");
                       setAppliedQuery("");
                     }}
-                    className="text-xs font-black text-slate-400 hover:text-slate-700 px-1"
+                    className="text-xs font-black text-slate-400 hover:text-slate-700 px-1 cursor-pointer"
                   >
-                    ✕
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
@@ -2417,7 +2482,7 @@ function TripsPage() {
                   onClick={resetFilters}
                   className="text-xs font-black text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-xl border border-red-200 transition cursor-pointer flex items-center gap-1"
                 >
-                  <span>↺</span>
+                  <RotateCcw className="w-3.5 h-3.5" />
                   <span>{isAr ? "إلغاء التحديد" : "Reset"}</span>
                 </button>
               )}
@@ -2430,13 +2495,13 @@ function TripsPage() {
             {/* 1. Trip Type Checkboxes */}
             <div className="space-y-2">
               <span className="text-xs font-black text-[#00736F] flex items-center gap-1.5">
-                <span>🗓️</span>
+                <CalendarDays className="w-3.5 h-3.5" />
                 <span>{isAr ? "نوع الرحلة (حدد نوع أو أكثر):" : "Tour Type:"}</span>
               </span>
               <div className="flex flex-wrap gap-2">
                 {[
-                  { id: "daily", label: isAr ? "رحلات يومية" : "Daily Tours", icon: "☀️", count: allTrips.filter(t => t.type === "daily").length },
-                  { id: "weekly", label: isAr ? "رحلات أسبوعية" : "Weekly Tours", icon: "🗺️", count: allTrips.filter(t => t.type === "weekly").length },
+                  { id: "daily", label: isAr ? "رحلات يومية" : "Daily Tours", icon: <Sun className="w-3.5 h-3.5" />, count: allTrips.filter(t => t.type === "daily").length },
+                  { id: "weekly", label: isAr ? "رحلات أسبوعية" : "Weekly Tours", icon: <Map className="w-3.5 h-3.5" />, count: allTrips.filter(t => t.type === "weekly").length },
                 ].map((item) => {
                   const isChecked = selectedTypes.includes(item.id);
                   return (
@@ -2480,7 +2545,7 @@ function TripsPage() {
             {/* 2. Departure City Checkboxes */}
             <div className="space-y-2">
               <span className="text-xs font-black text-[#00736F] flex items-center gap-1.5">
-                <span>📍</span>
+                <MapPin className="w-3.5 h-3.5" />
                 <span>{isAr ? "مدينة الانطلاق:" : "Departure City:"}</span>
               </span>
               <div className="flex flex-wrap gap-2">
@@ -2520,7 +2585,7 @@ function TripsPage() {
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
                       </div>
-                      <span>📍</span>
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
                       <span>{item.label}</span>
                       <span
                         className={`text-[11px] px-1.5 py-0.2 rounded-full font-bold ${
@@ -2610,7 +2675,7 @@ function TripsPage() {
               aria-label={isAr ? "السابق" : "Previous"}
               title={isAr ? "تحريك لليسار" : "Scroll Left"}
             >
-              ←
+              <ArrowLeft className="w-5 h-5" />
             </button>
             <button
               type="button"
@@ -2619,7 +2684,7 @@ function TripsPage() {
               aria-label={isAr ? "التالي" : "Next"}
               title={isAr ? "تحريك لليمين" : "Scroll Right"}
             >
-              →
+              <ArrowRight className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -2692,7 +2757,7 @@ function TripsPage() {
 
         {!isLoading && allTrips.length === 0 && (
           <div className="bg-white rounded-3xl p-12 text-center border border-[#E8E2D6] shadow-sm my-8">
-            <div className="text-4xl mb-3">🧭</div>
+            <div className="flex justify-center mb-3"><Compass className="w-10 h-10 text-[#00736F]" /></div>
             <h3 className="text-lg font-black text-[#00736F] mb-1">
               {isAr ? "لا توجد رحلات سياحية مجدولة حالياً" : "No Scheduled Tours Available Yet"}
             </h3>
@@ -2704,16 +2769,17 @@ function TripsPage() {
             <button
               type="button"
               onClick={() => setPrivateOpen(true)}
-              className="px-5 py-2.5 rounded-xl bg-[#D96B27] text-white text-xs font-black shadow-md cursor-pointer hover:brightness-105 transition"
+              className="px-5 py-2.5 rounded-xl bg-[#D96B27] text-white text-xs font-black shadow-md cursor-pointer hover:brightness-105 transition inline-flex items-center gap-1.5"
             >
-              {isAr ? "تصميم رحلة خاصة مخصصة ✨" : "Design Custom Private Tour ✨"}
+              <Sparkles className="w-4 h-4" />
+              <span>{isAr ? "تصميم رحلة خاصة مخصصة" : "Design Custom Private Tour"}</span>
             </button>
           </div>
         )}
 
         {!isLoading && allTrips.length > 0 && filtered.length === 0 && (
           <div className="bg-white rounded-3xl p-12 text-center border border-[#E8E2D6] shadow-sm my-8">
-            <div className="text-4xl mb-3">🔍</div>
+            <div className="flex justify-center mb-3"><Search className="w-10 h-10 text-[#00736F]" /></div>
             <h3 className="text-lg font-black text-[#00736F] mb-1">
               {isAr ? "لا توجد رحلات تطابق هذا التحديد" : "No Trips Matched Your Filter"}
             </h3>
@@ -2750,7 +2816,7 @@ function TripsPage() {
           <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-6">
             <div className="space-y-3 text-center lg:text-right max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 text-xs font-black">
-                <span>✨</span>
+                <Sparkles className="w-3.5 h-3.5" />
                 <span>{isAr ? "خدمة الـ VIP والرحلات الخاصة المخصصة" : "VIP & Customized Private Expeditions"}</span>
               </div>
               <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight leading-snug">
@@ -2771,9 +2837,9 @@ function TripsPage() {
                 onClick={() => setPrivateOpen(true)}
                 className="px-8 py-4 rounded-2xl bg-[#D96B27] text-white font-black text-sm sm:text-base shadow-md hover:shadow-md hover:scale-105 active:scale-95 transition cursor-pointer flex items-center gap-2.5 border border-amber-300/40"
               >
-                <span>🧭</span>
+                <Compass className="w-4 h-4" />
                 <span>{isAr ? "صمّم رحلتك الخاصة الآن" : "Build Your Private Trip Now"}</span>
-                <span className="text-lg">✨</span>
+                <Sparkles className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -3007,7 +3073,7 @@ function TripCard({
             aria-label="Previous Image"
             className="absolute left-2.5 top-1/2 -translate-y-1/2 z-25 w-8 h-8 rounded-full bg-black/45 hover:bg-black/80 backdrop-blur-md text-white border border-white/25 flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow-md hover:scale-110 active:scale-95 cursor-pointer text-base font-bold select-none"
           >
-            ‹
+            <ChevronLeft className="w-4 h-4" />
           </button>
           <button
             type="button"
@@ -3015,7 +3081,7 @@ function TripCard({
             aria-label="Next Image"
             className="absolute right-2.5 top-1/2 -translate-y-1/2 z-25 w-8 h-8 rounded-full bg-black/45 hover:bg-black/80 backdrop-blur-md text-white border border-white/25 flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow-md hover:scale-110 active:scale-95 cursor-pointer text-base font-bold select-none"
           >
-            ›
+            <ChevronRight className="w-4 h-4" />
           </button>
         </>
       ) : (
@@ -3044,10 +3110,18 @@ function TripCard({
       {/* Top Floating Badges & Image Indicators */}
       <div className="relative z-10 p-5 pb-2 flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-2">
-          <span className="px-3.5 py-1.5 rounded-full bg-black/40 backdrop-blur-md text-white font-black text-xs shadow-md border border-white/25">
-            {t.type === "daily"
-              ? (isAr ? "☀️ رحلة يومية" : "☀️ Daily Tour")
-              : (isAr ? "🗓️ أسبوعية" : "🗓️ Weekly")}
+          <span className="px-3.5 py-1.5 rounded-full bg-black/40 backdrop-blur-md text-white font-black text-xs shadow-md border border-white/25 inline-flex items-center gap-1.5">
+            {t.type === "daily" ? (
+              <>
+                <Sun className="w-3.5 h-3.5 text-amber-300" />
+                <span>{isAr ? "رحلة يومية" : "Daily Tour"}</span>
+              </>
+            ) : (
+              <>
+                <CalendarDays className="w-3.5 h-3.5 text-amber-300" />
+                <span>{isAr ? "أسبوعية" : "Weekly"}</span>
+              </>
+            )}
           </span>
           <FavoriteButton
             itemType={t.type === "weekly" ? "weekly_trip" : "daily_trip"}
@@ -3088,7 +3162,7 @@ function TripCard({
         {/* Departure & Seats Tag */}
         <div className="flex items-center justify-between gap-1.5 mb-1.5 text-[11px] text-amber-300 font-black">
           <span className="flex items-center gap-1 truncate">
-            <span>📍</span>
+            <MapPin className="w-3.5 h-3.5 shrink-0" />
             <span>
               {"departure" in t
                 ? (isAr ? `انطلاق من ${t.departure}` : `Departs from ${t.departure}`)
@@ -3113,7 +3187,7 @@ function TripCard({
         {t.type === "daily" && "daysOfWeek" in t && (
           <div className="mb-2">
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/25 text-amber-200 border border-amber-300/40 text-[11px] font-black backdrop-blur-xs">
-              <span>🗓️</span>
+              <CalendarDays className="w-3 h-3 shrink-0" />
               <span>{isAr ? `أيام الانطلاق: ${(t as any).daysOfWeek}` : `Days: ${(t as any).daysOfWeek}`}</span>
             </span>
           </div>
@@ -3179,7 +3253,7 @@ function TripCard({
                 className="py-1.5 px-3 rounded-xl bg-[#D96B27] hover:bg-[#c25a1b] text-white font-black text-xs transition flex items-center gap-1 cursor-pointer hover:scale-105 active:scale-95 shadow-md"
                 title={isAr ? "حجز مقعد الآن" : "Book Seat"}
               >
-                <span>🪑</span>
+                <Ticket className="w-3.5 h-3.5" />
                 <span>{isAr ? "حجز" : "Book"}</span>
               </button>
             )}
@@ -3192,7 +3266,7 @@ function TripCard({
               className="py-1.5 px-3 rounded-xl bg-white/20 hover:bg-white/35 border border-white/60 text-white font-black text-xs transition flex items-center gap-1 cursor-pointer hover:scale-105 active:scale-95 backdrop-blur-sm"
             >
               <span>{isAr ? "التفاصيل" : "Details"}</span>
-              <span className="text-xs">➔</span>
+              {isAr ? <ArrowLeft className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
             </button>
           </div>
         </div>

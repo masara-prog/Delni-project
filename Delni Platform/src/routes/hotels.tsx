@@ -1,9 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { MapPin, MessageCircle, Phone } from "lucide-react";
+import { BedDouble, Building2, Camera, CarFront, Check, ChevronLeft, ChevronRight, ConciergeBell, CreditCard, Crown, Landmark, Map, MapPin, MessageCircle, Phone, Search, SearchX, ShieldCheck, Sparkles, Star, Sun, Tag, Tent, UtensilsCrossed, Waves, Wifi, Wind, X, ZoomIn } from "lucide-react";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Header } from "@/components/Header";
 import { useLanguage } from "@/lib/i18n";
-import { Icon } from "@/components/Icons";
 import { Footer } from "@/components/Footer";
 import { HotelDetailsModal, type HotelData } from "@/components/HotelDetailsModal";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
@@ -101,8 +100,8 @@ function HotelOffersSpotlight({
               <span className="px-3.5 py-1 rounded-full bg-[#D96B27]/10 text-[#D96B27] border border-[#D96B27]/25 text-xs font-black">
                 {offer.badge}
               </span>
-              <span className="px-3 py-1 rounded-full bg-[#00736F]/10 text-[#00736F] border border-[#00736F]/20 text-xs font-bold">
-                📍 {offer.city}
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#00736F]/10 text-[#00736F] border border-[#00736F]/20 text-xs font-bold">
+                <MapPin className="w-3.5 h-3.5" aria-hidden="true" /> {offer.city}
               </span>
             </div>
 
@@ -117,7 +116,7 @@ function HotelOffersSpotlight({
             {/* Verified Dallani Perk */}
             <div className="flex items-center gap-3 pt-2">
               <span className="px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-black flex items-center gap-1.5">
-                <span>🏷️</span>
+                <Tag className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{isAr ? "خصم معتمد 20% لرواد منصة دلّني · حجز واستفسار مباشر" : "20% Verified Perk for Dallani Guests · Direct Concierge"}</span>
               </span>
             </div>
@@ -129,9 +128,9 @@ function HotelOffersSpotlight({
                 onClick={() => onSelectHotel(offer.hotelId)}
                 className="px-6 py-3.5 rounded-2xl bg-[#D96B27] hover:opacity-95 text-white font-black text-xs sm:text-sm shadow-md transition flex items-center gap-2 cursor-pointer hover:scale-105 active:scale-95"
               >
-                <span>🏨</span>
+                <Building2 className="w-4 h-4" aria-hidden="true" />
                 <span>{isAr ? "معاينة الفندق والتفاصيل" : "View Hotel Details"}</span>
-                <span>➔</span>
+                <ChevronLeft className={`w-4 h-4 ${isAr ? "" : "rotate-180"}`} aria-hidden="true" />
               </button>
 
               <div className="text-xs text-slate-500 font-bold">
@@ -156,8 +155,8 @@ function HotelOffersSpotlight({
                 <img src={photo0} alt={offer.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
                 <div className="absolute bottom-4 right-4 left-4 flex items-center justify-between text-white text-xs font-bold">
-                  <span className="bg-black/50 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">
-                    📷 {photos.length} {isAr ? "صور للعرض" : "photos"}
+                  <span className="inline-flex items-center gap-1 bg-black/50 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">
+                    <Camera className="w-3.5 h-3.5" aria-hidden="true" /> {photos.length} {isAr ? "صور للعرض" : "photos"}
                   </span>
                   <span className="bg-[#D96B27] px-3 py-1 rounded-full font-black text-white shadow-sm">
                     {activeIdx + 1} / {offers.length}
@@ -207,19 +206,19 @@ function HotelDetailsView({
   const photos = uniquePhotos.slice(0, 4);
 
   const amenities = [
-    { icon: "📶", title: isAr ? "واي فاي فائق السرعة" : "Ultra-Fast WiFi", desc: isAr ? "تغطية ألياف بصرية مجانية في جميع الغرف والمرافق" : "High speed fiber throughout property" },
-    { icon: "🏊", title: isAr ? "مسبح وإطلالات بانورامية" : "Scenic Pool & Views", desc: isAr ? "جلسات استرخاء شاطئية/جبلية بإطلالة خلابة" : "Scenic lounge and heated pool" },
-    { icon: "🍽️", title: isAr ? "مطعم وبوفيه إفطار فاخر" : "Fine Dining & Breakfast", desc: isAr ? "أشهى المأكولات الليبية والعالمية والمشروبات الطازجة" : "Local & international cuisines" },
-    { icon: "🅿️", title: isAr ? "مواقف خاصة وآمنة" : "Secure VIP Parking", desc: isAr ? "مواقف مجانية ومحروسة بكاميرات مراقبة 24/7" : "Secure free onsite parking" },
-    { icon: "❄️", title: isAr ? "تكييف مركزي ذكي" : "Smart Climate Control", desc: isAr ? "تحكم رقمي فائق الهدوء في درجات الحرارة" : "Quiet personalized room control" },
-    { icon: "🛡️", title: isAr ? "كونسيرج واستقبال 24/7" : "24/7 VIP Concierge", desc: isAr ? "فريق ضيافة متكامل لخدمتك على مدار الساعة" : "Round-the-clock guest concierge" },
+    { icon: <Wifi className="w-6 h-6 text-teal-400" aria-hidden="true" />, title: isAr ? "واي فاي فائق السرعة" : "Ultra-Fast WiFi", desc: isAr ? "تغطية ألياف بصرية مجانية في جميع الغرف والمرافق" : "High speed fiber throughout property" },
+    { icon: <Waves className="w-6 h-6 text-teal-400" aria-hidden="true" />, title: isAr ? "مسبح وإطلالات بانورامية" : "Scenic Pool & Views", desc: isAr ? "جلسات استرخاء شاطئية/جبلية بإطلالة خلابة" : "Scenic lounge and heated pool" },
+    { icon: <UtensilsCrossed className="w-6 h-6 text-teal-400" aria-hidden="true" />, title: isAr ? "مطعم وبوفيه إفطار فاخر" : "Fine Dining & Breakfast", desc: isAr ? "أشهى المأكولات الليبية والعالمية والمشروبات الطازجة" : "Local & international cuisines" },
+    { icon: <CarFront className="w-6 h-6 text-teal-400" aria-hidden="true" />, title: isAr ? "مواقف خاصة وآمنة" : "Secure VIP Parking", desc: isAr ? "مواقف مجانية ومحروسة بكاميرات مراقبة 24/7" : "Secure free onsite parking" },
+    { icon: <Wind className="w-6 h-6 text-teal-400" aria-hidden="true" />, title: isAr ? "تكييف مركزي ذكي" : "Smart Climate Control", desc: isAr ? "تحكم رقمي فائق الهدوء في درجات الحرارة" : "Quiet personalized room control" },
+    { icon: <ShieldCheck className="w-6 h-6 text-teal-400" aria-hidden="true" />, title: isAr ? "كونسيرج واستقبال 24/7" : "24/7 VIP Concierge", desc: isAr ? "فريق ضيافة متكامل لخدمتك على مدار الساعة" : "Round-the-clock guest concierge" },
   ];
 
   const photoCaptions = [
-    { title: isAr ? "الواجهة الرئيسية والإطلالة" : "Main Façade & Panoramic View", icon: "🏛️" },
-    { title: isAr ? "الأجنحة والغرف الفاخرة" : "Luxury Suites & Bedrooms", icon: "🛏️" },
-    { title: isAr ? "صالة الاستقبال والمطعم" : "Lobby & Fine Dining", icon: "🍽️" },
-    { title: isAr ? "المرافق والاستجمام" : "Amenities & Wellness", icon: "✨" },
+    { title: isAr ? "الواجهة الرئيسية والإطلالة" : "Main Façade & Panoramic View", icon: <Landmark className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { title: isAr ? "الأجنحة والغرف الفاخرة" : "Luxury Suites & Bedrooms", icon: <BedDouble className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { title: isAr ? "صالة الاستقبال والمطعم" : "Lobby & Fine Dining", icon: <UtensilsCrossed className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { title: isAr ? "المرافق والاستجمام" : "Amenities & Wellness", icon: <Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> },
   ];
 
   const hotelBio: Record<string, string> = {};
@@ -276,18 +275,20 @@ function HotelDetailsView({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2.5 text-xs font-black">
                 {/* Golden Stars */}
-                <span className="px-3 py-1 rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-300 tracking-widest text-sm flex items-center gap-1 shadow-xs">
-                  <span>★</span>
+                <span className="px-3 py-1 rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-300 text-sm flex items-center gap-1 shadow-xs">
+                  <Star className="w-3.5 h-3.5 fill-amber-300" aria-hidden="true" />
                   <span>{hotel.stars || 5} {isAr ? "نجوم" : "Stars"}</span>
                 </span>
                 
                 {/* Category Pill */}
-                <span className="px-3 py-1 rounded-xl bg-teal-500/20 border border-teal-400/30 text-teal-300 font-black">
-                  {hotel.propertyType === "hotel"
-                    ? (isAr ? "🏨 فندق مصنف" : "Certified Hotel")
-                    : hotel.propertyType === "camp"
-                    ? (isAr ? "⛺ مخيم صحراوي فاخر" : "Luxury Desert Camp")
-                    : (isAr ? "🏛️ منتجع / نُزل تراثي" : "Resort / Heritage Stay")}
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-teal-500/20 border border-teal-400/30 text-teal-300 font-black">
+                  {hotel.propertyType === "hotel" ? (
+                    <><Building2 className="w-3.5 h-3.5" aria-hidden="true" /><span>{isAr ? "فندق مصنف" : "Certified Hotel"}</span></>
+                  ) : hotel.propertyType === "camp" ? (
+                    <><Tent className="w-3.5 h-3.5" aria-hidden="true" /><span>{isAr ? "مخيم صحراوي فاخر" : "Luxury Desert Camp"}</span></>
+                  ) : (
+                    <><Landmark className="w-3.5 h-3.5" aria-hidden="true" /><span>{isAr ? "منتجع / نُزل تراثي" : "Resort / Heritage Stay"}</span></>
+                  )}
                 </span>
 
                 {/* Partnership Status Badge (نشط أو غير نشط) */}
@@ -301,8 +302,8 @@ function HotelDetailsView({
                 </span>
 
                 {/* City Tag */}
-                <span className="px-3 py-1 rounded-xl bg-white/10 border border-white/15 text-slate-200 font-black">
-                  📍 {hotel.city}
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-white/10 border border-white/15 text-slate-200 font-black">
+                  <MapPin className="w-3.5 h-3.5" aria-hidden="true" /> {hotel.city}
                 </span>
               </div>
 
@@ -312,7 +313,7 @@ function HotelDetailsView({
 
               <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-slate-300 font-semibold">
                 <span className="flex items-center gap-1 text-slate-400">
-                  <span>📍</span>
+                  <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{hotel.address || `${hotel.city}، ليبيا`}</span>
                 </span>
                 <span className="text-slate-600">•</span>
@@ -383,7 +384,7 @@ function HotelDetailsView({
               <div className="absolute top-4 right-4 left-4 z-20 flex items-center justify-between pointer-events-none">
                 <div className="flex items-center gap-2 pointer-events-auto">
                   <span className="bg-black/70 backdrop-blur-md text-white text-xs font-black px-3.5 py-1.5 rounded-full border border-white/20 shadow-lg flex items-center gap-1.5">
-                    <span>{photoCaptions[activePhoto]?.icon || "📷"}</span>
+                    {photoCaptions[activePhoto]?.icon || <Camera className="w-3.5 h-3.5" aria-hidden="true" />}
                     <span>{photoCaptions[activePhoto]?.title || (isAr ? `صورة ${activePhoto + 1}` : `Photo ${activePhoto + 1}`)}</span>
                   </span>
                   <span className="hidden sm:inline-flex bg-white/20 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 rounded-full border border-white/20">
@@ -399,7 +400,7 @@ function HotelDetailsView({
                   }}
                   className="pointer-events-auto bg-white/90 hover:bg-white text-slate-900 text-xs font-black px-3.5 py-1.5 rounded-full shadow-md transition hover:scale-105 active:scale-95 flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>🔍</span>
+                  <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{isAr ? "تكبير واستعراض الشاشة الكاملة" : "Expand Fullscreen"}</span>
                 </button>
               </div>
@@ -478,12 +479,12 @@ function HotelDetailsView({
                     {/* Badge & Label */}
                     <div className="absolute bottom-2.5 right-3 left-3 z-10 flex items-center justify-between text-white">
                       <div className="text-[11px] sm:text-xs font-black truncate drop-shadow-md flex items-center gap-1">
-                        <span>{photoCaptions[idx]?.icon || "📷"}</span>
+                        {photoCaptions[idx]?.icon || <Camera className="w-3.5 h-3.5" aria-hidden="true" />}
                         <span>{photoCaptions[idx]?.title || `صورة ${idx + 1}`}</span>
                       </div>
                       {isSelected && (
-                        <span className="w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-xs font-black shadow-lg">
-                          ✓
+                        <span className="w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shadow-lg">
+                          <Check className="w-3 h-3" strokeWidth={3} aria-hidden="true" />
                         </span>
                       )}
                     </div>
@@ -523,10 +524,10 @@ function HotelDetailsView({
             {/* Interactive Tab Navigator */}
             <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xl">
               {[
-                { id: "overview", label: isAr ? "نبذة وتجربة الإقامة" : "Overview & Stay", icon: "🏨" },
-                { id: "rooms", label: isAr ? "خيارات وتجهيزات الغرف" : "Room Comfort", icon: "🛏️" },
-                { id: "amenities", label: isAr ? "المرافق والخدمات" : "Amenities", icon: "✨" },
-                { id: "location", label: isAr ? "الموقع والمعالم" : "Location", icon: "📍" },
+                { id: "overview", label: isAr ? "نبذة وتجربة الإقامة" : "Overview & Stay", icon: <Building2 className="w-4 h-4" aria-hidden="true" /> },
+                { id: "rooms", label: isAr ? "خيارات وتجهيزات الغرف" : "Room Comfort", icon: <BedDouble className="w-4 h-4" aria-hidden="true" /> },
+                { id: "amenities", label: isAr ? "المرافق والخدمات" : "Amenities", icon: <Sparkles className="w-4 h-4" aria-hidden="true" /> },
+                { id: "location", label: isAr ? "الموقع والمعالم" : "Location", icon: <MapPin className="w-4 h-4" aria-hidden="true" /> },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -538,7 +539,7 @@ function HotelDetailsView({
                       : "text-slate-400 hover:text-white hover:bg-white/5"
                   }`}
                 >
-                  <span>{tab.icon}</span>
+                  {tab.icon}
                   <span className="hidden sm:inline">{tab.label}</span>
                 </button>
               ))}
@@ -548,7 +549,7 @@ function HotelDetailsView({
             {activeTab === "overview" && (
               <div className="rounded-3xl bg-slate-800/60 border border-white/10 p-6 sm:p-8 space-y-4 backdrop-blur-xl animate-in fade-in duration-300 shadow-md">
                 <div className="flex items-center gap-2.5 text-amber-400 font-black text-lg sm:text-xl">
-                  <span>🏨</span>
+                  <Building2 className="w-5 h-5" aria-hidden="true" />
                   <h2>{isAr ? "نبذة عن الفندق والضيافة" : "About the Hotel & Stay"}</h2>
                 </div>
                 <p className="text-slate-300 text-sm sm:text-base leading-relaxed font-normal">
@@ -558,13 +559,13 @@ function HotelDetailsView({
                 {/* Highlights tags */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-white/10">
                   {[
-                    { title: isAr ? "إطلالة بانورامية ساحرة" : "Scenic Panoramic Views", icon: "🌅" },
-                    { title: isAr ? "مستوى نظافة وتعقيم فندقي عالمي" : "Hospitality Grade Cleanliness", icon: "🧼" },
-                    { title: isAr ? "خدمة غرف وسرعة استجابة فورية" : "Rapid Concierge & Room Service", icon: "🛎️" },
-                    { title: isAr ? "قريب من المعالم والمراكز الحيوية" : "Prime Access to Highlights", icon: "📍" },
+                    { title: isAr ? "إطلالة بانورامية ساحرة" : "Scenic Panoramic Views", icon: <Sun className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" /> },
+                    { title: isAr ? "مستوى نظافة وتعقيم فندقي عالمي" : "Hospitality Grade Cleanliness", icon: <Sparkles className="w-4 h-4 text-teal-300 shrink-0" aria-hidden="true" /> },
+                    { title: isAr ? "خدمة غرف وسرعة استجابة فورية" : "Rapid Concierge & Room Service", icon: <ConciergeBell className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" /> },
+                    { title: isAr ? "قريب من المعالم والمراكز الحيوية" : "Prime Access to Highlights", icon: <MapPin className="w-4 h-4 text-teal-300 shrink-0" aria-hidden="true" /> },
                   ].map((hl, i) => (
                     <div key={i} className="flex items-center gap-2.5 p-3 rounded-2xl bg-white/5 border border-white/5 text-xs sm:text-sm font-bold text-slate-200">
-                      <span className="text-lg">{hl.icon}</span>
+                      {hl.icon}
                       <span>{hl.title}</span>
                     </div>
                   ))}
@@ -576,7 +577,7 @@ function HotelDetailsView({
             {activeTab === "rooms" && (
               <div className="rounded-3xl bg-slate-800/60 border border-white/10 p-6 sm:p-8 space-y-5 backdrop-blur-xl animate-in fade-in duration-300 shadow-md">
                 <div className="flex items-center gap-2.5 text-amber-400 font-black text-lg sm:text-xl">
-                  <span>🛏️</span>
+                  <BedDouble className="w-5 h-5" aria-hidden="true" />
                   <h2>{isAr ? "خيارات وتجهيزات الغرف والأجنحة الفاخرة" : "Room Categories & Comfort"}</h2>
                 </div>
                 
@@ -613,14 +614,14 @@ function HotelDetailsView({
                         </span>
                       </div>
                       <div className="text-xs text-amber-200/90 font-bold flex items-center gap-1.5">
-                        <span>🛏️</span>
+                        <BedDouble className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{room.bed}</span>
                       </div>
                       <p className="text-xs text-slate-300 font-medium leading-relaxed">
                         {room.specs}
                       </p>
                       <div className="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-black pt-1">
-                        <span>✓</span>
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{room.perk}</span>
                       </div>
                     </div>
@@ -633,7 +634,7 @@ function HotelDetailsView({
             {activeTab === "amenities" && (
               <div className="rounded-3xl bg-slate-800/60 border border-white/10 p-6 sm:p-8 space-y-5 backdrop-blur-xl animate-in fade-in duration-300 shadow-md">
                 <div className="flex items-center gap-2.5 text-amber-400 font-black text-lg sm:text-xl">
-                  <span>✨</span>
+                  <Sparkles className="w-5 h-5" aria-hidden="true" />
                   <h2>{isAr ? "المرافق والخدمات المتوفرة" : "Key Amenities & Facilities"}</h2>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -642,7 +643,7 @@ function HotelDetailsView({
                       key={idx}
                       className="p-4 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors border border-white/10 flex items-start gap-3.5"
                     >
-                      <span className="text-3xl shrink-0 mt-0.5">{item.icon}</span>
+                      <span className="w-10 h-10 rounded-xl bg-white/10 grid place-items-center shrink-0 mt-0.5">{item.icon}</span>
                       <div className="space-y-0.5">
                         <div className="font-black text-sm text-white">{item.title}</div>
                         <div className="text-xs text-slate-400 font-medium leading-relaxed">{item.desc}</div>
@@ -657,7 +658,7 @@ function HotelDetailsView({
             {activeTab === "location" && (
               <div className="rounded-3xl bg-slate-800/60 border border-white/10 p-6 sm:p-8 space-y-5 backdrop-blur-xl animate-in fade-in duration-300 shadow-md">
                 <div className="flex items-center gap-2.5 text-amber-400 font-black text-lg sm:text-xl">
-                  <span>📍</span>
+                  <MapPin className="w-5 h-5" aria-hidden="true" />
                   <h2>{isAr ? "الموقع الجغرافي والمعالم المجاورة" : "Location & Surroundings"}</h2>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-medium">
@@ -670,7 +671,7 @@ function HotelDetailsView({
                 <div className="p-5 rounded-2xl bg-teal-900/40 border border-teal-400/30 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="space-y-1 text-right w-full sm:w-auto">
                     <div className="text-sm font-black text-white flex items-center gap-2">
-                      <span>🗺️</span>
+                      <Map className="w-4 h-4 text-teal-300" aria-hidden="true" />
                       <span>{isAr ? "توجيه نظام الملاحة (GPS)" : "GPS Direct Navigation"}</span>
                     </div>
                     <div className="text-xs text-slate-400 font-medium">
@@ -702,7 +703,7 @@ function HotelDetailsView({
 
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-black border border-amber-400/30">
-                  <span>👑</span>
+                  <Crown className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{isAr ? "بطاقة الضيافة الحصرية" : "Dallani VIP Pass"}</span>
                 </div>
                 <div className="text-xl sm:text-2xl font-black text-white">
@@ -721,7 +722,7 @@ function HotelDetailsView({
                   href={`tel:${hotel.phone}`}
                   className="w-full py-3.5 px-4 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs sm:text-sm transition flex items-center justify-center gap-2.5 shadow-md active:scale-98 cursor-pointer"
                 >
-                  <span className="text-base">📞</span>
+                  <Phone className="w-4 h-4" aria-hidden="true" />
                   <span>{isAr ? `اتصال فوري بالاستقبال (${hotel.phone})` : `Call Front Desk (${hotel.phone})`}</span>
                 </a>
 
@@ -733,7 +734,7 @@ function HotelDetailsView({
                   rel="noreferrer"
                   className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm transition flex items-center justify-center gap-2.5 shadow-md active:scale-98 cursor-pointer"
                 >
-                  <span className="text-base">💬</span>
+                  <MessageCircle className="w-4 h-4" aria-hidden="true" />
                   <span>{isAr ? "مراسلة واستعلام عبر واتساب" : "WhatsApp VIP Inquiry"}</span>
                 </a>
 
@@ -745,7 +746,7 @@ function HotelDetailsView({
                   rel="noreferrer"
                   className="w-full py-3 px-4 rounded-2xl bg-white/10 hover:bg-white/20 text-slate-200 font-black text-xs transition flex items-center justify-center gap-2 border border-white/15"
                 >
-                  <span>📍</span>
+                  <MapPin className="w-4 h-4" aria-hidden="true" />
                   <span>{isAr ? "عرض الموقع في خرائط Google" : "Open in Google Maps"}</span>
                 </a>
               </div>
@@ -753,15 +754,15 @@ function HotelDetailsView({
               {/* Verified Quick Stats */}
               <div className="pt-4 border-t border-white/10 text-xs text-slate-400 space-y-2.5 font-bold">
                 <div className="flex items-center justify-between">
-                  <span>🛎️ {isAr ? "خدمة الاستقبال والكونسيرج:" : "Front Desk:"}</span>
+                  <span className="inline-flex items-center gap-1.5"><ConciergeBell className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "خدمة الاستقبال والكونسيرج:" : "Front Desk:"}</span>
                   <span className="text-emerald-400 font-black">{isAr ? "24 ساعة يومياً" : "24/7 Active"}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>💳 {isAr ? "طرق الدفع المعتمدة:" : "Payment:"}</span>
+                  <span className="inline-flex items-center gap-1.5"><CreditCard className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "طرق الدفع المعتمدة:" : "Payment:"}</span>
                   <span className="text-white font-black">{isAr ? "نقداً، بطاقات، سداد، تداول" : "Cash, Cards, Sadad"}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>🛡️ {isAr ? "حالة الاعتماد:" : "Status:"}</span>
+                  <span className="inline-flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "حالة الاعتماد:" : "Status:"}</span>
                   <span className="text-amber-300 font-black">{isAr ? "شريك معتمد وموثق" : "Verified Partner"}</span>
                 </div>
               </div>
@@ -792,9 +793,10 @@ function HotelDetailsView({
             <button
               type="button"
               onClick={() => setLightboxOpen(false)}
-              className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xl font-black transition-colors cursor-pointer"
+              aria-label={isAr ? "إغلاق" : "Close"}
+              className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
             >
-              ✕
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 
@@ -1074,7 +1076,8 @@ function HotelsPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#00736F]/90 via-[#00736F]/45 to-transparent z-10" />
         <div className="relative z-20 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-12 text-white">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-md text-xs font-black w-fit mb-2.5 border border-white/25">
-            🏨 {isAr ? "دليل واستعراض الفنادق وأماكن الإقامة في ليبيا (للعرض والتعريف فقط)" : "Hotels & Stays Directory in Libya (Showcase Only)"}
+            <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{isAr ? "دليل واستعراض الفنادق وأماكن الإقامة في ليبيا (للعرض والتعريف فقط)" : "Hotels & Stays Directory in Libya (Showcase Only)"}</span>
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-black drop-shadow-lg tracking-tight">
             {isAr ? "اختر مكان إقامتك واستكشف خدمات الفنادق" : "Discover premier verified stays across Libya"}
@@ -1094,7 +1097,7 @@ function HotelsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 p-3 bg-[#F0F4F8] rounded-2xl border border-teal-100">
             {/* Search Input */}
             <div className="lg:col-span-5 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <span className="text-[#00736F] font-bold text-base">🔍</span>
+              <span className="text-[#00736F] grid place-items-center"><Search className="w-4 h-4" aria-hidden="true" /></span>
               <div className="relative flex-1">
                 <label className="text-[11px] font-black text-[#00736F] block mb-0.5">
                   {isAr ? "البحث عن فندق أو وجهة:" : "Search Hotel or City:"}
@@ -1112,10 +1115,12 @@ function HotelsPage() {
                 />
                 {searchQuery && (
                   <button
+                    type="button"
                     onClick={() => setSearchQuery("")}
-                    className="absolute left-0 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5A6A85]"
+                    aria-label={isAr ? "مسح البحث" : "Clear search"}
+                    className="absolute left-0 top-1/2 -translate-y-1/2 text-[#5A6A85] hover:text-slate-800 cursor-pointer"
                   >
-                    ✕
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -1123,7 +1128,7 @@ function HotelsPage() {
 
             {/* City / Destination Select */}
             <div className="lg:col-span-4 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <span className="text-[#00736F] font-bold text-base">📍</span>
+              <span className="text-[#00736F] grid place-items-center"><MapPin className="w-4 h-4" aria-hidden="true" /></span>
               <div className="flex-1">
                 <label className="text-[11px] font-black text-[#00736F] block mb-0.5">
                   {isAr ? "المدينة والوجهة:" : "City & Destination:"}
@@ -1188,7 +1193,7 @@ function HotelsPage() {
         <section className="space-y-4">
           <div>
             <h3 className="text-xl sm:text-2xl font-black text-[#0F172A] flex items-center gap-2">
-              <span>🏨</span>
+              <Building2 className="w-6 h-6 text-[#00736F]" aria-hidden="true" />
               <span>{isAr ? "تصفح حسب نوع مكان الإقامة في ليبيا" : "Browse by Property Type in Libya"}</span>
             </h3>
             <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
@@ -1279,15 +1284,16 @@ function HotelsPage() {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
                     <div className="relative z-10 flex items-center justify-between">
-                      <span className="px-3.5 py-1 rounded-full text-white text-xs font-black bg-amber-500 shadow-xs">
-                        🌟 {isAr ? "عرض شامل (كافة الأماكن)" : "All Accommodations"}
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-white text-xs font-black bg-amber-500 shadow-xs">
+                        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{isAr ? "عرض شامل (كافة الأماكن)" : "All Accommodations"}</span>
                       </span>
                       <button
                         type="button"
                         onClick={() => setPropertyType("none")}
                         className="px-4 py-2 rounded-2xl bg-white/20 hover:bg-white text-white hover:text-slate-900 backdrop-blur-md border border-white/30 text-xs font-black transition cursor-pointer flex items-center gap-1.5 shadow-md"
                       >
-                        <span>✕</span>
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{isAr ? "العودة للتصنيفات" : "Show Categories"}</span>
                       </button>
                     </div>
@@ -1366,7 +1372,7 @@ function HotelsPage() {
                         onClick={() => setPropertyType("all")}
                         className="px-3.5 py-1.5 rounded-2xl bg-amber-500/80 hover:bg-amber-500 text-white backdrop-blur-md border border-white/30 text-xs font-black transition cursor-pointer flex items-center gap-1 shadow-sm"
                       >
-                        <span>🌟</span>
+                        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{isAr ? "عرض الكل" : "View All"}</span>
                       </button>
                       <button
@@ -1374,7 +1380,7 @@ function HotelsPage() {
                         onClick={() => setPropertyType("none")}
                         className="px-3.5 py-1.5 rounded-2xl bg-white/20 hover:bg-white text-white hover:text-slate-900 backdrop-blur-md border border-white/30 text-xs font-black transition cursor-pointer flex items-center gap-1 shadow-md"
                       >
-                        <span>✕</span>
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{isAr ? "عرض باقي التصنيفات" : "Show All"}</span>
                       </button>
                     </div>
@@ -1389,9 +1395,9 @@ function HotelsPage() {
                       {activeCat.desc}
                     </p>
                     <div className="text-xs text-white/90 font-bold flex items-center gap-2 pt-1">
-                      <span>✓ {activeCat.count}</span>
+                      <span className="inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" aria-hidden="true" /> {activeCat.count}</span>
                       <span>·</span>
-                      <span className="text-amber-400 font-bold">🏷️ خصم معتمد 15% لرواد منصة دلّني</span>
+                      <span className="text-amber-400 font-bold inline-flex items-center gap-1"><Tag className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "خصم معتمد 15% لرواد منصة دلّني" : "Verified 15% Dallani Perk"}</span>
                     </div>
                   </div>
                 </div>
@@ -1405,7 +1411,7 @@ function HotelsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-xl sm:text-2xl font-black text-[#0F172A] flex items-center gap-2">
-                <span>🏨</span>
+                <Building2 className="w-6 h-6 text-[#00736F]" aria-hidden="true" />
                 <span>
                   {propertyType === "none"
                     ? (isAr ? "أماكن الإقامة والفنادق في ليبيا" : "Accommodations in Libya")
@@ -1422,18 +1428,18 @@ function HotelsPage() {
                   <button
                     type="button"
                     onClick={() => scrollHotels("right")}
-                    className="w-8 h-8 rounded-xl bg-white hover:bg-[#00736F] text-[#00736F] hover:text-white border border-slate-200 shadow-xs transition flex items-center justify-center font-black cursor-pointer text-sm"
+                    className="w-8 h-8 rounded-xl bg-white hover:bg-[#00736F] text-[#00736F] hover:text-white border border-slate-200 shadow-xs transition flex items-center justify-center cursor-pointer"
                     title={isAr ? "تمرير لليمين" : "Scroll Right"}
                   >
-                    <span>➔</span>
+                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     onClick={() => scrollHotels("left")}
-                    className="w-8 h-8 rounded-xl bg-white hover:bg-[#00736F] text-[#00736F] hover:text-white border border-slate-200 shadow-xs transition flex items-center justify-center font-black cursor-pointer text-sm"
+                    className="w-8 h-8 rounded-xl bg-white hover:bg-[#00736F] text-[#00736F] hover:text-white border border-slate-200 shadow-xs transition flex items-center justify-center cursor-pointer"
                     title={isAr ? "تمرير لليسار" : "Scroll Left"}
                   >
-                    <span className="rotate-180 inline-block">➔</span>
+                    <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
                 <span className="text-xs font-black text-slate-700 bg-white px-3.5 py-2 rounded-2xl border border-slate-200 shadow-xs shrink-0 flex items-center gap-1.5">
@@ -1447,34 +1453,31 @@ function HotelsPage() {
 
           {/* Prompt banner when no category is selected yet */}
           {propertyType === "none" ? (
-            <div className="bg-white rounded-3xl p-10 sm:p-14 text-center border-2 border-dashed border-[#00736F]/20 shadow-xs space-y-4 my-4">
-              <div className="text-4xl sm:text-5xl mb-2">🏨</div>
-              <h4 className="text-lg sm:text-xl font-black text-[#00736F]">
-                {isAr ? "يرجى اختيار نوع مكان الإقامة أعلاه لعرض الأماكن المتاحة" : "Please select a property category above to view available stays"}
-              </h4>
-              <p className="text-xs sm:text-sm text-slate-500 font-semibold max-w-lg mx-auto leading-relaxed">
-                {isAr
-                  ? "اضغط على أي تصنيف بالأعلى (فنادق فاخرة، منتجعات سياحية، شقق فندقية، مخيمات صحراوية) أو انقر على 'عرض الكل' لعرض كافة الأماكن فوراً."
-                  : "Pick from luxury hotels, touristic resorts, apartments, desert camps, or click 'View All' above."}
-              </p>
-              <div className="flex flex-wrap justify-center gap-2 pt-2">
-                {[
-                  { id: "all", label: isAr ? "🌟 عرض الكل (كافة الأماكن)" : "🌟 View All" },
-                  { id: "hotel", label: isAr ? "🏨 فنادق فاخرة" : "Hotels" },
-                  { id: "resort", label: isAr ? "🏖️ منتجعات سياحية" : "Resorts" },
-                  { id: "apartment", label: isAr ? "🏢 شقق فندقية" : "Apartments" },
-                  { id: "heritage", label: isAr ? "⛺ مخيمات صحراوية" : "Desert Camps" },
-                ].map((btn) => (
-                  <button
-                    key={btn.id}
-                    type="button"
-                    onClick={() => setPropertyType(btn.id)}
-                    className="px-3.5 py-2 rounded-xl bg-[#FAF7F2] hover:bg-[#00736F] text-[#00736F] hover:text-white border border-[#E8E2D6] text-xs font-black transition cursor-pointer shadow-xs"
-                  >
-                    {btn.label}
-                  </button>
-                ))}
+            <div className="flex flex-col sm:flex-row items-center gap-5 p-6 sm:p-8 bg-[#EAF4F3] rounded-3xl text-center sm:text-start">
+              <span className="w-16 h-16 shrink-0 rounded-2xl bg-white text-[#00736F] grid place-items-center">
+                <BedDouble className="w-8 h-8" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <div className="flex-1">
+                <h3 className="text-xl sm:text-2xl font-black text-[#0F172A]">
+                  {hotels.length === 0
+                    ? (isAr ? "تُضاف أماكن الإقامة قريباً" : "Hotels & stays are coming soon")
+                    : (isAr ? "اختر تصنيفاً لتظهر الأماكن هنا" : "Pick a category to see its places here")}
+                </h3>
+                <p className="mt-1.5 text-[15px] text-slate-600 leading-relaxed">
+                  {hotels.length === 0
+                    ? (isAr ? "تعمل إدارة دلّني على اعتماد شركاء جدد في المدن الليبية؛ عُد لاحقاً أو ابدأ بحجز رحلتك." : "Delni is onboarding partners across Libyan cities; come back soon or start by booking a trip.")
+                    : (isAr ? "أو اكتب اسم فندق في خانة البحث، أو اختر مدينة أو تصنيف نجوم." : "Or type a hotel name in the search box, or choose a city or star rating.")}
+                </p>
               </div>
+              {hotels.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPropertyType("all")}
+                  className="press shrink-0 h-12 px-6 rounded-full bg-[#00736F] hover:bg-[#005B57] text-white font-black text-sm transition-colors cursor-pointer"
+                >
+                  {isAr ? "عرض كل الأماكن" : "Show all places"}
+                </button>
+              )}
             </div>
           ) : (
             <div className="space-y-6">
@@ -1560,7 +1563,7 @@ function HotelsPage() {
                             className="flex-1 h-11 rounded-full bg-[#00736F] hover:bg-[#0F172A] text-white font-black text-xs transition-colors flex items-center justify-center gap-2 shadow-md cursor-pointer"
                           >
                             <span>{isAr ? "عرض التفاصيل" : "View details"}</span>
-                            <span className="transition-transform duration-300 group-hover:-translate-x-1">←</span>
+                            <ChevronLeft className={`w-4 h-4 transition-transform duration-300 group-hover:-translate-x-1 ${isAr ? "" : "rotate-180"}`} aria-hidden="true" />
                           </button>
                           {h.phone && (
                             <a
@@ -1603,7 +1606,7 @@ function HotelsPage() {
 
               {filtered.length === 0 && (
                 <div className="text-center py-16 bg-white rounded-3xl border border-slate-200">
-                  <div className="text-4xl mb-2">🏨</div>
+                  <SearchX className="w-10 h-10 mx-auto mb-3 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
                   <h4 className="font-black text-slate-800 text-base">
                     {isAr ? "لم نجد فنادق تطابق معايير بحثك" : "No hotels matched your criteria"}
                   </h4>

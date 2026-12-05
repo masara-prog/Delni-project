@@ -1,5 +1,5 @@
 import React from "react";
-import { X, Phone } from "lucide-react";
+import { X, Phone, Bus, Users } from "lucide-react";
 
 export interface VehicleDetailsData {
   plate_number?: string;
@@ -61,7 +61,7 @@ export function VehicleDetailsModal({ vehicle, onClose }: VehicleDetailsModalPro
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 bg-[#00736F] text-white">
           <div className="flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-white/10 text-xl">🚍</span>
+            <span className="p-2 rounded-xl bg-white/10 flex items-center justify-center"><Bus className="w-5 h-5 text-white" /></span>
             <div>
               <h3 className="text-base font-black">{model}</h3>
               {plate && <p className="text-xs text-teal-200 font-mono">رقم اللوحة: {plate}</p>}
@@ -82,14 +82,16 @@ export function VehicleDetailsModal({ vehicle, onClose }: VehicleDetailsModalPro
             <div className="h-52 sm:h-60 rounded-2xl overflow-hidden relative border border-slate-200 bg-slate-100">
               <img src={photo} alt={model} className="w-full h-full object-cover" />
               {capacity && (
-                <span className="absolute bottom-3 right-3 bg-black/70 backdrop-blur-md px-3 py-1 rounded-xl text-white text-xs font-bold">
-                  👥 {capacity} راكب
+                <span className="absolute bottom-3 right-3 bg-black/70 backdrop-blur-md px-3 py-1 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-amber-300" />
+                  <span>{capacity} راكب</span>
                 </span>
               )}
             </div>
           ) : (
-            <div className="h-28 rounded-2xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-xs font-bold text-slate-500">
-              🚍 لا توجد صورة مسجلة لهذه المركبة
+            <div className="h-28 rounded-2xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center gap-2 text-xs font-bold text-slate-500">
+              <Bus className="w-4 h-4 text-slate-400" />
+              <span>لا توجد صورة مسجلة لهذه المركبة</span>
             </div>
           )}
 

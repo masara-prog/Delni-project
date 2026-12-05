@@ -11,7 +11,7 @@ import { getStoredSession, apiGetTouristBookings, apiUpdateTouristProfile, apiGe
 import { submitTripReview, fetchMyTripReviews } from "@/lib/reviews";
 import { useFavorites } from "@/lib/favorites";
 import { FavoritesWishlist } from "@/components/FavoritesWishlist";
-import { Star, Heart, Phone, Mail } from "lucide-react";
+import { Star, Heart, Phone, Mail, Building2 } from "lucide-react";
 
 function formatTripDate(val: any): string {
   if (!val) return "غير محدد";
@@ -878,7 +878,7 @@ function TouristDashboard() {
                         {p.hotels && p.hotels.length > 0 && (
                           <div className="p-2.5 rounded-lg bg-teal-50/80 border border-teal-200 text-teal-950 space-y-1">
                             <span className="font-black text-xs flex items-center gap-1.5 text-teal-900">
-                              <span>🏨</span>
+                              <Building2 className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" />
                               <span>الفنادق وأماكن الإقامة المعتمدة للرحلة:</span>
                             </span>
                             <div className="flex flex-wrap gap-2 pt-1">

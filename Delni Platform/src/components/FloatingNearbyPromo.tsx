@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { Building2, ChevronLeft, ChevronRight, Gift, MapPin, Minus, Sparkles, UtensilsCrossed, X } from "lucide-react";
 import { FavoriteButton } from "./FavoriteButton";
 
 interface FloatingNearbyPromoProps {
@@ -124,8 +125,8 @@ export const FloatingNearbyPromo: React.FC<FloatingNearbyPromoProps> = ({
         className="fixed bottom-4 right-4 z-40 flex items-center gap-2 pl-4 pr-2 h-12 rounded-full bg-[#00736F] text-white shadow-[0_10px_30px_rgba(0,115,111,0.4)] hover:scale-105 active:scale-95 transition cursor-pointer animate-in fade-in zoom-in-90 duration-300"
         aria-label={isAr ? "عرض العروض القريبة" : "Show nearby offers"}
       >
-        <span className="relative w-8 h-8 rounded-full bg-white/15 grid place-items-center text-base">
-          🎁
+        <span className="relative w-8 h-8 rounded-full bg-white/15 grid place-items-center">
+          <Gift className="w-4 h-4" aria-hidden="true" />
           <span className="absolute -top-1 -left-1 min-w-4 h-4 px-1 rounded-full bg-amber-400 text-[#0B1727] text-[10px] font-black grid place-items-center">
             {visible.length}
           </span>
@@ -144,7 +145,7 @@ export const FloatingNearbyPromo: React.FC<FloatingNearbyPromoProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between gap-2 mb-2 px-3 py-2 rounded-2xl bg-[#0B1727]/95 backdrop-blur text-white shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-300">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-base animate-pulse">✨</span>
+          <Sparkles className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <div className="text-[12px] font-black truncate">{isAr ? "إقامة وطعام قرب وجهتك" : "Stay & dine near your trip"}</div>
             <div className="text-[10.5px] text-white/60 font-bold">
@@ -159,15 +160,15 @@ export const FloatingNearbyPromo: React.FC<FloatingNearbyPromoProps> = ({
             title={isAr ? "تصغير" : "Minimise"}
             className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/25 grid place-items-center text-sm font-black transition cursor-pointer"
           >
-            –
+            <Minus className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={closeAll}
             title={isAr ? "إغلاق العروض لهذه الجلسة" : "Close offers"}
-            className="w-7 h-7 rounded-full bg-white/10 hover:bg-red-500 grid place-items-center text-xs font-black transition cursor-pointer"
+            className="w-7 h-7 rounded-full bg-white/10 hover:bg-red-500 grid place-items-center transition cursor-pointer"
           >
-            ✕
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -203,17 +204,17 @@ export const FloatingNearbyPromo: React.FC<FloatingNearbyPromoProps> = ({
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <span
-                    className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${p.type === "hotel" ? "bg-sky-100 text-sky-800" : "bg-orange-100 text-orange-800"}`}
+                    className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full ${p.type === "hotel" ? "bg-sky-100 text-sky-800" : "bg-orange-100 text-orange-800"}`}
                   >
-                    {p.type === "hotel" ? "🏨" : "🍽️"} {p.category}
+                    {p.type === "hotel" ? <Building2 className="w-3 h-3" aria-hidden="true" /> : <UtensilsCrossed className="w-3 h-3" aria-hidden="true" />} {p.category}
                   </span>
                   {p.stars > 0 && <span className="text-[10px] text-amber-500 font-black">{"★".repeat(Math.min(5, p.stars))}</span>}
                 </div>
                 <h4 className="font-black text-[13px] text-[#0F172A] truncate">{p.name}</h4>
-                <div className="text-[11px] text-slate-500 font-bold truncate">📍 {p.city}</div>
+                <div className="text-[11px] text-slate-500 font-bold truncate flex items-center gap-1"><MapPin className="w-3 h-3 shrink-0" aria-hidden="true" /> {p.city}</div>
                 <div className="text-[11px] font-black text-[#00736F] mt-0.5 flex items-center gap-1 group-hover:gap-2 transition-all">
                   {p.discount > 0 ? (isAr ? `خصم ${p.discount}% لعملاء دلّني` : `${p.discount}% off with Delni`) : isAr ? "شاهد التفاصيل" : "View details"}
-                  <span>{isAr ? "←" : "→"}</span>
+                  {isAr ? <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />}
                 </div>
               </div>
             </Link>
@@ -223,9 +224,9 @@ export const FloatingNearbyPromo: React.FC<FloatingNearbyPromoProps> = ({
                 type="button"
                 onClick={() => setHidden((h) => [...h, `${p.type}:${p.id}`])}
                 title={isAr ? "إخفاء هذا العرض" : "Hide this offer"}
-                className="w-6 h-6 rounded-full bg-white shadow border border-slate-200 text-slate-500 hover:bg-red-500 hover:text-white text-[10px] font-black grid place-items-center transition cursor-pointer"
+                className="w-6 h-6 rounded-full bg-white shadow border border-slate-200 text-slate-500 hover:bg-red-500 hover:text-white grid place-items-center transition cursor-pointer"
               >
-                ✕
+                <X className="w-3 h-3" aria-hidden="true" />
               </button>
             </div>
           </div>

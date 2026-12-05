@@ -1,6 +1,7 @@
 import { platformConfirm } from "@/components/PlatformAlert";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, type ReactNode } from "react";
+import { Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
 import { useLanguage } from "@/lib/i18n";
 import { 
@@ -1482,7 +1483,7 @@ function AdminDashboard() {
     { id: "bookings", label: isAr ? "سجل الحجوزات والدفع" : "Bookings & Payments", icon: "🎟️", badge: [...dailyBookings, ...weeklyBookings].filter(b => b.payment_status !== "paid").length || undefined },
     { id: "offers", label: isAr ? "العروض الترويجية" : "Promotions & Offers", icon: "🎯" },
     { id: "private_trips", label: isAr ? "الرحلات الخاصة" : "Private Custom Trips", icon: "👑", badge: privateTrips.filter(p => p.status_order === "قيد الدراسة" || p.status_order === "اعتذر المرشد").length || undefined },
-    { id: "hotels", label: isAr ? "أماكن الإقامة والفنادق" : "Hotels & Stays", icon: "🏨" },
+    { id: "hotels", label: isAr ? "أماكن الإقامة والفنادق" : "Hotels & Stays", icon: "" },
     { id: "restaurants", label: isAr ? "المطاعم والمقاهي" : "Restaurants & Cafés", icon: "🍽️" },
     { id: "landmarks", label: isAr ? "المعالم السياحية" : "Landmarks", icon: "🏛️" },
     { id: "reviews", label: isAr ? "التقييمات والمراجعات" : "Reviews & Ratings", icon: "⭐" },
@@ -1580,7 +1581,7 @@ function AdminDashboard() {
                 <QuickAction icon="🚌" label="إضافة شركة نقل" onClick={() => setShowAddCompany(true)} />
                 <QuickAction icon="🧭" label="رحلة يومية" onClick={() => setShowAddTrip("daily")} />
                 <QuickAction icon="🗓️" label="رحلة أسبوعية" onClick={() => setShowAddTrip("weekly")} />
-                <QuickAction icon="🏨" label="إضافة فندق" onClick={() => setShowAddHotel(true)} />
+                <QuickAction icon={<Building2 className="w-5 h-5 text-[#00736F]" aria-hidden="true" />} label="إضافة فندق" onClick={() => setShowAddHotel(true)} />
                 <QuickAction icon="🍽️" label="إضافة مطعم" onClick={() => setShowAddRestaurant(true)} />
                 <QuickAction icon="🏛️" label="معلم سياحي" onClick={() => setShowAddAttraction(true)} />
                 <QuickAction icon="🎯" label="عرض يومي" onClick={() => setShowAddDailyOffer(true)} />
@@ -3018,7 +3019,7 @@ function AdminDashboard() {
 
           {active === "hotels" && (
           <SectionCard
-            title="🏨 دليل أماكن الإقامة والفنادق في ليبيا (فنادق فاخرة — منتجعات — شقق فندقية — مخيمات صحراوية)"
+            title={<span className="inline-flex items-center gap-2"><Building2 className="w-5 h-5 text-[#00736F]" aria-hidden="true" /><span>دليل أماكن الإقامة والفنادق في ليبيا (فنادق فاخرة — منتجعات — شقق فندقية — مخيمات صحراوية)</span></span>}
             action={
               <button
                 onClick={() => setShowAddHotel(true)}
@@ -3036,7 +3037,7 @@ function AdminDashboard() {
                 name: h.name,
                 sub: `${h.city} · ${"★".repeat(h.stars)} · خصم ${h.discount_percentage ?? 0}%`,
                 image: h.hotel_photo_1,
-                icon: "🏨",
+                icon: <Building2 className="w-5 h-5 text-[#00736F]" aria-hidden="true" />,
                 suspended: h.partnership_status === "موقوف",
               })}
               details={(h) => (
@@ -3506,7 +3507,7 @@ function CompactEntityList<T>({
   limit = 2,
 }: {
   items: T[];
-  summary: (item: T) => { key: string; name: string; sub: string; image?: string; icon: string; suspended?: boolean };
+  summary: (item: T) => { key: string; name: string; sub: string; image?: string; icon: ReactNode; suspended?: boolean };
   details: (item: T) => ReactNode;
   emptyText: string;
   limit?: number;
@@ -3564,7 +3565,7 @@ function CompactEntityList<T>({
   );
 }
 
-function QuickAction({ icon, label, onClick }: { icon: string; label: string; onClick?: () => void }) {
+function QuickAction({ icon, label, onClick }: { icon: ReactNode; label: string; onClick?: () => void }) {
   return (
     <button onClick={onClick} className="p-3 rounded-xl border border-border hover:border-primary hover:bg-primary/5 transition text-right w-full group">
       <div className="text-xl group-hover:scale-110 transition-transform" aria-hidden="true">{icon}</div>
@@ -5611,7 +5612,7 @@ function TripHotelSelector({
     <div className="p-4 bg-teal-50/70 rounded-2xl border border-teal-200 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="font-black text-teal-950 text-sm flex items-center gap-1.5">
-          <span>🏨</span>
+          <Building2 className="w-4 h-4 text-[#00736F]" aria-hidden="true" />
           <span>فنادق ومخيمات الإقامة (إمكانية اختيار أكثر من فندق وتصفية بالمدينة)</span>
         </div>
         <div className="flex items-center gap-2">
@@ -7579,8 +7580,8 @@ function EvaluatePrivateTripModal({
         {/* Multi-Hotel Selection - Admin Duty (M:N Relational Table: hotels_trip_private) */}
         <div className="p-3.5 rounded-xl border border-teal-200 bg-teal-50/40 space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-black text-teal-900 block flex items-center gap-1.5">
-              <span>🏨</span>
+            <label className="text-xs font-black text-teal-900 flex items-center gap-1.5">
+              <Building2 className="w-4 h-4 text-[#00736F]" aria-hidden="true" />
               <span>تخصيص أماكن الإقامة والفنادق المقترحة (يمكن اختيار أكثر من فندق):</span>
             </label>
             <span className="text-[11px] font-bold text-teal-700 bg-teal-100 px-2 py-0.5 rounded-full">
@@ -7779,10 +7780,10 @@ function HotelModal({
   const [p5, setP5] = useState(hotel?.hotel_photo_5 || "");
 
   const propertyOptions = [
-    { id: "hotel", label: "🏨 فندق فاخر", desc: "فنادق مصنفة وضيافة راقية ومتميزة" },
-    { id: "resort", label: "🏖️ منتجع سياحي", desc: "منتجعات ساحلية واستجمام وشواطئ" },
-    { id: "apartment", label: "🏢 شقق فندقية", desc: "أجنحة وشقق مفروشة بخصوصية عائلية" },
-    { id: "heritage", label: "⛺ مخيمات صحراوية", desc: "إقامة صحراوية وتخييم أصيل في الواحات والصحراء" },
+    { id: "hotel", label: "فندق فاخر", icon: <Building2 className="w-4 h-4 text-[#00736F] shrink-0" aria-hidden="true" />, desc: "فنادق مصنفة وضيافة راقية ومتميزة" },
+    { id: "resort", label: "منتجع سياحي", icon: <Umbrella className="w-4 h-4 text-[#00736F] shrink-0" aria-hidden="true" />, desc: "منتجعات ساحلية واستجمام وشواطئ" },
+    { id: "apartment", label: "شقق فندقية", icon: <Landmark className="w-4 h-4 text-[#00736F] shrink-0" aria-hidden="true" />, desc: "أجنحة وشقق مفروشة بخصوصية عائلية" },
+    { id: "heritage", label: "مخيمات صحراوية", icon: <Tent className="w-4 h-4 text-[#00736F] shrink-0" aria-hidden="true" />, desc: "إقامة صحراوية وتخييم أصيل في الواحات والصحراء" },
   ];
 
   const libyanCities = [
@@ -7791,14 +7792,14 @@ function HotelModal({
   ];
 
   const availableAmenities = [
-    { id: "مسبح", icon: "🏊" },
-    { id: "واي فاي", icon: "📶" },
-    { id: "موقف", icon: "🅿️" },
-    { id: "خدمة غرف", icon: "🛎️" },
-    { id: "صالة رياضية", icon: "🏋️" },
-    { id: "إطلالة بحرية", icon: "🌊" },
-    { id: "شاطئ خاص", icon: "🏖️" },
-    { id: "مطعم فاخر", icon: "🍽️" },
+    { id: "مسبح", icon: <Waves className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: "واي فاي", icon: <Wifi className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: "موقف", icon: <CarFront className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: "خدمة غرف", icon: <ConciergeBell className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: "صالة رياضية", icon: <Dumbbell className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: "إطلالة بحرية", icon: <Waves className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: "شاطئ خاص", icon: <Umbrella className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: "مطعم فاخر", icon: <UtensilsCrossed className="w-3.5 h-3.5" aria-hidden="true" /> },
   ];
 
   const toggleAmenity = (id: string) => {
@@ -7940,7 +7941,7 @@ function HotelModal({
         {/* Notice Banner */}
         <div className="p-3.5 rounded-2xl bg-teal-50/90 border border-teal-200 text-xs text-[#00736F] flex items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <span className="font-black text-sm block">🏨 إدارة عقد وبيانات مكان الإقامة:</span>
+            <span className="font-black text-sm flex items-center gap-1.5"><Building2 className="w-4 h-4 text-[#00736F]" aria-hidden="true" /><span>إدارة عقد وبيانات مكان الإقامة:</span></span>
             <p className="text-[11px] text-teal-900/90 font-medium">
               يبدأ العقد تلقائياً من يوم التسجيل.
             </p>
@@ -8030,7 +8031,7 @@ function HotelModal({
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  <span>🟢</span>
+                  <span className={`w-2 h-2 rounded-full ${status === "نشط" ? "bg-white" : "bg-emerald-500"}`} />
                   <span>نشط</span>
                 </button>
                 <button
@@ -8042,7 +8043,7 @@ function HotelModal({
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  <span>🔴</span>
+                  <span className={`w-2 h-2 rounded-full ${status === "موقوف" ? "bg-white" : "bg-red-500"}`} />
                   <span>موقوف</span>
                 </button>
               </div>
@@ -8052,8 +8053,8 @@ function HotelModal({
 
         {/* Category Selection */}
         <div className="space-y-1.5">
-          <label className="text-xs font-black text-slate-800 block">
-            ⭐ نوع مكان الإقامة (التصنيف بالمنصة):
+          <label className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+            <Star className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" /><span>نوع مكان الإقامة (التصنيف بالمنصة):</span>
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {propertyOptions.map((opt) => {
@@ -8068,7 +8069,7 @@ function HotelModal({
                       : "border-slate-200 bg-white hover:border-slate-300"
                   }`}
                 >
-                  <div className="text-sm font-black text-slate-900">{opt.label}</div>
+                  <div className="inline-flex items-center justify-center gap-1.5 text-sm font-black text-slate-900">{opt.icon}<span>{opt.label}</span></div>
                   <div className="text-[11px] text-slate-500 leading-tight">{opt.desc}</div>
                 </div>
               );
@@ -8100,11 +8101,11 @@ function HotelModal({
               className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-right outline-none focus:border-[#00736F] bg-white"
             >
               <option value={0}>اختر التصنيف</option>
-              <option value={5}>⭐⭐⭐⭐⭐ 5 نجوم (فاخر)</option>
-              <option value={4}>⭐⭐⭐⭐ 4 نجوم (ممتاز)</option>
-              <option value={3}>⭐⭐⭐ 3 نجوم (جيد جداً)</option>
-              <option value={2}>⭐⭐ 2 نجوم (اقتصادي)</option>
-              <option value={1}>⭐ نجمة واحدة</option>
+              <option value={5}>5 نجوم (فاخر)</option>
+              <option value={4}>4 نجوم (ممتاز)</option>
+              <option value={3}>3 نجوم (جيد جداً)</option>
+              <option value={2}>2 نجوم (اقتصادي)</option>
+              <option value={1}>نجمة واحدة</option>
             </select>
           </div>
         </div>
@@ -8137,8 +8138,8 @@ function HotelModal({
         <Field label="أوقات العمل وتسجيل الوصول والمغادرة *" value={workingHours} onChange={setWorkingHours} />
 
         <div>
-          <label className="text-xs font-bold text-foreground mb-1 block">
-            📍 رابط موقع مكان الإقامة على خرائط Google Maps
+          <label className="text-xs font-bold text-foreground mb-1 flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" /><span>رابط موقع مكان الإقامة على خرائط Google Maps</span>
           </label>
           <div className="flex gap-2">
             <input
@@ -8155,7 +8156,7 @@ function HotelModal({
                 rel="noreferrer"
                 className="px-3 h-10 bg-teal-600 text-white rounded-xl text-xs font-black flex items-center shrink-0 hover:bg-teal-700"
               >
-                🗺️ فتح ↗
+                فتح
               </a>
             )}
           </div>
@@ -8163,8 +8164,8 @@ function HotelModal({
 
         {/* Amenities */}
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-800 block">
-            🛎️ المرافق والخدمات المتاحة:
+          <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" /><span>المرافق والخدمات المتاحة:</span>
           </label>
           <div className="flex flex-wrap gap-1.5">
             {availableAmenities.map(am => {
@@ -8180,9 +8181,9 @@ function HotelModal({
                       : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                   }`}
                 >
-                  <span>{am.icon}</span>
+                  {am.icon}
                   <span>{am.id}</span>
-                  {isChecked && <span className="text-[11px]">✓</span>}
+                  {isChecked && <Check className="w-3 h-3" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -8191,8 +8192,8 @@ function HotelModal({
 
         {/* Description */}
         <div>
-          <label className="text-xs font-bold text-foreground mb-1 block">
-            📝 نبذة تعريفية موجزة ومميزات مكان الإقامة *
+          <label className="text-xs font-bold text-foreground mb-1 flex items-center gap-1.5">
+            <FileText className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" /><span>نبذة تعريفية موجزة ومميزات مكان الإقامة *</span>
           </label>
           <textarea
             value={description}
@@ -8206,8 +8207,8 @@ function HotelModal({
         {/* 5 Photos Section */}
         <div className="pt-3 border-t border-slate-200 space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-black text-slate-900 block">
-              🖼️ معرض الصور الخمسة لمكان الإقامة (تظهر في الكرت والمعاينة):
+            <label className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+              <Camera className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" /><span>معرض الصور الخمسة لمكان الإقامة (تظهر في الكرت والمعاينة):</span>
             </label>
             <span className="text-[11px] text-slate-500 font-bold">5 صور مطلوبة *</span>
           </div>
