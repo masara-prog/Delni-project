@@ -59,7 +59,7 @@ function RoleDashboardsSidebar() {
         </button>
 
         <div className="px-1">
-          <LanguageToggle className="shadow-lg text-[11px] py-2 px-2" />
+          <LanguageToggle className="shadow-lg" />
         </div>
       </div>
 

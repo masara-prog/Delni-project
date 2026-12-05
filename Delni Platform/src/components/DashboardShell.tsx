@@ -1,6 +1,6 @@
 import { sessionGet, sessionSet, sessionRemove } from "@/lib/session";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { useLanguage } from "@/lib/i18n";
@@ -10,7 +10,7 @@ import { platformConfirm } from "@/components/PlatformAlert";
 import { NotificationBell } from "@/components/NotificationBell";
 import {
   BadgeCheck, BedDouble, Bell, Building2, Bus, CalendarDays, Car, ChartColumn, ClipboardCheck, Compass, Crown, Heart, House,
-  IdCard, Landmark, LayoutDashboard, LogOut, MapPin, Megaphone, MessageCircle, ScanLine, Star, Ticket, UserRound, Users, UtensilsCrossed,
+  IdCard, Landmark, LayoutDashboard, LogOut, MapPin, Megaphone, MessageCircle, ScanLine, Star, Ticket, UserRound, Users, UtensilsCrossed, WalletCards,
   type LucideIcon,
 } from "lucide-react";
 
@@ -22,7 +22,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   hotels: BedDouble, restaurants: UtensilsCrossed, landmarks: Landmark,
   reviews: Star, analytics: ChartColumn, inquiries_chat: MessageCircle, notifications: Bell, live_trip: MapPin,
   vehicle: Car, vehicles: Bus, profile: UserRound, calendar: CalendarDays, active_tourists: ClipboardCheck,
-  favorites: Heart, company_payment: Building2,
+  favorites: Heart, company_payment: WalletCards,
 };
 
 export type NavItem = { id: string; label: string; icon: string; badge?: string | number; group?: string };
@@ -48,6 +48,7 @@ export function DashboardShell({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
   const [showSupportChat, setShowSupportChat] = useState(false);
   const { dir, language } = useLanguage();
   const isAr = language === 'ar';
@@ -125,6 +126,25 @@ export function DashboardShell({
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
+
+  // A soft entrance when another section opens (WAAPI: the section is not remounted, so nothing is fetched again)
+  const firstSection = useRef(true);
+  useEffect(() => {
+    if (!allowed) return;
+    if (firstSection.current) {
+      firstSection.current = false;
+      return;
+    }
+    const el = mainRef.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.animate(
+      [
+        { opacity: 0, transform: "translateY(8px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      { duration: 260, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+    );
+  }, [active, allowed]);
 
   if (!allowed) return <div className="min-h-screen bg-gradient-sand" dir={dir} aria-busy="true" />;
 
@@ -222,9 +242,9 @@ export function DashboardShell({
             dir === 'rtl'
               ? (open ? "translate-x-0" : "translate-x-full")
               : (open ? "translate-x-0" : "-translate-x-full")
-          } lg:translate-x-0 fixed lg:sticky top-16 ${dir === 'rtl' ? 'right-0' : 'left-0'} z-20 h-[calc(100vh-4rem)] w-72 transition-transform duration-300 overflow-y-auto no-scrollbar`}
+          } lg:translate-x-0 fixed lg:sticky top-16 ${dir === 'rtl' ? 'right-0' : 'left-0'} z-20 h-[calc(100vh-4rem)] w-72 dash-sidebar overflow-y-auto no-scrollbar`}
           style={{
-            background: "#0F172A",
+            background: "linear-gradient(180deg, #111C33 0%, #0F172A 38%, #0B1222 100%)",
             borderLeft: dir === 'rtl' ? "1px solid rgba(26,188,156,0.2)" : undefined,
             borderRight: dir === 'ltr' ? "1px solid rgba(26,188,156,0.2)" : undefined,
           }}
@@ -264,13 +284,15 @@ export function DashboardShell({
                       onNavigate(item.id);
                       setOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition duration-200 group ${
+                    aria-current={isActive ? "page" : undefined}
+                    className={`dash-nav-item relative w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold group cursor-pointer ${
                       isActive
-                        ? "bg-primary text-white"
-                        : "hover:bg-white/5"
+                        ? "dash-nav-active text-white"
+                        : "hover:bg-white/[0.06] hover:text-white"
                     }`}
                     style={!isActive ? { color: "rgba(255,255,255,0.72)" } : {}}
                   >
+                    {isActive && <span aria-hidden="true" className="dash-nav-indicator" />}
                     <span className="flex items-center gap-3">
                       <span
                         className={`w-8 h-8 rounded-lg grid place-items-center text-base flex-shrink-0 transition ${
@@ -314,8 +336,8 @@ export function DashboardShell({
               }}
               className="w-full mt-2 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition duration-200 hover:bg-red-500/10 text-red-400 group cursor-pointer"
             >
-              <span className="w-8 h-8 rounded-lg grid place-items-center text-base flex-shrink-0 transition bg-white/5 group-hover:bg-red-500/20">
-                🚪
+              <span className="w-8 h-8 rounded-lg grid place-items-center flex-shrink-0 transition-colors duration-200 bg-white/5 group-hover:bg-red-500/20">
+                <LogOut className="w-[18px] h-[18px]" strokeWidth={2} aria-hidden="true" />
               </span>
               <span className="text-[13px] font-bold leading-tight">{isAr ? "تسجيل الخروج" : "Logout"}</span>
             </button>
@@ -349,15 +371,15 @@ export function DashboardShell({
 
             {/* Version */}
             <div className="pt-3 text-center">
-              <span className="text-[11px] font-bold" style={{ color: "rgba(255,255,255,0.2)" }}>
-                {isAr ? "منصة دَلِّني · v2.0.0" : "Dallani Platform · v2.0.0"}
+              <span className="text-[11px] font-bold" style={{ color: "rgba(255,255,255,0.32)" }}>
+                {isAr ? "منصة دَلِّني · v1.0.0" : "Dallani Platform · v1.0.0"}
               </span>
             </div>
           </div>
         </aside>
 
         {/* Main */}
-        <main className="flex-1 min-w-0 p-4 md:p-8">{children}</main>
+        <main ref={mainRef} className="flex-1 min-w-0 p-4 md:p-8">{children}</main>
       </div>
 
       {/* Embedded Live Support Chat Modal */}
@@ -400,13 +422,12 @@ export function StatCard({
   return (
     <div
       onClick={onClick}
-      className={`relative overflow-hidden p-4 sm:p-5 rounded-2xl bg-white border border-border shadow-soft transition duration-200 ${
-        onClick
-          ? "cursor-pointer hover:shadow-card hover:-translate-y-0.5 hover:border-primary/40 active:translate-y-0 select-none group"
-          : "hover:shadow-card"
+      className={`stat-card relative overflow-hidden p-4 sm:p-5 rounded-2xl bg-white border border-border shadow-soft ${
+        onClick ? "stat-card-action cursor-pointer select-none group" : ""
       }`}
     >
       <span className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-l ${tones.bar}`} aria-hidden="true" />
+      <span className={`pointer-events-none absolute -bottom-10 -end-10 w-28 h-28 rounded-full bg-gradient-to-br ${tones.bar} opacity-[0.07]`} aria-hidden="true" />
       <div className="flex items-start justify-between gap-3">
         <div className="text-[12px] sm:text-[13px] font-semibold text-muted-foreground group-hover:text-primary transition-colors leading-snug">{label}</div>
         <span className={`w-9 h-9 rounded-xl flex items-center justify-center text-base flex-shrink-0 ${tones.chip}`} aria-hidden="true">{icon}</span>
@@ -432,10 +453,13 @@ export function StatCard({
 
 export function SectionCard({ title, action, children }: { title: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
-    <div className="bg-white border border-border rounded-2xl shadow-soft">
-      <div className="flex items-center justify-between p-5 border-b border-border">
+    <div className="bg-white border border-border rounded-2xl shadow-soft overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border bg-gradient-to-b from-slate-50/80 to-white">
         {typeof title === "string" ? (
-          <h3 className="font-black text-foreground">{title}</h3>
+          <h3 className="font-black text-foreground flex items-center gap-2.5">
+            <span className="w-1 h-5 rounded-full bg-gradient-to-b from-primary to-primary-glow" aria-hidden="true" />
+            {title}
+          </h3>
         ) : (
           <div className="font-black text-foreground flex-1">{title}</div>
         )}

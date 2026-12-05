@@ -2,7 +2,7 @@ import React from "react";
 
 interface LogoProps {
   className?: string;
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: "sm" | "md" | "lg" | "xl" | "hero";
   showText?: boolean;
   textColor?: "dark" | "light" | "auto";
 }
@@ -18,6 +18,7 @@ export function Logo({
     md: "h-14",
     lg: "h-20",
     xl: "h-28",
+    hero: "h-14 md:h-28",
   };
 
   const iconSizes = {
@@ -25,6 +26,8 @@ export function Logo({
     md: "w-16 h-16",
     lg: "w-24 h-24",
     xl: "w-32 h-32",
+    // The home page header: small on phones, large from tablets up (one logo, no duplicate)
+    hero: "w-16 h-16 md:w-32 md:h-32",
   };
 
   const textClasses =
@@ -42,16 +45,12 @@ export function Logo({
   return (
     <div className={`inline-flex items-center gap-3 select-none ${className}`}>
       {/* Icon Emblem - Pure Borderless Image */}
-      <div className={`relative ${iconSizes[size]} shrink-0 flex items-center justify-center group transition duration-300 hover:scale-105`}>
+      <div className={`relative ${iconSizes[size]} shrink-0 flex items-center justify-center `}>
         <img
           src="/logo.png"
           alt="دَلِّني"
-          className="w-full h-full object-contain filter drop-shadow-[0_4px_16px_rgba(0,0,0,0.75)] transition-transform duration-300 group-hover:scale-105"
+          className="w-full h-full object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
         />
-        <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-amber-500"></span>
-        </span>
       </div>
 
       {/* Brand Text */}

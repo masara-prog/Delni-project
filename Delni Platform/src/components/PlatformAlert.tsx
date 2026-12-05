@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, CheckCircle2, HelpCircle, Info, LogOut, Trash2, type LucideIcon } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 type Dialog = { kind: "alert"; message: string } | { kind: "confirm"; message: string; resolve: (ok: boolean) => void };
 
@@ -13,12 +15,62 @@ export function platformConfirm(message: string): Promise<boolean> {
   return new Promise((resolve) => pushDialog!({ kind: "confirm", message, resolve }));
 }
 
+type Look = { icon: LucideIcon; ring: string; chip: string; button: string; titleAr: string; titleEn: string };
+
+const LOOKS: Record<"info" | "success" | "error" | "confirm" | "danger" | "signout", Look> = {
+  info: {
+    icon: Info, ring: "from-primary/25 to-primary-glow/10", chip: "bg-primary/10 text-primary",
+    button: "bg-gradient-to-l from-primary to-primary-glow shadow-[0_10px_22px_-12px_rgba(0,154,148,0.9)]",
+    titleAr: "تنبيه", titleEn: "Notice",
+  },
+  success: {
+    icon: CheckCircle2, ring: "from-emerald-400/30 to-emerald-200/10", chip: "bg-emerald-50 text-emerald-600",
+    button: "bg-gradient-to-l from-emerald-600 to-emerald-500 shadow-[0_10px_22px_-12px_rgba(5,150,105,0.9)]",
+    titleAr: "تمت العملية بنجاح", titleEn: "Done",
+  },
+  error: {
+    icon: AlertTriangle, ring: "from-amber-400/30 to-amber-200/10", chip: "bg-amber-50 text-amber-600",
+    button: "bg-gradient-to-l from-[#0E1B30] to-[#1E2B45] shadow-[0_10px_22px_-12px_rgba(14,27,48,0.9)]",
+    titleAr: "تعذّر إتمام العملية", titleEn: "Something went wrong",
+  },
+  confirm: {
+    icon: HelpCircle, ring: "from-primary/25 to-primary-glow/10", chip: "bg-primary/10 text-primary",
+    button: "bg-gradient-to-l from-primary to-primary-glow shadow-[0_10px_22px_-12px_rgba(0,154,148,0.9)]",
+    titleAr: "تأكيد الإجراء", titleEn: "Please confirm",
+  },
+  danger: {
+    icon: Trash2, ring: "from-red-400/30 to-red-200/10", chip: "bg-red-50 text-red-600",
+    button: "bg-gradient-to-l from-red-600 to-red-500 shadow-[0_10px_22px_-12px_rgba(220,38,38,0.9)]",
+    titleAr: "إجراء لا يمكن التراجع عنه", titleEn: "This can't be undone",
+  },
+  signout: {
+    icon: LogOut, ring: "from-[#F2C46D]/35 to-[#F2C46D]/10", chip: "bg-amber-50 text-[#B7791F]",
+    button: "bg-gradient-to-l from-[#0E1B30] to-[#1E2B45] shadow-[0_10px_22px_-12px_rgba(14,27,48,0.9)]",
+    titleAr: "تسجيل الخروج", titleEn: "Sign out",
+  },
+};
+
+function lookOf(d: Dialog): keyof typeof LOOKS {
+  if (d.kind === "confirm") {
+    if (/تسجيل الخروج/.test(d.message)) return "signout";
+    if (/حذف|إلغاء|الغاء|رفض|تقييد|إيقاف|ايقاف|إزالة/.test(d.message)) return "danger";
+    return "confirm";
+  }
+  if (/^\s*(❌|⚠️)/.test(d.message) || /^\s*(خطأ|تعذر|تعذّر|فشل)/.test(d.message)) return "error";
+  if (/^\s*(✅|🎉)/.test(d.message) || /✓\s*$/.test(d.message) || /^\s*تم\s/.test(d.message)) return "success";
+  return "info";
+}
+
 /**
  * Replaces the browser's alert() with an in-platform message box, and shows platformConfirm() questions.
- * Dialogs are queued and shown one at a time.
+ * Dialogs are queued and shown one at a time; Enter confirms, Escape cancels, a click outside cancels.
  */
 export function PlatformAlert() {
+  const { language, dir } = useLanguage();
+  const isAr = language === "ar";
   const [queue, setQueue] = useState<Dialog[]>([]);
+  const [leaving, setLeaving] = useState(false);
+  const closing = useRef(false);
 
   useEffect(() => {
     const original = window.alert;
@@ -31,16 +83,32 @@ export function PlatformAlert() {
   }, []);
 
   const current = queue[0];
+
+  // Answers once (a key press and the focused button can both ask to close), then plays a short exit
   const close = (ok: boolean) => {
-    if (current?.kind === "confirm") current.resolve(ok);
-    setQueue((q) => q.slice(1));
+    if (!current || closing.current) return;
+    closing.current = true;
+    if (current.kind === "confirm") current.resolve(ok);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setLeaving(true);
+    window.setTimeout(() => {
+      setQueue((q) => q.slice(1));
+      setLeaving(false);
+      closing.current = false;
+    }, reduce ? 0 : 140);
   };
 
   useEffect(() => {
     if (!current) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Enter") close(true);
-      if (e.key === "Escape") close(false);
+      if (e.key === "Enter") {
+        e.preventDefault();
+        close(true);
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close(false);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -50,36 +118,62 @@ export function PlatformAlert() {
   if (!current) return null;
 
   const isConfirm = current.kind === "confirm";
-  const isError = !isConfirm && /^\s*(❌|⚠️)/.test(current.message);
-  const isSuccess = !isConfirm && (/^\s*(✅|🎉)/.test(current.message) || /✓\s*$/.test(current.message));
-  const text = current.message.replace(/^\s*(❌|⚠️|✅|🎉)\s*/, "");
+  const look = LOOKS[lookOf(current)];
+  const Icon = look.icon;
+  const text = current.message.replace(/^\s*(❌|⚠️|✅|🎉)\s*/, "").replace(/\s*✓\s*$/, "");
 
   return (
-    <div className="fixed inset-0 z-[200] bg-black/45 backdrop-blur-sm grid place-items-center p-4 animate-overlay-in" dir="rtl" onClick={() => close(false)}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-white rounded-3xl shadow-md overflow-hidden text-right animate-dialog-in">
+    <div
+      className={`fixed inset-0 z-[200] bg-[#0B1424]/50 backdrop-blur-[3px] grid place-items-center p-4 ${leaving ? "alert-overlay-out" : "animate-overlay-in"}`}
+      dir={dir}
+      onClick={() => close(false)}
+      role="presentation"
+    >
+      <div
+        role={isConfirm ? "alertdialog" : "dialog"}
+        aria-modal="true"
+        aria-labelledby="platform-alert-title"
+        aria-describedby="platform-alert-text"
+        onClick={(e) => e.stopPropagation()}
+        className={`relative w-full max-w-[420px] bg-white rounded-[28px] shadow-[0_30px_70px_-25px_rgba(11,20,36,0.55)] border border-white/60 overflow-hidden text-start ${leaving ? "alert-dialog-out" : "animate-dialog-in"}`}
+      >
+        <div className={`pointer-events-none absolute -top-20 inset-x-0 mx-auto w-72 h-40 rounded-full bg-gradient-to-b ${look.ring} blur-2xl`} aria-hidden="true" />
 
-        <div className={`px-5 py-3 text-white font-black text-sm flex items-center gap-2 ${isError ? "bg-red-600" : isSuccess ? "bg-emerald-600" : "bg-[#00736F]"}`}>
-          <span>{isConfirm ? "❓" : isError ? "⚠️" : isSuccess ? "✅" : "ℹ️"}</span>
-          <span>منصة دَلِّني</span>
+        <div className="relative px-6 pt-6 pb-5 flex items-start gap-4">
+          <span className={`w-12 h-12 shrink-0 rounded-2xl grid place-items-center ${look.chip} ring-4 ring-white shadow-sm`}>
+            <Icon className="w-6 h-6" strokeWidth={2} aria-hidden="true" />
+          </span>
+          <div className="min-w-0 pt-0.5">
+            <div className="flex items-center gap-2 text-[11px] font-bold text-slate-400 tracking-wide" data-no-translate>
+              <img src="/logo.svg" alt="" className="w-3.5 h-3.5 object-contain" onError={(e) => (e.currentTarget.style.display = "none")} />
+              {isAr ? "منصة دَلِّني" : "Delni Platform"}
+            </div>
+            <h2 id="platform-alert-title" className="mt-0.5 text-[17px] font-black text-slate-900 leading-snug" data-no-translate>
+              {isAr ? look.titleAr : look.titleEn}
+            </h2>
+            <p id="platform-alert-text" className="mt-1.5 text-sm font-medium text-slate-600 leading-relaxed whitespace-pre-line">
+              {text}
+            </p>
+          </div>
         </div>
-        <div className="p-5 text-sm font-semibold text-slate-800 leading-relaxed whitespace-pre-line">{text}</div>
-        <div className="px-5 pb-4 flex justify-end gap-2">
+
+        <div className="relative px-6 pb-6 pt-1 flex justify-end gap-2.5" data-no-translate>
           {isConfirm && (
             <button
               type="button"
               onClick={() => close(false)}
-              className="px-5 h-10 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-black text-xs transition cursor-pointer"
+              className="press px-5 h-11 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-black text-[13px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
             >
-              إلغاء
+              {isAr ? "إلغاء" : "Cancel"}
             </button>
           )}
           <button
             type="button"
             autoFocus
             onClick={() => close(true)}
-            className="px-6 h-10 rounded-xl bg-[#00736F] hover:bg-[#00224f] text-white font-black text-xs transition cursor-pointer"
+            className={`press px-6 h-11 rounded-2xl text-white font-black text-[13px] cursor-pointer hover:brightness-110 transition-[filter,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary/50 ${look.button}`}
           >
-            {isConfirm ? "نعم، متأكد" : "حسناً"}
+            {isConfirm ? (lookOf(current) === "signout" ? (isAr ? "نعم، خروج" : "Yes, sign out") : isAr ? "نعم، متأكد" : "Yes, continue") : isAr ? "حسناً" : "OK"}
           </button>
         </div>
       </div>

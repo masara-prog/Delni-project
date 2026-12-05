@@ -22,6 +22,10 @@ const footerImages = [
   { img: destGharyan, titleAr: "بيوت الحفر بغريان", titleEn: "Gharyan Cave Houses" },
 ];
 
+const SUPPORT_EMAIL = "delni.support@gmail.com";
+// Opens a new message to the support address in Gmail (works for anyone signed in to a Google account)
+const SUPPORT_GMAIL_URL = `https://mail.google.com/mail/?view=cm&fs=1&to=${SUPPORT_EMAIL}&su=${encodeURIComponent("Delni - دلّني")}`;
+
 export function Footer() {
   const { language, dir } = useLanguage();
   const isAr = language === "ar";
@@ -55,13 +59,13 @@ export function Footer() {
 
       {/* Floating Image Landmark Badge */}
       <div className="absolute top-4 left-4 z-20 hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/20 text-[11px] font-bold text-white/90 shadow-md">
-        <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-        <span>📍 {isAr ? activeImage.titleAr : activeImage.titleEn}</span>
+                <MapPin className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+        <span>{isAr ? activeImage.titleAr : activeImage.titleEn}</span>
       </div>
 
       {/* Footer Content */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-right border-b border-white/20 pb-5">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-right pb-5">
           {/* Logo & Meaningful Phrase */}
           <div className="space-y-2 max-w-xl">
             <Link to="/" className="inline-block">
@@ -79,13 +83,22 @@ export function Footer() {
 
           {/* Contact Information & Email */}
           <div className="space-y-2 bg-black/40 backdrop-blur-md p-4 sm:p-5 rounded-2xl border border-white/30 text-right min-w-[260px] shadow-md">
-            <h4 className="font-black text-xs text-amber-300 uppercase tracking-wider drop-shadow-sm">
+            <h4 className="font-black text-sm text-amber-300">
               {isAr ? "معلومات التواصل والمدن" : "Contact & Cities"}
             </h4>
-            <ul className="space-y-2 text-xs font-bold text-white drop-shadow-sm">
-              <li className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-amber-300 shrink-0" />
-                <span>info@dallani.ly</span>
+            <ul className="space-y-2.5 text-[13px] font-bold text-white drop-shadow-sm">
+              <li>
+                <a
+                  href={SUPPORT_GMAIL_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-no-translate
+                  title={isAr ? "راسلنا عبر Gmail" : "Email us via Gmail"}
+                  className="group/mail inline-flex items-center gap-2 rounded-lg transition-colors duration-200 hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70"
+                >
+                  <Mail className="w-4 h-4 text-amber-300 shrink-0 transition-transform duration-200 ease-out group-hover/mail:-translate-y-0.5" />
+                  <span dir="ltr">{SUPPORT_EMAIL}</span>
+                </a>
               </li>
               <li className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-amber-300 shrink-0" />
@@ -96,7 +109,7 @@ export function Footer() {
         </div>
 
         {/* Bottom Copyright */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] font-bold text-white/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-bold text-white/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
           <p>© {new Date().getFullYear()} {isAr ? "دَلِّني للسياحة والسفر. جميع الحقوق محفوظة." : "Dallani Travel & Tourism. All rights reserved."}</p>
           <div className="flex items-center gap-3">
             <span>{isAr ? "الأمان والخصوصية" : "Security & Privacy"}</span>

@@ -141,17 +141,32 @@ class LanguagePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = light ? Colors.white : AppColors.navy;
-    // Icon only: one tap switches Arabic <-> English
-    return Semantics(
-      button: true,
-      label: context.isAr ? 'English' : 'العربية',
-      child: Material(
-        color: light ? Colors.white.withValues(alpha: 0.18) : Colors.white,
-        shape: CircleBorder(side: BorderSide(color: light ? Colors.white24 : AppColors.border)),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () => context.appLocale.toggle(),
-          child: SizedBox(width: 44, height: 44, child: Icon(Icons.translate_rounded, size: 20, color: fg)),
+    final label = context.isAr ? 'Switch to English' : 'التبديل إلى العربية';
+    // Icon only (the same globe as on the platform): one tap switches Arabic <-> English and the globe turns half a round
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: Material(
+          color: light ? Colors.white.withValues(alpha: 0.16) : Colors.white,
+          elevation: light ? 0 : 1,
+          shadowColor: AppColors.navy.withValues(alpha: 0.18),
+          shape: CircleBorder(side: BorderSide(color: light ? Colors.white.withValues(alpha: 0.35) : AppColors.border)),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => context.appLocale.toggle(),
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: AnimatedRotation(
+                turns: context.isAr ? 0 : 0.5,
+                duration: const Duration(milliseconds: 420),
+                curve: const Cubic(0.23, 1, 0.32, 1),
+                child: Icon(Icons.language_rounded, size: 21, color: fg),
+              ),
+            ),
+          ),
         ),
       ),
     );

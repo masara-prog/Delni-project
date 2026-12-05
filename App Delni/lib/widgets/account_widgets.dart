@@ -234,7 +234,7 @@ class LanguageTile extends StatelessWidget {
     // One tap switches Arabic <-> English (same as the language button of the sign-in screens)
     final locale = context.appLocale;
     return MenuTile(
-      icon: Icons.translate_rounded,
+      icon: Icons.language_rounded,
       title: context.tr('لغة التطبيق', 'App language'),
       subtitle: context.tr('اضغط للتحويل إلى English', 'Tap to switch to العربية'),
       tone: Tone.neutral,

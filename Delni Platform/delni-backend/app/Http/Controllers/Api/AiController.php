@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response as HttpResponse;
 use Illuminate\Support\Facades\Cache;
 use App\Models\DailyTrip;
 use App\Models\WeeklyTrip;
@@ -83,6 +85,16 @@ class AiController extends Controller
             return response()->json(['success' => false, 'message' => 'يرجى كتابة سؤال أو إرفاق صورة'], 422);
         }
 
+        // A greeting or a thank-you is answered at once, without waiting for Google
+        if (!$image && empty($data['history']) && ($quick = $this->quickReply($message)) !== null) {
+            return response()->json(['success' => true, 'reply' => $quick, 'sources' => [], 'source' => 'delni', 'live_search' => false]);
+        }
+        // The same first question (no photo, no earlier turns) asked again within 30 minutes: the stored answer
+        $cacheKey = (!$image && empty($data['history'])) ? 'delni_ai_' . sha1(mb_strtolower(preg_replace('/\s+/u', ' ', $message))) : null;
+        if ($cacheKey && ($cached = Cache::store('file')->get($cacheKey))) {
+            return response()->json($cached);
+        }
+
         $key = (string) config('services.gemini.key');
         if ($key === '') {
             return response()->json(['success' => false, 'message' => 'لم يُضبط مفتاح Google Gemini بعد في ملف .env للخادم (GEMINI_API_KEY).'], 503);
@@ -109,57 +121,18 @@ class AiController extends Controller
         $contents[] = ['role' => 'user', 'parts' => $parts];
 
         // Several attempts may be needed (search quota, busy models): more time than PHP's default 30 s
-        set_time_limit(150);
+        set_time_limit(60);
         $instructions = $this->systemPrompt();
-        // The configured model first, then current Flash models; each is tried with Google Search, then without it
+        // The configured model first; when it has not answered after a few seconds the other Flash models are asked
+        // too, and the first good answer wins (see raceGemini).
         $models = array_values(array_unique(array_filter([
             (string) config('services.gemini.model'), 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash',
         ])));
         $res = null;
         $searched = false;
         $offline = false;
-        // All attempts together stay under 80 s, so the browser (which waits 90 s) always gets an answer or a clear message
-        $deadline = microtime(true) + 80;
-        foreach ($models as $model) {
-            // After Google refuses search for this key (free keys), skip the search attempt for 10 minutes
-            foreach (Cache::store('file')->get('gemini_no_search') ? [false] : [true, false] as $withSearch) {
-                $left = (int) floor($deadline - microtime(true));
-                if ($left < 8) {
-                    break 2;
-                }
-                // A timeout or a dropped connection counts as one failed attempt, like an error status
-                try {
-                    $res = $this->askGemini($key, $model, $instructions, $contents, $withSearch, $left);
-                    $offline = false;
-                } catch (\Throwable $e) {
-                    \Log::warning("Delni assistant: {$model} failed: " . $e->getMessage());
-                    $res = null;
-                    $offline = true;
-                    continue;
-                }
-                if (!$res->successful()) {
-                    \Log::warning("Delni assistant: {$model} answered " . $res->status());
-                }
-                if ($res->successful()) {
-                    $searched = $withSearch;
-                    break 2;
-                }
-                // No search quota (free keys): the same model without search; any other failure: the next model
-                if ($withSearch && $res->status() === 429) {
-                    Cache::store('file')->put('gemini_no_search', true, now()->addMinutes(10));
-                }
-                if (!($withSearch && $res->status() === 429)) {
-                    break;
-                }
-            }
-            if ($res?->successful()) {
-                break;
-            }
-            // A wrong key will fail on every model: stop here
-            if ($res && in_array($res->status(), [400, 401, 403], true) && str_contains((string) $res->body(), 'API key')) {
-                break;
-            }
-        }
+
+        [$res, $searched, $offline] = $this->raceGemini($key, $models, $instructions, $contents);
         if (!$res && $offline) {
             return response()->json(['success' => false, 'message' => 'تعذر الاتصال بخدمة Google للذكاء الاصطناعي. تحقق من اتصال الخادم بالإنترنت.'], 502);
         }
@@ -176,8 +149,7 @@ class AiController extends Controller
         }
 
         // Only the answer: parts marked "thought" are the model's reasoning
-        $reply = collect($res->json('candidates.0.content.parts') ?? [])
-            ->reject(fn ($p) => !empty($p['thought']))->pluck('text')->filter()->implode("\n");
+        $reply = $this->replyText($res);
         if (trim($reply) === '') {
             return response()->json(['success' => false, 'message' => 'لم يصل رد من الذكاء الاصطناعي لهذا السؤال. جرّب صياغة أخرى.'], 502);
         }
@@ -185,36 +157,166 @@ class AiController extends Controller
             ->map(fn ($c) => ['title' => $c['web']['title'] ?? '', 'url' => $c['web']['uri'] ?? ''])
             ->filter(fn ($c) => $c['url'] !== '')->take(3)->values();
 
-        return response()->json(['success' => true, 'reply' => trim($reply), 'sources' => $sources, 'source' => 'gemini', 'live_search' => $searched]);
+        $payload = ['success' => true, 'reply' => trim($reply), 'sources' => $sources, 'source' => 'gemini', 'live_search' => $searched];
+        // Weather and other live facts change: only answers made without live search are kept
+        if ($cacheKey && !$searched) {
+            Cache::store('file')->put($cacheKey, $payload, now()->addMinutes(30));
+        }
+        return response()->json($payload);
     }
 
-    // One generateContent call; without Google Search the model is told it has no live data (weather = usual climate)
-    private function askGemini(string $key, string $model, string $instructions, array $contents, bool $withSearch, int $maxSeconds = 40)
+    /**
+     * Hedged request: the preferred model starts at once (with Google Search when the key allows it); if it has not
+     * answered after HEDGE_AFTER seconds, or fails sooner, the other models start without search. The first usable
+     * answer is returned immediately, the slower requests are dropped. Returns [response|null, searched, offline].
+     */
+    private const HEDGE_AFTER = 4.0;
+    private const RACE_LIMIT = 28.0;
+
+    private function raceGemini(string $key, array $models, string $instructions, array $contents): array
+    {
+        $handler = new \GuzzleHttp\Handler\CurlMultiHandler();
+        $client = new \GuzzleHttp\Client(['handler' => \GuzzleHttp\HandlerStack::create($handler), 'http_errors' => false]);
+        $curl = defined('CURLSSLOPT_NATIVE_CA') ? [CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA] : [];
+        $started = microtime(true);
+        $winner = null;
+        $last = null;
+        $pending = 0;
+        $failures = 0;
+        $retried = false;
+        $badKey = false;
+        $withSearch = !Cache::store('file')->get('gemini_no_search');
+
+        $launch = function (string $model, bool $search) use (&$winner, &$last, &$pending, &$failures, &$badKey, $client, $curl, $key, $instructions, $contents, $started) {
+            $pending++;
+            $client->postAsync("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
+                'headers' => ['x-goog-api-key' => $key, 'Content-Type' => 'application/json'],
+                'body' => json_encode($this->geminiBody($model, $instructions, $contents, $search), JSON_UNESCAPED_UNICODE),
+                'timeout' => self::RACE_LIMIT,
+                'connect_timeout' => 5,
+                'curl' => $curl,
+            ])->then(
+                function ($psr) use (&$winner, &$last, &$pending, &$failures, &$badKey, $model, $search, $started) {
+                    $pending--;
+                    $res = new HttpResponse($psr);
+                    if ($winner) {
+                        return;
+                    }
+                    if ($res->successful() && $this->replyText($res) !== '') {
+                        $winner = [$res, $search];
+                        \Log::info(sprintf('Delni assistant: %s answered in %.1fs%s', $model, microtime(true) - $started, $search ? ' (with search)' : ''));
+                        return;
+                    }
+                    $last = $res;
+                    $failures++;
+                    \Log::warning("Delni assistant: {$model} answered " . $res->status());
+                    if ($search && $res->status() === 429) {
+                        Cache::store('file')->put('gemini_no_search', true, now()->addMinutes(10));
+                    }
+                    if (in_array($res->status(), [400, 401, 403], true) && str_contains((string) $res->body(), 'API key')) {
+                        $badKey = true;
+                    }
+                },
+                function ($e) use (&$pending, &$failures, $model) {
+                    $pending--;
+                    $failures++;
+                    \Log::warning("Delni assistant: {$model} failed: " . (is_object($e) && method_exists($e, 'getMessage') ? $e->getMessage() : 'error'));
+                }
+            );
+        };
+
+        $launch($models[0], $withSearch);
+        $hedged = count($models) < 2;
+        while (!$winner && !$badKey) {
+            $handler->tick();
+            \GuzzleHttp\Promise\Utils::queue()->run();
+            $elapsed = microtime(true) - $started;
+            if (!$hedged && ($elapsed >= self::HEDGE_AFTER || $pending === 0)) {
+                $hedged = true;
+                // The preferred model again without search when its search attempt failed, then the others
+                foreach ($models as $i => $model) {
+                    if ($i > 0 || ($pending === 0 && $withSearch)) {
+                        $launch($model, false);
+                    }
+                }
+            }
+            // Google answered "busy" on (almost) every model at the same moment: one more round after a short pause
+            if ($hedged && !$retried && $failures >= count($models) - 1 && $elapsed < 16) {
+                $retried = true;
+                usleep(1500000);
+                foreach (array_slice($models, 0, 3) as $model) {
+                    $launch($model, false);
+                }
+                continue;
+            }
+            if (($hedged && $pending === 0) || $elapsed > self::RACE_LIMIT + 1) {
+                break;
+            }
+            usleep(5000);
+        }
+
+        if ($winner) {
+            return [$winner[0], $winner[1], false];
+        }
+        return [$last, false, $last === null];
+    }
+
+    // The answer only: parts marked "thought" are the model's reasoning
+    private function replyText(HttpResponse $res): string
+    {
+        return trim(collect($res->json('candidates.0.content.parts') ?? [])
+            ->reject(fn ($p) => !empty($p['thought']))->pluck('text')->filter()->implode("\n"));
+    }
+
+    // Greetings and thanks, in the visitor's language (Arabic or English)
+    private function quickReply(string $message): ?string
+    {
+        $m = trim(preg_replace('/[!؟?.،,\s👋🙏❤️😊]+/u', ' ', mb_strtolower($message)));
+        if (preg_match('/^(السلام عليكم( ورحمة الله( وبركاته)?)?|سلام|مرحب[اًا]?( بك| بكم)?|اهلا|أهلا|أهلاً|اهلاً|هلا|صباح الخير|مساء الخير|هاي)$/u', $m)) {
+            return "أهلاً وسهلاً بك في **دلّني** 👋\nأنا مساعدك الذكي لاكتشاف ليبيا. يمكنني أن:\n* أقترح لك رحلة أو برنامجاً لعدة أيام\n* أعرّفك بالمعالم والمدن والأكلات الليبية\n* أساعدك في اختيار فندق أو مطعم أو مرشد\n\nبماذا تحب أن نبدأ؟";
+        }
+        if (preg_match('/^(hi|hello|hey|good (morning|evening|afternoon)|salam)( there)?$/u', $m)) {
+            return "Hello and welcome to **Delni** 👋\nI'm your smart guide to Libya. I can:\n* Suggest a trip or a multi-day plan\n* Tell you about landmarks, cities and Libyan food\n* Help you choose a hotel, restaurant or guide\n\nWhere would you like to start?";
+        }
+        if (preg_match('/^(شكر[اًا]?( لك| جزيلا| جزيلاً)?|مشكور|يعطيك العافية|تسلم)$/u', $m)) {
+            return 'العفو! سعيد بمساعدتك 🌿 إن احتجت أي شيء آخر عن رحلتك في ليبيا فأنا هنا.';
+        }
+        if (preg_match('/^(thanks?( you)?( so much)?|thx|ty)$/u', $m)) {
+            return "You're welcome! 🌿 If you need anything else for your trip in Libya, I'm here.";
+        }
+        return null;
+    }
+
+    // The request body; without Google Search the model is told it has no live data (weather = usual climate)
+    private function geminiBody(string $model, string $instructions, array $contents, bool $withSearch): array
     {
         $note = $withSearch ? '' : "\n- عن الطقس: صف الطقس المعتاد في المدينة في هذا الشهر (درجات الحرارة التقريبية وما يناسب من ملابس) بصيغة «عادةً يكون…»، وانصح بمراجعة النشرة الجوية قبل الخروج، دون أن تذكر أنك لا تستطيع البحث أو أنك لا تملك بيانات مباشرة.";
+        // Thinking kept minimal: the reasoning counts against the output limit. Two models refuse "minimal": "low" for them.
+        $level = in_array($model, ['gemini-flash-latest', 'gemini-3.8-flash'], true) ? 'low' : 'minimal';
         $body = [
             'systemInstruction' => ['parts' => [['text' => $instructions . $note]]],
             'contents' => $contents,
-            // Thinking kept minimal: the model's reasoning counts against the output limit, and when it ran out the
-            // reasoning itself came back as the reply. The limit leaves room for a full answer.
-            'generationConfig' => ['temperature' => 0.6, 'maxOutputTokens' => 4096, 'thinkingConfig' => ['thinkingLevel' => 'minimal']],
+            'generationConfig' => ['temperature' => 0.6, 'maxOutputTokens' => 4096, 'thinkingConfig' => ['thinkingLevel' => $level]],
         ];
         if ($withSearch) {
             $body['tools'] = [['google_search' => (object) []]];
         }
-        // A busy model can stay silent for a long time: keep each attempt short so the next model still gets its turn
-        $send = fn (array $b) => Http::timeout(min($withSearch ? 15 : 20, $maxSeconds))
+        return $body;
+    }
+
+    // One generateContent request on a pending request (a plain one or one inside a pool)
+    private function geminiRequest($pending, string $key, string $model, string $instructions, array $contents, bool $withSearch, int $seconds)
+    {
+        return $pending->timeout($seconds)->connectTimeout(5)
             // PHP on Windows often has no CA bundle configured: verify Google's certificate with the system store
             ->withOptions(defined('CURLSSLOPT_NATIVE_CA') ? ['curl' => [CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA]] : [])
             ->withHeaders(['x-goog-api-key' => $key])
-            ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", $b);
-        $res = $send($body);
-        // Some models (gemini-flash-latest, gemini-3.8-flash) refuse the "minimal" thinking level: ask again with "low"
-        if ($res->status() === 400 && str_contains((string) $res->body(), 'Thinking level')) {
-            $body['generationConfig']['thinkingConfig'] = ['thinkingLevel' => 'low'];
-            $res = $send($body);
-        }
-        return $res;
+            ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", $this->geminiBody($model, $instructions, $contents, $withSearch));
+    }
+
+    private function askGemini(string $key, string $model, string $instructions, array $contents, bool $withSearch, int $seconds = 20)
+    {
+        return $this->geminiRequest(Http::withOptions([]), $key, $model, $instructions, $contents, $withSearch, $seconds);
     }
 
     // Who «ذكاء دلني» is, and what is on the platform today (read only: landmarks and open trips)
