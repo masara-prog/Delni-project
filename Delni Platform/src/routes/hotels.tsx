@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BedDouble, Building2, Camera, CarFront, Check, ChevronLeft, ChevronRight, ConciergeBell, CreditCard, Crown, Landmark, Map, MapPin, MessageCircle, Phone, Search, SearchX, ShieldCheck, Sparkles, Star, Sun, Tag, Tent, UtensilsCrossed, Waves, Wifi, Wind, X, ZoomIn } from "lucide-react";
+import { BedDouble, Building2, Camera, CarFront, Check, ChevronLeft, ChevronRight, ConciergeBell, CreditCard, Crown, Landmark, Map as MapIcon, MapPin, MessageCircle, Phone, Search, SearchX, ShieldCheck, Sparkles, Star, Sun, Tag, Tent, UtensilsCrossed, Waves, Wifi, Wind, X, ZoomIn } from "lucide-react";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Header } from "@/components/Header";
 import { useLanguage } from "@/lib/i18n";
@@ -671,7 +671,7 @@ function HotelDetailsView({
                 <div className="p-5 rounded-2xl bg-teal-900/40 border border-teal-400/30 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="space-y-1 text-right w-full sm:w-auto">
                     <div className="text-sm font-black text-white flex items-center gap-2">
-                      <Map className="w-4 h-4 text-teal-300" aria-hidden="true" />
+                      <MapIcon className="w-4 h-4 text-teal-300" aria-hidden="true" />
                       <span>{isAr ? "توجيه نظام الملاحة (GPS)" : "GPS Direct Navigation"}</span>
                     </div>
                     <div className="text-xs text-slate-400 font-medium">

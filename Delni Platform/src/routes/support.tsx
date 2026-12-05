@@ -4,7 +4,7 @@ import logoAsset from "@/assets/dalni-logo.png.asset.json";
 import { Header } from "@/components/Header";
 import { useLanguage } from "@/lib/i18n";
 import { sendUserMessage } from "@/lib/supportChat";
-import { AlertTriangle, Building2, Bus, CreditCard, Map } from "lucide-react";
+import { AlertTriangle, Building2, Bus, CreditCard, Map as MapIcon } from "lucide-react";
 
 export const Route = createFileRoute("/support")({
   head: () => ({
@@ -100,7 +100,7 @@ function SupportChatPage() {
               {[
                 { icon: AlertTriangle, t: language === 'ar' ? "بلاغ عاجل" : "Urgent Report", d: language === 'ar' ? "مشكلة تحتاج تدخل فوري" : "Issue requiring immediate help" },
                 { icon: Bus, t: language === 'ar' ? "مشكلة مع السائق" : "Driver Issue", d: language === 'ar' ? "سلوك أو تأخير" : "Behavior or delay" },
-                { icon: Map, t: language === 'ar' ? "مشكلة مع المرشد" : "Guide Issue", d: language === 'ar' ? "الخبرة والتنظيم" : "Experience and organization" },
+                { icon: MapIcon, t: language === 'ar' ? "مشكلة مع المرشد" : "Guide Issue", d: language === 'ar' ? "الخبرة والتنظيم" : "Experience and organization" },
                 { icon: CreditCard, t: language === 'ar' ? "خلاف مالي" : "Payment Dispute", d: language === 'ar' ? "دفعات أو استرداد" : "Payments or refunds" },
                 { icon: Building2, t: language === 'ar' ? "معلومات غير دقيقة" : "Inaccurate Info", d: language === 'ar' ? "فندق أو مطعم" : "Hotel or restaurant" },
               ].map((c) => (

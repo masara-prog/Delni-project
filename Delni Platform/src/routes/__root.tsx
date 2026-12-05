@@ -9,7 +9,7 @@ import {
   useLocation,
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { Building2, Bus, Compass, Home, Landmark, Map, Plane, RotateCw, UtensilsCrossed } from "lucide-react";
+import { Building2, Bus, Compass, Home, Landmark, Map as MapIcon, Plane, RotateCw, UtensilsCrossed } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { FloatingChat } from "@/components/FloatingChat";
@@ -24,7 +24,7 @@ const GENERAL_LINKS = [
   { label: "الرحلات السياحية", labelEn: "Trips", to: "/trips", icon: Plane },
   { label: "الفنادق", labelEn: "Hotels", to: "/hotels", icon: Building2 },
   { label: "المطاعم والمقاهي", labelEn: "Dining & Cafes", to: "/restaurants", icon: UtensilsCrossed },
-  { label: "المرشدون السياحيون", labelEn: "Guides", to: "/guides", icon: Map },
+  { label: "المرشدون السياحيون", labelEn: "Guides", to: "/guides", icon: MapIcon },
   { label: "المركبات والنقل", labelEn: "Transport", to: "/transport", icon: Bus },
 ];
 

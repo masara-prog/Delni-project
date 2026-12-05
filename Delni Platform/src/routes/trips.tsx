@@ -77,7 +77,7 @@ import {
   apiGetWeeklyOffers,
   apiGetPlaces,
 } from "@/lib/api";
-import { ArrowLeft, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock, Flag, MapPin, Users, UtensilsCrossed, Tag, ChevronUp, ChevronDown, Landmark, Check, Star, Phone, Sparkles, User, Car, Building2, Bus, Flame, Loader2, Compass, Search, X, RotateCcw, Sun, Map, Ticket, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock, Flag, MapPin, Users, UtensilsCrossed, Tag, ChevronUp, ChevronDown, Landmark, Check, Star, Phone, Sparkles, User, Car, Building2, Bus, Flame, Loader2, Compass, Search, X, RotateCcw, Sun, Map as MapIcon, Ticket, type LucideIcon } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { FloatingNearbyPromo } from "@/components/FloatingNearbyPromo";
 import { fetchTripReviews, type TripReview } from "@/lib/reviews";
@@ -2501,7 +2501,7 @@ function TripsPage() {
               <div className="flex flex-wrap gap-2">
                 {[
                   { id: "daily", label: isAr ? "رحلات يومية" : "Daily Tours", icon: <Sun className="w-3.5 h-3.5" />, count: allTrips.filter(t => t.type === "daily").length },
-                  { id: "weekly", label: isAr ? "رحلات أسبوعية" : "Weekly Tours", icon: <Map className="w-3.5 h-3.5" />, count: allTrips.filter(t => t.type === "weekly").length },
+                  { id: "weekly", label: isAr ? "رحلات أسبوعية" : "Weekly Tours", icon: <MapIcon className="w-3.5 h-3.5" />, count: allTrips.filter(t => t.type === "weekly").length },
                 ].map((item) => {
                   const isChecked = selectedTypes.includes(item.id);
                   return (
