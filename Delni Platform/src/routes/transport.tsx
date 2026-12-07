@@ -22,6 +22,14 @@ import {
   ChevronLeft,
   LayoutGrid,
   Columns3,
+  Bus,
+  Search,
+  X,
+  Check,
+  Snowflake,
+  FileText,
+  AlertTriangle,
+  BadgeCheck,
 } from "lucide-react";
 
 // The driver's initials in a round badge (the platform stores no driver photo)
@@ -415,7 +423,8 @@ function TransportPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#00736F]/90 via-[#00736F]/45 to-transparent z-10" />
         <div className="relative z-20 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-12 text-white">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-md text-xs font-black w-fit mb-2.5 border border-white/25">
-            🚌 {isAr ? "أسطول النقل والمواصلات السياحية المعتمد في ليبيا" : "Certified Tourist Fleet in Libya"}
+            <Bus className="w-4 h-4 text-amber-300 shrink-0" />
+            <span>{isAr ? "أسطول النقل والمواصلات السياحية المعتمد في ليبيا" : "Certified Tourist Fleet in Libya"}</span>
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-black drop-shadow-lg tracking-tight">
             {isAr ? "السيارات ووسائل النقل السياحي" : "Tourist Transport & Vehicles"}
@@ -434,7 +443,7 @@ function TransportPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 p-3 bg-[#F0F4F8] rounded-2xl border border-teal-100">
             {/* 1. Search Input */}
             <div className="lg:col-span-5 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <span className="text-[#00736F] font-bold text-base">🔍</span>
+              <Search className="w-4 h-4 text-[#00736F] shrink-0" />
               <div className="relative flex-1">
                 <label className="text-[11px] font-black text-[#00736F] block mb-0.5">
                   {isAr ? "البحث عن وسيلة نقل أو شركة:" : "Search Transport or Company:"}
@@ -451,7 +460,7 @@ function TransportPage() {
                     onClick={() => setSearchQuery("")}
                     className="absolute left-0 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5A6A85]"
                   >
-                    ✕
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
@@ -459,7 +468,7 @@ function TransportPage() {
 
             {/* 2. Vehicle Category Select */}
             <div className="lg:col-span-4 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <span className="text-[#00736F] font-bold text-base">🚌</span>
+              <Bus className="w-4 h-4 text-[#00736F] shrink-0" />
               <div className="flex-1">
                 <label className="text-[11px] font-black text-[#00736F] block mb-0.5">
                   {isAr ? "نوع وسيلة النقل:" : "Vehicle Type:"}
@@ -479,7 +488,7 @@ function TransportPage() {
 
             {/* 3. City Select - Strictly Tripoli & Benghazi per user requirement */}
             <div className="lg:col-span-3 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <span className="text-[#00736F] font-bold text-base">📍</span>
+              <MapPin className="w-4 h-4 text-[#00736F] shrink-0" />
               <div className="flex-1">
                 <label className="text-[11px] font-black text-[#00736F] block mb-0.5">
                   {isAr ? "المدينة:" : "City:"}
@@ -513,7 +522,7 @@ function TransportPage() {
               </span>
               {!isViewAll && filtered.length > 1 && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold animate-pulse">
-                  <span>🚗</span>
+                  <Car className="w-3.5 h-3.5 shrink-0" />
                   <span>{isAr ? "حركة انسيابية للسيارات (من اليمين إلى اليسار)" : "Moving Fleet (Right to Left)"}</span>
                 </span>
               )}
@@ -575,8 +584,8 @@ function TransportPage() {
         {/* Empty State */}
         {filtered.length === 0 ? (
           <div className="bg-white rounded-3xl p-12 text-center border-2 border-slate-200 shadow-xs max-w-md mx-auto my-8">
-            <div className="w-14 h-14 rounded-2xl bg-orange-50 text-[#D96B27] flex items-center justify-center text-3xl mx-auto mb-3">
-              🚌
+            <div className="w-14 h-14 rounded-2xl bg-orange-50 text-[#D96B27] flex items-center justify-center mx-auto mb-3">
+              <Bus className="w-7 h-7" />
             </div>
             <h4 className="text-base font-black text-[#00736F] mb-1">
               {vehiclesFailed && rawVehicles.length === 0
@@ -649,7 +658,7 @@ function TransportPage() {
                       {/* Libyan Plate Frame + City Badge */}
                       <div className="absolute bottom-3 right-3 left-3 z-10 flex items-center justify-between">
                         <div className="bg-white/95 backdrop-blur-md px-2 py-0.5 rounded-lg border-2 border-[#00736F]/30 shadow-md flex items-center gap-1 font-mono text-[11px] font-black text-[#00736F] tracking-wider">
-                          <span>🇱🇾</span>
+                          <BadgeCheck className="w-3.5 h-3.5 text-[#00736F]" />
                           <span>{v.plateNumber}</span>
                         </div>
 
@@ -669,8 +678,9 @@ function TransportPage() {
                             <Building2 className="w-3 h-3" />
                             <span className="truncate max-w-[150px]">{v.company}</span>
                           </div>
-                          <div className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                            ✓ {v.vehicleStatus}
+                          <div className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                            <Check className="w-3 h-3 stroke-[3]" />
+                            <span>{v.vehicleStatus}</span>
                           </div>
                         </div>
 
@@ -690,14 +700,14 @@ function TransportPage() {
                           </div>
                           <div className="bg-slate-50 p-1.5 rounded-xl border border-slate-200">
                             <div className="text-[11px] font-bold text-slate-400">{isAr ? "التكييف" : "AC"}</div>
-                            <div className="font-black text-emerald-700 text-[11px] mt-0.5">
-                              {isAr ? "مركزي ❄️" : "Central"}
+                            <div className="font-black text-emerald-700 text-[11px] mt-0.5 flex items-center justify-center gap-1">
+                              {isAr ? <><span>مركزي</span><Snowflake className="w-3 h-3" /></> : "Central"}
                             </div>
                           </div>
                           <div className="bg-slate-50 p-1.5 rounded-xl border border-slate-200">
                             <div className="text-[11px] font-bold text-slate-400">{isAr ? "التأمين" : "Insurance"}</div>
-                            <div className="font-black text-teal-700 text-[11px] mt-0.5">
-                              {isAr ? "شامل 🛡️" : "Full"}
+                            <div className="font-black text-teal-700 text-[11px] mt-0.5 flex items-center justify-center gap-1">
+                              {isAr ? <><span>شامل</span><ShieldCheck className="w-3 h-3" /></> : "Full"}
                             </div>
                           </div>
                         </div>
@@ -783,7 +793,7 @@ function TransportPage() {
 
                     <div className="absolute bottom-3 right-3 left-3 z-10 flex items-center justify-between">
                       <div className="bg-white/95 backdrop-blur-md px-2 py-0.5 rounded-lg border-2 border-[#00736F]/30 shadow-md flex items-center gap-1 font-mono text-[11px] font-black text-[#00736F] tracking-wider">
-                        <span>🇱🇾</span>
+                        <BadgeCheck className="w-3.5 h-3.5 text-[#00736F]" />
                         <span>{v.plateNumber}</span>
                       </div>
 
@@ -802,8 +812,9 @@ function TransportPage() {
                           <Building2 className="w-3 h-3" />
                           <span className="truncate max-w-[150px]">{v.company}</span>
                         </div>
-                        <div className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                          ✓ {v.vehicleStatus}
+                        <div className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 flex items-center gap-1">
+                          <Check className="w-3 h-3 stroke-[3]" />
+                          <span>{v.vehicleStatus}</span>
                         </div>
                       </div>
 
@@ -821,14 +832,14 @@ function TransportPage() {
                         </div>
                         <div className="bg-slate-50 p-2 rounded-xl border border-slate-200">
                           <div className="text-[11px] font-bold text-slate-400">{isAr ? "التكييف" : "AC"}</div>
-                          <div className="font-black text-emerald-700 text-[11px] mt-0.5">
-                            {isAr ? "مركزي ❄️" : "Central"}
+                          <div className="font-black text-emerald-700 text-[11px] mt-0.5 flex items-center justify-center gap-1">
+                            {isAr ? <><span>مركزي</span><Snowflake className="w-3 h-3" /></> : "Central"}
                           </div>
                         </div>
                         <div className="bg-slate-50 p-2 rounded-xl border border-slate-200">
                           <div className="text-[11px] font-bold text-slate-400">{isAr ? "التأمين" : "Insurance"}</div>
-                          <div className="font-black text-teal-700 text-[11px] mt-0.5">
-                            {isAr ? "شامل 🛡️" : "Full"}
+                          <div className="font-black text-teal-700 text-[11px] mt-0.5 flex items-center justify-center gap-1">
+                            {isAr ? <><span>شامل</span><ShieldCheck className="w-3 h-3" /></> : "Full"}
                           </div>
                         </div>
                       </div>
@@ -910,13 +921,14 @@ function TransportPage() {
                   className="p-4 rounded-2xl bg-white/5 border border-white/15 hover:border-white/30 transition flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-xl shrink-0">
-                      🏢
+                    <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                      <Building2 className="w-5 h-5 text-amber-300" />
                     </div>
                     <div>
                       <h4 className="font-black text-sm tracking-tight text-white">{name}</h4>
-                      <p className="text-[11px] text-slate-300 mt-0.5">
-                        📍 {compCity}
+                      <p className="text-[11px] text-slate-300 mt-0.5 flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-amber-300 shrink-0" />
+                        <span>{compCity}</span>
                       </p>
                     </div>
                   </div>
@@ -943,19 +955,21 @@ function TransportPage() {
             {/* Modal Header */}
             <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-teal-50 text-[#00736F] flex items-center justify-center font-black text-lg">
-                  🚌
+                <div className="w-10 h-10 rounded-2xl bg-teal-50 text-[#00736F] flex items-center justify-center">
+                  <Bus className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono bg-[#00736F] text-white text-[11px] px-2.5 py-0.5 rounded-md font-bold">
-                      🇱🇾 {selectedVehicle.plateNumber}
+                    <span className="font-mono bg-[#00736F] text-white text-[11px] px-2.5 py-0.5 rounded-md font-bold inline-flex items-center gap-1">
+                      <BadgeCheck className="w-3 h-3" />
+                      <span>{selectedVehicle.plateNumber}</span>
                     </span>
                     <span className="bg-orange-50 text-[#D96B27] text-[11px] font-black px-2 py-0.5 rounded-md">
                       {selectedVehicle.categoryLabelAr}
                     </span>
-                    <span className="bg-emerald-50 text-emerald-700 text-[11px] font-bold px-2 py-0.5 rounded-md">
-                      ✓ {selectedVehicle.vehicleStatus}
+                    <span className="bg-emerald-50 text-emerald-700 text-[11px] font-bold px-2 py-0.5 rounded-md inline-flex items-center gap-1">
+                      <Check className="w-3 h-3 stroke-[3]" />
+                      <span>{selectedVehicle.vehicleStatus}</span>
                     </span>
                   </div>
                   <h3 className="text-lg font-black text-[#00736F] mt-0.5">{selectedVehicle.vehicleType}</h3>
@@ -967,7 +981,7 @@ function TransportPage() {
                 aria-label="Close"
                 className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition font-black text-sm cursor-pointer shrink-0"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -1012,8 +1026,16 @@ function TransportPage() {
                         alt={selectedVehicle.name}
                         className="w-full h-full object-cover"
                       />
-                      <div className="absolute bottom-3 right-3 bg-black/60 backdrop-blur-md px-3 py-1 rounded-xl text-white text-xs font-bold">
-                        📍 {selectedVehicle.city}{selectedVehicle.seats ? ` · 👥 ${selectedVehicle.seats} مقعد` : ""}
+                      <div className="absolute bottom-3 right-3 bg-black/60 backdrop-blur-md px-3 py-1 rounded-xl text-white text-xs font-bold flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-amber-300" />
+                        <span>{selectedVehicle.city}</span>
+                        {selectedVehicle.seats ? (
+                          <>
+                            <span>·</span>
+                            <Users className="w-3.5 h-3.5 text-amber-300" />
+                            <span>{selectedVehicle.seats} مقعد</span>
+                          </>
+                        ) : null}
                       </div>
                     </div>
 
@@ -1024,7 +1046,10 @@ function TransportPage() {
                           <span className="text-3xl font-black text-[#00736F]">{selectedVehicle.pricePerDay || "—"}</span>
                           <span className="text-xs font-bold text-slate-500">{isAr ? "د.ل / يوم" : "LYD / day"}</span>
                         </div>
-                        <div className="text-xs text-emerald-700 font-bold mt-1">✓ فحص فني ساري وتأمين ركاب</div>
+                        <div className="text-xs text-emerald-700 font-bold mt-1 flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5 stroke-[3]" />
+                          <span>فحص فني ساري وتأمين ركاب</span>
+                        </div>
                       </div>
 
                       {selectedVehicle.companyPhone && (
@@ -1061,7 +1086,10 @@ function TransportPage() {
                       </div>
                       <div className="p-3 rounded-xl bg-white border border-slate-200">
                         <div className="text-[11px] text-slate-400 font-bold">{isAr ? "التكييف" : "AC"}</div>
-                        <div className="font-black text-emerald-700 mt-0.5">مركزي فائق البرودة ❄️</div>
+                        <div className="font-black text-emerald-700 mt-0.5 flex items-center justify-center gap-1">
+                          <span>مركزي فائق البرودة</span>
+                          <Snowflake className="w-3.5 h-3.5" />
+                        </div>
                       </div>
                       <div className="p-3 rounded-xl bg-white border border-slate-200">
                         <div className="text-[11px] text-slate-400 font-bold">{isAr ? "حالة الفحص" : "Inspection"}</div>
@@ -1087,7 +1115,7 @@ function TransportPage() {
                         onClick={() => setPreviewDocUrl(selectedVehicle.insuranceDocument || "/assets/test-enhanced.jpg")}
                         className="px-3.5 py-1.5 rounded-xl bg-[#00736F] hover:bg-[#00224f] text-white text-xs font-black transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
                       >
-                        <span>📄</span>
+                        <FileText className="w-4 h-4" />
                         <span>{isAr ? "معاينة ورقة التأمين" : "Preview Document"}</span>
                       </button>
                     </div>
@@ -1144,7 +1172,7 @@ function TransportPage() {
                       </div>
                     ) : (
                       <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold flex items-center gap-2.5">
-                        <span className="text-base">⚠️</span>
+                        <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
                         <span>{isAr ? "لم يتم تعيين سائق لهذه المركبة حتى الآن من قبل شركة النقل المشغلة." : "No dedicated driver has been assigned to this vehicle yet."}</span>
                       </div>
                     )}
@@ -1210,7 +1238,7 @@ function TransportPage() {
           >
             <div className="p-4 bg-[#00736F] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-lg">🛡️</span>
+                <ShieldCheck className="w-5 h-5 text-white shrink-0" />
                 <span className="font-black text-sm">
                   {isAr ? "معاينة ورقة وثيقة التأمين المعتمدة" : "Insurance Document Preview"}
                 </span>
@@ -1220,7 +1248,7 @@ function TransportPage() {
                 onClick={() => setPreviewDocUrl(null)}
                 className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center font-black transition cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -1246,7 +1274,7 @@ function TransportPage() {
                   rel="noreferrer"
                   className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold transition flex items-center gap-1 cursor-pointer"
                 >
-                  <span>↗</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
                   <span>{isAr ? "فتح في نافذة كاملة" : "Full View"}</span>
                 </a>
                 <button

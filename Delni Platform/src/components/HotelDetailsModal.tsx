@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { BedDouble, Building2, Check, ChevronLeft, ChevronRight, Clock, ConciergeBell, Landmark, Link2, MapPin, MessageCircle, Phone, Sparkles, Star, UtensilsCrossed, Waves, X, ZoomIn } from "lucide-react";
 
 export type HotelData = {
   id: string;
@@ -103,11 +104,11 @@ export function HotelDetailsModal({
   const whatsappNumber = (hotel.whatsapp || hotel.phone || "0912345678").replace(/\D/g, "");
 
   const photoCaptions = [
-    { title: isAr ? "الإطلالة البانورامية والواجهة الفندقية" : "Main Façade & Panoramic View", icon: "🏛️" },
-    { title: isAr ? "الأجنحة والغرف الفندقية الفاخرة" : "Luxury Suites & Rooms", icon: "🛏️" },
-    { title: isAr ? "بهو الاستقبال والاستراحة الرئيسية" : "Lobby & Reception Lounge", icon: "✨" },
-    { title: isAr ? "المطعم وخدمات الضيافة المتميزة" : "Dining & Gourmet Services", icon: "🍽️" },
-    { title: isAr ? "المرافق والخدمات الترفيهية" : "Leisure & Wellness Amenities", icon: "🏊" },
+    { title: isAr ? "الإطلالة البانورامية والواجهة الفندقية" : "Main Façade & Panoramic View", icon: <Landmark className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { title: isAr ? "الأجنحة والغرف الفندقية الفاخرة" : "Luxury Suites & Rooms", icon: <BedDouble className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { title: isAr ? "بهو الاستقبال والاستراحة الرئيسية" : "Lobby & Reception Lounge", icon: <Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { title: isAr ? "المطعم وخدمات الضيافة المتميزة" : "Dining & Gourmet Services", icon: <UtensilsCrossed className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { title: isAr ? "المرافق والخدمات الترفيهية" : "Leisure & Wellness Amenities", icon: <Waves className="w-3.5 h-3.5" aria-hidden="true" /> },
   ];
 
   const handleShare = () => {
@@ -145,8 +146,9 @@ export function HotelDetailsModal({
                 {isAr ? `شراكة دلّني: ${hotel.partnership_status || "شريك معتمد"}` : `Delni Partner: ${hotel.partnership_status || "Verified"}`}
               </span>
             </div>
-            <div className="flex items-center gap-2 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-[11px] font-black border border-white/20">
-              <span>⭐ {isAr ? `خصم حصري ${discountPct}% لرواد دلّني` : `Exclusive ${discountPct}% Perk`}</span>
+            <div className="flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-[11px] font-black border border-white/20">
+              <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" aria-hidden="true" />
+              <span>{isAr ? `خصم حصري ${discountPct}% لرواد دلّني` : `Exclusive ${discountPct}% Perk`}</span>
             </div>
           </div>
 
@@ -158,7 +160,7 @@ export function HotelDetailsModal({
               className="w-10 h-10 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-white text-slate-700 dark:text-slate-200 shadow-md flex items-center justify-center transition hover:scale-105 active:scale-95 cursor-pointer border border-slate-200 dark:border-slate-700"
               title={isAr ? "مشاركة الفندق" : "Share"}
             >
-              <span>{copiedLink ? "✓" : "🔗"}</span>
+              {copiedLink ? <Check className="w-4 h-4 text-emerald-600" aria-hidden="true" /> : <Link2 className="w-4 h-4" aria-hidden="true" />}
             </button>
             <FavoriteButton
               itemType="hotel"
@@ -170,9 +172,9 @@ export function HotelDetailsModal({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="w-10 h-10 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-rose-50 hover:text-rose-600 text-slate-700 dark:text-slate-200 shadow-md flex items-center justify-center transition hover:scale-105 active:scale-95 font-black text-lg cursor-pointer border border-slate-200 dark:border-slate-700"
+              className="w-10 h-10 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-rose-50 hover:text-rose-600 text-slate-700 dark:text-slate-200 shadow-md flex items-center justify-center transition hover:scale-105 active:scale-95 cursor-pointer border border-slate-200 dark:border-slate-700"
             >
-              ✕
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
@@ -207,20 +209,20 @@ export function HotelDetailsModal({
             <div className="absolute bottom-4 right-5 left-5 z-20 flex flex-wrap items-end justify-between gap-3 text-white pointer-events-none">
               <div className="space-y-1.5 pointer-events-auto">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-amber-400/30 text-xs font-bold text-amber-300">
-                  <span>{photoCaptions[activePhoto % photoCaptions.length]?.icon}</span>
+                  {photoCaptions[activePhoto % photoCaptions.length]?.icon}
                   <span>{photoCaptions[activePhoto % photoCaptions.length]?.title}</span>
                 </div>
                 <h3 className="text-2xl sm:text-3xl font-black text-white drop-shadow-md">
                   {hotel.name}
                 </h3>
                 <div className="flex items-center gap-2.5 text-xs text-slate-200 font-semibold">
-                  <span>📍 {hotel.address || hotel.city}</span>
+                  <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5" aria-hidden="true" /> {hotel.address || hotel.city}</span>
                   <span>·</span>
                   <span className="text-amber-400 font-black tracking-widest">
                     {"★".repeat(Math.min(5, Math.max(1, hotel.stars || 4)))}
                   </span>
                   <span>·</span>
-                  <span className="text-emerald-400 font-bold">✓ {hotel.partnership_status || "موثق"}</span>
+                  <span className="inline-flex items-center gap-1 text-emerald-400 font-bold"><Check className="w-3.5 h-3.5" aria-hidden="true" /> {hotel.partnership_status || "موثق"}</span>
                 </div>
               </div>
 
@@ -245,7 +247,7 @@ export function HotelDetailsModal({
                   onClick={() => setLightboxOpen(true)}
                   className="px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/20 text-xs font-black text-white flex items-center gap-1.5 transition hover:scale-105 cursor-pointer shadow-lg"
                 >
-                  <span>🔍 {isAr ? "تكبير" : "Zoom"}</span>
+                  <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" /><span>{isAr ? "تكبير" : "Zoom"}</span>
                 </button>
               </div>
             </div>
@@ -257,8 +259,8 @@ export function HotelDetailsModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* Working Hours */}
               <div className="p-3.5 rounded-2xl bg-[#0B4F57]/5 dark:from-slate-800 dark:to-slate-800/60 border border-[#0B4F57]/20 dark:border-slate-700 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#0B4F57] text-white flex items-center justify-center text-lg shrink-0 shadow-sm">
-                  ⏱️
+                <div className="w-10 h-10 rounded-xl bg-[#0B4F57] text-white flex items-center justify-center shrink-0 shadow-sm">
+                  <Clock className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
                   <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
@@ -275,8 +277,8 @@ export function HotelDetailsModal({
 
               {/* Check-in / Check-out */}
               <div className="p-3.5 rounded-2xl bg-amber-500/5 dark:from-slate-800 dark:to-slate-800/60 border border-amber-500/20 dark:border-slate-700 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#D97706] text-white flex items-center justify-center text-lg shrink-0 shadow-sm">
-                  🛎️
+                <div className="w-10 h-10 rounded-xl bg-[#D97706] text-white flex items-center justify-center shrink-0 shadow-sm">
+                  <ConciergeBell className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
                   <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
@@ -293,8 +295,8 @@ export function HotelDetailsModal({
 
               {/* Location & City */}
               <div className="p-3.5 rounded-2xl bg-emerald-500/5 dark:from-slate-800 dark:to-slate-800/60 border border-emerald-500/20 dark:border-slate-700 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg shrink-0 shadow-sm">
-                  📍
+                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                  <MapPin className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div className="truncate">
                   <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-400">
@@ -314,7 +316,7 @@ export function HotelDetailsModal({
             {hotel.description && (
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1.5">
                 <div className="text-xs font-black text-[#0B4F57] dark:text-teal-300 flex items-center gap-2">
-                  <span>🏨</span>
+                  <Building2 className="w-4 h-4" aria-hidden="true" />
                   <span>{isAr ? "نبذة تعريفية:" : "Overview:"}</span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
@@ -331,7 +333,7 @@ export function HotelDetailsModal({
                     key={idx}
                     className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold flex items-center gap-1.5 shadow-xs"
                   >
-                    <span>✨</span>
+                    <Sparkles className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" />
                     <span>{am}</span>
                   </span>
                 ))}
@@ -342,8 +344,8 @@ export function HotelDetailsModal({
           {/* ── 3. BOTTOM CONTACT & ACTION BAR ── */}
           <div className="bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-inner z-30">
             <div className="flex items-center gap-3 w-full sm:w-auto">
-              <div className="w-9 h-9 rounded-xl bg-[#0B4F57]/10 text-[#0B4F57] dark:text-teal-300 flex items-center justify-center text-lg shrink-0 border border-[#0B4F57]/20">
-                🏨
+              <div className="w-9 h-9 rounded-xl bg-[#0B4F57]/10 text-[#0B4F57] dark:text-teal-300 flex items-center justify-center shrink-0 border border-[#0B4F57]/20">
+                <Building2 className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
                 <div className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -364,7 +366,7 @@ export function HotelDetailsModal({
                 href={`tel:${hotel.phone}`}
                 className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#0B4F57] hover:bg-[#144258] text-white font-black text-xs transition flex items-center justify-center gap-2 shadow-md active:scale-95 cursor-pointer"
               >
-                <span>📞</span>
+                <Phone className="w-4 h-4" aria-hidden="true" />
                 <span>{isAr ? `اتصال (${hotel.phone})` : `Call ${hotel.phone}`}</span>
               </a>
 
@@ -376,7 +378,7 @@ export function HotelDetailsModal({
                 rel="noreferrer"
                 className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition flex items-center justify-center gap-2 shadow-md active:scale-95 cursor-pointer"
               >
-                <span>💬</span>
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
                 <span>{isAr ? "واتساب الفندق" : "WhatsApp"}</span>
               </a>
             </div>
@@ -401,9 +403,10 @@ export function HotelDetailsModal({
             <button
               type="button"
               onClick={() => setLightboxOpen(false)}
-              className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xl font-black transition-colors cursor-pointer"
+              aria-label={isAr ? "إغلاق" : "Close"}
+              className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
             >
-              ✕
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 
@@ -418,16 +421,16 @@ export function HotelDetailsModal({
             <button
               type="button"
               onClick={() => setActivePhoto((prev) => (prev - 1 + photos.length) % photos.length)}
-              className="absolute left-3 w-12 h-12 rounded-full bg-black/70 hover:bg-black text-white border border-white/20 shadow-md flex items-center justify-center font-black text-xl transition cursor-pointer"
+              className="absolute left-3 w-12 h-12 rounded-full bg-black/70 hover:bg-black text-white border border-white/20 shadow-md flex items-center justify-center transition cursor-pointer"
             >
-              {dir === "rtl" ? "→" : "←"}
+              {dir === "rtl" ? <ChevronRight className="w-5 h-5" aria-hidden="true" /> : <ChevronLeft className="w-5 h-5" aria-hidden="true" />}
             </button>
             <button
               type="button"
               onClick={() => setActivePhoto((prev) => (prev + 1) % photos.length)}
-              className="absolute right-3 w-12 h-12 rounded-full bg-black/70 hover:bg-black text-white border border-white/20 shadow-md flex items-center justify-center font-black text-xl transition cursor-pointer"
+              className="absolute right-3 w-12 h-12 rounded-full bg-black/70 hover:bg-black text-white border border-white/20 shadow-md flex items-center justify-center transition cursor-pointer"
             >
-              {dir === "rtl" ? "←" : "→"}
+              {dir === "rtl" ? <ChevronLeft className="w-5 h-5" aria-hidden="true" /> : <ChevronRight className="w-5 h-5" aria-hidden="true" />}
             </button>
           </div>
 

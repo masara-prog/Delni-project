@@ -14,6 +14,16 @@ import {
   Calendar,
   User,
   ArrowUpRight,
+  X,
+  LayoutGrid,
+  GalleryHorizontalEnd,
+  Star,
+  Moon,
+  Landmark,
+  RotateCcw,
+  Handshake,
+  Compass,
+  KeyRound,
 } from "lucide-react";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 
@@ -289,8 +299,8 @@ function GuidesPage() {
                 <span className="text-[#5A6A85]">{isAr ? "جنس المرشد:" : "Gender:"}</span>
                 {[
                   { value: "all", label: isAr ? "الكل (ذكور وإناث)" : "All" },
-                  { value: "male", label: isAr ? "مرشدون ذكور 👨" : "Male Guides" },
-                  { value: "female", label: isAr ? "مرشدات إناث 👩" : "Female Guides" },
+                  { value: "male", label: isAr ? "مرشدون ذكور" : "Male Guides" },
+                  { value: "female", label: isAr ? "مرشدات إناث" : "Female Guides" },
                 ].map((g) => (
                   <label key={g.value} className="flex items-center gap-1.5 cursor-pointer hover:text-[#0B4F57]">
                     <input
@@ -343,8 +353,8 @@ function GuidesPage() {
                     className="w-full h-8 text-xs font-bold text-[#0F172A] outline-none bg-transparent"
                   />
                   {searchQuery && (
-                    <button onClick={() => setSearchQuery("")} className="absolute left-0 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5A6A85]">
-                      ✕
+                    <button onClick={() => setSearchQuery("")} aria-label={isAr ? "مسح البحث" : "Clear search"} className="absolute left-0 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5A6A85] hover:text-[#0F172A] cursor-pointer">
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
@@ -421,7 +431,7 @@ function GuidesPage() {
               className="px-4 py-2 rounded-full bg-transparent hover:bg-[#0B4F57]/10 text-[#0B4F57] border border-[#0B4F57]/30 text-xs font-black flex items-center gap-1.5 backdrop-blur-xs shadow-2xs transition cursor-pointer"
               title={viewMode === "carousel" ? "عرض جميع المرشدين كـ قائمة تحت بعض في نفس الصفحة" : "العودة للشريط الأفقي"}
             >
-              <span>{viewMode === "carousel" ? "📜" : "↔️"}</span>
+              <span className="flex items-center">{viewMode === "carousel" ? <LayoutGrid className="w-4 h-4" /> : <GalleryHorizontalEnd className="w-4 h-4" />}</span>
               <span>{viewMode === "carousel" ? `عرض الكل (${filteredGuides.length})` : "عرض كـ شريط أفقي"}</span>
             </button>
 
@@ -488,7 +498,12 @@ function GuidesPage() {
                     {/* Rating & Verified Badge */}
                     <div className="absolute top-3 left-3 flex items-center gap-1 z-10">
                       <span className="px-2.5 py-0.5 rounded-full bg-black/50 backdrop-blur-md text-white font-black text-[11px] border border-white/20 flex items-center gap-1 shadow-xs">
-                        {guide.reviewsCount > 0 ? `★ ${guide.rating.toFixed(1)} (${guide.reviewsCount})` : "مرشد معتمد جديد"}
+                        {guide.reviewsCount > 0 ? (
+                          <>
+                            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                            <span>{guide.rating.toFixed(1)} ({guide.reviewsCount})</span>
+                          </>
+                        ) : "مرشد معتمد جديد"}
                       </span>
                     </div>
                   </div>
@@ -501,8 +516,9 @@ function GuidesPage() {
                         {guide.name}
                       </h3>
                       {guide.onLeave && (
-                        <span className="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-200">
-                          🌙 في إجازة حالياً
+                        <span className="inline-flex items-center gap-1 mt-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-200">
+                          <Moon className="w-3 h-3 text-amber-700" />
+                          <span>في إجازة حالياً</span>
                         </span>
                       )}
 
@@ -514,7 +530,7 @@ function GuidesPage() {
                       {/* Approved Landmarks of Expertise */}
                       {guide.specialties && guide.specialties.length > 0 ? (
                         <div className="flex items-center gap-1.5 text-xs font-black text-[#EA580C] mt-1.5" title={guide.specialties.join("، ")}>
-                          <span className="shrink-0">🏛️</span>
+                          <Landmark className="w-3.5 h-3.5 shrink-0" />
                           <span className="truncate">{guide.specialties.join("، ")}</span>
                         </div>
                       ) : (
@@ -564,8 +580,8 @@ function GuidesPage() {
           </div>
         ) : (
           <div className="bg-white rounded-3xl p-12 text-center border border-[#E8E2D6] max-w-md mx-auto my-12">
-            <div className="w-16 h-16 rounded-full bg-stone-100 text-[#5A6A85] grid place-items-center mx-auto text-2xl mb-4">
-              🔍
+            <div className="w-16 h-16 rounded-full bg-stone-100 text-[#5A6A85] grid place-items-center mx-auto mb-4">
+              <Search className="w-7 h-7" />
             </div>
             <h3 className="text-lg font-black text-[#0F172A]">لم يتم العثور على مرشدين مطابقين للبحث</h3>
             <p className="text-xs text-[#5A6A85] mt-2 font-medium">
@@ -580,9 +596,10 @@ function GuidesPage() {
                 setExpFilter("all");
                 setWorkDaysFilter("all");
               }}
-              className="mt-6 px-6 py-2.5 rounded-xl bg-[#0B4F57] text-white font-bold text-xs hover:bg-[#13445C] transition cursor-pointer"
+              className="mt-6 px-6 py-2.5 rounded-xl bg-[#0B4F57] text-white font-bold text-xs hover:bg-[#13445C] transition cursor-pointer inline-flex items-center gap-1.5"
             >
-              عرض كافة المرشدين ↺
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>عرض كافة المرشدين</span>
             </button>
           </div>
         )}
@@ -599,8 +616,9 @@ function GuidesPage() {
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                <span className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-amber-400 text-stone-950 text-xs font-black">
-                  📜 مرشد معتمد
+                <span className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-amber-400 text-stone-950 text-xs font-black inline-flex items-center gap-1">
+                  <Award className="w-3.5 h-3.5" />
+                  <span>مرشد معتمد</span>
                 </span>
               </div>
             </div>
@@ -608,7 +626,8 @@ function GuidesPage() {
             {/* Center / Right Content */}
             <div className="lg:col-span-8 space-y-4 text-right">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-xs font-black border border-white/20">
-                <span>🤝 انضم إلى عائلة دَلِّني</span>
+                <Handshake className="w-3.5 h-3.5" />
+                <span>انضم إلى عائلة دَلِّني</span>
               </div>
               <h2 className="text-2xl sm:text-4xl font-black text-white leading-tight">
                 هل تريد التسجيل معنا كمرشد سياحي معتمد؟
@@ -623,13 +642,14 @@ function GuidesPage() {
                   className="px-8 py-4 rounded-2xl bg-[#D96B27] hover:bg-[#C25B1E] text-white font-black text-sm shadow-md hover:scale-105 transition flex items-center gap-2 cursor-pointer"
                 >
                   <span>تسجيل الدخول / الانضمام كمرشد سياحي</span>
-                  <span className="text-lg">🧭</span>
+                  <Compass className="w-4 h-4" />
                 </Link>
                 <Link
                   to="/auth/login"
-                  className="px-6 py-4 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition"
+                  className="px-6 py-4 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition inline-flex items-center gap-2"
                 >
-                  تسجيل الدخول لحسابك 🔑
+                  <KeyRound className="w-4 h-4" />
+                  <span>تسجيل الدخول لحسابك</span>
                 </Link>
               </div>
             </div>

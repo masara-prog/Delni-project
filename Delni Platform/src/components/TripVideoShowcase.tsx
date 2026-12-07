@@ -15,6 +15,7 @@ import {
   MapPin,
   RotateCcw,
   Mic,
+  X,
 } from "lucide-react";
 import destSabratah from "@/assets/dest-sabratah.png";
 import heroImg from "@/assets/hero-leptis.jpg";
@@ -582,8 +583,8 @@ export function TripVideoShowcase({
       {/* 4. END OF TOUR OVERLAY (Prevents Endless Repetition / Video Looping) */}
       {isEnded && (
         <div className="absolute inset-0 z-30 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center text-white p-4 text-center animate-in fade-in space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/30 grid place-items-center text-2xl shadow-lg">
-            ✨
+          <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/30 grid place-items-center shadow-lg">
+            <Sparkles className="w-6 h-6 text-amber-300" />
           </div>
           <h4 className="text-base sm:text-lg font-black tracking-tight">اكتملت المعاينة السياحية للرحلة</h4>
           <p className="text-xs text-white/80 max-w-sm leading-relaxed">
@@ -727,7 +728,7 @@ export function TripVideoTrailerModal({
           className="absolute top-4 left-4 z-50 w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 text-white grid place-items-center transition cursor-pointer text-sm font-bold shadow-md"
           title="إغلاق"
         >
-          ✕
+          <X className="w-5 h-5" />
         </button>
         <div className="h-80 sm:h-96 md:h-[480px]">
           <TripVideoShowcase
