@@ -110,8 +110,11 @@ class Driver extends Model
                 'departure_city' => $t->departure_city, 'passengers' => $t->max_capacity - $t->available_seats];
         }
         // A private trip stays listed until its last day (start date + duration), not only until it starts
+        $privateEndExpr = \Illuminate\Support\Facades\DB::getDriverName() === 'sqlite'
+            ? "date(preferred_start_date, '+' || (duration_days - 1) || ' days') >= ?"
+            : 'DATEADD(day, duration_days - 1, preferred_start_date) >= ?';
         foreach (PrivateTrip::where('vehicle_plate', $plate)->where('status_order', 'مؤكدة')
-            ->whereRaw('DATEADD(day, duration_days - 1, preferred_start_date) >= ?', [$today])->orderBy('preferred_start_date')->get() as $t) {
+            ->whereRaw($privateEndExpr, [$today])->orderBy('preferred_start_date')->get() as $t) {
             $trips[] = ['kind' => 'خاصة', 'id' => $t->private_trip_id, 'title' => 'رحلة خاصة',
                 'schedule' => $t->preferred_start_date->format('Y-m-d') . " لمدة {$t->duration_days} أيام",
                 'departure_city' => null, 'passengers' => (int) $t->number_of_companions];

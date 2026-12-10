@@ -8,6 +8,8 @@ import { RestaurantDetailsModal } from "@/components/RestaurantDetailsModal";
 import { apiGetRestaurants } from "@/lib/api";
 import { Search, MapPin, X, UtensilsCrossed, Clock, Heart, Phone, ChevronLeft, SearchX } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { NearbyBar } from "@/components/NearbyBar";
+import { formatDistance, orderByDistance, useNearby } from "@/lib/nearby";
 
 export const Route = createFileRoute("/restaurants")({
   head: () => ({
@@ -867,7 +869,7 @@ function RestaurantsPage() {
     [isAr],
   );
 
-  const filtered = useMemo(() => {
+  const matching = useMemo(() => {
     // Under the requested rules: DO NOT SHOW RESTAURANTS UNTIL A CATEGORY IS CLICKED (or searched)
     if (!selectedCategory && !searchQuery.trim()) return [];
 
@@ -886,6 +888,17 @@ function RestaurantsPage() {
       return matchCategory && matchCity && matchSearch;
     });
   }, [restaurants, city, selectedCategory, searchQuery]);
+
+  // Once a category is chosen the tourist's location is asked for, and the places nearest to them come first
+  // (only those within 50 km while no city or search narrows the list); the filters above still apply
+  const listing = !!selectedCategory || !!searchQuery.trim();
+  const nearby = useNearby(listing);
+  const nearLimited = city === "all" && !searchQuery.trim();
+  const near = useMemo(
+    () => orderByDistance(matching, (r) => String(r.id), (r) => ({ mapsUrl: r.mapsQuery, city: r.city }), nearby.enabled ? nearby.origin : null, nearLimited),
+    [matching, nearby.enabled, nearby.origin, nearLimited],
+  );
+  const filtered = near.items;
 
   const toggleLike = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -1012,6 +1025,17 @@ function RestaurantsPage() {
               )}
             </div>
           </div>
+          {listing && (
+            <NearbyBar
+              nearby={nearby}
+              isAr={isAr}
+              shown={filtered.length}
+              widened={near.widened}
+              radiusKm={near.radiusKm}
+              limited={nearLimited}
+              what={{ ar: "المطاعم والمقاهي", en: "Restaurants" }}
+            />
+          )}
         </div>
       </div>
 
@@ -1257,6 +1281,11 @@ function RestaurantsPage() {
 
                           <div className="flex items-center gap-2 text-sm text-slate-600">
                             <span className="inline-flex items-center gap-1 text-[#00736F] font-bold"><MapPin className="w-4 h-4" aria-hidden="true" /> {r.city}</span>
+                            {near.distances.has(String(r.id)) && (
+                              <span className="px-2 py-0.5 rounded-full bg-teal-50 text-[#00736F] text-xs font-black shrink-0">
+                                {formatDistance(near.distances.get(String(r.id))!.km, near.distances.get(String(r.id))!.approx, isAr)}
+                              </span>
+                            )}
                             <span>·</span>
                             <span>{r.address}</span>
                           </div>

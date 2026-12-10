@@ -99,14 +99,18 @@ class NotificationController extends Controller
             'dedupe_key' => 'nullable|string|max:100',
         ]);
 
-        // Only the admin addresses notifications; anyone else (support chat messages) writes to the admin
+        // Only the admin addresses notifications to users/roles; non-admin callers can only write to the admin
+        $requestedRole = $validated['recipient_role'] ?? 'all';
         if (!Actor::isAdmin()) {
+            if ($requestedRole !== 'admin' && !empty($validated['recipient_id'])) {
+                return response()->json(['status' => 'error', 'message' => 'ليست لديك صلاحية إرسال إشعار لمستخدم آخر'], 403);
+            }
             $validated['recipient_role'] = 'admin';
             $validated['recipient_id'] = null;
             $validated['link'] = '/dashboard/admin';
         }
 
-        // Deduplication check
+        // Deduplication check (explicit dedupe_key or identical notification within 15 seconds)
         if (!empty($validated['dedupe_key'])) {
             $existing = Notification::where('dedupe_key', $validated['dedupe_key'])->first();
             if ($existing) {
@@ -124,6 +128,23 @@ class NotificationController extends Controller
         $recipient = Notification::recipientColumns($validated['recipient_role'] ?? 'all', $validated['recipient_id'] ?? null);
         if ($recipient === null) {
             return response()->json(['status' => 'error', 'message' => 'الحساب المستلم للإشعار غير موجود'], 422);
+        }
+
+        $recentDup = Notification::where('title', $validated['title'])
+            ->where('body', $validated['body'])
+            ->where('created_at', '>=', now('Africa/Tripoli')->subSeconds(15));
+        foreach ($recipient as $col => $val) {
+            $recentDup->where($col, $val);
+        }
+        if (empty($validated['recipient_id'])) {
+            $recentDup->whereNull('recipient_id');
+        }
+        if ($existingDup = $recentDup->first()) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'الإشعار مسجل مسبقاً (تم تفادي التكرار)',
+                'data' => $existingDup,
+            ], 200);
         }
         $notification = Notification::create($recipient + [
             'id' => $id,
@@ -190,12 +211,29 @@ class NotificationController extends Controller
     private function forRecipient($query, string $role, ?string $userId): void
     {
         $roles = $role === 'transport' ? ['transport', 'company'] : [$role];
-        $query->where(function ($q) use ($roles, $userId) {
+        $normRole = $role === 'transport' ? 'company' : $role;
+        $accountCol = Notification::ACCOUNT_COLUMNS[$normRole][0] ?? null;
+        $isSqlite = \Illuminate\Support\Facades\DB::getDriverName() === 'sqlite';
+        $query->where(function ($q) use ($roles, $userId, $accountCol, $isSqlite) {
             if ($userId) {
-                $q->where(fn ($own) => $own->where('recipient_id', $userId)->whereIn('recipient_role', $roles));
+                $q->where(function ($own) use ($roles, $userId, $accountCol, $isSqlite) {
+                    $own->whereIn('recipient_role', $roles);
+                    if ($isSqlite && $accountCol) {
+                        $own->where($accountCol, $userId);
+                    } else {
+                        $own->where('recipient_id', $userId);
+                    }
+                });
             }
-            $q->orWhere(fn ($all) => $all->whereNull('recipient_id')
-                ->where(fn ($r) => $r->where('recipient_role', 'all')->orWhereIn('recipient_role', $roles)));
+            $q->orWhere(function ($all) use ($roles, $isSqlite) {
+                if ($isSqlite) {
+                    $all->whereNull('tourist_id')->whereNull('guide_license_number')
+                        ->whereNull('driver_license_number')->whereNull('company_contract_number');
+                } else {
+                    $all->whereNull('recipient_id');
+                }
+                $all->where(fn ($r) => $r->where('recipient_role', 'all')->orWhereIn('recipient_role', $roles));
+            });
         });
     }
 }

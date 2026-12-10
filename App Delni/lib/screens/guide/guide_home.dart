@@ -102,23 +102,17 @@ class _GuideHomeState extends State<GuideHome> {
   }
 
   Future<void> _respond(GuideTrip trip, bool accept) async {
-    // Same as the platform: declining asks for confirmation only (no reason), the administration is told
+    String reason = '';
     if (!accept) {
-      final ok = await confirmDialog(
-        context,
-        title: context.tr('الاعتذار عن الرحلة', 'Decline the trip'),
-        message: context.tr(
-          'هل تريد الاعتذار عن الرحلة «${_guideTripTitle(context, trip)}»؟ سيتم إشعار الإدارة.',
-          'Decline the trip “${_guideTripTitle(context, trip)}”? The administration will be notified.',
-        ),
-        confirmLabel: context.tr('اعتذار', 'Decline'),
-        danger: true,
-        icon: Icons.event_busy_rounded,
+      final entered = await showDialog<String>(
+        context: context,
+        builder: (_) => _DeclineReasonDialog(tripTitle: _guideTripTitle(context, trip)),
       );
-      if (!ok) return;
+      if (entered == null) return;
+      reason = entered;
     }
     if (!mounted) return;
-    final res = await ApiService.respondToTrip(kind: trip.kind, tripId: trip.id, accept: accept);
+    final res = await ApiService.respondToTrip(kind: trip.kind, tripId: trip.id, accept: accept, reason: reason);
     if (!mounted) return;
     showAppSnack(context, res.success ? (res.message.isEmpty ? context.tr('تم إرسال ردك', 'Response sent') : res.message) : res.message,
         tone: res.success ? Tone.success : Tone.danger);
@@ -1098,4 +1092,69 @@ class _NotesCard extends StatelessWidget {
           ],
         ),
       );
+}
+
+class _DeclineReasonDialog extends StatefulWidget {
+  final String tripTitle;
+  const _DeclineReasonDialog({required this.tripTitle});
+
+  @override
+  State<_DeclineReasonDialog> createState() => _DeclineReasonDialogState();
+}
+
+class _DeclineReasonDialogState extends State<_DeclineReasonDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Row(
+        children: [
+          const Icon(Icons.event_busy_rounded, color: AppColors.danger),
+          const SizedBox(width: 8),
+          Expanded(child: Text(context.tr('الاعتذار عن الرحلة', 'Decline the trip'))),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.tr(
+              'هل تريد الاعتذار عن الرحلة «${widget.tripTitle}»؟ سيتم إشعار الإدارة.',
+              'Decline the trip “${widget.tripTitle}”? The administration will be notified.',
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            maxLines: 2,
+            maxLength: 500,
+            decoration: InputDecoration(
+              labelText: context.tr('سبب الاعتذار (اختياري)', 'Reason (optional)'),
+              hintText: context.tr('مثال: ارتباط عائلي أو ظرف طارئ', 'e.g. schedule conflict'),
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(null),
+          child: Text(context.tr('تراجع', 'Cancel')),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          child: Text(context.tr('اعتذار', 'Decline')),
+        ),
+      ],
+    );
+  }
 }

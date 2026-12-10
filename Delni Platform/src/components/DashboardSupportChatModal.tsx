@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { getOrCreateUserSession, sendUserMessage, pullUserSession, type ChatSession } from "@/lib/supportChat";
+import { getOrCreateUserSession, sendUserMessage, retryUserMessage, pullUserSession, type ChatSession } from "@/lib/supportChat";
 import { useLanguage } from "@/lib/i18n";
 
 export function DashboardSupportChatModal({
@@ -160,7 +160,17 @@ export function DashboardSupportChatModal({
                     }`}
                   >
                     {m.time}
+                    {m.status === "pending" && <span className="ms-1.5">{isAr ? "· جارٍ الإرسال" : "· sending"}</span>}
                   </div>
+                  {m.status === "failed" && (
+                    <button
+                      type="button"
+                      onClick={() => retryUserMessage(sessionId, m.id, userName, userRole)}
+                      className="mt-1.5 text-[11px] font-black text-amber-200 underline cursor-pointer"
+                    >
+                      {isAr ? "⚠️ لم تُرسل الرسالة، اضغط لإعادة المحاولة" : "⚠️ Not sent, tap to retry"}
+                    </button>
+                  )}
                 </div>
               </div>
             );

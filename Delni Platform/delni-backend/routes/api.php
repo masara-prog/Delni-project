@@ -155,11 +155,13 @@ Route::middleware('role:admin')->group(function () {
 
     Route::post('/trips/daily', [TripCatalogController::class, 'saveDaily']);
     Route::post('/trips/daily/{tripId}/cancel', [TripCatalogController::class, 'cancelDaily']);
+    Route::post('/trips/daily/{tripId}/cancel-date', [TripCatalogController::class, 'cancelDailyDate']);
     Route::post('/trips/weekly', [TripCatalogController::class, 'saveWeekly']);
     Route::post('/trips/weekly/{tripId}/cancel', [TripCatalogController::class, 'cancelWeekly']);
     Route::post('/offers/{kind}', [TripOfferController::class, 'save'])->whereIn('kind', ['daily', 'weekly']);
     Route::post('/offers/{kind}/{offerId}/end', [TripOfferController::class, 'end'])->whereIn('kind', ['daily', 'weekly']);
     Route::post('/private-trips/{tripId}/review', [PrivateTripController::class, 'review']);
+    Route::get('/private-trips/{tripId}/guide-options', [PrivateTripController::class, 'guideOptions']);
     Route::get('/private-trips/{tripId}/vehicle-options', [PrivateTripController::class, 'vehicleOptions']);
 
     Route::post('/places', [PlaceController::class, 'save']);

@@ -39,11 +39,13 @@ class ContractExpiryAlerts
         $lastDay = now('Africa/Tripoli')->addDays(self::DAYS_BEFORE)->toDateString();
         $created = 0;
 
+        $isSqlite = DB::getDriverName() === 'sqlite';
         foreach (self::SOURCES as $code => [$label, $table, $idColumn, $nameColumn]) {
             // contract_end_date is the last day of the contract: alert from a week before it until it ends
             $rows = DB::table($table)->whereNotNull('contract_end_date')
                 ->whereBetween('contract_end_date', [$today, $lastDay])
-                ->get([$idColumn . ' as id', $nameColumn . ' as name', DB::raw('CONVERT(VARCHAR(10), contract_end_date, 23) as end_date')]);
+                ->get([$idColumn . ' as id', $nameColumn . ' as name',
+                    $isSqlite ? 'contract_end_date as end_date' : DB::raw('CONVERT(VARCHAR(10), contract_end_date, 23) as end_date')]);
             foreach ($rows as $row) {
                 $created += self::send("contract-end-{$code}-{$row->id}-{$row->end_date}", 'admin', null,
                     "⏰ عقد شراكة ينتهي خلال أسبوع: {$row->name}",
@@ -62,7 +64,7 @@ class ContractExpiryAlerts
         $drivers = DB::table('drivers as d')->leftJoin('transportation_companies as c', 'd.contract_number', '=', 'c.contract_number')
             ->whereBetween('d.license_date_valid', [$today, $lastDay])
             ->get(['d.driver_license_number as id', 'd.full_name as name', 'd.contract_number', 'c.company_name',
-                DB::raw('CONVERT(VARCHAR(10), d.license_date_valid, 23) as end_date')]);
+                $isSqlite ? 'd.license_date_valid as end_date' : DB::raw('CONVERT(VARCHAR(10), d.license_date_valid, 23) as end_date')]);
         foreach ($drivers as $d) {
             $created += self::send("license-end-driver-{$d->id}-{$d->end_date}", 'driver', $d->id,
                 '⏰ رخصة القيادة الخاصة بك تنتهي قريباً',
@@ -87,10 +89,12 @@ class ContractExpiryAlerts
 
     private static function guideLicences(string $today): int
     {
+        $isSqlite = DB::getDriverName() === 'sqlite';
         $lastDay = now('Africa/Tripoli')->addDays(self::LICENCE_DAYS_BEFORE)->toDateString();
         $guides = DB::table('tour_guides')->where('verification_status', 'موثق')->whereNotNull('license_expiry_date')
             ->whereBetween('license_expiry_date', [$today, $lastDay])
-            ->get(['license_number', 'full_name', DB::raw('CONVERT(VARCHAR(10), license_expiry_date, 23) as end_date')]);
+            ->get(['license_number', 'full_name',
+                $isSqlite ? 'license_expiry_date as end_date' : DB::raw('CONVERT(VARCHAR(10), license_expiry_date, 23) as end_date')]);
         $created = 0;
         foreach ($guides as $g) {
             $created += self::send("licence-end-admin-{$g->license_number}-{$g->end_date}", 'admin', null,

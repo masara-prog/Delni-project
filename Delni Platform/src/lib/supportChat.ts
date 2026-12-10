@@ -1,10 +1,12 @@
 // @ts-check
 /**
- * Real-time Live Support Chat System for Delni Platform
- * Synchronizes user messages and admin replies across all dashboards & pages
+ * Live Support Chat for Delni Platform.
+ * DelniDB (support_conversations / support_messages) is the only source of truth: every message and every admin
+ * reply goes through the server, which stores it and notifies the other side. The browser keeps a cache only, in a
+ * separate key for the admin, so an admin and an account signed in on the same browser never see each other's copy.
  */
 
-import { notifyChatbotUserMessage, notifyAdminChatReply, recipientIdFor, type NotificationItem } from "./notifications";
+import { recipientIdFor, type NotificationItem } from "./notifications";
 import { getStoredSession, laravelRequest } from "./api";
 
 export type ChatMessage = {
@@ -12,6 +14,8 @@ export type ChatMessage = {
   from: "user" | "bot" | "admin";
   text: string;
   time: string;
+  // A message sent from this browser that the server has not confirmed yet, or that it refused
+  status?: "pending" | "failed";
 };
 
 export type ChatSession = {
@@ -25,9 +29,18 @@ export type ChatSession = {
   // Who the admin's replies are sent to (the signed-in account that opened the chat)
   recipient_role?: NonNullable<NotificationItem["recipientRole"]>;
   recipient_id?: string;
-  // The conversation is stored in DelniDB (support_messages); the admin's replies go through the server
+  // The conversation is stored in DelniDB (support_messages)
   server?: boolean;
 };
+
+const USER_KEY = "dalni_chat_sessions";
+const ADMIN_KEY = "dalni_admin_chat_sessions";
+export const CHAT_STORAGE_KEYS = [USER_KEY, ADMIN_KEY];
+const SYNC_EVENT = "dalni_chat_sync";
+
+const isAdmin = () => getStoredSession().role === "admin";
+const storageKey = () => (isAdmin() ? ADMIN_KEY : USER_KEY);
+const nowClock = () => new Date().toLocaleTimeString("ar-LY", { hour: "2-digit", minute: "2-digit" });
 
 // The signed-in account writing to support; visitors without an account cannot receive replies as notifications
 function currentRecipient(): Pick<ChatSession, "recipient_role" | "recipient_id"> {
@@ -38,49 +51,35 @@ function currentRecipient(): Pick<ChatSession, "recipient_role" | "recipient_id"
   return { recipient_role: role, recipient_id: id };
 }
 
-const STORAGE_KEY = "dalni_chat_sessions";
-const SYNC_EVENT = "dalni_chat_sync";
-
-const defaultSampleSessions: ChatSession[] = [];
-
 export function getChatSessions(): ChatSession[] {
-  if (typeof window === "undefined") return defaultSampleSessions;
+  if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultSampleSessions));
-      return defaultSampleSessions;
-    }
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    return defaultSampleSessions;
+    const parsed = JSON.parse(localStorage.getItem(storageKey()) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return defaultSampleSessions;
+    return [];
   }
 }
 
 export function saveChatSessions(sessions: ChatSession[]): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+    localStorage.setItem(storageKey(), JSON.stringify(sessions));
     window.dispatchEvent(new CustomEvent(SYNC_EVENT, { detail: sessions }));
   } catch {}
 }
 
+const welcomeMessage = (userName: string): ChatMessage => ({
+  id: `welcome-${Date.now()}`,
+  from: "admin",
+  text: `أهلاً بك يا ${userName} في مركز دعم منصة دَلِّني 👋 فريق الإدارة متاح لخدمتك والإجابة على أي استفسار أو مشكلة تواجهك.`,
+  time: nowClock(),
+});
+
 export function getOrCreateUserSession(userId: string, userName: string, userRole: string): ChatSession {
   const sessions = getChatSessions();
-  const existing = sessions.find(s => s.id === userId || s.user_name === userName);
-  if (existing) {
-    // Conversations opened before replies were addressed by account get their owner now, so replies reach them
-    if (!existing.recipient_id) {
-      const owned = { ...existing, ...currentRecipient() };
-      if (owned.recipient_id) {
-        saveChatSessions(sessions.map(s => (s === existing ? owned : s)));
-        return owned;
-      }
-    }
-    return existing;
-  }
+  const existing = sessions.find((s) => s.id === userId);
+  if (existing) return existing;
 
   const newSession: ChatSession = {
     ...currentRecipient(),
@@ -88,138 +87,97 @@ export function getOrCreateUserSession(userId: string, userName: string, userRol
     user_name: userName || "مستخدم دلّني",
     user_type: userRole || "سائح",
     last_message: "بدء محادثة دعم جديدة",
-    time: new Date().toLocaleTimeString("ar-LY", { hour: "2-digit", minute: "2-digit" }),
+    time: nowClock(),
     unread: false,
-    messages: [
-      {
-        id: `welcome-${Date.now()}`,
-        from: "admin",
-        text: `أهلاً بك يا ${userName} في مركز دعم منصة دَلِّني 👋 فريق الإدارة متاح لخدمتك والإجابة على أي استفسار أو مشكلة تواجهك.`,
-        time: new Date().toLocaleTimeString("ar-LY", { hour: "2-digit", minute: "2-digit" })
-      }
-    ]
+    messages: [welcomeMessage(userName)],
   };
-
   saveChatSessions([newSession, ...sessions]);
   return newSession;
 }
 
-export function sendUserMessage(sessionId: string, userName: string, userRole: string, text: string): ChatSession {
-  const sessions = getChatSessions();
-  const time = new Date().toLocaleTimeString("ar-LY", { hour: "2-digit", minute: "2-digit" });
-  const newMsg: ChatMessage = {
-    id: `msg-${Date.now()}`,
-    from: "user",
-    text: text.trim(),
-    time
-  };
-
-  let found = false;
-  const updated = sessions.map(s => {
-    if (s.id === sessionId || s.user_name === userName) {
-      found = true;
-      return {
-        ...s,
-        ...currentRecipient(),
-        last_message: text.trim(),
-        time,
-        unread: true,
-        messages: [...s.messages, newMsg]
-      };
-    }
-    return s;
-  });
-
-  if (!found) {
-    const newSession: ChatSession = {
-      ...currentRecipient(),
-      id: sessionId,
-      user_name: userName,
-      user_type: userRole,
-      last_message: text.trim(),
-      time,
-      unread: true,
-      messages: [
-        {
-          id: `welcome-${Date.now()}`,
-          from: "admin",
-          text: `أهلاً بك يا ${userName} في مركز دعم منصة دَلِّني 👋 فريق الإدارة متاح لخدمتك والإجابة على أي استفسار.`,
-          time
-        },
-        newMsg
-      ]
-    };
-    updated.unshift(newSession);
-  }
-
-  saveChatSessions(updated);
-
-  // Stored in DelniDB (support_messages); the server notifies the administration. The browser copy stays as a cache.
-  pushUserMessage(text.trim()).then((ok) => {
-    if (!ok) {
-      try {
-        notifyChatbotUserMessage(userName, userRole, text);
-      } catch {}
-    }
-  });
-
-  // Also sync ticket into dalni_support_tickets
-  try {
-    const tickets = JSON.parse(localStorage.getItem("dalni_support_tickets") || "[]");
-    tickets.unshift({
-      id: `TK-${Date.now().toString().slice(-4)}`,
-      user_name: userName,
-      user_role: userRole,
-      subject: text.slice(0, 35),
-      message: text,
-      status: "جديد",
-      created_at: time
-    });
-    localStorage.setItem("dalni_support_tickets", JSON.stringify(tickets));
-  } catch {}
-
-  return updated.find(s => s.id === sessionId || s.user_name === userName)!;
+// Changes one message of a cached conversation (and drops it with remove)
+function patchMessage(sessionId: string, messageId: string, patch: Partial<ChatMessage> | null): void {
+  saveChatSessions(
+    getChatSessions().map((s) =>
+      s.id !== sessionId
+        ? s
+        : {
+            ...s,
+            messages: patch === null
+              ? s.messages.filter((m) => m.id !== messageId)
+              : s.messages.map((m) => (m.id === messageId ? { ...m, ...patch } : m)),
+          }
+    )
+  );
 }
 
-export function sendAdminReply(sessionId: string, text: string): ChatSession | null {
-  const sessions = getChatSessions();
-  const time = new Date().toLocaleTimeString("ar-LY", { hour: "2-digit", minute: "2-digit" });
-  const adminMsg: ChatMessage = {
-    id: `admin-${Date.now()}`,
-    from: "admin",
-    text: text.trim(),
-    time
-  };
+/**
+ * A message from an account or a visitor to the administration. It shows at once as "pending", is stored in DelniDB
+ * (the server notifies the administration, once per conversation), and is marked "failed" when the server refuses it.
+ */
+export function sendUserMessage(sessionId: string, userName: string, userRole: string, text: string): ChatSession {
+  const body = text.trim();
+  const time = nowClock();
+  const localId = `pending-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const newMsg: ChatMessage = { id: localId, from: "user", text: body, time, status: "pending" };
 
-  const updated = sessions.map(s => {
-    if (s.id === sessionId) {
-      return {
-        ...s,
-        last_message: `مشرف: ${text.trim()}`,
+  const sessions = getChatSessions();
+  const existing = sessions.find((s) => s.id === sessionId);
+  const session: ChatSession = existing
+    ? { ...existing, ...currentRecipient(), last_message: body, time, messages: [...existing.messages, newMsg] }
+    : {
+        ...currentRecipient(),
+        id: sessionId,
+        user_name: userName,
+        user_type: userRole,
+        last_message: body,
         time,
         unread: false,
-        messages: [...s.messages, adminMsg]
+        messages: [welcomeMessage(userName), newMsg],
       };
+  saveChatSessions([session, ...sessions.filter((s) => s.id !== sessionId)]);
+
+  pushUserMessage(body).then((saved) => {
+    if (!saved) {
+      patchMessage(sessionId, localId, { status: "failed" });
+      return;
     }
-    return s;
+    // Confirmed: it takes its server id (and stays shown until a refresh brings it from the server)
+    patchMessage(sessionId, localId, { id: `srv-${saved.id}`, time: clock(saved.created_at) || time });
+    pullUserSession(sessionId, userName, userRole);
   });
 
-  const target = updated.find(s => s.id === sessionId) || null;
-  if (target?.server) {
-    // The server stores the reply and notifies the account
-    saveChatSessions(updated);
-    laravelRequest("POST", `/support/sessions/${encodeURIComponent(sessionId)}/reply`, { body: text.trim() }).then(() => pullAdminSessions());
-    return target;
-  }
-  if (target) {
-    saveChatSessions(updated);
-    if (target.recipient_role && target.recipient_id) {
-      try {
-        notifyAdminChatReply(text.trim(), target.recipient_role, target.recipient_id);
-      } catch {}
-    }
-  }
-  return target;
+  return session;
+}
+
+/** Sends a message that failed again. */
+export function retryUserMessage(sessionId: string, messageId: string, userName: string, userRole: string): void {
+  const msg = getChatSessions().find((s) => s.id === sessionId)?.messages.find((m) => m.id === messageId);
+  if (!msg || msg.status !== "failed") return;
+  patchMessage(sessionId, messageId, null);
+  sendUserMessage(sessionId, userName, userRole, msg.text);
+}
+
+/**
+ * The administration's reply: stored in DelniDB, which notifies the account that wrote.
+ * Shown at once; when the server refuses it, the conversation is reloaded from the server and the error returned.
+ */
+export async function sendAdminReply(sessionId: string, text: string): Promise<{ ok: boolean; error?: string }> {
+  const body = text.trim();
+  if (!body) return { ok: false, error: "نص الرد مطلوب" };
+  const time = nowClock();
+  const adminMsg: ChatMessage = { id: `pending-${Date.now()}`, from: "admin", text: body, time, status: "pending" };
+  saveChatSessions(
+    getChatSessions().map((s) =>
+      s.id === sessionId ? { ...s, last_message: `مشرف: ${body}`, time, unread: false, messages: [...s.messages, adminMsg] } : s
+    )
+  );
+
+  const res = await laravelRequest("POST", `/support/sessions/${encodeURIComponent(sessionId)}/reply`, { body });
+  // Stored or refused, the server's copy replaces the one shown meanwhile
+  patchMessage(sessionId, adminMsg.id, null);
+  await pullAdminSessions();
+  return res.ok ? { ok: true } : { ok: false, error: res.error || "تعذر حفظ الرد على الخادم" };
 }
 
 
@@ -233,8 +191,8 @@ const VISITOR_KEY = "dalni_visitor_chat_id";
 function serverSessionId(): string | null {
   const session = getStoredSession();
   const id = recipientIdFor(session);
-  if (session.role && session.role !== "admin" && id) return `${session.role}-${id}`;
   if (session.role === "admin") return null;
+  if (session.role && id) return `${session.role}-${id}`;
   try {
     let v = localStorage.getItem(VISITOR_KEY);
     if (!v) {
@@ -253,11 +211,20 @@ function toChatMessages(rows: ServerMessage[]): ChatMessage[] {
   return rows.map((m) => ({ id: `srv-${m.id}`, from: m.sender_role === "admin" ? "admin" : "user", text: m.body, time: clock(m.created_at) }));
 }
 
-async function pushUserMessage(text: string): Promise<boolean> {
+async function pushUserMessage(text: string): Promise<ServerMessage | null> {
   const sid = serverSessionId();
-  if (!sid) return false;
-  const res = await laravelRequest("POST", "/support/messages", { session_id: sid, body: text });
-  return res.ok;
+  if (!sid) return null;
+  const res = await laravelRequest<ServerMessage>("POST", "/support/messages", { session_id: sid, body: text });
+  return res.ok && res.data?.id ? res.data : null;
+}
+
+// Server messages, then this browser's messages the server does not have yet (pending / failed), in order.
+// A "failed" message the server did store after all (the answer was lost on the way) is not shown twice.
+function mergeMessages(server: ChatMessage[], local: ChatMessage[]): ChatMessage[] {
+  const ids = new Set(server.map((m) => m.id));
+  const texts = new Set(server.map((m) => `${m.from}|${m.text}`));
+  const unsent = local.filter((m) => m.status && !ids.has(m.id) && !(m.status === "failed" && texts.has(`${m.from}|${m.text}`)));
+  return [...server, ...unsent];
 }
 
 /** Replaces the local copy of the user's conversation with the one stored on the server (keeps the welcome line). */
@@ -267,47 +234,50 @@ export async function pullUserSession(localId: string, userName: string, userRol
   const res = await laravelRequest<ServerMessage[]>("GET", `/support/messages?session_id=${encodeURIComponent(sid)}`);
   if (!res.ok || !Array.isArray(res.data)) return;
   const sessions = getChatSessions();
-  const local = sessions.find((s) => s.id === localId || s.user_name === userName);
+  const local = sessions.find((s) => s.id === localId);
   const welcome = (local?.messages || []).filter((m) => m.id.startsWith("welcome-"));
-  const serverMessages = toChatMessages(res.data);
-  if (serverMessages.length === 0 && local) return;
+  const messages = [...welcome, ...mergeMessages(toChatMessages(res.data), local?.messages || [])];
   const last = res.data[res.data.length - 1];
   const merged: ChatSession = {
     ...(local || { id: localId, user_name: userName, user_type: userRole, unread: false }),
     ...currentRecipient(),
     last_message: last ? last.body : local?.last_message || "",
     time: last ? clock(last.created_at) : local?.time || "",
-    messages: [...welcome, ...serverMessages],
+    messages,
+    server: true,
   } as ChatSession;
-  const others = sessions.filter((s) => s !== local);
-  saveChatSessions([merged, ...others]);
+  // Nothing changed: no rewrite (and no re-render) on every poll
+  if (local && JSON.stringify(local.messages) === JSON.stringify(messages)) return;
+  saveChatSessions([merged, ...sessions.filter((s) => s !== local)]);
 }
 
 const ROLE_LABELS: Record<string, string> = { tourist: "سائح", guide: "مرشد سياحي", transport: "شركة نقل", driver: "سائق", visitor: "زائر" };
 
-/** Admin: every conversation from the server, first; browser-only conversations from before stay after them. */
+/** Admin: every conversation, from the server only (one entry per conversation, no browser-only copies). */
 export async function pullAdminSessions(): Promise<void> {
   const res = await laravelRequest<any[]>("GET", "/support/sessions");
   if (!res.ok || !Array.isArray(res.data)) return;
-  const fromServer: ChatSession[] = res.data.map((c: any) => ({
-    id: c.session_id,
-    user_name: c.owner_name || "زائر",
-    user_type: ROLE_LABELS[c.owner_role] || c.owner_role,
-    last_message: c.last_message,
-    time: clock(c.last_at),
-    unread: Number(c.unread) > 0,
-    messages: toChatMessages(c.messages || []),
-    recipient_role: (c.owner_role === "transport" ? "company" : c.owner_role) as ChatSession["recipient_role"],
-    recipient_id: c.owner_id || undefined,
-    server: true,
-  }));
-  const ids = new Set(fromServer.map((x) => x.id));
-  const legacy = getChatSessions().filter((x) => !x.server && !ids.has(x.id));
-  saveChatSessions([...fromServer, ...legacy]);
+  const cached = new Map(getChatSessions().map((s) => [s.id, s]));
+  const fromServer: ChatSession[] = res.data.map((c: any) => {
+    const messages = toChatMessages(c.messages || []);
+    return {
+      id: c.session_id,
+      user_name: c.owner_name || "زائر",
+      user_type: ROLE_LABELS[c.owner_role] || c.owner_role,
+      last_message: c.last_message,
+      time: clock(c.last_at),
+      unread: Number(c.unread) > 0,
+      // a reply still on its way to the server stays shown
+      messages: mergeMessages(messages, cached.get(c.session_id)?.messages || []),
+      recipient_role: (c.owner_role === "transport" ? "company" : c.owner_role) as ChatSession["recipient_role"],
+      recipient_id: c.owner_id || undefined,
+      server: true,
+    };
+  });
+  saveChatSessions(fromServer);
 }
 
-/** Admin opened a conversation: its messages are marked read on the server. */
+/** Admin opened a conversation: its messages (and its notification) are marked read on the server. */
 export function markAdminSessionRead(sessionId: string): void {
-  const s = getChatSessions().find((x) => x.id === sessionId);
-  if (s?.server) laravelRequest("POST", `/support/sessions/${encodeURIComponent(sessionId)}/read`, {}).catch(() => {});
+  laravelRequest("POST", `/support/sessions/${encodeURIComponent(sessionId)}/read`, {}).catch(() => {});
 }

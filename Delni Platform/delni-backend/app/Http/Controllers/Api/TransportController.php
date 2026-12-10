@@ -107,9 +107,15 @@ class TransportController extends Controller
         }
         // A company whose vehicles serve upcoming trips is not suspended until those trips get another vehicle
         if ($existing && ($data['verification_status'] ?? null) === 'موقوفة' && $existing->verification_status !== 'موقوفة'
-            && ($trips = $this->upcomingVehicleTrips(Vehicle::where('contract_number', $contract)->pluck('plate_number')->all()))) {
-            return $this->error('لا يمكن إيقاف شركة النقل لأن مركباتها مسندة لرحلات قادمة: ' . implode('، ', $trips)
-                . '. يرجى إسناد هذه الرحلات لمركبات شركة أخرى أولاً، ثم إعادة الإيقاف.', 409);
+            && ($blocking = $this->upcomingVehicleTripItems(Vehicle::where('contract_number', $contract)->pluck('plate_number')->all()))) {
+            $titles = collect($blocking)->pluck('title')->unique()->all();
+            return response()->json([
+                'success' => false,
+                'status' => 'error',
+                'message' => 'لا يمكن إيقاف شركة النقل لأن مركباتها مسندة لرحلات قادمة: ' . implode('، ', $titles)
+                    . '. يرجى إسناد هذه الرحلات لمركبات شركة أخرى أولاً، ثم إعادة الإيقاف.',
+                'blocking_trips' => $blocking,
+            ], 409);
         }
         // The email is the company's sign-in name, so two companies cannot share it
         if ($this->taken(TransportationCompany::class, 'email', trim($data['email']), 'contract_number', $contract)) {
@@ -512,20 +518,43 @@ class TransportController extends Controller
      */
     private function upcomingVehicleTrips(array $plates): array
     {
+        return collect($this->upcomingVehicleTripItems($plates))->pluck('title')->unique()->values()->all();
+    }
+
+    /**
+     * The upcoming trips served by these vehicles, one entry per trip (same shape as the guide's blocking trips):
+     * active daily trips, weekly trips not yet ended, and private trips still running or ahead.
+     */
+    private function upcomingVehicleTripItems(array $plates): array
+    {
         $plates = array_values(array_filter($plates));
         if (!$plates) {
             return [];
         }
         $today = now('Africa/Tripoli')->toDateString();
         $notDeclined = fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', '<>', 'اعتذر المرشد');
-        $daily = DB::table('daily_trips')->whereIn('vehicle_plate', $plates)->where('is_active', true)->where($notDeclined)->pluck('trip_title');
+        $daily = DB::table('daily_trips')->whereIn('vehicle_plate', $plates)->where('is_active', true)->where($notDeclined)
+            ->get(['daily_trip_id', 'trip_title', 'vehicle_plate', 'guide_approval_status'])
+            ->map(fn ($t) => ['id' => (string) $t->daily_trip_id, 'kind' => 'daily', 'title' => (string) $t->trip_title,
+                'schedule' => 'رحلة يومية متكررة', 'status' => (string) ($t->guide_approval_status ?? 'وافق المرشد'),
+                'vehicle_plate' => (string) $t->vehicle_plate]);
         $weekly = DB::table('weekly_trips')->whereIn('vehicle_plate', $plates)->where('is_active', true)
-            ->where('end_date', '>=', $today)->where($notDeclined)->pluck('trip_title');
+            ->where('end_date', '>=', $today)->where($notDeclined)
+            ->get(['weekly_trip_id', 'trip_title', 'start_date', 'end_date', 'vehicle_plate', 'guide_approval_status'])
+            ->map(fn ($t) => ['id' => (string) $t->weekly_trip_id, 'kind' => 'weekly', 'title' => (string) $t->trip_title,
+                'schedule' => substr((string) $t->start_date, 0, 10) . ' ← ' . substr((string) $t->end_date, 0, 10),
+                'status' => (string) ($t->guide_approval_status ?? 'وافق المرشد'), 'vehicle_plate' => (string) $t->vehicle_plate]);
+        $privateEnd = DB::getDriverName() === 'sqlite'
+            ? "date(preferred_start_date, '+' || duration_days || ' days') > ?"
+            : 'DATEADD(day, duration_days, preferred_start_date) > ?';
         $private = DB::table('private_trips')->whereIn('vehicle_plate', $plates)
             ->whereIn('status_order', ['بانتظار رد المرشد', 'بانتظار تأكيد السائح', 'مؤكدة'])
-            ->whereRaw('DATEADD(day, duration_days, preferred_start_date) > ?', [$today])
-            ->pluck('private_trip_id')->map(fn ($id) => "رحلة خاصة {$id}");
-        return $daily->concat($weekly)->concat($private)->unique()->values()->all();
+            ->whereRaw($privateEnd, [$today])
+            ->get(['private_trip_id', 'preferred_start_date', 'duration_days', 'status_order', 'vehicle_plate'])
+            ->map(fn ($t) => ['id' => (string) $t->private_trip_id, 'kind' => 'private', 'title' => "رحلة خاصة {$t->private_trip_id}",
+                'schedule' => substr((string) $t->preferred_start_date, 0, 10) . " ({$t->duration_days} أيام)",
+                'status' => (string) $t->status_order, 'vehicle_plate' => (string) $t->vehicle_plate]);
+        return $daily->concat($weekly)->concat($private)->values()->all();
     }
 
     // Tells the driver which vehicle they now drive (from the driver form or the vehicle form)

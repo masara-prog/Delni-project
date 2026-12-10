@@ -1,5 +1,5 @@
 import { platformConfirm } from "@/components/PlatformAlert";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, type ReactNode } from "react";
 import { Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
@@ -24,7 +24,9 @@ import {
   apiGetDailyOffers,
   apiGetWeeklyOffers,
   apiReviewPrivateTrip,
+  apiGetPrivateTripGuideOptions,
   apiGetPrivateTripVehicleOptions,
+  type BlockingGuideTrip,
   getAllGuides, 
   getTransportCompanies,
   saveTransportCompanies,
@@ -812,6 +814,9 @@ function AdminDashboard() {
   const [reviews, setReviews] = useState<ItemReview[]>([]);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
 
+  /* The trips that block suspending a guide or a company, shown in the trips section so the admin can reassign them */
+  const [tripsFocus, setTripsFocus] = useState<TripsFocus | null>(null);
+
   /* ---- CHATBOT STATE ---- */
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
@@ -859,21 +864,25 @@ function AdminDashboard() {
     setShowAddCompany(false);
     return null;
   };
-  const handleUpdateCompany = async (updated: Company): Promise<string | null> => {
+  const handleUpdateCompany = async (updated: Company): Promise<{ message: string; blockingTrips?: BlockingGuideTrip[] } | null> => {
     const result = await updateTransportCompany(updated.contract_number, updated);
-    if (!result.ok) return result.error;
+    if (!result.ok) return { message: result.error, blockingTrips: result.blocking_trips };
     setCompanies((prev) => prev.map(c => c.contract_number === updated.contract_number ? updated : c));
     setEditingCompany(null);
     return null;
   };
-  // Returns null when saved, or the reason it was not (the guide window shows it inside; other callers get a message box)
-  const handleVerifyGuide = async (lic: string, status: "موثق" | "مرفوض" | "موقوف", inline = false): Promise<string | null> => {
+  // Returns null when saved, or the error + any blocking trips when not
+  const handleVerifyGuide = async (
+    lic: string,
+    status: "موثق" | "مرفوض" | "قيد المراجعة" | "موقوف",
+    inline = false,
+  ): Promise<{ message: string; blockingTrips?: BlockingGuideTrip[] } | null> => {
     const targetGuide = guides.find(g => g.license_number === lic);
     const res = await apiVerifyGuide(lic, status);
     if (res.status !== "success") {
       const reason = res.message || "لم يتم تحديث حالة المرشد.";
       if (!inline) alert("❌ " + reason);
-      return reason;
+      return { message: reason, blockingTrips: res.blocking_trips };
     }
     setGuides(prev => prev.map(g => g.license_number === lic ? { ...g, verification_status: status } : g));
     setViewingGuide(null);
@@ -884,6 +893,50 @@ function AdminDashboard() {
         ? `⛔ تم تقييد حساب المرشد (${name})، ولا يمكنه الدخول إلى المنصة أو التطبيق حتى تعيدي تفعيله.`
         : `✅ تم رفض طلب المرشد (${name}).`);
     return null;
+  };
+
+  // Opens the trips section on the trips that block suspending this guide / company, each with its full details
+  const showBlockingTrips = (focus: TripsFocus) => {
+    setViewingGuide(null);
+    setEditingCompany(null);
+    setTripsFocus(focus);
+    setActive("trips");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // From the trips panel back to the guide / company, to suspend it again once its trips are reassigned
+  const backToFocusOwner = () => {
+    if (!tripsFocus) return;
+    if (tripsFocus.kind === "guide") {
+      const g = guides.find((x) => x.license_number === tripsFocus.id);
+      setActive("guides");
+      if (g) setViewingGuide(g);
+    } else {
+      const c = companies.find((x) => x.contract_number === tripsFocus.id);
+      setActive("companies");
+      if (c) setEditingCompany(c);
+    }
+    setTripsFocus(null);
+  };
+
+  const handleOpenBlockingGuideTrip = (bt: BlockingGuideTrip) => {
+    setViewingGuide(null);
+    setEditingCompany(null);
+    if (bt.kind === "daily") {
+      const found = dailyTrips.find((t) => t.daily_trip_id === bt.id);
+      setActive("trips");
+      if (found) setEditingDailyTrip(found);
+      return;
+    }
+    if (bt.kind === "weekly") {
+      const found = weeklyTrips.find((t) => t.weekly_trip_id === bt.id);
+      setActive("trips");
+      if (found) setEditingWeeklyTrip(found);
+      return;
+    }
+    const foundPrivate = privateTrips.find((t) => t.private_trip_id === bt.id);
+    setActive("private_trips");
+    if (foundPrivate) setEvaluatingPrivateTrip(foundPrivate);
   };
 
   // Transport directory, hotels and restaurants are read from DelniDB through Laravel only
@@ -1236,7 +1289,7 @@ function AdminDashboard() {
       setChatSessions(all.filter((s: ChatSession) => !s.id.startsWith("session-admin-") && (s as any).recipient_role !== "admin"));
     };
     const handleStorageSync = (e: StorageEvent) => {
-      if (e.key === "dalni_chat_sessions") {
+      if (e.key === "dalni_admin_chat_sessions") {
         setChatSessions(getChatSessions());
       }
       if (e.key === "dalni_support_tickets" && e.newValue) {
@@ -1258,8 +1311,17 @@ function AdminDashboard() {
     };
   }, []);
 
+  // A support notification's link names its conversation (?chat=<session>): open it and mark it read
+  const chatParam = useRouterState({ select: (s) => new URLSearchParams(s.location.searchStr).get("chat") });
+  useEffect(() => {
+    if (!chatParam) return;
+    setActiveChatId(chatParam);
+    markAdminSessionRead(chatParam);
+    setChatSessions((prev) => prev.map((x) => (x.id === chatParam ? { ...x, unread: false } : x)));
+  }, [chatParam]);
+
   // Returns an error message for the form, or null once DelniDB confirmed the save
-  const handleSaveHotel = async (h: any, isNew: boolean): Promise<string | null> => {
+  const handleSaveHotel =async (h: any, isNew: boolean): Promise<string | null> => {
     const res = await apiSaveHotel(toHotelPayload(h), isNew);
     if (!res.success) return res.error;
     const row = mapHotelRow(res.data);
@@ -1353,11 +1415,15 @@ function AdminDashboard() {
     else setWeeklyOffers(all.map(mapWeeklyOfferRow));
   };
   // Bot & Live Support Chat Override
-  const handleBotSend = () => {
-    if (!botInput.trim() || !activeChatId) return;
-    sendAdminReply(activeChatId, botInput.trim());
-    setChatSessions(getChatSessions());
+  const handleBotSend = async () => {
+    const text = botInput.trim();
+    if (!text || !activeChatId) return;
     setBotInput("");
+    const res = await sendAdminReply(activeChatId, text);
+    if (!res.ok) {
+      setBotInput(text);
+      alert("❌ لم يُحفظ الرد ولم يصل للمستخدم.\n" + (res.error || ""));
+    }
   };
 
   /* ---- BOOKINGS HANDLERS (DelniDB bookings_daily & bookings_weekly) ---- */
@@ -2192,7 +2258,23 @@ function AdminDashboard() {
       )}
 
       {/* TRIPS TAB */}
-      {active === "trips" && (
+      {active === "trips" && tripsFocus && (
+        <AssignedTripsPanel
+          focus={tripsFocus}
+          dailyTrips={dailyTrips}
+          weeklyTrips={weeklyTrips}
+          privateTrips={privateTrips}
+          guides={guides}
+          vehicles={vehicles}
+          drivers={drivers}
+          companies={companies}
+          onOpenTrip={handleOpenBlockingGuideTrip}
+          onBack={backToFocusOwner}
+          onShowAll={() => setTripsFocus(null)}
+        />
+      )}
+
+      {active === "trips" && !tripsFocus && (
         <div className="space-y-6 text-right">
           {/* Daily Trips */}
           <SectionCard title="🧭 إدارة الرحلات اليومية" action={<button onClick={() => setShowAddTrip("daily")} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ رحلة يومية جديدة</button>}>
@@ -3418,8 +3500,34 @@ function AdminDashboard() {
 
       {/* ===== MODALS ===== */}
       {showAddCompany && <AddCompanyModal companies={companies} onClose={() => setShowAddCompany(false)} onAdd={handleAddCompany} />}
-      {editingCompany && <EditCompanyModal company={editingCompany} onClose={() => setEditingCompany(null)} onUpdate={handleUpdateCompany} />}
-      {viewingGuide && <GuideVerificationModal guide={viewingGuide} onClose={() => setViewingGuide(null)} onVerify={(lic, st) => handleVerifyGuide(lic, st, true)} />}
+      {editingCompany && (
+        <EditCompanyModal
+          company={editingCompany}
+          onClose={() => setEditingCompany(null)}
+          onUpdate={handleUpdateCompany}
+          onOpenBlockingTrip={handleOpenBlockingGuideTrip}
+          onShowBlockingTrips={(trips) => showBlockingTrips({
+            kind: "company",
+            id: editingCompany.contract_number,
+            name: editingCompany.company_name || editingCompany.name || editingCompany.contract_number,
+            trips,
+          })}
+        />
+      )}
+      {viewingGuide && (
+        <GuideVerificationModal
+          guide={viewingGuide}
+          onClose={() => setViewingGuide(null)}
+          onVerify={(lic, st) => handleVerifyGuide(lic, st, true)}
+          onOpenBlockingTrip={handleOpenBlockingGuideTrip}
+          onShowBlockingTrips={(trips) => showBlockingTrips({
+            kind: "guide",
+            id: viewingGuide.license_number,
+            name: viewingGuide.full_name || viewingGuide.license_number,
+            trips,
+          })}
+        />
+      )}
       {showAddTrip && <CreateTripModal type={showAddTrip} guides={guides} vehicles={vehicles} hotels={hotels} restaurants={restaurants} drivers={drivers} attractions={attractions} dailyTrips={dailyTrips} weeklyTrips={weeklyTrips} onClose={() => setShowAddTrip(null)} onCreate={handleCreateTrip} />}
       {editingDailyTrip && <DailyTripEditModal trip={editingDailyTrip} guides={guides} vehicles={vehicles} hotels={hotels} restaurants={restaurants} drivers={drivers} attractions={attractions} dailyTrips={dailyTrips} weeklyTrips={weeklyTrips} onClose={() => setEditingDailyTrip(null)} onSave={handleUpdateDailyTrip} />}
       {editingWeeklyTrip && <WeeklyTripEditModal trip={editingWeeklyTrip} guides={guides} vehicles={vehicles} hotels={hotels} restaurants={restaurants} drivers={drivers} attractions={attractions} dailyTrips={dailyTrips} weeklyTrips={weeklyTrips} onClose={() => setEditingWeeklyTrip(null)} onSave={handleUpdateWeeklyTrip} />}
@@ -4295,7 +4403,20 @@ function AddCompanyModal({ companies = [], onClose, onAdd }: { companies?: Compa
   );
 }
 
-function EditCompanyModal({ company, onClose, onUpdate }: { company: Company; onClose: () => void; onUpdate: (c: Company) => Promise<string | null> }) {
+function EditCompanyModal({
+  company,
+  onClose,
+  onUpdate,
+  onOpenBlockingTrip,
+  onShowBlockingTrips,
+}: {
+  company: Company;
+  onClose: () => void;
+  onUpdate: (c: Company) => Promise<{ message: string; blockingTrips?: BlockingGuideTrip[] } | null>;
+  onOpenBlockingTrip: (trip: BlockingGuideTrip) => void;
+  onShowBlockingTrips: (trips: BlockingGuideTrip[]) => void;
+}) {
+  const [blockingTrips, setBlockingTrips] = useState<BlockingGuideTrip[]>([]);
   const [contractNo, setContractNo] = useState(company.contract_number || "");
   const [name, setName] = useState(company.company_name || company.name || "");
   const [phone, setPhone] = useState(company.phone_number || company.phone || "");
@@ -4378,7 +4499,8 @@ available_cars: totalV,
       status: status,
     });
     setSaving(false);
-    if (saveError) setErrorMsg("لم يتم حفظ التعديلات: " + saveError);
+    setBlockingTrips(saveError?.blockingTrips || []);
+    if (saveError) setErrorMsg("لم يتم حفظ التعديلات: " + saveError.message);
   };
 
   return (
@@ -4386,9 +4508,18 @@ available_cars: totalV,
       <ModalShell title={`تعديل بيانات شركة: ${company.company_name || company.name || ""}`} onClose={onClose} maxWidth="max-w-3xl">
         <form className="space-y-4 text-right" onSubmit={handleSubmit}>
           {errorMsg && (
-            <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs font-bold text-red-600 flex items-center gap-2.5 animate-in fade-in">
-              <span className="text-base">⚠️</span>
-              <span>{errorMsg}</span>
+            <div role="alert" className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 space-y-2.5 animate-in fade-in">
+              <div className="font-bold flex items-center gap-2.5">
+                <span className="text-base">⚠️</span>
+                <span>{errorMsg}</span>
+              </div>
+              <BlockingTripsLinks
+                trips={blockingTrips}
+                heading="الرحلات المسندة لمركبات هذه الشركة (اضغط لفتح الرحلة وتغيير المركبة):"
+                openLabel="فتح الرحلة وتغيير المركبة ←"
+                onOpenTrip={onOpenBlockingTrip}
+                onShowAll={onShowBlockingTrips}
+              />
             </div>
           )}
 
@@ -4540,24 +4671,290 @@ available_cars: totalV,
   );
 }
 
+/* ---------------- Trips that block suspending a guide or a transport company ---------------- */
+
+type TripsFocus = { kind: "guide" | "company"; id: string; name: string; trips: BlockingGuideTrip[] };
+
+const TRIP_KIND_LABEL: Record<BlockingGuideTrip["kind"], string> = { daily: "يومية", weekly: "أسبوعية", private: "خاصة" };
+
+// Shown under the refusal message: a link per trip, and one link to all of them with their full details
+function BlockingTripsLinks({
+  trips,
+  heading,
+  openLabel,
+  onOpenTrip,
+  onShowAll,
+}: {
+  trips: BlockingGuideTrip[];
+  heading: string;
+  openLabel: string;
+  onOpenTrip: (trip: BlockingGuideTrip) => void;
+  onShowAll: (trips: BlockingGuideTrip[]) => void;
+}) {
+  if (trips.length === 0) return null;
+  return (
+    <div className="space-y-1.5 pt-1 border-t border-red-200/70">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-[11px] font-black text-red-800">{heading}</div>
+        <button
+          type="button"
+          onClick={() => onShowAll(trips)}
+          className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-black transition cursor-pointer"
+        >
+          عرض كل الرحلات المسندة بتفاصيلها ({trips.length}) ←
+        </button>
+      </div>
+      {trips.map((bt) => (
+        <div
+          key={`${bt.kind}-${bt.id}`}
+          className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-red-200/80"
+        >
+          <div className="min-w-0">
+            <div className="font-black text-slate-900 text-xs truncate">
+              {bt.title}{" "}
+              <span className="inline-block px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">
+                {TRIP_KIND_LABEL[bt.kind]}
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-500 font-semibold mt-0.5">
+              {bt.schedule} · الحالة: {bt.status}
+              {bt.vehicle_plate ? ` · المركبة: ${bt.vehicle_plate}` : ""}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onOpenTrip(bt)}
+            className="px-3 py-1.5 rounded-lg bg-[#00736F] hover:bg-teal-900 text-white text-[11px] font-black transition cursor-pointer shrink-0"
+          >
+            {openLabel}
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// One labelled value in a trip's details
+function TripFact({ label, value }: { label: string; value?: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <div className="text-[10px] font-bold text-muted-foreground">{label}</div>
+      <div className="text-xs font-black text-foreground break-words">{value || "—"}</div>
+    </div>
+  );
+}
+
+/**
+ * The trips section focused on one guide's or one company's upcoming trips: every trip with its guide, vehicle, driver,
+ * company, dates and bookings. A trip is marked as reassigned as soon as its guide (or its vehicle) is no longer the
+ * one being suspended, read live from the trip lists, so the admin sees what is left before suspending again.
+ */
+function AssignedTripsPanel({
+  focus,
+  dailyTrips,
+  weeklyTrips,
+  privateTrips,
+  guides,
+  vehicles,
+  drivers,
+  companies,
+  onOpenTrip,
+  onBack,
+  onShowAll,
+}: {
+  focus: TripsFocus;
+  dailyTrips: DailyTrip[];
+  weeklyTrips: WeeklyTrip[];
+  privateTrips: PrivateTripRequest[];
+  guides: Guide[];
+  vehicles: Vehicle[];
+  drivers: Driver[];
+  companies: Company[];
+  onOpenTrip: (trip: BlockingGuideTrip) => void;
+  onBack: () => void;
+  onShowAll: () => void;
+}) {
+  const companyPlates = new Set(
+    focus.kind === "company"
+      ? vehicles.filter((v) => (v.contract_number || v.company_id) === focus.id).map((v) => v.plate_number)
+      : [],
+  );
+
+  const details = focus.trips.map((bt) => {
+    const daily = bt.kind === "daily" ? dailyTrips.find((t) => (t.daily_trip_id || t.id) === bt.id) : undefined;
+    const weekly = bt.kind === "weekly" ? weeklyTrips.find((t) => (t.weekly_trip_id || t.id) === bt.id) : undefined;
+    const priv = bt.kind === "private" ? privateTrips.find((t) => t.private_trip_id === bt.id) : undefined;
+    const trip = daily || weekly;
+    const guideLicense = trip
+      ? trip.guide_license || trip.guide_license_number
+      : priv?.guide_license_number || priv?.assigned_guide_license;
+    const plate = trip
+      ? trip.vehicle_plate || trip.vehicle_plates?.[0]
+      : priv?.vehicle_plate || priv?.assigned_vehicle_plate || bt.vehicle_plate;
+    const guide = guides.find((g) => g.license_number === guideLicense);
+    const vehicle = vehicles.find((v) => v.plate_number === plate);
+    const driver = drivers.find((d) => d.assigned_vehicle_plate && d.assigned_vehicle_plate === plate);
+    const company = companies.find((c) => c.contract_number === (vehicle?.contract_number || vehicle?.company_id));
+    const cancelled = trip ? trip.is_active === false : /ملغ|مرفوضة/.test(priv?.status_order || "");
+    const reassigned =
+      cancelled ||
+      (focus.kind === "guide" ? !!guideLicense && guideLicense !== focus.id : !!plate && !companyPlates.has(plate));
+    return { bt, daily, weekly, priv, guideLicense, plate, guide, vehicle, driver, company, cancelled, reassigned };
+  });
+  const remaining = details.filter((d) => !d.reassigned).length;
+  const what = focus.kind === "guide" ? "المرشد" : "المركبة";
+
+  return (
+    <div className="space-y-5 text-right">
+      <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/80 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="font-black text-sm text-amber-950">
+            {focus.kind === "guide" ? `الرحلات المسندة للمرشد (${focus.name})` : `الرحلات المسندة لمركبات شركة (${focus.name})`}
+          </div>
+          <div className="text-xs font-semibold text-amber-900 mt-1">
+            {remaining > 0
+              ? `غيّر ${what} في ${remaining === 1 ? "الرحلة المتبقية" : `الرحلات المتبقية (${remaining})`}، ثم ارجع لإكمال ${focus.kind === "guide" ? "تقييد المرشد" : "إيقاف الشركة"}.`
+              : `تم استبدال ${what} في كل الرحلات، ويمكنك الآن ${focus.kind === "guide" ? "تقييد المرشد" : "إيقاف الشركة"}.`}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onBack}
+            className={`px-3.5 py-2 rounded-xl text-xs font-black transition cursor-pointer ${remaining === 0 ? "bg-[#00736F] hover:bg-teal-900 text-white" : "bg-white border border-amber-300 text-amber-900 hover:bg-amber-100"}`}
+          >
+            {focus.kind === "guide" ? "العودة إلى المرشد" : "العودة إلى الشركة"} ←
+          </button>
+          <button
+            type="button"
+            onClick={onShowAll}
+            className="px-3.5 py-2 rounded-xl bg-white border border-border text-xs font-black text-foreground hover:bg-muted/40 transition cursor-pointer"
+          >
+            عرض جميع الرحلات
+          </button>
+        </div>
+      </div>
+
+      {details.map(({ bt, daily, weekly, priv, guideLicense, plate, guide, vehicle, driver, company, cancelled, reassigned }) => {
+        const trip = daily || weekly;
+        const photo = trip?.photo;
+        return (
+          <div
+            key={`${bt.kind}-${bt.id}`}
+            className={`p-4 rounded-2xl border bg-white space-y-3 ${reassigned ? "border-emerald-200" : "border-red-200"}`}
+          >
+            <div className="flex flex-wrap items-start gap-3">
+              {photo && <img src={photo} alt={bt.title} className="w-24 h-20 rounded-xl object-cover border flex-shrink-0" />}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="font-black text-foreground text-sm">{trip?.title || bt.title}</h4>
+                  <Badge tone="muted">{TRIP_KIND_LABEL[bt.kind]}</Badge>
+                  {cancelled ? (
+                    <Badge tone="muted">ملغاة</Badge>
+                  ) : reassigned ? (
+                    <Badge tone="green">✓ تم استبدال {what}</Badge>
+                  ) : (
+                    <Badge tone="red">بانتظار استبدال {what}</Badge>
+                  )}
+                </div>
+                <div className="text-[11px] font-semibold text-muted-foreground mt-1">
+                  {bt.id} · {bt.schedule} · الحالة: {trip?.guide_approval_status || priv?.status_order || bt.status}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenTrip(bt)}
+                className="px-3.5 py-2 rounded-xl bg-[#00736F] hover:bg-teal-900 text-white text-xs font-black transition cursor-pointer shrink-0"
+              >
+                {bt.kind === "private" ? "فتح الرحلة الخاصة" : `تعديل الرحلة وتغيير ${what}`} ←
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-xl bg-muted/20 border border-border">
+              <TripFact
+                label="المواعيد"
+                value={
+                  weekly
+                    ? `${weekly.start_date || "—"} ← ${weekly.end_date || "—"}`
+                    : daily
+                      ? `أيام الانطلاق: ${Array.isArray(daily.recurring_days) ? daily.recurring_days.join(" و ") : daily.recurring_days || "—"}`
+                      : priv
+                        ? `${priv.preferred_start_date} (${priv.duration_days} أيام)`
+                        : bt.schedule
+                }
+              />
+              <TripFact label="الانطلاق والوجهة" value={[trip?.departure_city || priv?.departure_city, trip?.destination].filter(Boolean).join(" ← ")} />
+              <TripFact
+                label={priv ? "السائح والمرافقون" : "الحجوزات والمقاعد"}
+                value={
+                  priv
+                    ? `${priv.customer_name || priv.tourist_id || "—"} · ${priv.number_of_companions} مرافق`
+                    : trip
+                      ? `${trip.bookings_count} حجز · ${trip.available_seats ?? trip.max_capacity} متاح من ${trip.max_capacity}`
+                      : undefined
+                }
+              />
+              <TripFact
+                label="السعر"
+                value={daily ? `${daily.price_per_seat} د.ل للمقعد` : weekly ? `${weekly.seat_per_price} د.ل للمقعد` : priv?.quoted_price ? `${priv.quoted_price} د.ل` : undefined}
+              />
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className={`p-3 rounded-xl border space-y-2 ${focus.kind === "guide" && !reassigned ? "border-red-200 bg-red-50/50" : "border-border"}`}>
+                <div className="text-[11px] font-black text-primary">🧭 المرشد</div>
+                <TripFact label="الاسم" value={guide?.full_name || priv?.guide_name} />
+                <TripFact label="رقم الترخيص" value={guideLicense} />
+                <TripFact label="الهاتف" value={guide?.phone_number || priv?.guide_phone} />
+              </div>
+              <div className={`p-3 rounded-xl border space-y-2 ${focus.kind === "company" && !reassigned ? "border-red-200 bg-red-50/50" : "border-border"}`}>
+                <div className="text-[11px] font-black text-primary">🚌 المركبة</div>
+                <TripFact label="رقم اللوحة" value={plate} />
+                <TripFact label="النوع والسعة" value={vehicle ? `${vehicle.vehicle_type} · ${vehicle.capacity || vehicle.seating_capacity || "—"} مقعد` : priv?.vehicle_model} />
+                <TripFact label="الحالة" value={vehicle?.status || vehicle?.vehicle_status || priv?.vehicle_status} />
+              </div>
+              <div className="p-3 rounded-xl border border-border space-y-2">
+                <div className="text-[11px] font-black text-primary">🪪 السائق</div>
+                <TripFact label="الاسم" value={driver?.full_name} />
+                <TripFact label="الهاتف" value={driver?.phone_number} />
+                <TripFact label="الرخصة سارية حتى" value={driver?.license_date_valid} />
+              </div>
+              <div className="p-3 rounded-xl border border-border space-y-2">
+                <div className="text-[11px] font-black text-primary">🏢 شركة النقل</div>
+                <TripFact label="الاسم" value={company?.company_name || company?.name || vehicle?.company_name || priv?.transport_company_name} />
+                <TripFact label="رقم العقد" value={company?.contract_number || vehicle?.contract_number} />
+                <TripFact label="الهاتف" value={company?.phone_number || company?.phone || priv?.transport_company_phone} />
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function GuideVerificationModal({
   guide,
   onClose,
   onVerify,
+  onOpenBlockingTrip,
+  onShowBlockingTrips,
 }: {
   guide: Guide;
   onClose: () => void;
-  onVerify: (lic: string, status: "موثق" | "مرفوض" | "موقوف") => Promise<string | null>;
+  onVerify: (lic: string, status: "موثق" | "مرفوض" | "موقوف") => Promise<{ message: string; blockingTrips?: BlockingGuideTrip[] } | null>;
+  onOpenBlockingTrip: (trip: BlockingGuideTrip) => void;
+  onShowBlockingTrips: (trips: BlockingGuideTrip[]) => void;
 }) {
   const [busy, setBusy] = useState<"موثق" | "مرفوض" | "موقوف" | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<{ message: string; blockingTrips?: BlockingGuideTrip[] } | null>(null);
   const act = async (status: "موثق" | "مرفوض" | "موقوف") => {
     if (busy) return;
     setBusy(status);
     setProblem(null);
-    const reason = await onVerify(guide.license_number, status);
+    const err = await onVerify(guide.license_number, status);
     setBusy(null);
-    if (reason) setProblem(reason);
+    if (err) setProblem(err);
   };
   const working = (status: "موثق" | "مرفوض" | "موقوف", label: string, doing: string) => (busy === status ? `⏳ ${doing}` : label);
   const isImage =
@@ -4722,9 +5119,18 @@ function GuideVerificationModal({
         )}
 
         {problem && (
-          <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-bold leading-relaxed flex items-start gap-2">
-            <span aria-hidden="true">⚠️</span>
-            <span>{problem}</span>
+          <div role="alert" className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-900 text-xs space-y-2.5">
+            <div className="font-bold leading-relaxed flex items-start gap-2">
+              <span aria-hidden="true">⚠️</span>
+              <span>{problem.message}</span>
+            </div>
+            <BlockingTripsLinks
+              trips={problem.blockingTrips || []}
+              heading="الرحلات المسندة لهذا المرشد (اضغط لفتح الرحلة وتغيير المرشد):"
+              openLabel="فتح الرحلة وتغيير المرشد ←"
+              onOpenTrip={onOpenBlockingTrip}
+              onShowAll={onShowBlockingTrips}
+            />
           </div>
         )}
 
@@ -7240,20 +7646,41 @@ function EvaluatePrivateTripModal({
     : (trip.places || []).map((p: any) => p.place_id)
   ).filter(Boolean);
 
-  // Verified guides who are not on leave and work at one of the trip's landmarks at least. Working days do not
-  // exclude anyone: the guide decides (accepting closes their daily trips on those dates), the admin only sees a note.
-  // Private trips go only to verified guides who are not on leave and not on any daily or weekly trip;
-  // the admin may pick any of them, then the guide accepts or declines
   const assignedGuideLic = String(trip.guide_license_number || trip.assigned_guide || "");
+  const [guideOptions, setGuideOptions] = useState<{ license_number: string; available: boolean; reason: string | null }[] | null>(null);
+  const [showUnavailableGuides, setShowUnavailableGuides] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    apiGetPrivateTripGuideOptions(trip.private_trip_id).then((opts) => {
+      if (!alive || !opts) return;
+      setGuideOptions(opts);
+      // If the tourist's requested guide is not strictly available on these days, clear the preselection
+      if (assignedGuideLic && !opts.some((o) => o.license_number === assignedGuideLic && o.available)) {
+        setGuide("");
+      }
+    });
+    return () => { alive = false; };
+  }, [trip.private_trip_id]);
+
+  const availableGuideSet = guideOptions ? new Set(guideOptions.filter((o) => o.available).map((o) => o.license_number)) : null;
+  const unavailableGuides = (guideOptions || []).filter((o) => !o.available);
+
   const eligibleGuides = useMemo(
     () =>
       guides.filter((g) => {
-        if (g.license_number === assignedGuideLic && trip.status_order !== "قيد الدراسة" && trip.status_order !== "اعتذر المرشد") return true; // keep the current assignment visible
+        if (availableGuideSet) {
+          return availableGuideSet.has(g.license_number);
+        }
         if (g.verification_status !== "موثق") return false;
         if (g.availability_status === "إجازة") return false;
-        return (g as any).available_for_private !== false;
+        if ((g as any).available_for_private === false) return false;
+        if (tripStart && tripEnd) {
+          const codes = guideDayCodes(g);
+          if (!codes || weekdayCodesBetween(tripStart, tripEnd).some((c) => !codes.includes(c))) return false;
+        }
+        return true;
       }),
-    [guides, assignedGuideLic, trip.status_order],
+    [guides, availableGuideSet, tripStart, tripEnd],
   );
   // Landmarks of the trip the guide does not work at (a note for the admin, not a filter)
   const outsidePlaces = (g: Guide): boolean => {
@@ -7459,19 +7886,47 @@ function EvaluatePrivateTripModal({
             onChange={(e) => setGuide(e.target.value)}
             className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-right focus:bg-white transition"
           >
-            <option value="">{eligibleGuides.length > 0 ? "اختر المرشد السياحي..." : "لا يوجد مرشد متاح حالياً (كل المرشدين مسندون لرحلات يومية أو أسبوعية)"}</option>
+            <option value="">
+              {guideOptions === null
+                ? "جاري فحص تفرغ المرشدين..."
+                : eligibleGuides.length > 0
+                  ? "اختر المرشد السياحي المتاح..."
+                  : "لا يوجد مرشد متاح في هذه الأيام (كل المرشدين مشغولون برحلات أو خارج أيام عملهم)"}
+            </option>
             {eligibleGuides.map((g) => (
               <option key={g.license_number} value={g.license_number}>
                 {g.license_number === assignedGuideLic ? "✓ المسند حالياً — " : ""}
-                {offDays(g).length > 0 ? `⚠ خارج أيام عمله: ${offDays(g).join("، ")} — ` : ""}
                 {outsidePlaces(g) ? "⚠ لا يعمل في معالم الرحلة — " : ""}
                 {g.full_name} ({g.license_number}) — {g.daily_rate ? `${g.daily_rate} د.ل / اليوم` : "السعر غير محدد"} {g.license_number === trip.guide_license_number ? "⭐ (اختيار السائح المفضل)" : ""}
               </option>
             ))}
           </select>
           <p className="text-[11px] text-slate-500 font-semibold mt-1">
-            تظهر فقط أسماء المرشدين المعتمدين المتاحين، أي غير المسندين لرحلات يومية أو أسبوعية ({eligibleGuides.length} مرشد). يمكنك اختيار أي منهم، وتُرسل الرحلة للمرشد ليوافق أو يعتذر.
+            تظهر فقط أسماء المرشدين المعتمدين المتاحين كلياً في أيام الرحلة المختارة: غير مسندين لرحلات يومية أو أسبوعية أو خاصة متداخلة، وكل أيام الرحلة ضمن أيام عملهم ({eligibleGuides.length} مرشد).
           </p>
+          {unavailableGuides.length > 0 && (
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setShowUnavailableGuides((s) => !s)}
+                className="text-[11px] font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer"
+              >
+                {showUnavailableGuides ? "إخفاء المرشدين المستبعدين" : `عرض سبب استبعاد ${unavailableGuides.length} مرشدين غير متاحين`}
+              </button>
+              {showUnavailableGuides && (
+                <ul className="mt-1.5 space-y-1 text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                  {unavailableGuides.map((u) => {
+                    const gObj = guides.find((x) => x.license_number === u.license_number);
+                    return (
+                      <li key={u.license_number}>
+                        <span className="font-bold text-slate-800">{gObj?.full_name || u.license_number} ({u.license_number}):</span> {u.reason}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
           {requestedGuide && (
             <p className={`text-[11px] font-bold mt-1 ${initialGuideLic ? "text-emerald-700" : "text-amber-700"}`}>
               {initialGuideLic

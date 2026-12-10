@@ -170,15 +170,18 @@ trait ManagesTrips
         }
 
         // Private trips the guide was asked for, quoted or confirmed (still running or ahead)
+        $privateEndExpr = DB::getDriverName() === 'sqlite'
+            ? "date(preferred_start_date, '+' || (duration_days - 1) || ' days') >= ?"
+            : 'DATEADD(day, duration_days - 1, preferred_start_date) >= ?';
         $private = DB::table('private_trips')
             ->whereIn('status_order', ['بانتظار رد المرشد', 'بانتظار تأكيد السائح', 'مؤكدة'])
-            ->whereRaw('DATEADD(day, duration_days - 1, preferred_start_date) >= ?', [$today])
+            ->whereRaw($privateEndExpr, [$today])
             ->where(fn ($q) => $sameResources($q));
         if ($exclude[0] === 'private') {
             $private->where('private_trip_id', '<>', $exclude[1]);
         }
         if ($weekdays === null) {
-            $private->where('preferred_start_date', '<=', $end)->whereRaw('DATEADD(day, duration_days - 1, preferred_start_date) >= ?', [$start]);
+            $private->where('preferred_start_date', '<=', $end)->whereRaw($privateEndExpr, [$start]);
         }
         foreach ($private->get(['private_trip_id', 'guide_license_number', 'vehicle_plate', 'preferred_start_date', 'duration_days']) as $t) {
             $tStart = substr((string) $t->preferred_start_date, 0, 10);
@@ -235,8 +238,11 @@ trait ManagesTrips
      */
     private function guideFitness(string $guide, ?string $start, ?string $end, ?array $weekdays, ?array $placeIds, bool $requireOnePlace = false): array
     {
+        $isSqlite = DB::getDriverName() === 'sqlite';
         $g = DB::table('tour_guides')->where('license_number', $guide)
-            ->first(['full_name', 'availability_status', DB::raw('CONVERT(VARCHAR(10), license_expiry_date, 23) as license_expiry_date')]);
+            ->first(['full_name', 'availability_status', $isSqlite
+                ? 'license_expiry_date'
+                : DB::raw('CONVERT(VARCHAR(10), license_expiry_date, 23) as license_expiry_date')]);
         if (!$g) {
             return [null, null];
         }
@@ -283,10 +289,11 @@ trait ManagesTrips
      */
     private function vehicleFitness(string $plate, ?string $start, ?string $end): array
     {
+        $isSqlite = DB::getDriverName() === 'sqlite';
         $v = DB::table('vehicles as v')->join('transportation_companies as c', 'v.contract_number', '=', 'c.contract_number')
             ->where('v.plate_number', $plate)
             ->first(['v.vehicle_status', 'c.company_name', 'c.verification_status',
-                DB::raw('CONVERT(VARCHAR(10), c.contract_end_date, 23) as contract_end_date')]);
+                $isSqlite ? 'c.contract_end_date' : DB::raw('CONVERT(VARCHAR(10), c.contract_end_date, 23) as contract_end_date')]);
         if (!$v) {
             return [null, null];
         }
@@ -303,7 +310,8 @@ trait ManagesTrips
         }
 
         $d = DB::table('drivers')->where('assigned_vehicle_plate', $plate)
-            ->first(['full_name', 'operational_status', 'account_status', DB::raw('CONVERT(VARCHAR(10), license_date_valid, 23) as license_date_valid')]);
+            ->first(['full_name', 'operational_status', 'account_status',
+                $isSqlite ? 'license_date_valid' : DB::raw('CONVERT(VARCHAR(10), license_date_valid, 23) as license_date_valid')]);
         // A trip cannot leave without a driver: a vehicle with no driver, or whose driver's account is suspended, is refused
         if (!$d) {
             return ["لا يوجد سائق مخصص للمركبة ({$plate})، ولا يمكن إسنادها لرحلة قبل أن تربط شركة النقل سائقاً بها.", null];
@@ -389,32 +397,58 @@ trait ManagesTrips
     }
 
     // Cancelling a trip stops bookings and tells everyone involved; nothing is deleted
-    private function notifyCancellation(string $tripId, object $trip, string $bookingsTable, string $tripKey): void
+    private function notifyCancellation(string $tripId, object $trip, string $bookingsTable, string $tripKey, iterable $affectedBookings = []): void
     {
         $vehicle = $trip->vehicle_plate
             ? DB::table('vehicles as v')->leftJoin('drivers as d', 'd.assigned_vehicle_plate', '=', 'v.plate_number')
                 ->where('v.plate_number', $trip->vehicle_plate)->first(['d.driver_license_number', 'v.contract_number'])
             : null;
         $title = $trip->trip_title;
+        $stamp = now('Africa/Tripoli')->format('YmdHis');
         if ($trip->guide_license_number) {
-            $this->notify("trip-cancel-guide-{$tripId}", 'guide', $trip->guide_license_number, 'trip',
+            $this->notify("trip-cancel-guide-{$tripId}-{$stamp}", 'guide', $trip->guide_license_number, 'trip',
                 "❌ إلغاء تكليف الإرشاد لرحلة ({$title})",
                 "نحيطكم علماً بأنه قد تم إلغاء رحلة ({$title}) وإلغاء مهمة الإرشاد المسندة إليكم.", '/dashboard/guide');
         }
         if ($vehicle?->driver_license_number) {
-            $this->notify("trip-cancel-driver-{$tripId}", 'driver', $vehicle->driver_license_number, 'trip',
+            $this->notify("trip-cancel-driver-{$tripId}-{$stamp}", 'driver', $vehicle->driver_license_number, 'trip',
                 "❌ إلغاء رحلة مسندة للسائق ({$title})",
                 "تم إلغاء رحلة ({$title}) التي كانت مسندة لمركبتكم ({$trip->vehicle_plate}).", '/dashboard/driver');
         }
         if ($vehicle?->contract_number) {
-            $this->notify("trip-cancel-company-{$tripId}", 'company', $vehicle->contract_number, 'trip',
+            $this->notify("trip-cancel-company-{$tripId}-{$stamp}", 'company', $vehicle->contract_number, 'trip',
                 "❌ إلغاء رحلة تابعة لأسطول شركتكم ({$title})",
                 "تم إلغاء رحلة ({$title}) المسندة للمركبة ({$trip->vehicle_plate}).", '/dashboard/transport');
         }
-        foreach (DB::table($bookingsTable)->where($tripKey, $tripId)->distinct()->pluck('tourist_id') as $touristId) {
-            $this->notify("trip-cancel-{$tripId}-{$touristId}", 'tourist', $touristId, 'trip',
+        $byTourist = [];
+        foreach ($affectedBookings as $row) {
+            $tid = (string) ($row->tourist_id ?? '');
+            if ($tid === '') {
+                continue;
+            }
+            $date = !empty($row->trip_date) ? substr((string) $row->trip_date, 0, 10) : null;
+            $byTourist[$tid] ??= [];
+            if ($date !== null && !in_array($date, $byTourist[$tid], true)) {
+                $byTourist[$tid][] = $date;
+            }
+        }
+        $weeklyRange = null;
+        if ($bookingsTable === 'bookings_weekly' && !empty($trip->start_date)) {
+            $start = substr((string) $trip->start_date, 0, 10);
+            $end = !empty($trip->end_date) ? substr((string) $trip->end_date, 0, 10) : $start;
+            $weeklyRange = $start === $end ? "بتاريخ ({$start})" : "من ({$start}) إلى ({$end})";
+        }
+        foreach ($byTourist as $touristId => $dates) {
+            sort($dates);
+            $datePhrase = '';
+            if ($bookingsTable === 'bookings_daily' && count($dates) > 0) {
+                $datePhrase = ' ليوم (' . implode('، ', $dates) . ')';
+            } elseif ($weeklyRange !== null) {
+                $datePhrase = " المقررة {$weeklyRange}";
+            }
+            $this->notify("trip-cancel-{$tripId}-{$touristId}-{$stamp}", 'tourist', $touristId, 'trip',
                 "❌ تم إلغاء الرحلة ({$title})",
-                "نأسف لإعلامكم بإلغاء رحلة ({$title}) من قِبل الإدارة. يُرجى مراجعة الإدارة لاسترجاع التكلفة أو تغيير الموعد.", '/dashboard/tourist');
+                "نأسف لإعلامكم بإلغاء رحلة ({$title}){$datePhrase} من قِبل الإدارة. يُرجى مراجعة الإدارة لاسترجاع التكلفة أو تغيير الموعد.", '/dashboard/tourist');
         }
     }
 }

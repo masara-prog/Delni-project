@@ -60,9 +60,15 @@ class GuideController extends Controller
 
         $status = $data['verification_status'];
         // A guide leaving the verified list must not keep upcoming trips nobody would lead
-        if ($status !== 'موثق' && $guide->verification_status === 'موثق' && ($trips = $this->upcomingTrips($guide->license_number))) {
+        if ($status !== 'موثق' && $guide->verification_status === 'موثق' && ($blocking = $this->upcomingTripItems($guide->license_number))) {
             $action = $status === 'موقوف' ? 'التقييد' : 'الرفض';
-            return $this->error('هذا المرشد معيّن لرحلة «' . implode('»، «', $trips) . "». يرجى الدخول للرحلة وتغيير المرشد ليتم {$action}.", 409);
+            $titles = array_map(fn ($t) => $t['title'], $blocking);
+            return response()->json([
+                'success' => false,
+                'status' => 'error',
+                'message' => 'هذا المرشد معيّن لرحلة «' . implode('»، «', $titles) . "». يرجى الدخول للرحلة وتغيير المرشد ليتم {$action}.",
+                'blocking_trips' => $blocking,
+            ], 409);
         }
         DB::transaction(function () use ($guide, $status) {
             $guide->update(['verification_status' => $status]);
@@ -96,22 +102,46 @@ class GuideController extends Controller
         ]);
     }
 
-    // Titles of the guide's active daily trips, weekly trips not yet ended and private trips still running or ahead
-    private function upcomingTrips(string $license): array
+    // Structured list of the guide's active daily trips, weekly trips not yet ended, and private trips still running or ahead
+    private function upcomingTripItems(string $license): array
     {
         $today = now('Africa/Tripoli')->toDateString();
         $daily = DB::table('daily_trips')->where('guide_license_number', $license)->where('is_active', true)
             ->where(fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', '<>', WeeklyTrip::GUIDE_DECLINED))
-            ->pluck('trip_title');
+            ->get(['daily_trip_id', 'trip_title', 'guide_approval_status'])
+            ->map(fn ($t) => [
+                'id' => (string) $t->daily_trip_id,
+                'kind' => 'daily',
+                'title' => (string) $t->trip_title,
+                'schedule' => 'رحلة يومية متكررة',
+                'status' => (string) ($t->guide_approval_status ?? 'وافق المرشد'),
+            ]);
         $weekly = DB::table('weekly_trips')->where('guide_license_number', $license)->where('is_active', true)
             ->where('end_date', '>=', $today)
             ->where(fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', '<>', WeeklyTrip::GUIDE_DECLINED))
-            ->pluck('trip_title');
+            ->get(['weekly_trip_id', 'trip_title', 'start_date', 'end_date', 'guide_approval_status'])
+            ->map(fn ($t) => [
+                'id' => (string) $t->weekly_trip_id,
+                'kind' => 'weekly',
+                'title' => (string) $t->trip_title,
+                'schedule' => substr((string) $t->start_date, 0, 10) . ' ← ' . substr((string) $t->end_date, 0, 10),
+                'status' => (string) ($t->guide_approval_status ?? 'وافق المرشد'),
+            ]);
+        $privateEndExpr = DB::getDriverName() === 'sqlite'
+            ? "date(preferred_start_date, '+' || duration_days || ' days') > ?"
+            : 'DATEADD(day, duration_days, preferred_start_date) > ?';
         $private = DB::table('private_trips')->where('guide_license_number', $license)
             ->whereIn('status_order', [PrivateTripController::GUIDE_PENDING, PrivateTripController::QUOTED, PrivateTripController::CONFIRMED])
-            ->whereRaw('DATEADD(day, duration_days, preferred_start_date) > ?', [$today])
-            ->pluck('private_trip_id')->map(fn ($id) => "رحلة خاصة {$id}");
-        return $daily->concat($weekly)->concat($private)->all();
+            ->whereRaw($privateEndExpr, [$today])
+            ->get(['private_trip_id', 'preferred_start_date', 'duration_days', 'status_order'])
+            ->map(fn ($t) => [
+                'id' => (string) $t->private_trip_id,
+                'kind' => 'private',
+                'title' => "رحلة خاصة #{$t->private_trip_id}",
+                'schedule' => substr((string) $t->preferred_start_date, 0, 10) . " ({$t->duration_days} أيام)",
+                'status' => (string) $t->status_order,
+            ]);
+        return $daily->concat($weekly)->concat($private)->values()->all();
     }
 
     /**
@@ -169,12 +199,15 @@ class GuideController extends Controller
 
         // Tours already run: accepted weekly trips past their end date and confirmed private trips past their last day
         $today = now('Africa/Tripoli')->toDateString();
+        $privateEndPast = DB::getDriverName() === 'sqlite'
+            ? "date(preferred_start_date, '+' || (duration_days - 1) || ' days') < ?"
+            : 'DATEADD(day, duration_days - 1, preferred_start_date) < ?';
         $completed = DB::query()->fromSub(
             DB::table('weekly_trips')->whereIn('guide_license_number', $licenses)->where('end_date', '<', $today)
                 ->where(fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', WeeklyTrip::GUIDE_APPROVED))
                 ->select('guide_license_number')
                 ->unionAll(DB::table('private_trips')->whereIn('guide_license_number', $licenses)->where('status_order', PrivateTripController::CONFIRMED)
-                    ->whereRaw('DATEADD(day, duration_days - 1, preferred_start_date) < ?', [$today])->select('guide_license_number')),
+                    ->whereRaw($privateEndPast, [$today])->select('guide_license_number')),
             'done'
         )->groupBy('guide_license_number')->selectRaw('guide_license_number, COUNT(*) as total')->pluck('total', 'guide_license_number');
         $scheduled = $this->scheduledTripCounts($licenses);

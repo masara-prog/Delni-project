@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Api\Concerns\JsonApiResponses;
 use App\Http\Controllers\Controller;
+use App\Models\Notification;
 use App\Support\Actor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,14 @@ class SupportMessageController extends Controller
         'guide' => ['tour_guides', 'license_number', 'full_name'],
         'transport' => ['transportation_companies', 'contract_number', 'company_name'],
         'driver' => ['drivers', 'driver_license_number', 'full_name'],
+    ];
+
+    // Where each kind of account reads the administration's replies
+    private const DASHBOARDS = [
+        'tourist' => '/dashboard/tourist',
+        'guide' => '/dashboard/guide',
+        'driver' => '/dashboard/driver',
+        'transport' => '/dashboard/transport',
     ];
 
     // The conversation's owner column for each kind of account
@@ -86,6 +95,7 @@ class SupportMessageController extends Controller
         if (!Actor::isAdmin()) {
             DB::table('support_messages')->where('session_id', $session)->where('from_admin', true)->where('is_read', false)
                 ->update(['is_read' => true]);
+            $this->closeConversationNotifications('out', $session);
         }
         return response()->json(['success' => true, 'session_id' => $session, 'data' => $messages->map(fn ($m) => $this->row($m))->values()]);
     }
@@ -124,7 +134,9 @@ class SupportMessageController extends Controller
             ]);
         });
         $name = $this->ownerName($role ?? 'visitor', $role ? Actor::id() : null);
-        $this->notify("support-msg-{$id}", 'admin', null, 'chat', "💬 رسالة دعم جديدة من {$name}", Str::limit($body, 140), '/dashboard/admin?tab=chatbot');
+        $this->notifyConversation('in', $session, $id, 'admin', null, "💬 رسالة دعم جديدة من {$name}",
+            fn (int $n) => "💬 {$n} رسائل دعم جديدة من {$name}", $body,
+            '/dashboard/admin?tab=inquiries_chat&chat=' . rawurlencode($session));
 
         return response()->json(['success' => true, 'session_id' => $session,
             'data' => $this->row($this->messages()->where('m.id', $id)->first())], 201);
@@ -177,9 +189,12 @@ class SupportMessageController extends Controller
         ]);
         // Answering means the conversation was read
         DB::table('support_messages')->where('session_id', $sessionId)->where('from_admin', false)->update(['is_read' => true]);
+        $this->closeConversationNotifications('in', $sessionId);
         if ($conversation->owner_id && $conversation->owner_role !== 'visitor') {
             $role = $conversation->owner_role === 'transport' ? 'company' : $conversation->owner_role;
-            $this->notify("support-reply-{$id}", $role, $conversation->owner_id, 'chat', '💬 رد جديد من إدارة دلّني', Str::limit($body, 140), '');
+            $link = (self::DASHBOARDS[$conversation->owner_role] ?? '/') . '?tab=support';
+            $this->notifyConversation('out', $sessionId, $id, $role, $conversation->owner_id, '💬 رد جديد من إدارة دلّني',
+                fn (int $n) => "💬 {$n} ردود جديدة من إدارة دلّني", $body, $link);
         }
         return response()->json(['success' => true, 'data' => $this->row($this->messages()->where('m.id', $id)->first())], 201);
     }
@@ -188,7 +203,66 @@ class SupportMessageController extends Controller
     public function markRead(string $sessionId): JsonResponse
     {
         DB::table('support_messages')->where('session_id', $sessionId)->where('from_admin', false)->update(['is_read' => true]);
+        $this->closeConversationNotifications('in', $sessionId);
         return response()->json(['success' => true]);
+    }
+
+    // A conversation's notifications: "in" = messages to the administration, "out" = the administration's replies.
+    // The key holds the conversation (hashed, the column is 100 characters) and the first message the notification covers.
+    private function conversationKeyPrefix(string $direction, string $session): string
+    {
+        return "support-{$direction}-" . substr(md5($session), 0, 16) . '-';
+    }
+
+    /**
+     * One unread notification per conversation and direction: a new message updates it (latest text, message count,
+     * time) instead of adding another one, so a burst of messages does not flood the recipient's list.
+     */
+    private function notifyConversation(string $direction, string $session, int $messageId, string $role, ?string $recipientId,
+        string $title, callable $titleForMany, string $body, string $link): void
+    {
+        $recipient = Notification::recipientColumns($role, $recipientId);
+        if ($recipient === null) {
+            return;
+        }
+        $prefix = $this->conversationKeyPrefix($direction, $session);
+        // Reuse the single conversation notification row (even if previously read) so repeated messages never flood the bell
+        $existing = Notification::where('dedupe_key', 'like', $prefix . '%')
+            ->orderByDesc('created_at')->get();
+        $primary = $existing->first();
+        if ($primary) {
+            // Remove any older duplicate rows for the same conversation & direction
+            if ($existing->count() > 1) {
+                Notification::whereIn('id', $existing->slice(1)->pluck('id')->all())->delete();
+            }
+            $count = DB::table('support_messages')->where('session_id', $session)
+                ->where('from_admin', $direction === 'out')->where('is_read', false)->count();
+            $primary->update([
+                'title' => $count > 1 ? $titleForMany($count) : $title,
+                'body' => Str::limit($body, 140),
+                'link' => $link,
+                'is_read' => false,
+                'created_at' => now('Africa/Tripoli'),
+            ]);
+            return;
+        }
+        Notification::create($recipient + [
+            'id' => 'notif-' . (int) (microtime(true) * 1000) . '-' . random_int(1000, 9999),
+            'type' => 'chat',
+            'title' => $title,
+            'body' => Str::limit($body, 140),
+            'link' => $link,
+            'is_read' => false,
+            'created_at' => now('Africa/Tripoli'),
+            'dedupe_key' => $prefix . $messageId,
+        ]);
+    }
+
+    // The conversation was opened: its unread notifications in that direction are read too
+    private function closeConversationNotifications(string $direction, string $session): void
+    {
+        Notification::where('dedupe_key', 'like', $this->conversationKeyPrefix($direction, $session) . '%')
+            ->where('is_read', false)->update(['is_read' => true]);
     }
 
     private function ownerName(string $role, ?string $id): string

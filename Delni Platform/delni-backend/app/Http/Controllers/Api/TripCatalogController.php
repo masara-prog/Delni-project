@@ -264,8 +264,9 @@ class TripCatalogController extends Controller
             }
             $title = $values['trip_title'] ?? $existing->trip_title;
             if ($sentToGuide) {
+                $round = preg_replace('/\D+/', '', (string) ($values['guide_requested_at'] ?? '')) ?: now('Africa/Tripoli')->format('YmdHis');
                 // The driver and the company are told once the guide accepts (dailyGuideResponse)
-                $this->notify("guide-daily-request-{$id}-{$guide}", 'guide', $guide, 'trip',
+                $this->notify("guide-daily-request-{$id}-{$guide}-{$round}", 'guide', $guide, 'trip',
                     "🧭 رحلة يومية بانتظار موافقتك ({$title})",
                     "أسندت إليك الإدارة الرحلة اليومية ({$title}). يرجى مراجعة أيامها وتفاصيلها وقبولها أو الاعتذار عنها من لوحتك؛ لن تُنشر للسياح قبل موافقتك.",
                     '/dashboard/guide?tab=assigned_trips');
@@ -282,6 +283,84 @@ class TripCatalogController extends Controller
     public function cancelDaily(string $tripId): JsonResponse
     {
         return $this->cancel('daily_trips', 'daily_trip_id', 'bookings_daily', $tripId, 'الرحلة اليومية');
+    }
+
+    // Cancel a single run date of a daily trip without stopping the rest of its schedule
+    public function cancelDailyDate(Request $request, string $tripId): JsonResponse
+    {
+        $data = $this->validateArabic($request, [
+            'date' => 'required|date',
+            'reason' => 'nullable|string|max:500',
+        ], ['date' => 'تاريخ اليوم', 'reason' => 'سبب الإلغاء']);
+        if ($data instanceof JsonResponse) {
+            return $data;
+        }
+
+        $trip = DB::table('daily_trips')->where('daily_trip_id', $tripId)->first();
+        if (!$trip) {
+            return $this->error('الرحلة اليومية غير موجودة', 404);
+        }
+        if (!$trip->is_active) {
+            return $this->error('الرحلة اليومية ملغاة مسبقاً', 409);
+        }
+
+        $date = substr((string) $data['date'], 0, 10);
+        $today = now('Africa/Tripoli')->toDateString();
+        if ($date < $today) {
+            return $this->error('لا يمكن إلغاء تاريخ مضى', 422);
+        }
+        if (DB::table('daily_trip_cancelled_dates')->where('daily_trip_id', $tripId)->where('cancelled_date', $date)->exists()) {
+            return $this->error("تم إلغاء يوم ({$date}) لهذه الرحلة مسبقاً", 409);
+        }
+
+        $reason = trim((string) ($data['reason'] ?? ''));
+        $affectedCount = 0;
+
+        DB::transaction(function () use ($tripId, $trip, $date, $reason, &$affectedCount) {
+            DB::table('daily_trip_cancelled_dates')->insert([
+                'daily_trip_id' => $tripId,
+                'cancelled_date' => $date,
+                'reason' => $reason !== '' ? $reason : null,
+                'created_at' => now('Africa/Tripoli')->format('Y-m-d H:i:s'),
+            ]);
+
+            $affectedQuery = DB::table('bookings_daily')
+                ->where('daily_trip_id', $tripId)
+                ->where('trip_date', $date)
+                ->where('booking_status', 'not like', 'ملغ%');
+            $touristIds = (clone $affectedQuery)->distinct()->pluck('tourist_id')->all();
+            $affectedCount = (clone $affectedQuery)->count();
+            $affectedQuery->update(['booking_status' => BookingController::CANCELLED_BY_ADMIN]);
+
+            $stamp = now('Africa/Tripoli')->format('YmdHis');
+            $reasonSuffix = $reason !== '' ? " — السبب: {$reason}" : '';
+            $title = $trip->trip_title;
+
+            if ($trip->guide_license_number) {
+                $this->notify("trip-cancel-date-guide-{$tripId}-{$date}-{$stamp}", 'guide', $trip->guide_license_number, 'trip',
+                    "❌ إلغاء انطلاق رحلة ليوم محدد ({$title})",
+                    "نحيطكم علماً بإلغاء انطلاق الرحلة اليومية ({$title}) ليوم ({$date}){$reasonSuffix}.", '/dashboard/guide');
+            }
+            $vehicle = $trip->vehicle_plate
+                ? DB::table('vehicles as v')->leftJoin('drivers as d', 'd.assigned_vehicle_plate', '=', 'v.plate_number')
+                    ->where('v.plate_number', $trip->vehicle_plate)->first(['d.driver_license_number', 'v.contract_number'])
+                : null;
+            if ($vehicle?->driver_license_number) {
+                $this->notify("trip-cancel-date-driver-{$tripId}-{$date}-{$stamp}", 'driver', $vehicle->driver_license_number, 'trip',
+                    "❌ إلغاء رحلة ليوم محدد ({$title})",
+                    "تم إلغاء انطلاق رحلة ({$title}) المسندة لمركبتكم ليوم ({$date}){$reasonSuffix}.", '/dashboard/driver');
+            }
+            foreach ($touristIds as $touristId) {
+                $this->notify("trip-cancel-date-{$tripId}-{$date}-{$touristId}-{$stamp}", 'tourist', $touristId, 'trip',
+                    "❌ تم إلغاء رحلة يوم ({$date})",
+                    "نأسف لإعلامكم بإلغاء رحلة ({$title}) ليوم ({$date}) من قِبل الإدارة{$reasonSuffix}. يُرجى مراجعة الإدارة لاسترجاع التكلفة أو تغيير الموعد.", '/dashboard/tourist');
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => "تم إلغاء يوم ({$date}) للرحلة اليومية وإشعار المحجوزين ({$affectedCount} حجوزات).",
+        ]);
     }
 
     /* ===================== Weekly trips ===================== */
@@ -502,8 +581,9 @@ class TripCatalogController extends Controller
             }
             $title = $values['trip_title'] ?? $existing->trip_title;
             if ($sentToGuide) {
+                $round = preg_replace('/\D+/', '', (string) ($values['guide_requested_at'] ?? '')) ?: now('Africa/Tripoli')->format('YmdHis');
                 // The driver and the company are told once the guide accepts (weeklyGuideResponse)
-                $this->notify("guide-weekly-request-{$id}-{$guide}", 'guide', $guide, 'trip',
+                $this->notify("guide-weekly-request-{$id}-{$guide}-{$round}", 'guide', $guide, 'trip',
                     "🧭 رحلة أسبوعية بانتظار موافقتك ({$title})",
                     "أسندت إليك الإدارة الرحلة الأسبوعية ({$title}). يرجى مراجعة تفاصيلها وقبولها أو الاعتذار عنها من لوحتك؛ لن تُنشر للسياح قبل موافقتك.",
                     '/dashboard/guide?tab=assigned_trips');
@@ -559,12 +639,13 @@ class TripCatalogController extends Controller
         }
 
         $accepted = $data['decision'] === 'accept';
-        DB::transaction(function () use ($table, $key, $label, $kind, $tripId, $trip, $accepted, $data) {
+        $round = preg_replace('/\D+/', '', (string) ($trip->guide_requested_at ?? '')) ?: now('Africa/Tripoli')->format('YmdHis');
+        DB::transaction(function () use ($table, $key, $label, $kind, $tripId, $trip, $accepted, $data, $round) {
             DB::table($table)->where($key, $tripId)
                 ->update(['guide_approval_status' => $accepted ? WeeklyTrip::GUIDE_APPROVED : WeeklyTrip::GUIDE_DECLINED]);
             $guideName = $trip->guide_name ?: $trip->guide_license_number;
             if ($accepted) {
-                $this->notify("admin-{$kind}-guide-ok-{$tripId}-{$trip->guide_license_number}", 'admin', null, 'trip',
+                $this->notify("admin-{$kind}-guide-ok-{$tripId}-{$trip->guide_license_number}-{$round}", 'admin', null, 'trip',
                     "✅ وافق المرشد على الرحلة {$label} ({$trip->trip_title})",
                     "وافق المرشد ({$guideName}) على الرحلة {$label} ({$trip->trip_title})، وأصبحت منشورة ومتاحة للحجز.",
                     '/dashboard/admin?tab=trips');
@@ -572,7 +653,7 @@ class TripCatalogController extends Controller
                 $this->notifyAssignment($tripId, $trip->trip_title, $kind === 'daily' ? 'رحلة يومية' : 'رحلة أسبوعية', null, $trip->vehicle_plate, null);
             } else {
                 $reason = trim((string) ($data['reason'] ?? ''));
-                $this->notify("admin-{$kind}-guide-no-{$tripId}-{$trip->guide_license_number}", 'admin', null, 'trip',
+                $this->notify("admin-{$kind}-guide-no-{$tripId}-{$trip->guide_license_number}-{$round}", 'admin', null, 'trip',
                     "⚠️ اعتذر المرشد عن الرحلة {$label} ({$trip->trip_title})",
                     "اعتذر المرشد ({$guideName}) عن الرحلة {$label} ({$trip->trip_title})" . ($reason !== '' ? " — السبب: {$reason}" : '') . '. يرجى تعيين مرشد آخر.',
                     '/dashboard/admin?tab=trips');
@@ -602,13 +683,17 @@ class TripCatalogController extends Controller
         }
         DB::transaction(function () use ($table, $key, $tripId, $trip, $bookingsTable) {
             DB::table($table)->where($key, $tripId)->update(['is_active' => false]);
-            $this->notifyCancellation($tripId, $trip, $bookingsTable, $key);
             // The bookings still ahead are cancelled too (a paid one is refunded at the office: the admin sees it as paid + cancelled)
             $ahead = DB::table($bookingsTable)->where($key, $tripId)->where('booking_status', 'not like', 'ملغ%');
             if ($bookingsTable === 'bookings_daily') {
                 $today = now('Africa/Tripoli')->toDateString();
                 $ahead->where(fn ($q) => $q->whereNull('trip_date')->orWhere('trip_date', '>=', $today));
             }
+            $affected = (clone $ahead)->get([
+                'tourist_id',
+                $bookingsTable === 'bookings_daily' ? 'trip_date' : DB::raw('NULL as trip_date'),
+            ]);
+            $this->notifyCancellation($tripId, $trip, $bookingsTable, $key, $affected);
             $ahead->update(['booking_status' => BookingController::CANCELLED_BY_ADMIN]);
         });
         return response()->json(['success' => true, 'message' => "تم إلغاء {$label} وحجوزاتها القادمة، وإشعار المرشد والسائق والشركة والسياح المحجوزين."]);

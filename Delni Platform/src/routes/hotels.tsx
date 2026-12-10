@@ -8,6 +8,8 @@ import { HotelDetailsModal, type HotelData } from "@/components/HotelDetailsModa
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { apiGetHotels } from "@/lib/api";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { NearbyBar } from "@/components/NearbyBar";
+import { formatDistance, orderByDistance, useNearby } from "@/lib/nearby";
 
 export const Route = createFileRoute("/hotels")({
   head: () => ({
@@ -1033,7 +1035,7 @@ function HotelsPage() {
     [language],
   );
 
-  const filtered = useMemo(() => {
+  const matching = useMemo(() => {
     if (propertyType === "none") return [];
     return hotels.filter((h) => {
       // Exclude suspended/inactive hotels from public platform display
@@ -1050,6 +1052,16 @@ function HotelsPage() {
       return matchCity && matchStars && matchType && matchSearch;
     });
   }, [hotels, city, stars, propertyType, searchQuery]);
+
+  // Once a category is chosen the tourist's location is asked for, and the places nearest to them come first
+  // (only those within 50 km while no city or search narrows the list); the filters above still apply
+  const nearby = useNearby(propertyType !== "none");
+  const nearLimited = city === "all" && !searchQuery.trim();
+  const near = useMemo(
+    () => orderByDistance(matching, (h) => String(h.id), (h) => ({ mapsUrl: h.mapsQuery, city: h.city }), nearby.enabled ? nearby.origin : null, nearLimited),
+    [matching, nearby.enabled, nearby.origin, nearLimited],
+  );
+  const filtered = near.items;
 
   const toggleLike = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -1184,6 +1196,17 @@ function HotelsPage() {
               </span>
             </div>
           </div>
+          {propertyType !== "none" && (
+            <NearbyBar
+              nearby={nearby}
+              isAr={isAr}
+              shown={filtered.length}
+              widened={near.widened}
+              radiusKm={near.radiusKm}
+              limited={nearLimited}
+              what={{ ar: "أماكن الإقامة", en: "Stays" }}
+            />
+          )}
         </div>
       </div>
 
@@ -1519,6 +1542,11 @@ function HotelsPage() {
                           <span className="inline-flex items-center gap-1 text-white text-xs font-bold drop-shadow">
                             <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
                             {h.city}
+                            {near.distances.has(String(h.id)) && (
+                              <span className="ms-1 px-2 py-0.5 rounded-full bg-white/90 text-[#00736F] text-[11px] font-black">
+                                {formatDistance(near.distances.get(String(h.id))!.km, near.distances.get(String(h.id))!.approx, isAr)}
+                              </span>
+                            )}
                           </span>
                           {(h.discountPct ?? 0) > 0 && (
                             <span className="px-3 py-1 rounded-full bg-gradient-to-l from-[#D96B27] to-[#C56A3D] text-white text-[11px] font-black shadow-lg">

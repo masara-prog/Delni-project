@@ -2,7 +2,7 @@ import { sessionGet, sessionSet, sessionRemove } from "@/lib/session";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { splitTripNotes } from "@/lib/privateTripNotes";
 import { useState, useEffect } from "react";
-import { platformConfirm } from "@/components/PlatformAlert";
+import { platformPrompt } from "@/components/PlatformAlert";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
 import { useLanguage } from "@/lib/i18n";
@@ -318,10 +318,18 @@ function GuideDashboard() {
 
   const [respondingTripId, setRespondingTripId] = useState<string | null>(null);
   const respondToTrip = async (trip: AssignedTrip, decision: "accept" | "decline") => {
-    if (decision === "decline" && !(await platformConfirm(`هل تريد الاعتذار عن الرحلة «${trip.trip_name}»؟ سيتم إشعار الإدارة.`))) return;
+    let reason: string | undefined;
+    if (decision === "decline") {
+      const entered = await platformPrompt(`هل تريد الاعتذار عن الرحلة «${trip.trip_name}»؟ سيتم إشعار الإدارة.`, {
+        label: "سبب الاعتذار (اختياري)",
+        placeholder: "مثال: ارتباط عائلي أو ظرف طارئ",
+      });
+      if (entered === null) return;
+      reason = entered || undefined;
+    }
     setRespondingTripId(trip.id);
     const respond = trip.type === "يومية" ? apiGuideRespondDailyTrip : trip.type === "أسبوعية" ? apiGuideRespondWeeklyTrip : apiGuideRespondPrivateTrip;
-    const res = await respond(guideInfo.license_number, trip.id, decision);
+    const res = await respond(guideInfo.license_number, trip.id, decision, reason);
     setRespondingTripId(null);
     if (!res.success) {
       alert("❌ " + res.error);

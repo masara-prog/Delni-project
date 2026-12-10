@@ -43,16 +43,19 @@ class GuideReplyTimeout
     // Returns how many trips were taken back from their guides
     public static function run(): int
     {
+        $isSqlite = DB::getDriverName() === 'sqlite';
         $deadline = now('Africa/Tripoli')->subHours(self::HOURS)->format('Y-m-d H:i:s');
         $count = 0;
         foreach (self::TRIPS as $table => [$key, $status, $label, $tab]) {
-            $title = $table === 'private_trips' ? DB::raw("CONCAT(N'#', t.private_trip_id) as title") : 't.trip_title as title';
+            $title = $table === 'private_trips'
+                ? ($isSqlite ? DB::raw("('#' || t.private_trip_id) as title") : DB::raw("CONCAT(N'#', t.private_trip_id) as title"))
+                : 't.trip_title as title';
             $rows = DB::table("{$table} as t")->leftJoin('tour_guides as g', 't.guide_license_number', '=', 'g.license_number')
                 ->where("t.{$status}", self::PENDING)
                 ->whereNotNull('t.guide_requested_at')
                 ->where('t.guide_requested_at', '<=', $deadline)
                 ->get(["t.{$key} as id", 't.guide_license_number as guide', 'g.full_name as guide_name', $title,
-                    DB::raw("CONVERT(VARCHAR(19), t.guide_requested_at, 126) as sent_at")]);
+                    $isSqlite ? 't.guide_requested_at as sent_at' : DB::raw("CONVERT(VARCHAR(19), t.guide_requested_at, 126) as sent_at")]);
             foreach ($rows as $row) {
                 // Only the row still pending is changed, so an answer given at the same moment wins
                 $changed = DB::table($table)->where($key, $row->id)->where($status, self::PENDING)

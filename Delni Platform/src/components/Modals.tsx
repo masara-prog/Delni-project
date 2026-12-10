@@ -2055,6 +2055,8 @@ export function PrivateTripModal({
       operatingRegions: string[];
       languages: { code: string; nameAr: string; nameEn: string }[];
       workDays: number[];
+      availableForPrivate: boolean;
+      isOnLeave: boolean;
     }>();
 
     // Real guides from the platform only (the sample list is not offered: the server accepts registered guides only)
@@ -2083,6 +2085,8 @@ export function PrivateTripModal({
           operatingRegions: Array.isArray(g.operating_regions) ? g.operating_regions : [],
           languages: langs,
           workDays: weekdayNumbers(g.working_days),
+          availableForPrivate: g.available_for_private !== false,
+          isOnLeave: g.availability_status === "إجازة",
         });
       }
     });
@@ -2210,6 +2214,7 @@ export function PrivateTripModal({
   const filteredGuides = useMemo(() => {
     if (tripWeekdays.length === 0) return [];
     return allGuides.filter((g) => {
+      if (!g.availableForPrivate || g.isOnLeave) return false;
       if (g.workDays.length === 0 || !tripWeekdays.every((d) => g.workDays.includes(d))) return false;
       if (guideGenderFilter !== "all" && g.gender !== guideGenderFilter) {
         return false;

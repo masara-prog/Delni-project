@@ -133,6 +133,9 @@ class DailyTrip extends Model
         if (!$this->runsOn($day)) {
             return 'هذه الرحلة لا تنطلق في يوم ' . self::DAY_NAMES[$day->dayOfWeek] . '. يرجى اختيار أحد أيام انطلاقها.';
         }
+        if ($this->dateCancelledOn($day->toDateString())) {
+            return 'تم إلغاء انطلاق هذه الرحلة في هذا اليوم من قِبل الإدارة.';
+        }
         if ($this->guideBusyOn($day->toDateString())) {
             return self::GUIDE_BUSY_REASON;
         }
@@ -140,6 +143,27 @@ class DailyTrip extends Model
             return 'عذراً، تم إغلاق الحجز على رحلة اليوم. يُقفل الحجز على الرحلات اليومية الساعة 7 صباحاً من يوم الرحلة.';
         }
         return null;
+    }
+
+    private ?array $cancelledDates = null;
+
+    public function dateCancelledOn(string $date): bool
+    {
+        if ($this->cancelledDates === null) {
+            try {
+                $this->cancelledDates = \Illuminate\Support\Facades\Schema::hasTable('daily_trip_cancelled_dates')
+                    ? \Illuminate\Support\Facades\DB::table('daily_trip_cancelled_dates')
+                        ->where('daily_trip_id', $this->daily_trip_id)
+                        ->pluck('cancelled_date')
+                        ->map(fn ($d) => substr((string) $d, 0, 10))
+                        ->all()
+                    : [];
+            } catch (\Throwable) {
+                $this->cancelledDates = [];
+            }
+        }
+
+        return in_array($date, $this->cancelledDates, true);
     }
 
     // The guide's private trips they accepted (the offer went to the tourist, or the tourist confirmed): the daily trip
