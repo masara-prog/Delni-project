@@ -1,6 +1,6 @@
 import { platformConfirm } from "@/components/PlatformAlert";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useState, useMemo, useEffect, type ReactNode } from "react";
+import { useState, useMemo, useEffect, useRef, type ReactNode } from "react";
 import { Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
 import { useLanguage } from "@/lib/i18n";
@@ -826,6 +826,68 @@ function AdminDashboard() {
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [botInput, setBotInput] = useState("");
+  const [chatSearch, setChatSearch] = useState("");
+  const [chatFilter, setChatFilter] = useState<"all" | "unread" | "سائح" | "مرشد سياحي" | "سائق" | "شركة نقل">("all");
+  const chatMessagesRef = useRef<HTMLDivElement>(null);
+  const chatInputRef = useRef<HTMLInputElement>(null);
+
+  const activeChatMsgCount = chatSessions.find((s) => s.id === activeChatId)?.messages.length ?? 0;
+  useEffect(() => {
+    if (active === "inquiries_chat" && chatMessagesRef.current) {
+      chatMessagesRef.current.scrollTop = chatMessagesRef.current.scrollHeight;
+    }
+  }, [active, activeChatId, activeChatMsgCount]);
+
+  // Match a chat session to its real actor record (Tourist, Guide, Driver, or Transport Company)
+  const resolveChatActor = (s: ChatSession) => {
+    const id = String(s.id || "");
+    const rawId = id.replace(/^(tourist|guide|driver|transport|company)-/, "");
+    const t = tourists.find((x) => String(x.tourist_id) === rawId || x.full_name === s.user_name);
+    if (t && (id.startsWith("tourist-") || s.user_type === "سائح")) {
+      return {
+        kind: "tourist" as const,
+        phone: t.phone_number || "",
+        avatar: "",
+        openProfile: () => {
+          setSelectedTouristDetail(t);
+        },
+      };
+    }
+    const g = guides.find((x) => String(x.license_number) === rawId || x.full_name === s.user_name);
+    if (g && (id.startsWith("guide-") || s.user_type?.includes("مرشد"))) {
+      return {
+        kind: "guide" as const,
+        phone: g.phone_number || "",
+        avatar: g.avatar || "",
+        openProfile: () => {
+          setViewingGuide(g);
+        },
+      };
+    }
+    const c = companies.find((x) => String(x.contract_number) === rawId || x.name === s.user_name || (x as any).company_name === s.user_name);
+    if (c && (id.startsWith("transport-") || id.startsWith("company-") || s.user_type?.includes("شركة"))) {
+      return {
+        kind: "transport" as const,
+        phone: c.phone || (c as any).phone_number || "",
+        avatar: "",
+        openProfile: () => {
+          setEditingCompany(c);
+        },
+      };
+    }
+    const d = drivers.find((x) => String(x.driver_license_number) === rawId || x.full_name === s.user_name);
+    if (d && (id.startsWith("driver-") || s.user_type?.includes("سائق"))) {
+      return {
+        kind: "driver" as const,
+        phone: d.phone_number || "",
+        avatar: "",
+        openProfile: () => {
+          setActive("drivers");
+        },
+      };
+    }
+    return null;
+  };
 
   /* ---- DelniDB OFFERS STATE (offers_daily_trips, offers_weekly_trips) ---- */
   const [dailyOffers, setDailyOffers] = useState<DailyOffer[]>([]);
@@ -1635,34 +1697,38 @@ function AdminDashboard() {
   /* ============ RENDER ============ */
   return (
     <DashboardShell role="admin" roleLabel={isSuperAdmin ? (isAr ? "مدير النظام الرئيسي" : "Super Admin") : (isAr ? "مشرف بصلاحيات مخصصة" : "Sub-Admin")} userName={adminName} nav={nav} active={active} onNavigate={setActive}>
-      <div className="mb-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold mb-2">
-          <span>{isAr ? `مرحباً، ${adminName}` : `Welcome, ${adminName}`}</span>
-          <span>·</span>
-          <span>{isAr ? "مدير النظام النشط حالياً" : "Currently active admin"}</span>
-        </div>
-        <h1 className="text-2xl md:text-3xl font-black text-foreground">
-          {isAr ? `لوحة الإدارة الشاملة — أهلاً ${adminName}` : `Admin Dashboard — Welcome ${adminName}`}
-        </h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          {isAr
-            ? "الرقابة الكلية ومتابعة السيارات المتاحة بالمنصة من مختلف الشركات وتعيينها على الرحلات."
-            : "Complete oversight, fleet tracking, guide approvals, and trip assignment management."}
-        </p>
-      </div>
+      {active !== "inquiries_chat" && (
+        <>
+          <div className="mb-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold mb-2">
+              <span>{isAr ? `مرحباً، ${adminName}` : `Welcome, ${adminName}`}</span>
+              <span>·</span>
+              <span>{isAr ? "مدير النظام النشط حالياً" : "Currently active admin"}</span>
+            </div>
+            <h1 className="text-2xl md:text-3xl font-black text-foreground">
+              {isAr ? `لوحة الإدارة الشاملة — أهلاً ${adminName}` : `Admin Dashboard — Welcome ${adminName}`}
+            </h1>
+            <p className="text-muted-foreground text-sm mt-1">
+              {isAr
+                ? "الرقابة الكلية ومتابعة السيارات المتاحة بالمنصة من مختلف الشركات وتعيينها على الرحلات."
+                : "Complete oversight, fleet tracking, guide approvals, and trip assignment management."}
+            </p>
+          </div>
 
-      {/* KPI Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard label={isAr ? "شركات النقل" : "Transport Cos."} value={companies.length} hint={(() => {
-          // Companies are «نشطة» or «موقوفة» (suspended by the admin); there is no «موثق» status for them
-          const suspended = companies.filter((c) => c.status === "موقوفة").length;
-          const active = companies.length - suspended;
-          return isAr ? `${active} نشطة${suspended ? ` · ${suspended} موقوفة` : ""}` : `${active} active${suspended ? ` · ${suspended} suspended` : ""}`;
-        })()} icon="🚌" tone="clay" />
-        <StatCard label={isAr ? "السائقون المسجلون" : "Registered Drivers"} value={drivers.length} hint={isAr ? "مسجلون عبر شركات النقل" : "Registered via Transport Cos"} icon="🚘" tone="sea" />
-        <StatCard label={isAr ? "طلبات اعتماد المرشدين" : "Guide Verification Requests"} value={guides.filter(g => g.verification_status?.includes("بانتظار") || g.verification_status?.includes("انتظار") || g.verification_status?.includes("مراجعة")).length} hint={isAr ? "وثائق بانتظار المراجعة" : "Pending documents review"} icon="🗺️" tone="sun" />
-        <StatCard label={isAr ? "الرحلات الخاصة VIP" : "VIP Custom Trips"} value={privateTrips.length} hint={isAr ? `${privateTrips.filter(p => p.status_order === "قيد الدراسة").length} طلبات جديدة` : `${privateTrips.filter(p => p.status_order === "قيد الدراسة").length} New Requests`} icon="👑" tone="green" />
-      </div>
+          {/* KPI Stats */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <StatCard label={isAr ? "شركات النقل" : "Transport Cos."} value={companies.length} hint={(() => {
+              // Companies are «نشطة» or «موقوفة» (suspended by the admin); there is no «موثق» status for them
+              const suspended = companies.filter((c) => c.status === "موقوفة").length;
+              const active = companies.length - suspended;
+              return isAr ? `${active} نشطة${suspended ? ` · ${suspended} موقوفة` : ""}` : `${active} active${suspended ? ` · ${suspended} suspended` : ""}`;
+            })()} icon="🚌" tone="clay" />
+            <StatCard label={isAr ? "السائقون المسجلون" : "Registered Drivers"} value={drivers.length} hint={isAr ? "مسجلون عبر شركات النقل" : "Registered via Transport Cos"} icon="🚘" tone="sea" />
+            <StatCard label={isAr ? "طلبات اعتماد المرشدين" : "Guide Verification Requests"} value={guides.filter(g => g.verification_status?.includes("بانتظار") || g.verification_status?.includes("انتظار") || g.verification_status?.includes("مراجعة")).length} hint={isAr ? "وثائق بانتظار المراجعة" : "Pending documents review"} icon="🗺️" tone="sun" />
+            <StatCard label={isAr ? "الرحلات الخاصة VIP" : "VIP Custom Trips"} value={privateTrips.length} hint={isAr ? `${privateTrips.filter(p => p.status_order === "قيد الدراسة").length} طلبات جديدة` : `${privateTrips.filter(p => p.status_order === "قيد الدراسة").length} New Requests`} icon="👑" tone="green" />
+          </div>
+        </>
+      )}
 
       {/* ACCESS DENIED VIEW FOR RESTRICTED SECTIONS */}
       {!currentTabAllowed && (
@@ -3439,160 +3505,307 @@ function AdminDashboard() {
 
       {/* CHATBOT TAB */}
       {active === "inquiries_chat" && (
-        <div className="grid lg:grid-cols-5 gap-6 text-right">
-          {/* Left panel */}
-          <div className="lg:col-span-2 space-y-4">
+        <div className="grid lg:grid-cols-5 gap-5 text-right items-stretch lg:h-[calc(100vh-132px)] lg:min-h-[480px]">
+          {/* Conversations & Inquiries list (scrolls independently, never pushes the chat box down) */}
+          <div className="lg:col-span-2 space-y-4 lg:h-full lg:overflow-y-auto custom-scrollbar pl-1">
             <SectionCard
               title={
-                <div className="flex items-center justify-between w-full">
-                  <span>محادثات الشات بوت 🤖</span>
-                  {chatSessions.filter(s => s.unread).length > 0 && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-red-500 text-white text-[11px] font-black shadow-xs animate-pulse">
-                      {chatSessions.filter(s => s.unread).length} غير مقروءة
-                    </span>
-                  )}
+                <div className="flex items-center justify-between w-full gap-2">
+                  <span>المحادثات والاستفسارات الواردة 💬</span>
+                  <div className="flex items-center gap-1.5">
+                    {chatSessions.filter(s => s.unread).length > 0 && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-red-500 text-white text-[11px] font-black shadow-xs animate-pulse">
+                        {chatSessions.filter(s => s.unread).length} غير مقروءة
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => pullAdminSessions().then((list) => { if (Array.isArray(list)) setChatSessions(list.filter((s) => !s.id.startsWith("session-admin-") && s.recipient_role !== "admin")); })}
+                      className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-primary/10 text-slate-600 hover:text-primary text-[11px] font-bold transition cursor-pointer"
+                      title="تحديث المحادثات"
+                    >
+                      🔄 تحديث
+                    </button>
+                  </div>
                 </div>
               }
             >
+              {/* Interactive Search & Filter Bar */}
+              <div className="space-y-2.5 mb-3 pb-3 border-b border-slate-100">
+                <input
+                  type="text"
+                  value={chatSearch}
+                  onChange={(e) => setChatSearch(e.target.value)}
+                  placeholder="ابحث باسم المرسل أو نص الرسالة..."
+                  className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold outline-none focus:bg-white focus:border-[#D96B27] transition"
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {([
+                    { id: "all", label: `الكل (${chatSessions.length})` },
+                    { id: "unread", label: `غير مقروء (${chatSessions.filter((s) => s.unread).length})` },
+                    { id: "سائح", label: "سائح" },
+                    { id: "مرشد سياحي", label: "مرشد" },
+                    { id: "سائق", label: "سائق" },
+                    { id: "شركة نقل", label: "شركة نقل" },
+                  ] as const).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setChatFilter(f.id)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                        chatFilter === f.id
+                          ? "bg-[#0F172A] text-white shadow-2xs"
+                          : "bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-[#C25B1E]"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="space-y-2.5">
-                {chatSessions.map(s => (
-                  <button
-                    key={s.id}
-                    onClick={() => {
-                      setActiveChatId(s.id);
-                      markAdminSessionRead(s.id);
-                      const updated = chatSessions.map(x => x.id === s.id ? { ...x, unread: false } : x);
-                      setChatSessions(updated);
-                      saveChatSessions(updated);
-                    }}
-                    className={`w-full text-right p-3.5 rounded-xl border transition cursor-pointer ${
-                      activeChatId === s.id
-                        ? "border-primary bg-primary/10 shadow-xs"
-                        : s.unread
-                        ? "border-red-300 bg-red-50/40 border-r-4 border-r-red-500 hover:bg-red-50/60"
-                        : "border-border hover:bg-muted/30"
-                    }`}
-                  >
-                    <div className="flex justify-between items-center mb-1">
-                      <span className={`text-xs ${s.unread ? "font-black text-[#0F172A]" : "font-bold text-foreground"}`}>
-                        {s.user_name}
-                      </span>
-                      <div className="flex items-center gap-1.5">
+                {(() => {
+                  const q = chatSearch.trim().toLowerCase();
+                  const filtered = chatSessions.filter((s) => {
+                    if (chatFilter === "unread" && !s.unread) return false;
+                    if (chatFilter !== "all" && chatFilter !== "unread" && !s.user_type?.includes(chatFilter)) return false;
+                    if (q && !`${s.user_name} ${s.last_message} ${s.user_type}`.toLowerCase().includes(q)) return false;
+                    return true;
+                  });
+                  if (filtered.length === 0) {
+                    return (
+                      <div className="py-8 text-center text-xs font-bold text-muted-foreground bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                        لا توجد محادثات مطابقة للبحث الحالي
+                      </div>
+                    );
+                  }
+                  return filtered.map(s => {
+                    const actor = resolveChatActor(s);
+                    return (
+                    <button
+                      key={s.id}
+                      onClick={() => {
+                        setActiveChatId(s.id);
+                        markAdminSessionRead(s.id);
+                        const updated = chatSessions.map(x => x.id === s.id ? { ...x, unread: false } : x);
+                        setChatSessions(updated);
+                        saveChatSessions(updated);
+                        setTimeout(() => chatInputRef.current?.focus(), 50);
+                      }}
+                      className={`w-full text-right p-3.5 rounded-xl border transition-all duration-150 cursor-pointer hover:-translate-y-0.5 ${
+                        activeChatId === s.id
+                          ? "border-[#D96B27] bg-gradient-to-l from-[#FFF5EC] to-white shadow-sm ring-1 ring-[#D96B27]/25"
+                          : s.unread
+                          ? "border-red-300 bg-red-50/40 border-r-4 border-r-red-500 hover:bg-red-50/70"
+                          : "border-border bg-white hover:border-primary/40 hover:shadow-2xs"
+                      }`}
+                    >
+                      <div className="flex justify-between items-center mb-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          {actor?.avatar ? (
+                            <img src={actor.avatar} alt={s.user_name} className="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-slate-200" />
+                          ) : (
+                            <span className={`w-8 h-8 rounded-full grid place-items-center text-[11px] font-black shrink-0 ${
+                              activeChatId === s.id ? "bg-[#D96B27] text-white" : "bg-slate-100 text-slate-700"
+                            }`}>
+                              {s.user_name.charAt(0)}
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <div className={`text-xs truncate ${s.unread ? "font-black text-[#0F172A]" : "font-bold text-foreground"}`}>
+                              {s.user_name}
+                            </div>
+                            {actor?.phone && (
+                              <div className="text-[10.5px] text-slate-500 font-mono truncate" dir="ltr">
+                                📞 {actor.phone}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {s.unread && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500 text-white text-[11px] font-black shadow-xs animate-pulse">
+                              <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                              <span>جديد</span>
+                            </span>
+                          )}
+                          <span className="text-[11px] text-muted-foreground font-semibold">{s.time}</span>
+                        </div>
+                      </div>
+                      <div className={`text-xs mt-1 truncate ${s.unread ? "font-black text-slate-900" : "text-muted-foreground"}`}>
+                        {s.last_message}
+                      </div>
+                      <div className="mt-2 flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <Badge tone={s.user_type === "سائح" ? "sea" : "sun"}>{s.user_type}</Badge>
+                          <span className="text-[10.5px] text-slate-400 font-semibold">{s.messages.length} رسالة</span>
+                        </div>
                         {s.unread && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500 text-white text-[11px] font-black shadow-xs animate-pulse">
-                            <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                            <span>جديد</span>
+                          <span className="text-[11px] font-black text-red-600 bg-red-100/60 px-2 py-0.5 rounded-md">
+                            بانتظار رد الإدارة ⏳
                           </span>
                         )}
-                        <span className="text-[11px] text-muted-foreground font-semibold">{s.time}</span>
                       </div>
-                    </div>
-                    <div className={`text-xs mt-0.5 truncate ${s.unread ? "font-black text-slate-900" : "text-muted-foreground"}`}>
-                      {s.last_message}
-                    </div>
-                    <div className="mt-2 flex items-center justify-between">
-                      <Badge tone={s.user_type === "سائح" ? "sea" : "sun"}>{s.user_type}</Badge>
-                      {s.unread && (
-                        <span className="text-[11px] font-black text-red-600 bg-red-100/60 px-2 py-0.5 rounded-md">
-                          بانتظار رد الإدارة ⏳
-                        </span>
+                    </button>
+                  );
+                  });
+                })()}
+              </div>
+            </SectionCard>
+
+            {tickets.length > 0 && (
+              <SectionCard title="تذاكر استفسارات قديمة">
+                <div className="space-y-3">
+                  {tickets.map((tk) => (
+                    <div key={tk.id} className="p-3 rounded-xl border border-border bg-white space-y-2">
+                      <div className="flex justify-between items-center">
+                        <span className="font-black text-foreground text-xs">{tk.user_name} ({tk.user_role})</span>
+                        <Badge tone={tk.status === "جديد" ? "sun" : "green"}>{tk.status}</Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground bg-muted/30 p-2 rounded-lg">{tk.message}</p>
+                      {tk.reply ? (
+                        <div className="p-2 rounded-lg bg-primary/10 text-primary text-xs font-bold">💬 {tk.reply}</div>
+                      ) : (
+                        <div className="flex gap-2">
+                          <input id={`reply-${tk.id}`} type="text" placeholder="اكتب رداً..." className="flex-1 h-8 px-2 text-xs rounded-lg border outline-none text-right" />
+                          <button onClick={() => { const el = document.getElementById(`reply-${tk.id}`) as HTMLInputElement; if (el?.value) handleReplyTicket(tk.id, el.value); }} className="px-3 h-8 bg-primary text-white rounded-lg text-xs font-black">إرسال</button>
+                        </div>
                       )}
                     </div>
-                  </button>
-                ))}
-              </div>
-            </SectionCard>
-
-            <SectionCard title="الاستفسارات الواردة">
-              <div className="space-y-3">
-                {tickets.map((tk) => (
-                  <div key={tk.id} className="p-3 rounded-xl border border-border bg-white space-y-2">
-                    <div className="flex justify-between items-center">
-                      <span className="font-black text-foreground text-xs">{tk.user_name} ({tk.user_role})</span>
-                      <Badge tone={tk.status === "جديد" ? "sun" : "green"}>{tk.status}</Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground bg-muted/30 p-2 rounded-lg">{tk.message}</p>
-                    {tk.reply ? (
-                      <div className="p-2 rounded-lg bg-primary/10 text-primary text-xs font-bold">💬 {tk.reply}</div>
-                    ) : (
-                      <div className="flex gap-2">
-                        <input id={`reply-${tk.id}`} type="text" placeholder="اكتب رداً..." className="flex-1 h-8 px-2 text-xs rounded-lg border outline-none text-right" />
-                        <button onClick={() => { const el = document.getElementById(`reply-${tk.id}`) as HTMLInputElement; if (el?.value) handleReplyTicket(tk.id, el.value); }} className="px-3 h-8 bg-primary text-white rounded-lg text-xs font-black">إرسال</button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </SectionCard>
+                  ))}
+                </div>
+              </SectionCard>
+            )}
           </div>
 
-          {/* Chat window */}
-          <div className="lg:col-span-3">
+          {/* Chat window (fixed/pinned in place, internal scroll only) */}
+          <div className="lg:col-span-3 lg:h-full min-h-0">
             {activeChatId ? (() => {
               const session = chatSessions.find(s => s.id === activeChatId);
               if (!session) return null;
+              const actor = resolveChatActor(session);
               return (
-                <div className="bg-white border border-border rounded-2xl flex flex-col shadow-card overflow-hidden" style={{ height: "640px" }}>
+                <div className="bg-white border border-border rounded-2xl flex flex-col shadow-card overflow-hidden h-[560px] lg:h-full">
                   {/* Header */}
-                  <div className="p-4 bg-gradient-sea text-white flex items-center gap-3 flex-shrink-0">
-                    <div className="w-9 h-9 rounded-full bg-white/20 grid place-items-center font-black text-sm">{session.user_name.charAt(0)}</div>
-                    <div>
-                      <div className="font-black text-sm">{session.user_name}</div>
-                      <div className="text-xs text-white/70">{session.user_type}</div>
-                    </div>
-                    <div className="mr-auto flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                      <span className="text-xs text-white/80">متصل</span>
+                  <div className="p-4 bg-gradient-to-l from-[#0F172A] via-[#132A3E] to-[#00736F] text-white flex items-center gap-3 flex-shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => actor?.openProfile()}
+                      disabled={!actor}
+                      title={actor ? "اضغط لفتح الملف الشخصي وتعديله" : undefined}
+                      className={`flex items-center gap-3 text-right min-w-0 ${actor ? "cursor-pointer group" : "cursor-default"}`}
+                    >
+                      {actor?.avatar ? (
+                        <img
+                          src={actor.avatar}
+                          alt={session.user_name}
+                          className="w-11 h-11 rounded-full object-cover ring-2 ring-[#EE8A45] shadow-sm group-hover:scale-105 transition-transform shrink-0"
+                        />
+                      ) : (
+                        <div className="w-11 h-11 rounded-full bg-gradient-to-l from-[#EE8A45] to-[#D2621F] ring-2 ring-white/30 grid place-items-center font-black text-sm shadow-sm group-hover:scale-105 transition-transform shrink-0">
+                          {session.user_name.charAt(0)}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className={`font-black text-sm truncate ${actor ? "group-hover:text-amber-300 group-hover:underline transition-colors" : ""}`}>
+                          {session.user_name}
+                        </div>
+                        <div className="text-xs text-amber-200/95 font-semibold flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                          <span>{session.user_type}</span>
+                          {actor?.phone && (
+                            <span dir="ltr" className="font-mono text-white/90">· 📞 {actor.phone}</span>
+                          )}
+                          <span className="text-white/70">· {session.messages.length} رسالة</span>
+                        </div>
+                      </div>
+                    </button>
+                    <div className="mr-auto flex items-center gap-2 shrink-0">
+                      {actor && (
+                        <button
+                          type="button"
+                          onClick={() => actor.openProfile()}
+                          className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-[#D96B27] text-white text-[11px] font-black transition cursor-pointer"
+                        >
+                          ملف الحساب ↗
+                        </button>
+                      )}
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-bold text-white/90">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                        <span>متصل</span>
+                      </span>
                     </div>
                   </div>
 
-                  {/* Bot status bar */}
-                  <div className="px-4 py-2 bg-emerald-50 border-b border-emerald-100 flex items-center gap-2 flex-shrink-0">
-                    <span className="text-xs font-black text-emerald-700">🤖 الشات بوت نشط</span>
-                    <span className="text-[11px] text-emerald-600">— يرد تلقائياً ويحول المعقد للمشرف</span>
+                  {/* Status strip */}
+                  <div className="px-4 py-1.5 bg-[#FFF8F1] border-b border-amber-200/70 flex items-center justify-between text-[11px] flex-shrink-0">
+                    <span className="font-bold text-[#B45309]">⚡ ردودك تصل للمستخدم فورياً مع إشعار مباشر</span>
+                    <span className="text-[#9A6B4C] font-semibold">مساعد البوت مفعّل للمساعدة الأولية</span>
                   </div>
 
                   {/* Messages */}
-                  <div className="flex-1 p-4 space-y-3 overflow-y-auto" style={{ background: "rgba(250,248,245,0.5)" }}>
+                  <div ref={chatMessagesRef} className="flex-1 min-h-0 p-4 space-y-3 overflow-y-auto custom-scrollbar bg-[#F8F7F4]">
                     {session.messages.map(msg => (
-                      <div key={msg.id} className={`flex ${msg.from === "user" ? "justify-start" : "justify-end"}`}>
-                        <div className={`max-w-[78%] px-3.5 py-2.5 rounded-2xl text-xs font-semibold ${
+                      <div key={msg.id} className={`flex ${msg.from === "user" ? "justify-start" : "justify-end"} animate-in fade-in slide-in-from-bottom-1 duration-150`}>
+                        <div className={`max-w-[78%] px-4 py-2.5 rounded-2xl text-xs font-semibold shadow-2xs ${
                           msg.from === "user"
-                            ? "bg-white border border-border text-foreground rounded-br-sm"
+                            ? "bg-white border border-slate-200 text-[#0F172A] rounded-br-sm"
                             : msg.from === "admin"
-                            ? "bg-emerald-600 text-white rounded-bl-sm"
-                            : "bg-gradient-sea text-white rounded-bl-sm"
+                            ? "bg-gradient-to-l from-[#00736F] to-[#0E8F8A] text-white rounded-bl-sm shadow-sm"
+                            : "bg-[#FFF4EB] border border-[#D96B27]/25 text-[#7A3B12] rounded-bl-sm"
                         }`}>
                           {msg.from !== "user" && (
-                            <div className="text-[11px] opacity-70 mb-0.5">
-                              {msg.from === "admin" ? "👤 مشرف" : "🤖 دلّني بوت"}
+                            <div className={`text-[10.5px] font-black mb-1 ${msg.from === "admin" ? "text-amber-200" : "text-[#C25B1E]"}`}>
+                              {msg.from === "admin" ? "🛡️ مشرف الإدارة" : "🤖 مساعد دلّني"}
                             </div>
                           )}
                           <div className="whitespace-pre-wrap leading-relaxed">{msg.text}</div>
-                          <div className="text-[11px] opacity-60 mt-1">{msg.time}</div>
+                          <div className={`text-[10px] mt-1 tabular-nums ${msg.from === "admin" ? "text-white/75" : "text-slate-400"}`}>{msg.time}</div>
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  {/* Input */}
-                  <div className="p-4 border-t border-border flex-shrink-0">
-                    <div className="text-[11px] font-black text-muted-foreground mb-1.5">رد المشرف (يظهر كـ Admin Override):</div>
-                    <div className="flex gap-2">
+                  {/* Interactive Input */}
+                  <div className="p-3.5 bg-white border-t border-slate-100 flex-shrink-0 space-y-2.5">
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        "أهلاً وسهلاً! كيف يمكنني مساعدتك؟",
+                        "سيتواصل معك أحد المشرفين قريباً",
+                        "تمت مراجعة طلبك بنجاح ✅",
+                        "يمكنك الحجز من صفحة الرحلات",
+                      ].map(q => (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() => {
+                            setBotInput(q);
+                            chatInputRef.current?.focus();
+                          }}
+                          className="px-2.5 py-1 bg-slate-50 border border-slate-200 text-[#0F172A] hover:border-[#D96B27] hover:bg-[#FFF4EB] hover:text-[#C25B1E] hover:-translate-y-0.5 active:scale-95 rounded-full text-[11px] font-bold transition-all cursor-pointer"
+                        >
+                          {q}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-2 rounded-full bg-[#F4F3EF] ring-1 ring-black/[0.06] focus-within:ring-[#D96B27]/50 focus-within:bg-white transition-all p-1.5">
                       <input
+                        ref={chatInputRef}
                         type="text"
                         value={botInput}
                         onChange={e => setBotInput(e.target.value)}
                         onKeyDown={e => { if (e.key === "Enter") handleBotSend(); }}
-                        placeholder="اكتب رداً..."
-                        className="flex-1 h-10 px-3 rounded-xl border border-border text-xs font-semibold outline-none focus:border-primary text-right"
+                        placeholder="اكتب ردك الفوري للمستخدم..."
+                        className="flex-1 h-9 px-3 bg-transparent text-xs font-semibold outline-none text-right placeholder:text-slate-400"
                       />
-                      <button onClick={handleBotSend} className="px-4 h-10 bg-gradient-sea text-white rounded-xl text-xs font-black">إرسال 📤</button>
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {["أهلاً وسهلاً! كيف يمكنني مساعدتك؟", "سيتواصل معك أحد المشرفين قريباً", "يمكنك الحجز من صفحة الرحلات"].map(q => (
-                        <button key={q} onClick={() => setBotInput(q)} className="px-2 py-1 bg-primary/10 text-primary rounded-lg text-[11px] font-black hover:bg-primary/20 transition">{q}</button>
-                      ))}
+                      <button
+                        type="button"
+                        onClick={handleBotSend}
+                        disabled={!botInput.trim()}
+                        className="px-5 h-9 bg-gradient-to-l from-[#EE8A45] to-[#D2621F] text-white rounded-full text-xs font-black shadow-sm hover:brightness-110 active:scale-95 disabled:opacity-40 transition-all cursor-pointer"
+                      >
+                        إرسال 📤
+                      </button>
                     </div>
                   </div>
                 </div>

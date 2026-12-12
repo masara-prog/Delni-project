@@ -103,6 +103,9 @@ export function NotificationBell() {
     if (target) {
       setIsOpen(false);
       navigate({ to: target.to as any, search: target.search as any });
+      if (target.search?.tab === "support") {
+        window.dispatchEvent(new CustomEvent("delni:open-support"));
+      }
     }
   };
 

@@ -1116,7 +1116,7 @@ class _DeclineReasonDialogState extends State<_DeclineReasonDialog> {
     return AlertDialog(
       title: Row(
         children: [
-          const Icon(Icons.event_busy_rounded, color: AppColors.danger),
+          const Icon(Icons.event_busy_rounded, color: AppColors.destructive),
           const SizedBox(width: 8),
           Expanded(child: Text(context.tr('الاعتذار عن الرحلة', 'Decline the trip'))),
         ],
@@ -1150,7 +1150,7 @@ class _DeclineReasonDialogState extends State<_DeclineReasonDialog> {
           child: Text(context.tr('تراجع', 'Cancel')),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.destructive),
           onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
           child: Text(context.tr('اعتذار', 'Decline')),
         ),

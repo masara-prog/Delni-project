@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useRouterState } from "@tanstack/react-router";
-import { ArrowUp, ImagePlus, Sparkles, X } from "lucide-react";
-import { LARAVEL_AI_API_URL, LARAVEL_API_URL, laravelRequest } from "@/lib/api";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { ArrowUp, Headphones, ImagePlus, Sparkles, X } from "lucide-react";
+import { getStoredSession, LARAVEL_AI_API_URL, LARAVEL_API_URL, laravelRequest } from "@/lib/api";
+import { DashboardSupportChatModal } from "@/components/DashboardSupportChatModal";
+import { ROLE_DASHBOARDS } from "@/components/Header";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
 import { useLanguage } from "@/lib/i18n";
 
@@ -37,8 +39,21 @@ const now = () => new Date().toLocaleTimeString("ar-LY", { hour: "2-digit", minu
 
 export function FloatingChat() {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
   const { language, dir } = useLanguage();
   const [open, setOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [session, setSession] = useState(() => getStoredSession());
+
+  useEffect(() => {
+    const syncSession = () => setSession(getStoredSession());
+    window.addEventListener("storage", syncSession);
+    window.addEventListener("focus", syncSession);
+    return () => {
+      window.removeEventListener("storage", syncSession);
+      window.removeEventListener("focus", syncSession);
+    };
+  }, [path]);
 
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -125,11 +140,42 @@ export function FloatingChat() {
     : ["Must-see places in Libya?", "What should I wear in Ghadames?", "Famous Libyan dishes", "Which trips are open now?"];
   const side = ar ? "left-6" : "right-6";
 
+  const isAdminSession = session?.role === "admin";
+  const supportRole = session?.token && session?.role && session.role !== "admin" ? session.role : null;
+  const supportUserName =
+    session?.user?.company_name || session?.user?.full_name || session?.user?.name || (ar ? "مستخدم دلّني" : "Delni User");
+  const supportRoleMeta = supportRole ? ROLE_DASHBOARDS[supportRole] : null;
+  const supportRoleLabel = supportRoleMeta ? (ar ? supportRoleMeta.labelAr : supportRoleMeta.labelEn) : "";
+
   return (
     <>
+      {/* Floating Support Launcher (for visitors and all actors except Admin) */}
+      {!isAdminSession && (
+        <button
+          type="button"
+          onClick={() => {
+            if (supportRole) {
+              setOpen(false);
+              setSupportOpen((v) => !v);
+            } else {
+              navigate({ to: "/support" });
+            }
+          }}
+          aria-label={ar ? "الدعم المباشر" : "Live Support"}
+          title={ar ? "الدعم المباشر" : "Live Support"}
+          aria-expanded={supportOpen}
+          className={`fixed bottom-6 md:bottom-[96px] ${side} z-[90] grid place-items-center w-[54px] h-[54px] rounded-full text-white bg-gradient-to-br from-[#0F172A] to-[#1E3A5F] shadow-[0_12px_30px_-10px_rgba(15,23,42,0.65)] ring-2 ring-[#EE8A45]/70 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.95] cursor-pointer`}
+        >
+          {supportOpen ? <X className="w-5 h-5" strokeWidth={2.5} /> : <Headphones className="w-6 h-6" strokeWidth={2} />}
+        </button>
+      )}
+
       {/* Launcher: a round orange button with the sparkle (the assistant) */}
       <button
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          setSupportOpen(false);
+          setOpen((o) => !o);
+        }}
         aria-label={ar ? "ذكاء دلّني" : "Delni AI"}
         title={ar ? "ذكاء دلّني" : "Delni AI"}
         aria-expanded={open}
@@ -290,6 +336,17 @@ export function FloatingChat() {
             </div>
           </form>
         </div>
+      )}
+
+      {supportRole && (
+        <DashboardSupportChatModal
+          open={supportOpen}
+          onClose={() => setSupportOpen(false)}
+          userName={supportUserName}
+          userRole={supportRoleLabel}
+          role={supportRole}
+          bottomClass="bottom-[88px] md:bottom-[158px]"
+        />
       )}
     </>
   );

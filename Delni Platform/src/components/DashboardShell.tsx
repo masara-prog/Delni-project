@@ -10,7 +10,7 @@ import { platformConfirm } from "@/components/PlatformAlert";
 import { NotificationBell } from "@/components/NotificationBell";
 import {
   BadgeCheck, BedDouble, Bell, Building2, Bus, CalendarDays, Car, ChartColumn, ClipboardCheck, Compass, Crown, Heart, House,
-  IdCard, Landmark, LayoutDashboard, LogOut, MapPin, Megaphone, MessageCircle, ScanLine, Star, Ticket, UserRound, Users, UtensilsCrossed, WalletCards,
+  IdCard, Landmark, LayoutDashboard, LogOut, MapPin, Megaphone, MessageCircle, ScanLine, Shield, Star, Ticket, UserRound, Users, UtensilsCrossed, WalletCards, X,
   type LucideIcon,
 } from "lucide-react";
 
@@ -22,7 +22,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   hotels: BedDouble, restaurants: UtensilsCrossed, landmarks: Landmark,
   reviews: Star, analytics: ChartColumn, inquiries_chat: MessageCircle, notifications: Bell, live_trip: MapPin,
   vehicle: Car, vehicles: Bus, profile: UserRound, calendar: CalendarDays, active_tourists: ClipboardCheck,
-  favorites: Heart, company_payment: WalletCards,
+  favorites: Heart, company_payment: WalletCards, admins: Shield,
 };
 
 export type NavItem = { id: string; label: string; icon: string; badge?: string | number; group?: string };
@@ -98,11 +98,36 @@ export function DashboardShell({
       if (restored && nav[0] && active !== nav[0].id) onNavigate(nav[0].id);
       return;
     }
-    if (tab === "support") setShowSupportChat(role !== "admin");
-    else if (nav.some((item) => item.id === tab) && tab !== active) onNavigate(tab);
+    if (tab === "support") {
+      if (role !== "admin") setShowSupportChat(true);
+    } else if (nav.some((item) => item.id === tab) && tab !== active) {
+      onNavigate(tab);
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchStr]);
+
+  // Also allow opening the support chat directly via custom event (handles repeated clicks on the same support notification)
+  useEffect(() => {
+    const onOpenSupport = () => {
+      if (role !== "admin") setShowSupportChat(true);
+    };
+    window.addEventListener("delni:open-support", onOpenSupport);
+    return () => window.removeEventListener("delni:open-support", onOpenSupport);
+  }, [role]);
+
+  const closeSupportChat = () => {
+    setShowSupportChat(false);
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("tab") === "support" || url.searchParams.has("n")) {
+        if (active && active !== nav[0]?.id) url.searchParams.set("tab", active);
+        else url.searchParams.delete("tab");
+        url.searchParams.delete("n");
+        window.history.replaceState(window.history.state, "", url.href);
+      }
+    } catch {}
+  };
 
   // The open section is kept in the address (?tab=<section>): a refresh reopens it, and every section the user opens
   // is a new history entry, so the browser's Back button returns to the previous section instead of leaving the dashboard.
@@ -181,16 +206,6 @@ export function DashboardShell({
               <House className="w-4 h-4" aria-hidden="true" />
               <span className="hidden sm:inline">{isAr ? "الرئيسية" : "Home"}</span>
             </Link>
-            {/* The admin answers support chats; he does not open one himself */}
-            {role !== "admin" && (
-              <button
-                type="button"
-                onClick={() => setShowSupportChat(true)}
-                className="hidden md:inline-flex items-center gap-2 px-3 h-9 rounded-xl border border-border bg-white text-xs font-bold hover:border-primary/40 transition cursor-pointer"
-              >
-                <MessageCircle className="w-4 h-4" aria-hidden="true" /> {isAr ? "الدعم" : "Support"}
-              </button>
-            )}
             <LanguageToggle variant="light" />
             <NotificationBell />
             <div className="flex items-center gap-2.5 px-3 border-x border-border">
@@ -382,10 +397,28 @@ export function DashboardShell({
         <main ref={mainRef} className="flex-1 min-w-0 p-4 md:p-8">{children}</main>
       </div>
 
+      {/* Floating Support Launcher (for all actors except Admin) */}
+      {role !== "admin" && (
+        <button
+          type="button"
+          onClick={() => (showSupportChat ? closeSupportChat() : setShowSupportChat(true))}
+          aria-label={isAr ? "الدعم المباشر" : "Live Support"}
+          title={isAr ? "الدعم المباشر" : "Live Support"}
+          aria-expanded={showSupportChat}
+          className={`fixed bottom-6 ${isAr ? "left-6" : "right-6"} z-[90] grid place-items-center w-[60px] h-[60px] rounded-full text-white bg-gradient-to-l from-[#EE8A45] to-[#D2621F] shadow-[0_12px_30px_-10px_rgba(210,98,31,0.8)] ring-1 ring-white/25 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-10px_rgba(210,98,31,0.9)] active:translate-y-0 active:scale-[0.95] cursor-pointer`}
+        >
+          {showSupportChat ? (
+            <X className="w-6 h-6" strokeWidth={2.5} />
+          ) : (
+            <MessageCircle className="w-7 h-7" strokeWidth={2} />
+          )}
+        </button>
+      )}
+
       {/* Embedded Live Support Chat Modal */}
       <DashboardSupportChatModal
         open={showSupportChat}
-        onClose={() => setShowSupportChat(false)}
+        onClose={closeSupportChat}
         userName={userName}
         userRole={roleLabel}
         role={role}
