@@ -1296,3 +1296,38 @@ export async function apiGetPlaces(): Promise<any[]> {
   return res.ok && Array.isArray(res.data) ? res.data : [];
 }
 
+export interface AdminAccount {
+  id: number;
+  name: string;
+  email: string;
+  is_super_admin: boolean;
+  permissions: string[] | null;
+  created_at?: string;
+}
+
+export async function apiGetAdmins(): Promise<AdminAccount[]> {
+  const res = await laravelRequest<AdminAccount[]>("GET", "/admin/admins");
+  return res.ok && Array.isArray(res.data) ? res.data : [];
+}
+
+export async function apiCreateAdmin(payload: {
+  name: string;
+  email: string;
+  password: string;
+  permissions: string[];
+}): Promise<SaveResult<AdminAccount>> {
+  const res = await laravelRequest<AdminAccount>("POST", "/admin/admins", payload);
+  return res.ok ? { success: true, data: res.data! } : { success: false, error: res.error };
+}
+
+export async function apiUpdateAdminPermissions(id: number, permissions: string[]): Promise<SaveResult<AdminAccount>> {
+  const res = await laravelRequest<AdminAccount>("PUT", `/admin/admins/${id}/permissions`, { permissions });
+  return res.ok ? { success: true, data: res.data! } : { success: false, error: res.error };
+}
+
+export async function apiDeleteAdmin(id: number): Promise<SaveResult<boolean>> {
+  const res = await laravelRequest("POST", `/admin/admins/${id}/delete`, {});
+  return res.ok ? { success: true, data: true } : { success: false, error: res.error };
+}
+
+

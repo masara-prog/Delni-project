@@ -41,7 +41,12 @@ import {
   apiGetPlaces,
   apiGetRestaurants,
   apiSaveHotel,
-  apiSaveRestaurant
+  apiSaveRestaurant,
+  apiGetAdmins,
+  apiCreateAdmin,
+  apiUpdateAdminPermissions,
+  apiDeleteAdmin,
+  type AdminAccount,
 } from "@/lib/api";
 import { TOUR_GUIDES_DATA, formatWorkingDays, REGIONS_MAP, formatOperatingRegions } from "@/lib/guidesData";
 import { getChatSessions as getAllChatSessions, saveChatSessions, sendAdminReply, pullAdminSessions, markAdminSessionRead } from "@/lib/supportChat";
@@ -1470,7 +1475,65 @@ function AdminDashboard() {
   const { language } = useLanguage();
   const isAr = language === 'ar';
 
-  const nav: NavItem[] = [
+  const storedUser = getStoredSession()?.user as { name?: string; email?: string; is_super_admin?: boolean; permissions?: string[] | null } | null;
+  const rawAdminName = storedUser?.name?.trim();
+  const adminEmail = (storedUser?.email || "").toLowerCase();
+  const isSuperAdmin = Boolean(storedUser?.is_super_admin) || adminEmail === "masara2002@gmail.com";
+  const adminPermissions = Array.isArray(storedUser?.permissions) ? storedUser.permissions : null;
+  const adminName =
+    rawAdminName && rawAdminName.toLowerCase() !== "admin"
+      ? rawAdminName
+      : adminEmail === "masara2002@gmail.com"
+        ? (isAr ? "مسرة" : "Masara")
+        : adminEmail === "khansaa239@gmail.com"
+          ? (isAr ? "خنساء" : "Khansa")
+          : (isAr ? "فريق إدارة دلّني" : "Delni Admin");
+
+  const PERMISSION_OPTIONS: { id: string; label: string }[] = [
+    { id: "scanner", label: isAr ? "تأكيد التذاكر" : "Ticket Check-in" },
+    { id: "companies", label: isAr ? "شركات النقل" : "Transport Companies" },
+    { id: "drivers", label: isAr ? "السائقون" : "Drivers" },
+    { id: "guides", label: isAr ? "اعتماد المرشدين" : "Guide Verification" },
+    { id: "tourists", label: isAr ? "إدارة السياح" : "Tourists Management" },
+    { id: "trips", label: isAr ? "الرحلات وتعيينها" : "Manage Trips" },
+    { id: "vehicles", label: isAr ? "أسطول المركبات" : "Vehicles" },
+    { id: "bookings", label: isAr ? "الحجوزات والدفع" : "Bookings & Payments" },
+    { id: "offers", label: isAr ? "العروض الترويجية" : "Promotions" },
+    { id: "private_trips", label: isAr ? "الرحلات الخاصة" : "Private Trips" },
+    { id: "hotels", label: isAr ? "الفنادق" : "Hotels" },
+    { id: "restaurants", label: isAr ? "المطاعم والمقاهي" : "Restaurants" },
+    { id: "landmarks", label: isAr ? "المعالم السياحية" : "Landmarks" },
+    { id: "reviews", label: isAr ? "التقييمات" : "Reviews" },
+    { id: "analytics", label: isAr ? "الإحصائيات" : "Analytics" },
+    { id: "inquiries_chat", label: isAr ? "الاستفسارات والشات" : "Inquiries & Chat" },
+  ];
+
+  const [adminAccounts, setAdminAccounts] = useState<AdminAccount[]>([]);
+  const [loadingAdmins, setLoadingAdmins] = useState(false);
+  const [newAdminName, setNewAdminName] = useState("");
+  const [newAdminEmail, setNewAdminEmail] = useState("");
+  const [newAdminPassword, setNewAdminPassword] = useState("");
+  const [newAdminPerms, setNewAdminPerms] = useState<string[]>([]);
+  const [savingAdmin, setSavingAdmin] = useState(false);
+  const [adminFeedback, setAdminFeedback] = useState<{ type: "success" | "error"; msg: string } | null>(null);
+  const [editingPermAdminId, setEditingPermAdminId] = useState<number | null>(null);
+  const [editingPermsDraft, setEditingPermsDraft] = useState<string[]>([]);
+
+  const loadAdmins = async () => {
+    if (!isSuperAdmin) return;
+    setLoadingAdmins(true);
+    const list = await apiGetAdmins();
+    setAdminAccounts(list);
+    setLoadingAdmins(false);
+  };
+
+  useEffect(() => {
+    if (isSuperAdmin && active === "admins") {
+      loadAdmins();
+    }
+  }, [isSuperAdmin, active]);
+
+  const allNav: NavItem[] = [
     { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: "📊" },
     // Badges count only items waiting for the admin (hidden at zero)
     { id: "scanner", label: isAr ? "تأكيد التذاكر برقم التذكرة" : "Ticket check-in", icon: "🎫" },
@@ -1489,14 +1552,31 @@ function AdminDashboard() {
     { id: "reviews", label: isAr ? "التقييمات والمراجعات" : "Reviews & Ratings", icon: "⭐" },
     { id: "analytics", label: isAr ? "إحصائيات الأكثر حجزاً وتقييماً" : "Analytics & Stats", icon: "📈" },
     { id: "inquiries_chat", label: isAr ? "الاستفسارات والشات بوت" : "Inquiries & AI Chat", icon: "💬", badge: chatSessions.filter(s => s.unread).length || undefined },
+    ...(isSuperAdmin ? [{ id: "admins", label: isAr ? "إدارة المشرفين والصلاحيات" : "Admins & Permissions", icon: "🛡️" }] : []),
   ];
+
+  const hasSectionAccess = (sectionId: string) =>
+    isSuperAdmin || !adminPermissions || sectionId === "overview" || adminPermissions.includes(sectionId);
+
+  const nav = allNav.map((item) =>
+    hasSectionAccess(item.id)
+      ? item
+      : { ...item, label: `${item.label} 🔒` }
+  );
+
+  const currentTabAllowed = hasSectionAccess(active);
 
   /* ============ RENDER ============ */
   return (
-    <DashboardShell role="admin" roleLabel={isAr ? "مدير النظام الرئيسي" : "Super Admin"} userName={isAr ? "فريق إدارة دلّني" : "Libya Journeys Admin"} nav={nav} active={active} onNavigate={setActive}>
+    <DashboardShell role="admin" roleLabel={isSuperAdmin ? (isAr ? "مدير النظام الرئيسي" : "Super Admin") : (isAr ? "مشرف بصلاحيات مخصصة" : "Sub-Admin")} userName={adminName} nav={nav} active={active} onNavigate={setActive}>
       <div className="mb-6">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold mb-2">
+          <span>{isAr ? `مرحباً، ${adminName}` : `Welcome, ${adminName}`}</span>
+          <span>·</span>
+          <span>{isAr ? "مدير النظام النشط حالياً" : "Currently active admin"}</span>
+        </div>
         <h1 className="text-2xl md:text-3xl font-black text-foreground">
-          {isAr ? "لوحة الإدارة الشاملة والإحصائيات" : "Comprehensive Admin Dashboard & Analytics"}
+          {isAr ? `لوحة الإدارة الشاملة — أهلاً ${adminName}` : `Admin Dashboard — Welcome ${adminName}`}
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
           {isAr
@@ -1518,6 +1598,34 @@ function AdminDashboard() {
         <StatCard label={isAr ? "الرحلات الخاصة VIP" : "VIP Custom Trips"} value={privateTrips.length} hint={isAr ? `${privateTrips.filter(p => p.status_order === "قيد الدراسة").length} طلبات جديدة` : `${privateTrips.filter(p => p.status_order === "قيد الدراسة").length} New Requests`} icon="👑" tone="green" />
       </div>
 
+      {/* ACCESS DENIED VIEW FOR RESTRICTED SECTIONS */}
+      {!currentTabAllowed && (
+        <div className="bg-white border border-red-200 rounded-2xl p-8 md:p-12 text-center shadow-card space-y-4 my-6">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-red-50 border border-red-200 grid place-items-center text-3xl">
+            🔒
+          </div>
+          <h2 className="text-xl font-black text-foreground">
+            {isAr ? "ليست لديك صلاحية للوصول إلى هذا القسم" : "You do not have permission to access this section"}
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-md mx-auto">
+            {isAr
+              ? `عذراً ${adminName}، هذا القسم غير مفعّل ضمن صلاحيات حسابك الحالية. يمكنك التواصل مع مدير النظام الرئيسي (مسرة) لتفعيل الصلاحية.`
+              : `Sorry ${adminName}, this section is not enabled for your account permissions. Please contact the Super Admin (Masara).`}
+          </p>
+          <div>
+            <button
+              type="button"
+              onClick={() => setActive("overview")}
+              className="px-6 h-10 rounded-xl bg-gradient-sea text-white text-xs font-black shadow-soft hover:opacity-95"
+            >
+              {isAr ? "العودة إلى نظرة عامة" : "Back to Overview"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {currentTabAllowed && (
+        <>
       {/* OVERVIEW TAB */}
       {active === "overview" && (
         <div className="grid lg:grid-cols-3 gap-6 text-right">
@@ -3414,6 +3522,283 @@ function AdminDashboard() {
             )}
           </div>
         </div>
+      )}
+
+      {/* ===== TAB: ADMINS & PERMISSIONS (SUPER ADMIN MASARA ONLY) ===== */}
+      {isSuperAdmin && active === "admins" && (
+        <div className="space-y-6">
+          <SectionCard title="إضافة مشرف جديد وتحديد صلاحياته">
+            <p className="text-xs text-muted-foreground mb-4">
+              هذه الميزة متاحة في لوحة مسرة الرئيسية فقط — يمكنكِ إضافة مشرف جديد واختيار الأقسام المسموح له بإدارتها.
+            </p>
+            {adminFeedback && (
+              <div className={`mb-4 p-3 rounded-xl text-xs font-bold border ${adminFeedback.type === "success" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-red-50 text-red-700 border-red-200"}`}>
+                {adminFeedback.msg}
+              </div>
+            )}
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setAdminFeedback(null);
+                if (!newAdminName.trim() || !newAdminEmail.trim() || newAdminPassword.length < 8) {
+                  setAdminFeedback({ type: "error", msg: "يرجى إدخال الاسم والبريد الإلكتروني وكلمة مرور لا تقل عن 8 خانات." });
+                  return;
+                }
+                if (newAdminPerms.length === 0) {
+                  setAdminFeedback({ type: "error", msg: "يرجى تحديد صلاحية واحدة على الأقل للمشرف الجديد." });
+                  return;
+                }
+                setSavingAdmin(true);
+                const res = await apiCreateAdmin({
+                  name: newAdminName.trim(),
+                  email: newAdminEmail.trim(),
+                  password: newAdminPassword,
+                  permissions: newAdminPerms,
+                });
+                setSavingAdmin(false);
+                if (res.success) {
+                  setAdminFeedback({ type: "success", msg: `تمت إضافة المشرف (${res.data.name}) وتحديد صلاحياته بنجاح.` });
+                  setNewAdminName("");
+                  setNewAdminEmail("");
+                  setNewAdminPassword("");
+                  setNewAdminPerms([]);
+                  loadAdmins();
+                } else {
+                  setAdminFeedback({ type: "error", msg: res.error || "تعذر إضافة المشرف." });
+                }
+              }}
+              className="space-y-4"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-black text-foreground mb-1">اسم المشرف</label>
+                  <input
+                    type="text"
+                    value={newAdminName}
+                    onChange={(e) => setNewAdminName(e.target.value)}
+                    placeholder="مثال: سارة محمد"
+                    className="w-full h-10 px-3 rounded-xl border border-border bg-white text-sm font-semibold outline-none focus:border-primary"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-black text-foreground mb-1">البريد الإلكتروني للدخول</label>
+                  <input
+                    type="email"
+                    value={newAdminEmail}
+                    onChange={(e) => setNewAdminEmail(e.target.value)}
+                    placeholder="admin3@delni.ly"
+                    dir="ltr"
+                    className="w-full h-10 px-3 rounded-xl border border-border bg-white text-sm font-semibold outline-none focus:border-primary text-left"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-black text-foreground mb-1">كلمة المرور (8 خانات فأكثر)</label>
+                  <input
+                    type="password"
+                    value={newAdminPassword}
+                    onChange={(e) => setNewAdminPassword(e.target.value)}
+                    placeholder="••••••••"
+                    dir="ltr"
+                    className="w-full h-10 px-3 rounded-xl border border-border bg-white text-sm font-semibold outline-none focus:border-primary text-left"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-xs font-black text-foreground">صلاحيات الأقسام المسموح للمشرف برؤيتها وإدارتها:</label>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setNewAdminPerms(PERMISSION_OPTIONS.map((p) => p.id))}
+                      className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-[11px] font-black hover:bg-primary/20"
+                    >
+                      تحديد الكل
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewAdminPerms([])}
+                      className="px-2.5 py-1 rounded-lg bg-muted text-muted-foreground text-[11px] font-black hover:bg-muted/80"
+                    >
+                      إلغاء الكل
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                  {PERMISSION_OPTIONS.map((opt) => {
+                    const checked = newAdminPerms.includes(opt.id);
+                    return (
+                      <label
+                        key={opt.id}
+                        className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs font-bold cursor-pointer transition ${checked ? "border-primary bg-primary/5 text-primary" : "border-border bg-white text-foreground hover:bg-muted/30"}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setNewAdminPerms((prev) =>
+                              prev.includes(opt.id) ? prev.filter((x) => x !== opt.id) : [...prev, opt.id]
+                            )
+                          }
+                          className="accent-primary w-4 h-4"
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={savingAdmin}
+                  className="px-6 h-10 rounded-xl bg-gradient-sea text-white text-xs font-black shadow-soft hover:opacity-95 disabled:opacity-60"
+                >
+                  {savingAdmin ? "جاري الحفظ..." : "➕ إضافة المشرف بالصلاحيات المحددة"}
+                </button>
+              </div>
+            </form>
+          </SectionCard>
+
+          <SectionCard title="قائمة المشرفين الحاليين">
+            <p className="text-xs text-muted-foreground mb-4">
+              يمكنكِ تعديل صلاحيات أي مشرف أو حذف المشرفين المضافين في أي وقت.
+            </p>
+            {loadingAdmins ? (
+              <div className="py-8 text-center text-xs text-muted-foreground font-bold">جاري تحميل قائمة المشرفين...</div>
+            ) : (
+              <div className="space-y-3">
+                {adminAccounts.map((adm) => {
+                  const isEditingThis = editingPermAdminId === adm.id;
+                  return (
+                    <div key={adm.id} className="p-4 rounded-2xl border border-border bg-white space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-black text-sm text-foreground">{adm.name}</span>
+                            <Badge tone={adm.is_super_admin ? "green" : "sun"}>
+                              {adm.is_super_admin ? "مدير النظام الرئيسي" : "مشرف بصلاحيات محددة"}
+                            </Badge>
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-0.5" dir="ltr">{adm.email}</div>
+                        </div>
+
+                        {!adm.is_super_admin && (
+                          <div className="flex items-center gap-2">
+                            {isEditingThis ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    if (editingPermsDraft.length === 0) {
+                                      setAdminFeedback({ type: "error", msg: "يرجى اختيار صلاحية واحدة على الأقل." });
+                                      return;
+                                    }
+                                    const res = await apiUpdateAdminPermissions(adm.id, editingPermsDraft);
+                                    if (res.success) {
+                                      setEditingPermAdminId(null);
+                                      setAdminFeedback({ type: "success", msg: `تم تحديث صلاحيات (${adm.name}) بنجاح.` });
+                                      loadAdmins();
+                                    } else {
+                                      setAdminFeedback({ type: "error", msg: res.error || "فشل التحديث." });
+                                    }
+                                  }}
+                                  className="px-3 h-8 rounded-lg bg-emerald-600 text-white text-xs font-black"
+                                >
+                                  حفظ الصلاحيات
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingPermAdminId(null)}
+                                  className="px-3 h-8 rounded-lg bg-muted text-foreground text-xs font-bold"
+                                >
+                                  إلغاء
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingPermAdminId(adm.id);
+                                    setEditingPermsDraft(
+                                      Array.isArray(adm.permissions)
+                                        ? adm.permissions
+                                        : PERMISSION_OPTIONS.map((p) => p.id)
+                                    );
+                                  }}
+                                  className="px-3 h-8 rounded-lg bg-primary/10 text-primary text-xs font-black hover:bg-primary/20"
+                                >
+                                  تعديل الصلاحيات
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const ok = await platformConfirm(`هل أنتِ متأكدة من حذف حساب المشرف (${adm.name})؟`);
+                                    if (!ok) return;
+                                    const res = await apiDeleteAdmin(adm.id);
+                                    if (res.success) {
+                                      setAdminFeedback({ type: "success", msg: `تم حذف حساب المشرف (${adm.name}) بنجاح.` });
+                                      loadAdmins();
+                                    } else {
+                                      setAdminFeedback({ type: "error", msg: res.error || "تعذر الحذف." });
+                                    }
+                                  }}
+                                  className="px-3 h-8 rounded-lg bg-red-50 text-red-700 text-xs font-black hover:bg-red-100"
+                                >
+                                  حذف
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {isEditingThis ? (
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-border">
+                          {PERMISSION_OPTIONS.map((opt) => {
+                            const checked = editingPermsDraft.includes(opt.id);
+                            return (
+                              <label key={opt.id} className="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() =>
+                                    setEditingPermsDraft((prev) =>
+                                      prev.includes(opt.id) ? prev.filter((x) => x !== opt.id) : [...prev, opt.id]
+                                    )
+                                  }
+                                  className="accent-primary w-4 h-4"
+                                />
+                                <span>{opt.label}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {adm.is_super_admin || !Array.isArray(adm.permissions) ? (
+                            <Badge tone="green">كامل الصلاحيات (جميع أقسام المنصة)</Badge>
+                          ) : (
+                            adm.permissions.map((pid) => (
+                              <span key={pid} className="px-2 py-0.5 rounded-lg bg-muted text-foreground text-[11px] font-bold">
+                                {PERMISSION_OPTIONS.find((p) => p.id === pid)?.label || pid}
+                              </span>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </SectionCard>
+        </div>
+      )}
+        </>
       )}
 
       {/* ===== MODALS ===== */}

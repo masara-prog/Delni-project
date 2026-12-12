@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\AdminUserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\DashboardController;
@@ -175,6 +176,12 @@ Route::middleware('role:admin')->group(function () {
     Route::post('/bookings/{kind}/{bookingId}/payment', [BookingController::class, 'setPayment'])->whereIn('kind', ['daily', 'weekly']);
     Route::post('/bookings/{kind}/{bookingId}/attendance', [BookingController::class, 'setAttendance'])->whereIn('kind', ['daily', 'weekly']);
     Route::post('/bookings/{kind}/{bookingId}/check-in', [BookingController::class, 'checkIn'])->whereIn('kind', ['daily', 'weekly']);
+
+    // Super-admin only: manage admin accounts & permissions
+    Route::get('/admin/admins', [AdminUserController::class, 'index']);
+    Route::post('/admin/admins', [AdminUserController::class, 'store']);
+    Route::put('/admin/admins/{id}/permissions', [AdminUserController::class, 'updatePermissions']);
+    Route::post('/admin/admins/{id}/delete', [AdminUserController::class, 'destroy']);
 });
 
 // --- Authenticated User Profile ---
