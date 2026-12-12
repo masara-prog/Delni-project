@@ -36,6 +36,7 @@ class PrivateTripController extends Controller
     // ?tourist_id=... returns only that tourist's requests (the bridge sent every customer's data to the browser)
     public function index(Request $request): JsonResponse
     {
+        $isSqlite = DB::getDriverName() === 'sqlite';
         $query = DB::table('private_trips as pt')
             ->leftJoin('tourists as t', 'pt.tourist_id', '=', 't.tourist_id')
             ->leftJoin('tour_guides as g', 'pt.guide_license_number', '=', 'g.license_number')
@@ -44,8 +45,8 @@ class PrivateTripController extends Controller
             ->select('pt.private_trip_id', 'pt.status_order', 'pt.guide_reply_expired', 'pt.duration_days', 'pt.number_of_companions', 'pt.guide_license_number',
                 'pt.customer_requirements', 'pt.tourist_id', 'pt.quoted_price', 'pt.vehicle_plate', 'pt.vehicle_plate as assigned_vehicle',
                 DB::raw('COALESCE(pt.additional_expenses, 0) as additional_expenses'),
-                DB::raw('CONVERT(VARCHAR(10), pt.preferred_start_date, 120) as preferred_start_date'),
-                DB::raw('CONVERT(VARCHAR(19), pt.created_at, 120) as created_at'),
+                $isSqlite ? 'pt.preferred_start_date' : DB::raw('CONVERT(VARCHAR(10), pt.preferred_start_date, 120) as preferred_start_date'),
+                $isSqlite ? 'pt.created_at' : DB::raw('CONVERT(VARCHAR(19), pt.created_at, 120) as created_at'),
                 't.full_name as customer_name', 't.phone_number as customer_phone', 't.email as customer_email',
                 'g.full_name as guide_name', 'g.phone_number as guide_phone', 'g.price_per_day as guide_daily_rate',
                 'v.vehicle_type as vehicle_model', 'v.seating_capacity as vehicle_capacity', 'v.daily_rate as vehicle_daily_rate',
@@ -225,6 +226,39 @@ class PrivateTripController extends Controller
         return response()->json(['success' => true, 'data' => $options, 'period' => ['start' => $start, 'end' => $end]]);
     }
 
+    /**
+     * The guides the admin can assign to this private trip: verified, not on leave, not assigned to any daily/weekly trip,
+     * working on every day of the trip, with a valid licence and no overlapping private trip.
+     */
+    public function guideOptions(string $tripId): JsonResponse
+    {
+        $trip = DB::table('private_trips')->where('private_trip_id', $tripId)->first();
+        if (!$trip) {
+            return $this->error('طلب الرحلة الخاصة غير موجود', 404);
+        }
+        $start = substr((string) $trip->preferred_start_date, 0, 10);
+        $end = date('Y-m-d', strtotime($start . ' +' . max(0, (int) $trip->duration_days - 1) . ' days'));
+        $guides = DB::table('tour_guides')->where('verification_status', 'موثق')->pluck('license_number');
+        $scheduled = GuideController::scheduledTripCounts($guides->all());
+        $options = [];
+        foreach ($guides as $lic) {
+            $lic = (string) $lic;
+            $reason = null;
+            if (($scheduled[$lic] ?? 0) > 0) {
+                $reason = 'مسند لرحلة يومية أو أسبوعية مجدولة.';
+            } else {
+                [$error] = $this->guideFitness($lic, $start, $end, null, null, false);
+                $reason = $error ?? $this->scheduleConflict($lic, null, $start, $end, null, ['private', $tripId]);
+            }
+            $options[] = [
+                'license_number' => $lic,
+                'available' => $reason === null,
+                'reason' => $reason,
+            ];
+        }
+        return response()->json(['success' => true, 'data' => $options, 'period' => ['start' => $start, 'end' => $end]]);
+    }
+
     public function review(Request $request, string $tripId): JsonResponse
     {
         $trip = DB::table('private_trips')->where('private_trip_id', $tripId)->first();
@@ -308,7 +342,7 @@ class PrivateTripController extends Controller
                 return $this->error($error, 422);
             }
             [$error, $warning] = $this->guideFitness($guide, $start, $end, null,
-                DB::table('places_trip_private')->where('private_trip_id', $tripId)->pluck('place_id')->all(), true);
+                DB::table('places_trip_private')->where('private_trip_id', $tripId)->pluck('place_id')->all(), false);
             if ($error) {
                 return $this->error($error, 422);
             }
@@ -440,23 +474,24 @@ class PrivateTripController extends Controller
                 return $this->error($conflict . ' تم إبلاغ الإدارة.', 409);
             }
         }
-        DB::transaction(function () use ($tripId, $trip, $accepted, $data) {
+        $round = preg_replace('/\D+/', '', (string) ($trip->guide_requested_at ?? '')) ?: now('Africa/Tripoli')->format('YmdHis');
+        DB::transaction(function () use ($tripId, $trip, $accepted, $data, $round) {
             DB::table('private_trips')->where('private_trip_id', $tripId)
                 ->update(['status_order' => $accepted ? self::QUOTED : self::GUIDE_DECLINED]);
             $guideName = $trip->guide_name ?: $trip->guide_license_number;
             if ($accepted) {
                 $price = $trip->quoted_price;
-                $this->notify("priv-quote-{$tripId}-{$price}-{$trip->guide_license_number}", 'tourist', $trip->tourist_id, 'private_trip',
+                $this->notify("priv-quote-{$tripId}-{$price}-{$trip->guide_license_number}-{$round}", 'tourist', $trip->tourist_id, 'private_trip',
                     "📋 تم إعداد البرنامج المقترح لرحلتك الخاصة ({$tripId})",
                     "أعدت الإدارة برنامجاً مقترحاً وتكلفة تقديرية ({$price} د.ل) لرحلتك الخاصة (#{$tripId}). تنبيه: هذا برنامج مقترح يتطلب مراجعتك واعتمادك ولا يعني تأكيد الحجز بعد.",
                     '/dashboard/tourist');
-                $this->notify("admin-priv-guide-ok-{$tripId}-{$trip->guide_license_number}", 'admin', null, 'private_trip',
+                $this->notify("admin-priv-guide-ok-{$tripId}-{$trip->guide_license_number}-{$round}", 'admin', null, 'private_trip',
                     "✅ وافق المرشد على الرحلة الخاصة (#{$tripId})",
                     "وافق المرشد ({$guideName}) على الرحلة الخاصة (#{$tripId})، وأُرسل البرنامج والتسعيرة للسائح.",
                     '/dashboard/admin');
             } else {
                 $reason = trim((string) ($data['reason'] ?? ''));
-                $this->notify("admin-priv-guide-no-{$tripId}-{$trip->guide_license_number}", 'admin', null, 'private_trip',
+                $this->notify("admin-priv-guide-no-{$tripId}-{$trip->guide_license_number}-{$round}", 'admin', null, 'private_trip',
                     "⚠️ اعتذر المرشد عن الرحلة الخاصة (#{$tripId})",
                     "اعتذر المرشد ({$guideName}) عن الرحلة الخاصة (#{$tripId})" . ($reason !== '' ? " — السبب: {$reason}" : '') . '. يرجى تعيين مرشد آخر.',
                     '/dashboard/admin');

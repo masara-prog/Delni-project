@@ -51,6 +51,20 @@ export const LARAVEL_API_URL = apiBaseUrl();
 export const AI_SERVICE_URL = `${LARAVEL_API_URL}/ai`;
 
 /*
+ * The AI assistant has its own Laravel server (port 8001, started by Start_Delni.bat). On Windows `php artisan serve`
+ * answers one request at a time, and a Gemini answer can take up to ~28 s: on the main server every other page
+ * request would wait behind it, pass its 15 s limit and show the page as empty. VITE_AI_API_URL overrides it;
+ * on a hosted server (VITE_API_URL set) the assistant uses the main server, which serves requests in parallel.
+ */
+function aiBaseUrl(): string {
+  const configured = import.meta.env.VITE_AI_API_URL as string | undefined;
+  if (configured) return configured.replace(/\/+$/, "");
+  if (import.meta.env.VITE_API_URL) return LARAVEL_API_URL;
+  return LARAVEL_API_URL.replace(/:8000\/api$/, ":8001/api");
+}
+export const LARAVEL_AI_API_URL = aiBaseUrl();
+
+/*
  * Every request to the Laravel API carries the signed-in account's token (Authorization: Bearer ...):
  * the server decides who the caller is from it, never from ids in the request body.
  * When the server no longer accepts the token (expired / signed out elsewhere), the session is cleared and the user signs in again.
@@ -216,16 +230,21 @@ if (typeof window !== "undefined") {
    ========================================================= */
 // Reads the error text from a failed response: { error }, Laravel's first validation message, or { message }
 async function readBackendError(res: Response): Promise<string> {
+  return (await readBackendFailure(res)).error;
+}
+
+// The error text and the whole body (it may carry details such as the trips that block an action)
+async function readBackendFailure(res: Response): Promise<{ error: string; body?: any }> {
   try {
     const body = await res.json();
     const firstValidation = body?.errors ? (Object.values(body.errors).flat() as string[])[0] : undefined;
-    return body?.error || firstValidation || body?.message || `رمز الخطأ ${res.status}`;
+    return { error: body?.error || firstValidation || body?.message || `رمز الخطأ ${res.status}`, body };
   } catch {
-    return `رمز الخطأ ${res.status}`;
+    return { error: `رمز الخطأ ${res.status}` };
   }
 }
 
-export type LaravelResult<T = any> = { ok: true; data?: T; body?: any } | { ok: false; error: string };
+export type LaravelResult<T = any> = { ok: true; data?: T; body?: any } | { ok: false; error: string; body?: any };
 
 const LARAVEL_UNREACHABLE_ERROR =
   "تعذر الاتصال بخادم المنصة Laravel (المنفذ 8000). تأكد من تشغيله ثم أعد المحاولة.";
@@ -234,18 +253,19 @@ const LARAVEL_UNREACHABLE_ERROR =
  * Calls the Laravel API, which is the only layer that writes to DelniDB; the result says whether it was really stored.
  */
 // timeoutMs: 15 s for platform data; longer only for slow calls such as the AI assistant
-export async function laravelRequest<T = any>(method: "GET" | "POST" | "PUT", path: string, payload?: any, timeoutMs = 15000): Promise<LaravelResult<T>> {
+// baseUrl: another Laravel server for the same API (the AI assistant's own server)
+export async function laravelRequest<T = any>(method: "GET" | "POST" | "PUT", path: string, payload?: any, timeoutMs = 15000, baseUrl = LARAVEL_API_URL): Promise<LaravelResult<T>> {
   if (typeof window === "undefined") return { ok: false, error: LARAVEL_UNREACHABLE_ERROR };
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${LARAVEL_API_URL}${path}`, {
+    const res = await fetch(`${baseUrl}${path}`, {
       method,
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: payload === undefined ? undefined : JSON.stringify(payload),
       signal: controller.signal,
     });
-    if (!res.ok) return { ok: false, error: await readBackendError(res) };
+    if (!res.ok) return { ok: false, ...(await readBackendFailure(res)) };
     const body = await res.json().catch(() => null);
     return { ok: true, data: body?.data, body };
   } catch {
@@ -275,7 +295,9 @@ export function saveTransportCompanies(companies: TransportCompanyRecord[]) {
   localStorage.setItem(STORAGE_KEYS.COMPANIES, JSON.stringify(companies));
 }
 
-export type CompanySaveResult = { ok: true; record: TransportCompanyRecord } | { ok: false; error: string };
+export type CompanySaveResult =
+  | { ok: true; record: TransportCompanyRecord }
+  | { ok: false; error: string; blocking_trips?: BlockingGuideTrip[] };
 
 /**
  * Adds a transport company. The local list is only updated after DelniDB confirms the save.
@@ -335,7 +357,10 @@ export async function updateTransportCompany(contractNumber: string, data: Parti
       contract_end_date: data.contract_end_date || list[idx].contract_end_date,
     };
     const saved = await laravelRequest("POST", "/transport/companies", { ...updatedRecord, isNew: false });
-    if (!saved.ok) return { ok: false, error: saved.error || "فشل تحديث شركة النقل" };
+    if (!saved.ok) {
+      const blocking = saved.body?.blocking_trips;
+      return { ok: false, error: saved.error || "فشل تحديث شركة النقل", blocking_trips: Array.isArray(blocking) ? blocking : undefined };
+    }
     updatedRecord.password = "";
 
     list[idx] = updatedRecord;
@@ -971,13 +996,30 @@ export async function apiGetAdminDashboard(): Promise<any> {
   };
 }
 
+// A trip that blocks suspending a guide or a transport company (the company's entries also name the vehicle)
+export type BlockingGuideTrip = {
+  id: string;
+  kind: "daily" | "weekly" | "private";
+  title: string;
+  schedule: string;
+  status: string;
+  vehicle_plate?: string;
+};
+
 export async function apiVerifyGuide(licenseNumber: string, status: "موثق" | "مرفوض" | "قيد المراجعة" | "موقوف") {
   const saved = await laravelRequest("POST", `/guides/${encodeURIComponent(licenseNumber)}/verify`, {
     verification_status: status,
   });
-  if (!saved.ok) return { status: "error", message: saved.error };
+  if (!saved.ok) {
+    const rawBody = saved.body;
+    return {
+      status: "error" as const,
+      message: saved.error,
+      blocking_trips: Array.isArray(rawBody?.blocking_trips) ? (rawBody.blocking_trips as BlockingGuideTrip[]) : undefined,
+    };
+  }
   updateGuideVerification(licenseNumber, status);
-  return { status: "success", message: saved.body?.message || "تم تحديث حالة المرشد بنجاح", guide: saved.data };
+  return { status: "success" as const, message: saved.body?.message || "تم تحديث حالة المرشد بنجاح", guide: saved.data };
 }
 
 /**
@@ -1090,6 +1132,12 @@ export async function apiRequestPrivateTrip(payload: any): Promise<SaveResult<an
 export async function apiReviewPrivateTrip(id: string, payload: any): Promise<SaveResult<any>> {
   const saved = await laravelRequest("POST", `/private-trips/${encodeURIComponent(id)}/review`, payload);
   return saved.ok ? { success: true, data: saved.data, warning: saved.body?.warning || undefined } : { success: false, error: saved.error };
+}
+
+// Each guide with whether they are available for the private trip's selected days (not on daily/weekly/private trips, working on every day)
+export async function apiGetPrivateTripGuideOptions(id: string): Promise<{ license_number: string; available: boolean; reason: string | null }[] | null> {
+  const res = await laravelRequest<any[]>("GET", `/private-trips/${encodeURIComponent(id)}/guide-options`);
+  return res.ok && Array.isArray(res.data) ? res.data : null;
 }
 
 // Each vehicle with whether it is fully available for the private trip's whole period (and why not)

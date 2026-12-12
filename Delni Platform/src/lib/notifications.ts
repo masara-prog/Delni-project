@@ -6,6 +6,7 @@
  */
 
 import { getStoredSession, LARAVEL_API_URL } from "./api";
+import { sessionGet } from "./session";
 
 export type NotificationType =
   | "chat"
@@ -30,9 +31,25 @@ export type NotificationItem = {
   createdAt?: string;
 };
 
-const STORAGE_KEY = "dalni_notifications";
+const STORAGE_KEY_PREFIX = "dalni_notifications";
 export const NOTIF_EVENT = "dalni_notification_event";
 const API_BASE = LARAVEL_API_URL;
+
+function storageKeyFor(): string {
+  const session = getStoredSession();
+  const role = session.role || "guest";
+  const id = recipientIdFor(session) || "all";
+  return `${STORAGE_KEY_PREFIX}:${role}:${id}`;
+}
+
+function notifHeaders(extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = { Accept: "application/json", ...extra };
+  if (typeof window !== "undefined") {
+    const token = sessionGet("dalni_auth_token") || localStorage.getItem("dalni_auth_token");
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
 
 // The id notifications are addressed to, by account type
 export function recipientIdFor(session: ReturnType<typeof getStoredSession>): string | undefined {
@@ -74,7 +91,7 @@ export function formatArabicTime(rawTime?: string | Date): string {
 export function getAllNotifications(): NotificationItem[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKeyFor());
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -86,7 +103,7 @@ export function getAllNotifications(): NotificationItem[] {
 export function saveAllNotifications(items: NotificationItem[]): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    localStorage.setItem(storageKeyFor(), JSON.stringify(items));
     window.dispatchEvent(new CustomEvent(NOTIF_EVENT, { detail: items }));
   } catch { }
 }
@@ -124,7 +141,7 @@ export async function fetchUserNotifications(): Promise<NotificationItem[]> {
 
   try {
     const url = `${API_BASE}/notifications?role=${encodeURIComponent(currentRole)}&user_id=${encodeURIComponent(currentUserId)}`;
-    const res = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(4000) });
+    const res = await fetch(url, { headers: notifHeaders(), signal: AbortSignal.timeout(4000) });
     if (!res.ok) throw new Error("Failed to fetch notifications from the server");
     const json = await res.json();
 
@@ -163,7 +180,7 @@ export async function fetchUnreadCount(): Promise<number> {
 
   try {
     const url = `${API_BASE}/notifications/unread-count?role=${encodeURIComponent(currentRole)}&user_id=${encodeURIComponent(currentUserId)}`;
-    const res = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(3000) });
+    const res = await fetch(url, { headers: notifHeaders(), signal: AbortSignal.timeout(3000) });
     if (res.ok) {
       const json = await res.json();
       if (typeof json.count === "number") return json.count;
@@ -201,6 +218,10 @@ export function addNotification(notif: {
     createdAt: new Date().toISOString(),
   };
 
+  if (notif.dedupeKey && all.some((n) => n.dedupeKey === notif.dedupeKey)) {
+    return all.find((n) => n.dedupeKey === notif.dedupeKey)!;
+  }
+
   const updated = [newItem, ...all.slice(0, 59)]; // keep latest 60
   saveAllNotifications(updated);
 
@@ -208,7 +229,7 @@ export function addNotification(notif: {
   if (typeof window !== "undefined") {
     fetch(`${API_BASE}/notifications`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: notifHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({
         id: newItem.id,
         type: newItem.type,
@@ -219,8 +240,17 @@ export function addNotification(notif: {
         link: newItem.link,
         dedupe_key: newItem.dedupeKey,
       }),
-      signal: AbortSignal.timeout(3000),
-    }).catch(() => { });
+      signal: AbortSignal.timeout(5000),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json?.data?.id) {
+          saveAllNotifications(
+            getAllNotifications().map((n) => (n.id === newItem.id ? { ...n, id: String(json.data.id) } : n)),
+          );
+        }
+      })
+      .catch(() => { });
   }
 
   return newItem;
@@ -281,9 +311,13 @@ export function notificationTarget(n: NotificationItem): { to: string; search?: 
   const path = linkPath || ROLE_DASHBOARD[getStoredSession().role || ""] || "";
   if (!path) return null;
   if (!path.startsWith("/dashboard/")) return { to: path };
-  const tab = new URLSearchParams(linkQuery).get("tab") || sectionFor(path, n);
+  const params = Object.fromEntries(new URLSearchParams(linkQuery));
+  // Older support notifications name the admin's chat section "chatbot"; it is "inquiries_chat"
+  if (params.tab === "chatbot") params.tab = "inquiries_chat";
+  const tab = params.tab || sectionFor(path, n);
+  // Other link parameters are kept (e.g. chat=<conversation> opens that conversation);
   // "n" makes a second click on the same notification open the section again
-  return { to: path, search: tab ? { tab, n: n.id } : { n: n.id } };
+  return { to: path, search: { ...params, ...(tab ? { tab } : {}), n: n.id } };
 }
 
 /**
@@ -297,7 +331,7 @@ export function markNotificationRead(id: string): void {
   if (typeof window !== "undefined") {
     fetch(`${API_BASE}/notifications/read`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: notifHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ id }),
       // a busy server can queue the request for a few seconds; cancelling it early left the notification unread
       signal: AbortSignal.timeout(10000),
@@ -330,44 +364,15 @@ export function markAllNotificationsRead(): void {
   if (typeof window !== "undefined") {
     fetch(`${API_BASE}/notifications/read`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: notifHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ all: true, role: currentRole, user_id: currentUserId }),
       signal: AbortSignal.timeout(10000),
     }).catch(() => { });
   }
 }
 
-// Helpers for specific platform events
-export function notifyChatbotUserMessage(userName: string, userRole: string, text: string) {
-  addNotification({
-    type: "chat",
-    title: "💬 رسالة جديدة في الشات بوت",
-    body: `أرسل ${userName || "مستخدم"} (${userRole || "سائح"}): "${text.slice(0, 50)}${text.length > 50 ? "..." : ""}"`,
-    recipientRole: "admin",
-    link: "/dashboard/admin",
-    dedupeKey: `chat-${Date.now()}`,
-  });
-}
-
-const DASHBOARD_BY_ROLE: Record<string, string> = {
-  tourist: "/dashboard/tourist",
-  guide: "/dashboard/guide",
-  driver: "/dashboard/driver",
-  company: "/dashboard/transport",
-  admin: "/dashboard/admin",
-};
-
-// The admin's reply reaches the account that wrote, whatever its type (tourist, guide, driver or transport company)
-export function notifyAdminChatReply(replyText: string, recipientRole: NonNullable<NotificationItem["recipientRole"]>, recipientId: string) {
-  addNotification({
-    type: "chat",
-    title: "💬 رد جديد من إدارة منصة دلّني",
-    body: `رد المشرف الإداري: "${replyText}"`,
-    recipientRole,
-    recipientId,
-    link: `${DASHBOARD_BY_ROLE[recipientRole] || "/"}?tab=support`,
-  });
-}
+// Support chat notifications are created by the server (SupportMessageController), one per conversation,
+// so the browser never adds its own copy of them.
 
 export function notifyTripAssigned(tripTitle: string, guideName?: string, driverName?: string) {
   addNotification({

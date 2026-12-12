@@ -1,0 +1,472 @@
+<?php
+
+namespace Tests\Support;
+
+use Carbon\Carbon;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+class InMemorySchema
+{
+    public static function migrate(): void
+    {
+        $pdo = DB::connection()->getPdo();
+        if (method_exists($pdo, 'sqliteCreateFunction')) {
+            $pdo->sqliteCreateFunction('DATEADD', function (string $part, int $num, ?string $date) {
+                if ($date === null) {
+                    return null;
+                }
+                $c = Carbon::parse($date);
+                return match (strtolower($part)) {
+                    'day', 'dd', 'd' => $c->addDays($num)->format('Y-m-d H:i:s'),
+                    'hour', 'hh' => $c->addHours($num)->format('Y-m-d H:i:s'),
+                    'minute', 'mi', 'n' => $c->addMinutes($num)->format('Y-m-d H:i:s'),
+                    default => $c->addSeconds($num)->format('Y-m-d H:i:s'),
+                };
+            }, 3);
+        }
+
+        Schema::dropAllTables();
+
+        Schema::create('users', function (Blueprint $t) {
+            $t->id();
+            $t->string('name');
+            $t->string('email')->unique();
+            $t->timestamp('email_verified_at')->nullable();
+            $t->string('password');
+            $t->rememberToken();
+            $t->timestamps();
+        });
+
+        Schema::create('personal_access_tokens', function (Blueprint $t) {
+            $t->id();
+            $t->string('tokenable_type');
+            $t->string('tokenable_id');
+            $t->string('name');
+            $t->string('token', 64)->unique();
+            $t->text('abilities')->nullable();
+            $t->timestamp('last_used_at')->nullable();
+            $t->timestamp('expires_at')->nullable();
+            $t->timestamps();
+            $t->string('tourist_id', 50)->nullable();
+            $t->string('guide_license_number', 50)->nullable();
+            $t->string('driver_license_number', 50)->nullable();
+            $t->string('company_contract_number', 50)->nullable();
+            $t->unsignedBigInteger('admin_user_id')->nullable();
+        });
+
+        Schema::create('tourists', function (Blueprint $t) {
+            $t->string('tourist_id', 50)->primary();
+            $t->string('full_name', 150);
+            $t->string('email', 150);
+            $t->string('phone_number', 30);
+            $t->string('password', 255);
+            $t->string('account_status', 50)->nullable();
+            $t->timestamp('created_at')->nullable();
+        });
+
+        Schema::create('tour_guides', function (Blueprint $t) {
+            $t->string('license_number', 50)->primary();
+            $t->string('full_name', 150);
+            $t->string('phone_number', 30);
+            $t->integer('years_of_experience')->default(1);
+            $t->text('bio')->nullable();
+            $t->boolean('speaks_english')->default(false);
+            $t->boolean('speaks_french')->default(false);
+            $t->boolean('speaks_italian')->default(false);
+            $t->string('verification_status', 50)->nullable();
+            $t->string('password', 255);
+            $t->string('email', 150);
+            $t->string('gender', 20)->nullable();
+            $t->decimal('price_per_day', 10, 2)->nullable();
+            $t->string('avatar', 500)->nullable();
+            $t->string('digital_certificate_file', 500)->nullable();
+            $t->date('license_expiry_date')->nullable();
+            $t->string('availability_status', 50)->nullable();
+            $t->timestamp('created_at')->nullable();
+        });
+
+        Schema::create('guide_working_days', function (Blueprint $t) {
+            $t->string('license_number', 50);
+            $t->string('day_of_week', 30);
+        });
+
+        Schema::create('guide_places', function (Blueprint $t) {
+            $t->string('license_number', 50);
+            $t->string('place_id', 50);
+        });
+
+        Schema::create('transportation_companies', function (Blueprint $t) {
+            $t->string('contract_number', 50)->primary();
+            $t->string('company_name', 150);
+            $t->string('phone_number', 30);
+            $t->integer('total_vehicles')->default(0);
+            $t->string('verification_status', 50)->nullable();
+            $t->string('email', 150)->nullable();
+            $t->string('password', 255)->nullable();
+            $t->string('city', 100)->nullable();
+            $t->date('contract_start_date')->nullable();
+            $t->date('contract_end_date');
+            $t->string('google_maps_url', 500)->nullable();
+        });
+
+        Schema::create('vehicles', function (Blueprint $t) {
+            $t->string('plate_number', 50)->primary();
+            $t->string('vehicle_type', 100)->nullable();
+            $t->integer('seating_capacity');
+            $t->string('vehicle_status', 50)->nullable();
+            $t->string('contract_number', 50);
+            $t->decimal('daily_rate', 10, 2)->nullable();
+            $t->string('category', 50)->nullable();
+            $t->string('insurance_image', 500)->nullable();
+            $t->string('vehicle_image', 500)->nullable();
+        });
+
+        Schema::create('drivers', function (Blueprint $t) {
+            $t->string('driver_license_number', 50)->primary();
+            $t->string('full_name', 150);
+            $t->string('phone_number', 30);
+            $t->string('national_id_or_passport', 50);
+            $t->date('license_date_valid');
+            $t->string('contract_number', 50);
+            $t->string('assigned_vehicle_plate', 50)->nullable();
+            $t->string('email', 150);
+            $t->string('account_status', 50)->nullable();
+            $t->string('password', 255);
+            $t->string('operational_status', 50)->nullable();
+            $t->string('current_trip_stage', 100)->nullable();
+        });
+
+        Schema::create('places_tourist', function (Blueprint $t) {
+            $t->string('place_id', 50)->primary();
+            $t->text('description');
+            $t->string('city', 100);
+            $t->decimal('longitude', 10, 6)->default(13.1913);
+            $t->decimal('latitude', 10, 6)->default(32.8872);
+            $t->string('category', 100);
+            $t->string('place_image', 500)->nullable();
+            $t->string('region', 100)->nullable();
+        });
+
+        Schema::create('places_tourist_highlights', function (Blueprint $t) {
+            $t->string('highlight_id', 50)->primary();
+            $t->string('place_id', 50);
+            $t->string('highlight_name', 200);
+            $t->integer('display_order')->default(1);
+        });
+
+        Schema::create('hotels', function (Blueprint $t) {
+            $t->string('hotel_id', 50)->primary();
+            $t->string('hotel_name', 150);
+            $t->string('city', 100);
+            $t->string('phone_number', 30);
+            $t->integer('star_rating')->default(4);
+            $t->string('partnership_status', 50)->default('نشط');
+            $t->string('hotel_photo_1', 500)->nullable();
+            $t->string('hotel_photo_2', 500)->nullable();
+            $t->string('hotel_photo_3', 500)->nullable();
+            $t->string('hotel_photo_4', 500)->nullable();
+            $t->string('hotel_photo_5', 500)->nullable();
+            $t->string('property_type', 100)->nullable();
+            $t->string('google_maps_url', 500)->nullable();
+            $t->text('description')->nullable();
+            $t->string('working_hours', 100)->nullable();
+            $t->integer('discount_percentage')->nullable();
+            $t->date('contract_start_date')->nullable();
+            $t->date('contract_end_date')->nullable();
+        });
+
+        Schema::create('hotel_amenities', function (Blueprint $t) {
+            $t->string('hotel_id', 50);
+            $t->string('amenity', 100);
+        });
+
+        Schema::create('restaurants_cafes', function (Blueprint $t) {
+            $t->string('facility_id', 50)->primary();
+            $t->string('facility_name', 150);
+            $t->string('facility_type', 50);
+            $t->string('city', 100);
+            $t->string('phone_number', 30)->nullable();
+            $t->text('description')->nullable();
+            $t->string('facility_image_1', 500)->nullable();
+            $t->string('facility_image_2', 500)->nullable();
+            $t->string('facility_image_3', 500)->nullable();
+            $t->string('facility_image_4', 500)->nullable();
+            $t->string('facility_image_5', 500)->nullable();
+            $t->string('working_hours', 100)->nullable();
+            $t->string('google_maps_url', 500)->nullable();
+            $t->integer('discount_percentage')->nullable();
+            $t->date('contract_start_date')->nullable();
+            $t->date('contract_end_date')->nullable();
+            $t->string('partnership_status', 50)->nullable();
+        });
+
+        Schema::create('restaurant_features', function (Blueprint $t) {
+            $t->string('facility_id', 50);
+            $t->string('feature', 100);
+        });
+
+        Schema::create('daily_trips', function (Blueprint $t) {
+            $t->string('daily_trip_id', 50)->primary();
+            $t->string('trip_title', 200);
+            $t->decimal('price_per_seat', 10, 2);
+            $t->boolean('is_active')->default(true);
+            $t->integer('max_capacity');
+            $t->integer('available_seats');
+            $t->string('guide_license_number', 50);
+            $t->string('departure_city', 100)->nullable();
+            $t->string('vehicle_plate', 50)->nullable();
+            $t->string('restaurant_id', 50)->nullable();
+            $t->string('photo_1', 500)->nullable();
+            $t->string('photo_2', 500)->nullable();
+            $t->string('photo_3', 500)->nullable();
+            $t->string('photo_4', 500)->nullable();
+            $t->string('photo_5', 500)->nullable();
+            $t->string('guide_approval_status', 50)->nullable();
+            $t->timestamp('guide_requested_at')->nullable();
+            $t->boolean('guide_reply_expired')->default(false);
+        });
+
+        Schema::create('daily_trip_days', function (Blueprint $t) {
+            $t->string('daily_trip_id', 50);
+            $t->string('day_of_week', 30);
+        });
+
+        Schema::create('daily_trip_stations', function (Blueprint $t) {
+            $t->string('station_id', 80)->primary();
+            $t->string('daily_trip_id', 50);
+            $t->integer('station_order');
+            $t->string('station_title', 200);
+            $t->string('station_time', 30);
+            $t->text('station_desc')->nullable();
+        });
+
+        Schema::create('places_trip_daily', function (Blueprint $t) {
+            $t->string('place_id', 50);
+            $t->string('daily_trip_id', 50);
+        });
+
+        Schema::create('daily_trip_cancelled_dates', function (Blueprint $t) {
+            $t->string('daily_trip_id', 50);
+            $t->date('cancelled_date');
+            $t->string('reason', 500)->nullable();
+            $t->timestamp('created_at')->nullable();
+            $t->primary(['daily_trip_id', 'cancelled_date']);
+        });
+
+        Schema::create('weekly_trips', function (Blueprint $t) {
+            $t->string('weekly_trip_id', 50)->primary();
+            $t->string('trip_title', 200);
+            $t->date('start_date');
+            $t->date('end_date');
+            $t->integer('max_capacity');
+            $t->integer('available_seats');
+            $t->decimal('seat_per_price', 10, 2);
+            $t->string('guide_license_number', 50);
+            $t->boolean('is_active')->default(true);
+            $t->string('departure_city', 100)->nullable();
+            $t->string('vehicle_plate', 50)->nullable();
+            $t->string('photo_1', 500)->nullable();
+            $t->string('photo_2', 500)->nullable();
+            $t->string('photo_3', 500)->nullable();
+            $t->string('photo_4', 500)->nullable();
+            $t->string('photo_5', 500)->nullable();
+            $t->string('guide_approval_status', 50)->nullable();
+            $t->timestamp('guide_requested_at')->nullable();
+            $t->boolean('guide_reply_expired')->default(false);
+        });
+
+        Schema::create('weekly_trip_stations', function (Blueprint $t) {
+            $t->string('station_id', 80)->primary();
+            $t->string('weekly_trip_id', 50);
+            $t->integer('station_order');
+            $t->integer('day_number')->default(1);
+            $t->string('station_title', 200);
+            $t->text('station_desc')->nullable();
+        });
+
+        Schema::create('places_trip_weekly', function (Blueprint $t) {
+            $t->string('place_id', 50);
+            $t->string('weekly_trip_id', 50);
+        });
+
+        Schema::create('hotels_trip_weekly', function (Blueprint $t) {
+            $t->string('hotel_id', 50);
+            $t->string('weekly_trip_id', 50);
+        });
+
+        Schema::create('restaurants_trip_weekly', function (Blueprint $t) {
+            $t->string('weekly_trip_id', 50);
+            $t->string('facility_id', 50);
+        });
+
+        Schema::create('bookings_daily', function (Blueprint $t) {
+            $t->string('booking_daily_id', 50)->primary();
+            $t->string('tourist_id', 50);
+            $t->string('daily_trip_id', 50);
+            $t->timestamp('booking_date')->nullable();
+            $t->integer('number_of_seats');
+            $t->string('booking_status', 50);
+            $t->decimal('total_price', 10, 2);
+            $t->string('payment_status', 30);
+            $t->boolean('attended')->default(false);
+            $t->date('trip_date')->nullable();
+        });
+
+        Schema::create('bookings_weekly', function (Blueprint $t) {
+            $t->string('booking_weekly_id', 50)->primary();
+            $t->string('tourist_id', 50);
+            $t->string('weekly_trip_id', 50);
+            $t->timestamp('booking_date')->nullable();
+            $t->integer('number_of_seats');
+            $t->string('booking_status', 50);
+            $t->decimal('total_price', 10, 2);
+            $t->string('payment_status', 30);
+            $t->boolean('attended')->default(false);
+        });
+
+        Schema::create('private_trips', function (Blueprint $t) {
+            $t->string('private_trip_id', 50)->primary();
+            $t->string('status_order', 50)->nullable();
+            $t->date('preferred_start_date');
+            $t->integer('duration_days');
+            $t->integer('number_of_companions');
+            $t->decimal('quoted_price', 10, 2)->nullable();
+            $t->string('guide_license_number', 50)->nullable();
+            $t->string('tourist_id', 50);
+            $t->text('customer_requirements')->nullable();
+            $t->string('vehicle_plate', 50)->nullable();
+            $t->timestamp('created_at')->nullable();
+            $t->decimal('additional_expenses', 10, 2)->nullable();
+            $t->timestamp('guide_requested_at')->nullable();
+            $t->boolean('guide_reply_expired')->default(false);
+            $t->string('departure_city', 100)->nullable();
+        });
+
+        Schema::create('private_trip_stations', function (Blueprint $t) {
+            $t->string('station_id', 80)->primary();
+            $t->string('private_trip_id', 50);
+            $t->integer('day_number');
+            $t->integer('station_order');
+            $t->string('station_title', 200);
+            $t->string('station_time', 30)->nullable();
+            $t->text('station_desc')->nullable();
+        });
+
+        Schema::create('places_trip_private', function (Blueprint $t) {
+            $t->string('private_trip_id', 50);
+            $t->string('place_id', 50);
+            $t->integer('visit_order')->nullable();
+        });
+
+        Schema::create('hotels_trip_private', function (Blueprint $t) {
+            $t->string('private_trip_id', 50);
+            $t->string('hotel_id', 50);
+        });
+
+        Schema::create('offers_daily_trips', function (Blueprint $t) {
+            $t->string('offer_daily_id', 50)->primary();
+            $t->string('daily_trip_id', 50);
+            $t->string('offer_title', 200)->nullable();
+            $t->text('description')->nullable();
+            $t->decimal('percent_discount', 5, 2);
+            $t->string('offer_image_url', 500)->nullable();
+            $t->date('start_date');
+            $t->date('end_date');
+            $t->string('badge', 50)->nullable();
+        });
+
+        Schema::create('offers_weekly_trips', function (Blueprint $t) {
+            $t->string('offer_weekly_id', 50)->primary();
+            $t->string('weekly_trip_id', 50);
+            $t->string('offer_title', 200)->nullable();
+            $t->text('description')->nullable();
+            $t->decimal('discount_percentage', 5, 2);
+            $t->string('offer_image_url', 500)->default('');
+            $t->date('start_date');
+            $t->date('end_date');
+            $t->string('badge', 50)->nullable();
+        });
+
+        Schema::create('reviews_daily_trips', function (Blueprint $t) {
+            $t->string('review_daily_id', 50)->primary();
+            $t->string('tourist_id', 50);
+            $t->string('daily_trip_id', 50);
+            $t->integer('stars_rating');
+            $t->text('comment_text')->nullable();
+            $t->timestamp('created_at')->nullable();
+        });
+
+        Schema::create('reviews_weekly_trips', function (Blueprint $t) {
+            $t->string('review_weekly_id', 50)->primary();
+            $t->string('tourist_id', 50);
+            $t->string('weekly_trip_id', 50);
+            $t->integer('stars_rating');
+            $t->text('comment_text')->nullable();
+            $t->timestamp('created_at')->nullable();
+        });
+
+        foreach ([
+            ['favorite_daily_trips', 'daily_trip_id'],
+            ['favorite_weekly_trips', 'weekly_trip_id'],
+            ['favorite_places', 'place_id'],
+            ['favorite_hotels', 'hotel_id'],
+            ['favorite_restaurants', 'facility_id'],
+            ['favorite_vehicles', 'plate_number'],
+        ] as [$table, $col]) {
+            Schema::create($table, function (Blueprint $t) use ($col) {
+                $t->string('tourist_id', 50);
+                $t->string($col, 50);
+                $t->timestamp('created_at')->nullable();
+            });
+        }
+
+        Schema::create('notifications', function (Blueprint $t) {
+            $t->string('id', 80)->primary();
+            $t->string('type', 50)->nullable();
+            $t->string('title', 255);
+            $t->text('body');
+            $t->string('recipient_role', 30);
+            $t->string('link', 255)->nullable();
+            $t->boolean('is_read')->default(false);
+            $t->timestamp('created_at')->nullable();
+            $t->string('dedupe_key', 255)->nullable();
+            $t->string('tourist_id', 50)->nullable();
+            $t->string('guide_license_number', 50)->nullable();
+            $t->string('driver_license_number', 50)->nullable();
+            $t->string('company_contract_number', 50)->nullable();
+            $t->string('recipient_id', 50)->nullable();
+        });
+
+        Schema::create('support_conversations', function (Blueprint $t) {
+            $t->string('session_id', 100)->primary();
+            $t->string('owner_role', 30);
+            $t->string('tourist_id', 50)->nullable();
+            $t->string('guide_license_number', 50)->nullable();
+            $t->string('driver_license_number', 50)->nullable();
+            $t->string('company_contract_number', 50)->nullable();
+            $t->timestamp('created_at')->nullable();
+        });
+
+        Schema::create('support_messages', function (Blueprint $t) {
+            $t->id();
+            $t->string('session_id', 100);
+            $t->boolean('from_admin')->default(false);
+            $t->unsignedBigInteger('admin_id')->nullable();
+            $t->text('body');
+            $t->boolean('is_read')->default(false);
+            $t->timestamp('created_at')->nullable();
+        });
+
+        Schema::create('password_reset_codes', function (Blueprint $t) {
+            $t->id();
+            $t->string('role', 30);
+            $t->string('email', 150);
+            $t->string('code_hash', 255);
+            $t->tinyInteger('attempts')->default(0);
+            $t->timestamp('expires_at');
+            $t->timestamp('created_at')->nullable();
+        });
+    }
+}

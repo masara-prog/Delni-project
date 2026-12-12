@@ -28,6 +28,7 @@ if not "%PHONE%"=="" (
 )
 
 "%ADB%" %TARGET% reverse tcp:8000 tcp:8000 > nul
+"%ADB%" %TARGET% reverse tcp:8001 tcp:8001 > nul
 "%ADB%" %TARGET% reverse tcp:8080 tcp:8080 > nul
 "%ADB%" %TARGET% reverse tcp:5050 tcp:5050 > nul
 "%ADB%" %TARGET% shell input keyevent KEYCODE_WAKEUP > nul

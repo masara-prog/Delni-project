@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, HelpCircle, Info, LogOut, Trash2, type LucideIcon } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 
-type Dialog = { kind: "alert"; message: string } | { kind: "confirm"; message: string; resolve: (ok: boolean) => void };
+type Dialog =
+  | { kind: "alert"; message: string }
+  | { kind: "confirm"; message: string; resolve: (ok: boolean) => void }
+  | { kind: "prompt"; message: string; label?: string; placeholder?: string; resolve: (value: string | null) => void };
 
 let pushDialog: ((d: Dialog) => void) | null = null;
 
@@ -13,6 +16,23 @@ let pushDialog: ((d: Dialog) => void) | null = null;
 export function platformConfirm(message: string): Promise<boolean> {
   if (!pushDialog) return Promise.resolve(window.confirm(message));
   return new Promise((resolve) => pushDialog!({ kind: "confirm", message, resolve }));
+}
+
+/**
+ * Prompts the user for optional text input in the platform's own dialog.
+ * Resolves with the trimmed string on confirm, or null if cancelled.
+ */
+export function platformPrompt(
+  message: string,
+  options?: { label?: string; placeholder?: string },
+): Promise<string | null> {
+  if (!pushDialog) {
+    const v = window.prompt(message);
+    return Promise.resolve(v === null ? null : v.trim());
+  }
+  return new Promise((resolve) =>
+    pushDialog!({ kind: "prompt", message, label: options?.label, placeholder: options?.placeholder, resolve }),
+  );
 }
 
 type Look = { icon: LucideIcon; ring: string; chip: string; button: string; titleAr: string; titleEn: string };
@@ -51,9 +71,9 @@ const LOOKS: Record<"info" | "success" | "error" | "confirm" | "danger" | "signo
 };
 
 function lookOf(d: Dialog): keyof typeof LOOKS {
-  if (d.kind === "confirm") {
+  if (d.kind === "confirm" || d.kind === "prompt") {
     if (/تسجيل الخروج/.test(d.message)) return "signout";
-    if (/حذف|إلغاء|الغاء|رفض|تقييد|إيقاف|ايقاف|إزالة/.test(d.message)) return "danger";
+    if (/حذف|إلغاء|الغاء|رفض|تقييد|إيقاف|ايقاف|إزالة|اعتذار/.test(d.message)) return "danger";
     return "confirm";
   }
   if (/^\s*(❌|⚠️)/.test(d.message) || /^\s*(خطأ|تعذر|تعذّر|فشل)/.test(d.message)) return "error";
@@ -70,6 +90,8 @@ export function PlatformAlert() {
   const isAr = language === "ar";
   const [queue, setQueue] = useState<Dialog[]>([]);
   const [leaving, setLeaving] = useState(false);
+  const [promptValue, setPromptValue] = useState("");
+  const promptValueRef = useRef("");
   const closing = useRef(false);
 
   useEffect(() => {
@@ -84,11 +106,17 @@ export function PlatformAlert() {
 
   const current = queue[0];
 
+  useEffect(() => {
+    setPromptValue("");
+    promptValueRef.current = "";
+  }, [current]);
+
   // Answers once (a key press and the focused button can both ask to close), then plays a short exit
   const close = (ok: boolean) => {
     if (!current || closing.current) return;
     closing.current = true;
     if (current.kind === "confirm") current.resolve(ok);
+    if (current.kind === "prompt") current.resolve(ok ? promptValueRef.current.trim() : null);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setLeaving(true);
     window.setTimeout(() => {
@@ -117,7 +145,8 @@ export function PlatformAlert() {
 
   if (!current) return null;
 
-  const isConfirm = current.kind === "confirm";
+  const isConfirm = current.kind === "confirm" || current.kind === "prompt";
+  const isPrompt = current.kind === "prompt";
   const look = LOOKS[lookOf(current)];
   const Icon = look.icon;
   const text = current.message.replace(/^\s*(❌|⚠️|✅|🎉)\s*/, "").replace(/\s*✓\s*$/, "");
@@ -154,6 +183,25 @@ export function PlatformAlert() {
             <p id="platform-alert-text" className="mt-1.5 text-sm font-medium text-slate-600 leading-relaxed whitespace-pre-line">
               {text}
             </p>
+            {isPrompt && (
+              <div className="mt-3">
+                {current.label && (
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{current.label}</label>
+                )}
+                <input
+                  type="text"
+                  autoFocus
+                  maxLength={500}
+                  value={promptValue}
+                  onChange={(e) => {
+                    promptValueRef.current = e.target.value;
+                    setPromptValue(e.target.value);
+                  }}
+                  placeholder={current.placeholder}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:bg-white"
+                />
+              </div>
+            )}
           </div>
         </div>
 
@@ -169,7 +217,7 @@ export function PlatformAlert() {
           )}
           <button
             type="button"
-            autoFocus
+            autoFocus={!isPrompt}
             onClick={() => close(true)}
             className={`press px-6 h-11 rounded-2xl text-white font-black text-[13px] cursor-pointer hover:brightness-110 transition-[filter,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary/50 ${look.button}`}
           >

@@ -233,7 +233,7 @@ class DashboardController extends Controller
     // Dates and details of one of Driver::assignedTrips() (kind يومية / أسبوعية / خاصة)
     private function driverTripDetails(array $t): array
     {
-        $with = ['places', 'stations', 'guide'];
+        $with = ['places', 'stations', 'guide:license_number,full_name,phone_number'];
         switch ($t['kind']) {
             case 'يومية':
                 $trip = DailyTrip::with([...$with, 'days'])->find($t['id']);
@@ -317,19 +317,19 @@ class DashboardController extends Controller
         ];
 
         $trips = [];
-        foreach (DailyTrip::with(['days', 'guide'])->whereIn('vehicle_plate', $plates)->where('is_active', true)->where($approved)->get() as $t) {
+        foreach (DailyTrip::with(['days', 'guide:license_number,full_name,phone_number'])->whereIn('vehicle_plate', $plates)->where('is_active', true)->where($approved)->get() as $t) {
             $next = $t->openDates(1)[0] ?? null;
             $trips[] = $row('يومية', $t->daily_trip_id, $t->trip_title, $t->vehicle_plate, $t->guide?->full_name,
                 'كل ' . ($t->days->pluck('day_of_week')->implode(' و') ?: 'يوم'), $next['date'] ?? null,
                 $next ? $t->max_capacity - $next['seats_left'] : 0, $t->departure_city, 'مقبولة');
         }
-        foreach (WeeklyTrip::with('guide')->whereIn('vehicle_plate', $plates)->where('is_active', true)
+        foreach (WeeklyTrip::with('guide:license_number,full_name,phone_number')->whereIn('vehicle_plate', $plates)->where('is_active', true)
             ->where('end_date', '>=', $today)->where($approved)->orderBy('start_date')->get() as $t) {
             $trips[] = $row('أسبوعية', $t->weekly_trip_id, $t->trip_title, $t->vehicle_plate, $t->guide?->full_name,
                 $t->start_date->format('Y-m-d') . ' إلى ' . $t->end_date->format('Y-m-d'), $t->start_date->format('Y-m-d'),
                 $t->max_capacity - $t->available_seats, $t->departure_city, 'مقبولة');
         }
-        foreach (PrivateTrip::with('guide')->whereIn('vehicle_plate', $plates)
+        foreach (PrivateTrip::with('guide:license_number,full_name,phone_number')->whereIn('vehicle_plate', $plates)
             ->whereIn('status_order', [PrivateTripController::QUOTED, PrivateTripController::CONFIRMED])
             ->whereRaw('DATEADD(day, duration_days - 1, preferred_start_date) >= ?', [$today])->orderBy('preferred_start_date')->get() as $t) {
             $start = $t->preferred_start_date->format('Y-m-d');

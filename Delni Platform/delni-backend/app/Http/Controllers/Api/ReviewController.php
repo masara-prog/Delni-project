@@ -33,6 +33,7 @@ class ReviewController extends Controller
         $types = $type ? [$type] : array_keys(self::TYPES);
         $itemId = $request->input('trip_id') ?? $request->input('id');
 
+        $isSqlite = DB::getDriverName() === 'sqlite';
         $rows = collect();
         foreach ($types as $t) {
             [$table, $reviewId, $itemColumn, $itemTable, $nameColumn] = self::TYPES[$t];
@@ -40,8 +41,8 @@ class ReviewController extends Controller
                 ->leftJoin("{$itemTable} as i", "r.{$itemColumn}", '=', "i.{$itemColumn}")
                 ->leftJoin('tourists as t', 'r.tourist_id', '=', 't.tourist_id')
                 ->select("r.{$reviewId} as review_id", 'r.tourist_id', "r.{$itemColumn} as target_id", 'r.stars_rating', 'r.comment_text',
-                    DB::raw('CONVERT(VARCHAR(19), r.created_at, 120) as created_at'), "i.{$nameColumn} as target_name",
-                    't.full_name as tourist_name')
+                    $isSqlite ? 'r.created_at' : DB::raw('CONVERT(VARCHAR(19), r.created_at, 120) as created_at'),
+                    "i.{$nameColumn} as target_name", 't.full_name as tourist_name')
                 ->selectRaw('? as target_type', [$t]);
             if (in_array($t, ['daily', 'weekly'], true)) {
                 $query->addSelect("r.{$itemColumn} as trip_id", 'i.guide_license_number')->selectRaw('? as trip_type', [$t]);
