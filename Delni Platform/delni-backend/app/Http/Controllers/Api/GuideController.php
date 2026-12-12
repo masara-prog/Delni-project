@@ -11,6 +11,7 @@ use App\Support\ListInput;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Tour guides directory and admin verification (replaces the bridge's /guides and /guides/verify).
@@ -27,6 +28,12 @@ class GuideController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = TourGuide::query()->orderBy('full_name');
+        // Visitors never see the licence document, so it is not read either: it is stored in the row as a data URL
+        // (several MB per guide), and reading it made every public guides list slow
+        if (!Actor::isAdmin()) {
+            $columns = array_values(array_diff(Schema::getColumnListing('tour_guides'), ['digital_certificate_file']));
+            $query->select($columns);
+        }
         $status = Actor::isAdmin() ? $request->input('status') : 'موثق';
         if ($status) {
             $query->where('verification_status', $status);

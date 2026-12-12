@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { TripRouteMap, type TripRoute } from "@/components/TripRouteMap";
 import { useMemo, useState, useRef, useEffect } from "react";
 import heroImg from "@/assets/hero-leptis.jpg";
 import destLeptisTheater from "@/assets/dest-leptis-theater.jpg";
@@ -117,6 +118,19 @@ function tripAttractionsFromRow(t: any): TouristAttraction[] {
   }));
 }
 
+/* The departure city and the landmarks of a trip with their coordinates: the route drawn in the trip page */
+function tripRouteFromRow(t: any): TripRoute {
+  return {
+    departure: t.departure_city || "طرابلس",
+    stops: (Array.isArray(t.places) ? t.places : []).map((p: any) => ({
+      name: p.place_name || p.city || "",
+      region: p.region || undefined,
+      lat: p.latitude != null && p.latitude !== "" ? Number(p.latitude) : undefined,
+      lng: p.longitude != null && p.longitude !== "" ? Number(p.longitude) : undefined,
+    })),
+  };
+}
+
 /* Guide and vehicle of a trip, built only from the columns the trips API returns (no invented values) */
 function tripGuideFromRow(t: any) {
   if (!t.guide_name) return undefined;
@@ -208,6 +222,7 @@ export type DailyTrip = {
     image?: string;
   };
   itinerary_steps?: Array<{ time: string; title: string; desc: string }>;
+  route?: TripRoute;
   accommodation?: string;
   price: number;
   rating: number;
@@ -265,6 +280,7 @@ export type WeeklyTrip = {
     image?: string;
   };
   itinerary_steps?: Array<{ time: string; title: string; desc: string }>;
+  route?: TripRoute;
   rating: number;
   reviews: number;
 };
@@ -1038,7 +1054,12 @@ function TripDetailsView({
               )}
             </div>
 
-
+            {/* The route on Google Maps: from the departure office through the trip's landmarks and back (daily and weekly) */}
+            {"route" in trip && trip.route && (
+              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E8E2D6]">
+                <TripRouteMap route={trip.route} isAr={isAr} />
+              </div>
+            )}
 
             {/* 4. Landmarks the trip visits (daily and weekly): photo cards that open the landmark's details */}
             {"attractions" in trip && trip.attractions && trip.attractions.length > 0 && (
@@ -2029,6 +2050,7 @@ function TripsPage() {
               image: t.restaurant_image || "/assets/dest-tripoli-old-city.jpg",
             } : undefined,
             itinerary_steps: t.itinerary_steps,
+            route: tripRouteFromRow(t),
             accommodation: "رحلة يومية — عودة مساءً",
             price: Number(t.price_per_seat) || 120,
             rating: Number(t.rating_avg) || 0,
@@ -2079,6 +2101,7 @@ function TripsPage() {
               image: t.restaurant_image || "/assets/dest-tripoli-old-city.jpg",
             } : undefined,
             itinerary_steps: t.itinerary_steps,
+            route: tripRouteFromRow(t),
             rating: Number(t.rating_avg) || 0,
             reviews: Number(t.reviews_count) || 0,
           };

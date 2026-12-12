@@ -20,6 +20,12 @@ import {
   laravelRequest
 } from "@/lib/api";
 
+// One trip assigned to a company vehicle, as GET /dashboard/transport/{contract} returns it (DashboardController::companyTrips)
+type FleetTrip = {
+  kind: string; id: string; title: string; vehicle_plate: string; driver_name: string | null; guide_name: string | null;
+  schedule: string; next_date: string | null; passengers: number; departure_city: string | null; status: string;
+};
+
 export const Route = createFileRoute("/dashboard/transport")({
   head: () => ({
     meta: [
@@ -94,6 +100,15 @@ function TransportDashboard() {
     return getVehicles(companyInfo.contract_number) as Vehicle[];
   });
   const [previewInsuranceDoc, setPreviewInsuranceDoc] = useState<string | null>(null);
+  // The trips the administration assigned to the company's vehicles (daily, weekly and private), from DelniDB
+  const [fleetTrips, setFleetTrips] = useState<FleetTrip[] | null>(null);
+  useEffect(() => {
+    if (active !== "trips" || !companyInfo.contract_number) return;
+    laravelRequest<any>("GET", `/dashboard/transport/${encodeURIComponent(companyInfo.contract_number)}`).then((res) => {
+      const trips = res.ok ? res.body?.data?.trips ?? res.body?.trips ?? res.data?.trips : null;
+      setFleetTrips(Array.isArray(trips) ? trips : []);
+    });
+  }, [active, companyInfo.contract_number]);
 
   // Reload data when company or active changes
   useEffect(() => {
@@ -149,7 +164,7 @@ function TransportDashboard() {
     { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: "📊" },
     { id: "drivers", label: isAr ? "السائقون المسجلون" : "Drivers", icon: "🚘", badge: drivers.length },
     { id: "vehicles", label: isAr ? "الأسطول والسيارات" : "Fleet & Vehicles", icon: "🚌", badge: vehicles.length },
-    { id: "trips", label: isAr ? "الرحلات المسنّدة" : "Assigned Tours", icon: "🧭" },
+    { id: "trips", label: isAr ? "الرحلات المسنَدة" : "Assigned Tours", icon: "🧭" },
     { id: "profile", label: isAr ? "بيانات الشركة" : "Company Profile", icon: "🏢" },
   ];
 
@@ -344,7 +359,7 @@ function TransportDashboard() {
             </div>
 
             <div className="space-y-6">
-              <SectionCard title="الرحلات المسنّدة اليوم">
+              <SectionCard title="الرحلات المسنَدة اليوم">
                 {vehicles.length === 0 ? (
                   <div className="p-6 text-center text-xs text-muted-foreground bg-muted/30 rounded-xl">
                     لا توجد رحلات مسندة حالياً. ستظهر الرحلات هنا فور اعتماد الأسطول وتعيين السائقين.
@@ -533,32 +548,38 @@ function TransportDashboard() {
 
       {/* TRIPS TAB */}
       {active === "trips" && (
-        <SectionCard title="الرحلات المسنّدة للشركة وسائقيها">
-          {vehicles.length === 0 ? (
+        <SectionCard title="الرحلات المسنَدة للشركة وسائقيها">
+          {fleetTrips === null ? (
+            <div className="p-8 text-center text-xs font-bold text-muted-foreground">⏳ جارٍ تحميل الرحلات…</div>
+          ) : fleetTrips.length === 0 ? (
             <div className="p-12 text-center text-muted-foreground bg-muted/20 rounded-2xl border border-dashed border-border">
               <span className="text-3xl block mb-2">🚌</span>
               <div className="font-bold text-sm text-foreground">لا توجد رحلات مسندة حالياً لأسطول الشركة</div>
-              <div className="text-xs text-muted-foreground mt-1">ستظهر الرحلات المجدولة تلقائياً فور تعيين المركبات والسائقين على الرحلات السياحية.</div>
+              <div className="text-xs text-muted-foreground mt-1">ستظهر الرحلات المجدولة تلقائياً فور إسناد الإدارة رحلة لإحدى مركبات الشركة.</div>
             </div>
           ) : (
             <div className="space-y-4 text-right">
-              {vehicles.map((v, i) => {
-                const d = drivers.find((dr) => dr.assigned_vehicle_plate === v.plate_number);
-                return (
-                  <div key={v.plate_number} className="p-4 rounded-xl border border-border flex flex-wrap gap-4 items-center justify-between">
-                    <div>
-                      <div className="text-xs text-muted-foreground">مركبة مسجلة #{i + 1}</div>
-                      <h4 className="font-black text-foreground text-base mt-0.5">{v.vehicle_type}</h4>
-                      <div className="text-xs text-muted-foreground mt-1">
-                        👤 السائق: <b>{d ? d.full_name : "غير معين"}</b> · اللوحة: <b>{v.plate_number}</b> · السعة: <b>{v.seating_capacity} راكب</b>
-                      </div>
+              {fleetTrips.map((t) => (
+                <div key={`${t.kind}-${t.id}`} className="p-4 rounded-xl border border-border space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Badge tone="sea">رحلة {t.kind}</Badge>
+                      <h4 className="font-black text-foreground text-base">{t.title}</h4>
+                      <span className="text-[11px] font-mono text-muted-foreground">{t.id}</span>
                     </div>
-                    <div className="text-right">
-                      <Badge tone={v.vehicle_status === "جاهزة" ? "green" : "sun"}>{v.vehicle_status || "جاهزة"}</Badge>
-                    </div>
+                    <Badge tone={t.status === "مقبولة" || t.status === "مؤكدة" ? "green" : "sun"}>{t.status}</Badge>
                   </div>
-                );
-              })}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                    <div><span className="text-muted-foreground">الموعد: </span><b>{t.schedule}</b></div>
+                    <div><span className="text-muted-foreground">أقرب موعد: </span><b>{t.next_date || "—"}</b></div>
+                    <div><span className="text-muted-foreground">المركبة: </span><b>{t.vehicle_plate}</b></div>
+                    <div><span className="text-muted-foreground">السائق: </span><b>{t.driver_name || "غير معين"}</b></div>
+                    <div><span className="text-muted-foreground">المرشد: </span><b>{t.guide_name || "—"}</b></div>
+                    <div><span className="text-muted-foreground">عدد الركاب: </span><b>{t.passengers}</b></div>
+                    <div><span className="text-muted-foreground">مدينة الانطلاق: </span><b>{t.departure_city || "—"}</b></div>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </SectionCard>

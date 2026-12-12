@@ -51,6 +51,20 @@ export const LARAVEL_API_URL = apiBaseUrl();
 export const AI_SERVICE_URL = `${LARAVEL_API_URL}/ai`;
 
 /*
+ * The AI assistant has its own Laravel server (port 8001, started by Start_Delni.bat). On Windows `php artisan serve`
+ * answers one request at a time, and a Gemini answer can take up to ~28 s: on the main server every other page
+ * request would wait behind it, pass its 15 s limit and show the page as empty. VITE_AI_API_URL overrides it;
+ * on a hosted server (VITE_API_URL set) the assistant uses the main server, which serves requests in parallel.
+ */
+function aiBaseUrl(): string {
+  const configured = import.meta.env.VITE_AI_API_URL as string | undefined;
+  if (configured) return configured.replace(/\/+$/, "");
+  if (import.meta.env.VITE_API_URL) return LARAVEL_API_URL;
+  return LARAVEL_API_URL.replace(/:8000\/api$/, ":8001/api");
+}
+export const LARAVEL_AI_API_URL = aiBaseUrl();
+
+/*
  * Every request to the Laravel API carries the signed-in account's token (Authorization: Bearer ...):
  * the server decides who the caller is from it, never from ids in the request body.
  * When the server no longer accepts the token (expired / signed out elsewhere), the session is cleared and the user signs in again.
@@ -239,12 +253,13 @@ const LARAVEL_UNREACHABLE_ERROR =
  * Calls the Laravel API, which is the only layer that writes to DelniDB; the result says whether it was really stored.
  */
 // timeoutMs: 15 s for platform data; longer only for slow calls such as the AI assistant
-export async function laravelRequest<T = any>(method: "GET" | "POST" | "PUT", path: string, payload?: any, timeoutMs = 15000): Promise<LaravelResult<T>> {
+// baseUrl: another Laravel server for the same API (the AI assistant's own server)
+export async function laravelRequest<T = any>(method: "GET" | "POST" | "PUT", path: string, payload?: any, timeoutMs = 15000, baseUrl = LARAVEL_API_URL): Promise<LaravelResult<T>> {
   if (typeof window === "undefined") return { ok: false, error: LARAVEL_UNREACHABLE_ERROR };
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${LARAVEL_API_URL}${path}`, {
+    const res = await fetch(`${baseUrl}${path}`, {
       method,
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: payload === undefined ? undefined : JSON.stringify(payload),

@@ -169,6 +169,11 @@ class NotificationController extends Controller
      */
     public function markRead(Request $request)
     {
+        // Only a signed-in account marks notifications as read: a visitor would otherwise mark the public
+        // notifications as read for everyone, since they carry one shared read flag
+        if (Actor::role() === null) {
+            return response()->json(['status' => 'error', 'message' => 'يرجى تسجيل الدخول أولاً'], 401);
+        }
         $all = $request->boolean('all');
         $id = $request->input('id');
         [$role, $userId] = $this->recipient();

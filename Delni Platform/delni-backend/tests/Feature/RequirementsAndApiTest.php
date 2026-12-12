@@ -706,6 +706,15 @@ class RequirementsAndApiTest extends TestCase
         ])->assertStatus(201);
     }
 
+    public function test_a_visitor_cannot_mark_notifications_as_read(): void
+    {
+        DB::table('notifications')->insert(['id' => 'notif-public-1', 'type' => 'system', 'title' => 'إعلان عام', 'body' => 'للجميع',
+            'recipient_role' => 'all', 'is_read' => false, 'created_at' => now('Africa/Tripoli')]);
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/notifications/read', ['all' => true])->assertStatus(401);
+        $this->assertFalse((bool) DB::table('notifications')->where('id', 'notif-public-1')->value('is_read'));
+    }
+
     public function test_suspending_a_company_lists_the_trips_of_its_vehicles(): void
     {
         DB::table('weekly_trips')->insert([

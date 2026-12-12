@@ -1192,7 +1192,7 @@ function HotelsPage() {
                 </div>
               </div>
               <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200">
-                {filtered.length} {isAr ? "أماكن متاحة" : "Available"}
+                {isAr ? ((n: number) => (n === 1 ? "مكان واحد متاح" : n === 2 ? "مكانان متاحان" : n >= 3 && n <= 10 ? `${n} أماكن متاحة` : `${n} مكاناً متاحاً`))(filtered.length) : `${filtered.length} Available`}
               </span>
             </div>
           </div>
@@ -1467,7 +1467,7 @@ function HotelsPage() {
                 </div>
                 <span className="text-xs font-black text-slate-700 bg-white px-3.5 py-2 rounded-2xl border border-slate-200 shadow-xs shrink-0 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span>{filtered.length} {isAr ? "مكان متاح" : "properties found"}</span>
+                  <span>{isAr ? ((n: number) => (n === 1 ? "مكان واحد متاح" : n === 2 ? "مكانان متاحان" : n >= 3 && n <= 10 ? `${n} أماكن متاحة` : `${n} مكاناً متاحاً`))(filtered.length) : `${filtered.length} properties found`}</span>
                 </span>
               </div>
             )}

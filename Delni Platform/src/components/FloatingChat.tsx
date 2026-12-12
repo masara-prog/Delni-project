@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { ArrowUp, ImagePlus, Sparkles, X } from "lucide-react";
-import { laravelRequest } from "@/lib/api";
+import { LARAVEL_AI_API_URL, LARAVEL_API_URL, laravelRequest } from "@/lib/api";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
 import { useLanguage } from "@/lib/i18n";
 
@@ -69,7 +69,14 @@ export function FloatingChat() {
   const ask = async (text: string, image?: string) => {
     const history = historyFor(messages);
     setTyping(true);
-    const res = await laravelRequest<any>("POST", "/ai/chat", { message: text, image, history }, 90000);
+    const payload = { message: text, image, history };
+    // The assistant's own server first, so a slow answer never holds up the rest of the platform; if that server is
+    // not running (the request fails at once), the main server answers instead
+    const startedAt = Date.now();
+    let res = await laravelRequest<any>("POST", "/ai/chat", payload, 90000, LARAVEL_AI_API_URL);
+    if (!res.ok && !res.body && LARAVEL_AI_API_URL !== LARAVEL_API_URL && Date.now() - startedAt < 4000) {
+      res = await laravelRequest<any>("POST", "/ai/chat", payload, 90000);
+    }
     setTyping(false);
     const body: any = res.ok ? res.body : null;
     if (!res.ok) console.warn("Delni assistant:", res.error);
