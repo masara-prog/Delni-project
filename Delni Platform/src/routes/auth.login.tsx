@@ -15,6 +15,7 @@ import { MapPin } from "lucide-react";
 import { apiLogin, apiResubmitGuide, laravelRequest } from "@/lib/api";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
 
+import { AppIcon } from "@/components/AppIcon";
 export const Route = createFileRoute("/auth/login")({
   head: () => ({
     meta: [
@@ -269,7 +270,7 @@ function LoginPage() {
           {role === "transport" && (
             <div className="mb-4 p-3.5 rounded-2xl bg-teal-50 border border-teal-200 text-teal-900 text-xs font-bold leading-relaxed shadow-2xs text-right">
               <div className="flex items-center gap-1.5 font-black text-teal-950 mb-1">
-                <span>🚌</span>
+                <span><AppIcon name="bus" /></span>
                 <span>دخول شركات النقل السياحي المعتمدة:</span>
               </div>
               <div>يرجى إدخال البريد الإلكتروني وكلمة المرور المسجلين لشركتكم.</div>
@@ -280,7 +281,7 @@ function LoginPage() {
           {role === "driver" && (
             <div className="mb-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold leading-relaxed shadow-2xs text-right">
               <div className="flex items-center gap-1.5 font-black text-emerald-950 mb-1">
-                <span>🚘</span>
+                <span><AppIcon name="car" /></span>
                 <span>دخول السائقين المعتمدين:</span>
               </div>
               <div>يرجى إدخال البريد الإلكتروني وكلمة المرور المسجلين لدى شركة النقل.</div>
@@ -486,7 +487,7 @@ function LoginPage() {
                         setEmail(mail);
                         setPassword("");
                         setErrorMsg("");
-                        alert("✅ تم تغيير كلمة المرور بنجاح، يمكنك الآن تسجيل الدخول بها.");
+                        alert("تم تغيير كلمة المرور بنجاح، يمكنك الآن تسجيل الدخول بها.");
                       }}
                       className="flex-1 h-11 rounded-xl bg-[#0B4F57] text-white text-sm font-bold disabled:opacity-50 border-none cursor-pointer"
                     >

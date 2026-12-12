@@ -10,7 +10,7 @@ import '../../widgets/cards.dart';
 import '../../widgets/common.dart';
 import '../../widgets/delni_image.dart';
 import '../../widgets/states.dart';
-import '../shared/support_screens.dart';
+import '../shared/login_prompt.dart';
 import 'detail_screens.dart';
 import 'detail_widgets.dart';
 import '../../widgets/contact.dart';
@@ -139,7 +139,7 @@ class OfferCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  context.tr('🏷️ عرض ترويجي على هذه الرحلة', '🏷️ Promotion on this trip'),
+                  context.tr('عرض ترويجي على هذه الرحلة', 'Promotion on this trip'),
                   style: const TextStyle(color: Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 2),
@@ -1381,8 +1381,8 @@ class _BookingSheetState extends State<_BookingSheet> {
             Text(
               unit.$3 > 0
                   ? context.tr(
-                    '🏷️ عرض ترويجي: خصم ${unit.$3.toStringAsFixed(0)}% على موعد هذه الرحلة. الدفع نقداً بمقر الشركة.',
-                    '🏷️ Promotion: ${unit.$3.toStringAsFixed(0)}% off this date. Payment is in cash at the office.',
+                    'عرض ترويجي: خصم ${unit.$3.toStringAsFixed(0)}% على موعد هذه الرحلة. الدفع نقداً بمقر الشركة.',
+                    'Promotion: ${unit.$3.toStringAsFixed(0)}% off this date. Payment is in cash at the office.',
                   )
                   : context.tr(
                     'السعر النهائي يُحتسب تلقائياً عند الحجز، والدفع نقداً بمقر الشركة.',

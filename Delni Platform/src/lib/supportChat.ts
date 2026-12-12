@@ -72,7 +72,7 @@ export function saveChatSessions(sessions: ChatSession[]): void {
 const welcomeMessage = (userName: string): ChatMessage => ({
   id: `welcome-${Date.now()}`,
   from: "admin",
-  text: `أهلاً بك يا ${userName} في مركز دعم منصة دَلِّني 👋 فريق الإدارة متاح لخدمتك والإجابة على أي استفسار أو مشكلة تواجهك.`,
+  text: `أهلاً بك يا ${userName} في مركز دعم منصة دَلِّني فريق الإدارة متاح لخدمتك والإجابة على أي استفسار أو مشكلة تواجهك.`,
   time: nowClock(),
 });
 

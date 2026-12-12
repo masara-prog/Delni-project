@@ -134,8 +134,8 @@ class SupportMessageController extends Controller
             ]);
         });
         $name = $this->ownerName($role ?? 'visitor', $role ? Actor::id() : null);
-        $this->notifyConversation('in', $session, $id, 'admin', null, "💬 رسالة دعم جديدة من {$name}",
-            fn (int $n) => "💬 {$n} رسائل دعم جديدة من {$name}", $body,
+        $this->notifyConversation('in', $session, $id, 'admin', null, "رسالة دعم جديدة من {$name}",
+            fn (int $n) => "{$n} رسائل دعم جديدة من {$name}", $body,
             '/dashboard/admin?tab=inquiries_chat&chat=' . rawurlencode($session));
 
         return response()->json(['success' => true, 'session_id' => $session,
@@ -193,8 +193,8 @@ class SupportMessageController extends Controller
         if ($conversation->owner_id && $conversation->owner_role !== 'visitor') {
             $role = $conversation->owner_role === 'transport' ? 'company' : $conversation->owner_role;
             $link = (self::DASHBOARDS[$conversation->owner_role] ?? '/') . '?tab=support';
-            $this->notifyConversation('out', $sessionId, $id, $role, $conversation->owner_id, '💬 رد جديد من إدارة دلّني',
-                fn (int $n) => "💬 {$n} ردود جديدة من إدارة دلّني", $body, $link);
+            $this->notifyConversation('out', $sessionId, $id, $role, $conversation->owner_id, 'رد جديد من إدارة دلّني',
+                fn (int $n) => "{$n} ردود جديدة من إدارة دلّني", $body, $link);
         }
         return response()->json(['success' => true, 'data' => $this->row($this->messages()->where('m.id', $id)->first())], 201);
     }

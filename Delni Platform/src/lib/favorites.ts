@@ -85,7 +85,7 @@ export async function toggleFavorite(
       setCachedFavorites(touristId, currentSet);
       return {
         isFavorite,
-        message: isFavorite ? `تمت إضافة "${itemTitle || 'العنصر'}" إلى المفضلة ❤️` : `تمت إزالة "${itemTitle || 'العنصر'}" من المفضلة`,
+        message: isFavorite ? `تمت إضافة "${itemTitle || 'العنصر'}" إلى المفضلة ` : `تمت إزالة "${itemTitle || 'العنصر'}" من المفضلة`,
       };
     }
     return { isFavorite: currentSet.has(compositeKey), message: data?.error || "تعذر حفظ المفضلة" };

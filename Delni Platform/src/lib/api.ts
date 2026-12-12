@@ -323,7 +323,11 @@ export async function addTransportCompany(company: Partial<TransportCompanyRecor
     google_maps_url: company.google_maps_url || (company.address && (company.address.startsWith("http") || company.address.includes("maps")) ? company.address : "") || "",
   };
   const saved = await laravelRequest("POST", "/transport/companies", { ...newComp, isNew });
-  if (!saved.ok) return { ok: false, error: saved.error || "فشل حفظ شركة النقل" };
+  if (!saved.ok) {
+    // An update can be refused because the company's vehicles serve upcoming trips: pass those trips on
+    const blocking = saved.body?.blocking_trips;
+    return { ok: false, error: saved.error || "فشل حفظ شركة النقل", blocking_trips: Array.isArray(blocking) ? blocking : undefined };
+  }
 
   // The password is stored hashed in DelniDB only, never in the browser
   newComp.password = "";
@@ -853,7 +857,14 @@ async function bookTrip(kind: "daily" | "weekly", params: Record<string, any>): 
     ...(kind === "daily" ? { trip_date: params.trip_date } : {}),
   });
   if (!res.ok) return { status: "error", message: res.error };
+  notifySeatsChanged();
   return { status: "success", message: res.body?.message || "تم تسجيل الحجز بنجاح", booking_id: res.body?.booking_id, booking: res.data };
+}
+
+/** Fired after a booking is made or cancelled, so pages showing seats left reload them from the server */
+export const SEATS_CHANGED_EVENT = "dalni:seats-changed";
+function notifySeatsChanged() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(SEATS_CHANGED_EVENT));
 }
 
 type BookingKind = "daily" | "weekly";
@@ -861,6 +872,7 @@ type BookingKind = "daily" | "weekly";
 // The tourist cancels their own unpaid booking (before booking closes); the seats go back on sale
 export async function apiCancelBooking(kind: BookingKind, id: string): Promise<SaveResult<any>> {
   const res = await laravelRequest("POST", `/bookings/${kind}/${encodeURIComponent(id)}/cancel`, {});
+  if (res.ok) notifySeatsChanged();
   return res.ok ? { success: true, data: res.data } : { success: false, error: res.error };
 }
 
@@ -1313,27 +1325,27 @@ export async function sendAIChatMessage(message: string): Promise<{
   const lower = message.toLowerCase();
   if (lower.includes("أوباري") || lower.includes("صحراء") || lower.includes("سفاري") || lower.includes("فزان")) {
     return {
-      reply: "أهلاً بك! 🐪 بحيرات أوباري وصحراء فزان وجهة عالمية فريدة للتخييم وسفاري الكثبان الذهبية (أفضل موسم: نوفمبر - مارس). لدينا رحلات أسبوعية بسيارات دفع رباعي وسائقين محترفين.",
+      reply: "أهلاً بك! بحيرات أوباري وصحراء فزان وجهة عالمية فريدة للتخييم وسفاري الكثبان الذهبية (أفضل موسم: نوفمبر - مارس). لدينا رحلات أسبوعية بسيارات دفع رباعي وسائقين محترفين.",
       suggested_places: ["بحيرات أوباري", "قبر عون", "أكاكوس"],
       suggested_trips: ["مغامرة أوباري وبحيرات الصحراء (6 أيام)"],
     };
   }
   if (lower.includes("لبدة") || lower.includes("رومان") || lower.includes("صبراتة") || lower.includes("آثار")) {
     return {
-      reply: "مرحباً بك! 🏛️ لبدة الكبرى وصبراتة هما درتا التراث الروماني على البحر المتوسط المصنفتان في اليونسكو. نوفر رحلات يومية بحافلات مكيفة ومرشدين معتمدين.",
+      reply: "مرحباً بك! لبدة الكبرى وصبراتة هما درتا التراث الروماني على البحر المتوسط المصنفتان في اليونسكو. نوفر رحلات يومية بحافلات مكيفة ومرشدين معتمدين.",
       suggested_places: ["لبدة الكبرى", "مسرح صبراتة"],
       suggested_trips: ["جولة لبدة الكبرى اليومية", "رحلة صبراتة الأثرية"],
     };
   }
   if (lower.includes("غدامس") || lower.includes("واحة") || lower.includes("لؤلؤة")) {
     return {
-      reply: "أهلاً بك! 🌴 غدامس (لؤلؤة الصحراء) من أقدم وأجمل المدن التراثية في العالم. يمكنك الاستمتاع بعمارتها الفريدة والمنازل الطينية وجلسات الشاي المغاربية الأصيلة.",
+      reply: "أهلاً بك! غدامس (لؤلؤة الصحراء) من أقدم وأجمل المدن التراثية في العالم. يمكنك الاستمتاع بعمارتها الفريدة والمنازل الطينية وجلسات الشاي المغاربية الأصيلة.",
       suggested_places: ["عين الفرس", "المدينة القديمة بغدامس"],
       suggested_trips: ["رحلة واحة غدامس التراثية"],
     };
   }
   return {
-    reply: "مرحباً بك في منصة دَلِّني السياحية! 🌟 أنا مساعدك السياحي الذكي. يسعدني إرشادك لأفضل الرحلات والمعالم الأثرية والصحراوية في ليبيا وتسهيل حجوزاتك. ما هي وجهتك المفضلة؟",
+    reply: "مرحباً بك في منصة دَلِّني السياحية! أنا مساعدك السياحي الذكي. يسعدني إرشادك لأفضل الرحلات والمعالم الأثرية والصحراوية في ليبيا وتسهيل حجوزاتك. ما هي وجهتك المفضلة؟",
     suggested_places: ["لبدة الكبرى", "أوباري", "غدامس", "قورينا"],
     suggested_trips: ["جولة لبدة الكبرى اليومية", "مغامرة أوباري الصحراوية"],
   };

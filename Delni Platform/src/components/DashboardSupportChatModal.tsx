@@ -1,19 +1,27 @@
 import { useState, useEffect, useRef } from "react";
 import { getOrCreateUserSession, sendUserMessage, retryUserMessage, pullUserSession, type ChatSession } from "@/lib/supportChat";
 import { useLanguage } from "@/lib/i18n";
+import { X } from "lucide-react";
 
+// Fired when a floating chat window (support or the Delni assistant) opens
+export const FLOATING_OPEN_EVENT = "dalni:floating-chat-open";
+
+import { AppIcon } from "@/components/AppIcon";
 export function DashboardSupportChatModal({
   open,
   onClose,
   userName,
   userRole,
   role,
+  sideClass,
 }: {
   open: boolean;
   onClose: () => void;
   userName: string;
   userRole: string;
   role: string;
+  // Tailwind classes placing the window on its side of the screen (the same side as its launcher)
+  sideClass: string;
 }) {
   const { language, dir } = useLanguage();
   const isAr = language === "ar";
@@ -61,6 +69,20 @@ export function DashboardSupportChatModal({
     };
   }, [open, sessionId, userName, userRole]);
 
+  // The support window and the Delni assistant float on opposite sides; on a narrow screen they would cover each
+  // other, so opening one closes the other there
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    window.dispatchEvent(new CustomEvent(FLOATING_OPEN_EVENT, { detail: "support" }));
+    const other = (e: Event) => {
+      if ((e as CustomEvent).detail !== "support" && window.innerWidth < 900) closeRef.current();
+    };
+    window.addEventListener(FLOATING_OPEN_EVENT, other);
+    return () => window.removeEventListener(FLOATING_OPEN_EVENT, other);
+  }, [open]);
+
   // Auto scroll to bottom
   useEffect(() => {
     if (open) {
@@ -81,31 +103,33 @@ export function DashboardSupportChatModal({
   };
 
   const quickPrompts = [
-    "🚨 مشكلة عاجلة بحاجة لمساعدة الإدارة",
-    "💳 استفسار بخصوص الدفع أو المستحقات",
-    "📅 تعديل موعد رحلة أو بيانات حسابي",
-    "⭐ اقتراح لتحسين خدمات المنصة",
+    "مشكلة عاجلة بحاجة لمساعدة الإدارة",
+    "استفسار بخصوص الدفع أو المستحقات",
+    "تعديل موعد رحلة أو بيانات حسابي",
+    "اقتراح لتحسين خدمات المنصة",
   ];
 
   return (
+    // A floating window at the screen edge (like the Delni assistant): no backdrop, so the dashboard behind it stays usable
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in"
       dir={dir}
-      onClick={onClose}
+      role="dialog"
+      data-floating
+      aria-label={isAr ? "محادثة الدعم مع إدارة دلّني" : "Support chat with Delni admin"}
+      style={{ transformOrigin: isAr ? "bottom right" : "bottom left", animation: "delni-support-in 220ms ease-out both" }}
+      className={`fixed bottom-[88px] ${sideClass} z-[95] w-[94vw] max-w-[400px] h-[72vh] max-h-[620px] overflow-hidden rounded-[28px] bg-white ring-1 ring-black/[0.06] shadow-[0_30px_70px_-25px_rgba(11,27,43,0.45)]`}
     >
-      <div
-        className="relative bg-white rounded-3xl shadow-md max-w-lg w-full flex flex-col h-[600px] max-h-[90vh] overflow-hidden border border-slate-200 animate-in zoom-in-95"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <style>{`@keyframes delni-support-in{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}`}</style>
+      <div className="relative flex flex-col h-full">
         {/* Header */}
         <div className="bg-[#00736F] text-white p-4 flex items-center justify-between shadow-md">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-gradient-sun text-gold-foreground grid place-items-center text-lg font-black shadow-soft">
-              💬
+              <AppIcon name="chat" />
             </div>
             <div>
               <div className="font-black text-sm flex items-center gap-1.5">
-                <span>{isAr ? "محادثة الدعم المباشر مع إدارة دلّني" : "Direct Admin Support Chat"}</span>
+                <span>{isAr ? "الدعم المباشر من إدارة دلّني" : "Admin Support Chat"}</span>
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               </div>
               <div className="text-[11px] text-white/80 font-medium">
@@ -117,9 +141,10 @@ export function DashboardSupportChatModal({
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white grid place-items-center text-sm font-bold transition cursor-pointer"
+            aria-label={isAr ? "إغلاق" : "Close"}
+            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white grid place-items-center transition cursor-pointer shrink-0"
           >
-            ✕
+            <X className="w-4 h-4" strokeWidth={2.5} />
           </button>
         </div>
 
@@ -129,7 +154,7 @@ export function DashboardSupportChatModal({
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
             <span>{isAr ? "مشرفو المنصة متاحون للرد المباشر" : "Admin team is online to assist"}</span>
           </div>
-          <span className="text-[11px] text-emerald-600 font-semibold">{isAr ? "متوسط الرد: دقيقة" : "Avg response: 1 min"}</span>
+          <span className="text-[11px] text-emerald-600 font-semibold">{isAr ? "يصلك إشعار عند رد الإدارة" : "You get a notification when we reply"}</span>
         </div>
 
         {/* Messages Body */}
@@ -149,8 +174,8 @@ export function DashboardSupportChatModal({
                 >
                   {!isMe && (
                     <div className="text-[11px] font-black text-amber-300 mb-1 flex items-center gap-1">
-                      <span>👤</span>
-                      <span>{isAr ? "مشرف إدارة دلّني" : "Dalni Admin Support"}</span>
+                      <span><AppIcon name="user" /></span>
+                      <span>{isAr ? "مشرف إدارة دلّني" : "Delni Admin Support"}</span>
                     </div>
                   )}
                   <div className="whitespace-pre-line leading-relaxed">{m.text}</div>
@@ -168,7 +193,7 @@ export function DashboardSupportChatModal({
                       onClick={() => retryUserMessage(sessionId, m.id, userName, userRole)}
                       className="mt-1.5 text-[11px] font-black text-amber-200 underline cursor-pointer"
                     >
-                      {isAr ? "⚠️ لم تُرسل الرسالة، اضغط لإعادة المحاولة" : "⚠️ Not sent, tap to retry"}
+                      {isAr ? "لم تُرسل الرسالة، اضغط لإعادة المحاولة" : "Not sent, tap to retry"}
                     </button>
                   )}
                 </div>
@@ -211,7 +236,7 @@ export function DashboardSupportChatModal({
             className="h-11 px-5 rounded-xl bg-gradient-sea text-white font-black text-xs shadow-glow hover:opacity-95 transition flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <span>{isAr ? "إرسال" : "Send"}</span>
-            <span>📤</span>
+            <span><AppIcon name="upload" /></span>
           </button>
         </form>
       </div>

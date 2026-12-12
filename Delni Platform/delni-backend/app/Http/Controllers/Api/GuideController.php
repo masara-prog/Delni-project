@@ -79,20 +79,25 @@ class GuideController extends Controller
         }
         DB::transaction(function () use ($guide, $status) {
             $guide->update(['verification_status' => $status]);
+            // When the application was rejected: its licence file is deleted some time after (data retention policy)
+            if (\App\Support\DataRetention::ready()) {
+                DB::table('tour_guides')->where('license_number', $guide->license_number)
+                    ->update(['rejected_at' => $status === 'مرفوض' ? now('Africa/Tripoli')->format('Y-m-d H:i:s') : null]);
+            }
             $stamp = now('Africa/Tripoli')->format('YmdHis');
             if ($status === 'موثق') {
                 $this->notify("guide_approved_{$guide->license_number}_{$stamp}", 'guide', $guide->license_number, 'system',
-                    '🎉 تهانينا! تم توثيق واعتماد حسابك كمرشد سياحي',
+                    'تهانينا! تم توثيق واعتماد حسابك كمرشد سياحي',
                     "أهلاً بك يا ({$guide->full_name})! تمت مراجعة رخصتك ووثائقك واعتماد حسابك رسمياً من قبل إدارة منصة دَلّني. يمكنك الآن تسجيل الدخول وإدارة رحلاتك السياحية.",
                     '/dashboard/guide');
             } elseif ($status === 'موقوف') {
                 $this->notify("guide_suspended_{$guide->license_number}_{$stamp}", 'guide', $guide->license_number, 'system',
-                    '⛔ تم تقييد حسابك كمرشد سياحي',
+                    'تم تقييد حسابك كمرشد سياحي',
                     "تم تقييد حسابك ({$guide->full_name}) من قبل إدارة منصة دَلّني، ولا يمكنك الدخول حتى تعيد الإدارة تفعيله. يرجى التواصل مع الإدارة.",
                     '/auth/login');
             } elseif ($status === 'مرفوض') {
                 $this->notify("guide_rejected_{$guide->license_number}_{$stamp}", 'guide', $guide->license_number, 'system',
-                    '❌ إشعار بخصوص طلب اعتماد حساب المرشد',
+                    'إشعار بخصوص طلب اعتماد حساب المرشد',
                     "نأسف يا ({$guide->full_name})، تم رفض طلب اعتماد حسابك كمرشد سياحي بعد مراجعة الوثائق المرفوعة. يرجى التأكد من صحة المستندات والتواصل مع إدارة المنصة.",
                     '/auth/login');
             }

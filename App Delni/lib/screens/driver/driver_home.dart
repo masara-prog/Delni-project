@@ -303,7 +303,7 @@ class _Hero extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(context.tr('أهلاً بك 👋', 'Welcome 👋'), style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        Text(context.tr('أهلاً بك', 'Welcome'), style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
                         Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
                         if (d.companyName.isNotEmpty)
                           Text(d.companyName, style: const TextStyle(color: Color(0xFFD1FAE5), fontSize: 12, fontWeight: FontWeight.w700)),
@@ -427,7 +427,7 @@ class _VehicleSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(d.vehicleType.isEmpty ? context.tr('المركبة المسندة', 'Assigned vehicle') : d.vehicleType, style: AppText.h2),
-                    Text(context.tr('رقم اللوحة: ', 'Plate: ') + d.vehiclePlate, style: AppText.caption),
+                    Text(context.tr('رقم اللوحة:', 'Plate:') + d.vehiclePlate, style: AppText.caption),
                   ],
                 ),
               ),
@@ -443,7 +443,7 @@ class _VehicleSheet extends StatelessWidget {
                   ? Container(
                       color: AppColors.background,
                       alignment: Alignment.center,
-                      child: Text(context.tr('🚍 لا توجد صورة مسجلة لهذه المركبة', '🚍 No photo of this vehicle'), style: AppText.bodyMuted),
+                      child: Text(context.tr('لا توجد صورة مسجلة لهذه المركبة', 'No photo of this vehicle'), style: AppText.bodyMuted),
                     )
                   : GestureDetector(
                       onTap: () => openPhotoViewer(context, [d.vehicleImage]),
@@ -458,7 +458,7 @@ class _VehicleSheet extends StatelessWidget {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(12)),
-                                child: Text(context.tr('👥 ${d.vehicleSeats} راكب', '👥 ${d.vehicleSeats} passengers'),
+                                child: Text(context.tr('${d.vehicleSeats} راكب', '${d.vehicleSeats} passengers'),
                                     style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
                               ),
                             ),
@@ -578,7 +578,7 @@ class _TodayCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(20)),
-                child: Text(context.tr('🟢 رحلة اليوم • ${context.sv(t.kind)}', '🟢 Today • ${context.sv(t.kind)}'),
+                child: Text(context.tr('رحلة اليوم • ${context.sv(t.kind)}', 'Today • ${context.sv(t.kind)}'),
                     style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
               ),
               const Spacer(),

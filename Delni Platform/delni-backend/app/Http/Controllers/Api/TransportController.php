@@ -159,11 +159,11 @@ class TransportController extends Controller
             TransportationCompany::updateOrCreate(['contract_number' => $contract], $values);
             if (!$existing) {
                 $this->notify('company-reg-' . $contract, 'admin', null, 'system',
-                    "🏢 تسجيل شركة نقل سياحي جديدة ({$values['company_name']})",
+                    "تسجيل شركة نقل سياحي جديدة ({$values['company_name']})",
                     "تم تسجيل وتوثيق شركة نقل جديدة ({$values['company_name']}) برقم عقد ({$contract}) في مدينة ({$values['city']}).",
                     '/dashboard/admin');
                 $this->notify('company-welcome-' . $contract, 'company', $contract, 'system',
-                    '🎉 مرحباً بكم في منصة دلني للسياحة الليبية',
+                    'مرحباً بكم في منصة دلني للسياحة الليبية',
                     "تم توثيق وتفعيل حساب شركة ({$values['company_name']}) بنجاح. يمكنك الآن إدارة أسطول الحافلات والمركبات والسائقين واستقبال طلبات النقل.",
                     '/dashboard/transport');
             }
@@ -561,7 +561,7 @@ class TransportController extends Controller
     private function notifyVehicleAssigned(string $license, string $plate): void
     {
         $this->notify("driver-veh-{$license}-{$plate}", 'driver', $license, 'assignment',
-            '🚍 تخصيص مركبة جديدة لك',
+            'تخصيص مركبة جديدة لك',
             "خصصت لك شركة النقل المركبة رقم ({$plate}). يمكنك الاطلاع على تفاصيلها من لوحتك.",
             '/dashboard/driver?tab=vehicle');
     }
@@ -576,11 +576,11 @@ class TransportController extends Controller
         $stamp = now('Africa/Tripoli')->format('YmdHis');
         $company = TransportationCompany::find($driver->contract_number);
         $this->notify("driver-leave-{$driver->driver_license_number}-{$stamp}", 'transport', $driver->contract_number, 'assignment',
-            '🧳 سائق في إجازة: يلزم تغيير سائق المركبة',
+            'سائق في إجازة: يلزم تغيير سائق المركبة',
             trim("غيّر السائق ({$driver->full_name}) حالته إلى «إجازة». {$vehicle}. {$action}"),
             '/dashboard/transport?tab=drivers');
         $this->notify("driver-leave-admin-{$driver->driver_license_number}-{$stamp}", 'admin', null, 'assignment',
-            '🧳 سائق في إجازة',
+            'سائق في إجازة',
             trim("السائق ({$driver->full_name}) لدى شركة (" . ($company?->company_name ?? $driver->contract_number) . ") في إجازة. {$vehicle}." . ($plate ? ' طُلب من الشركة إسناد سائق بديل.' : '')),
             '/dashboard/admin?tab=companies');
     }

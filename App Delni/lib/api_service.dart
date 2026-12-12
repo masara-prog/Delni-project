@@ -343,7 +343,6 @@ class ApiService {
 
   static Future<ApiResult> markAllNotificationsRead() => _send('POST', '/notifications/read', {'all': true});
 
-  /// A message to the platform administration (the server always addresses it to the admin).
   // --- Forgotten password by email (POST /auth/forgot-password, then /auth/reset-password) ---
   static Future<ApiResult> requestPasswordCode({required String role, required String email}) =>
       _send('POST', '/auth/forgot-password', {'role': role, 'email': email});
@@ -351,24 +350,6 @@ class ApiService {
   static Future<ApiResult> resetPassword({required String role, required String email, required String code, required String password}) =>
       _send('POST', '/auth/reset-password',
           {'role': role, 'email': email, 'code': code, 'password': password, 'password_confirmation': password});
-
-  // A visitor's support conversation on the server (an account always writes in its own one, chosen by the server)
-  static final String _visitorChatId =
-      'visitor-app-${DateTime.now().millisecondsSinceEpoch}-${DateTime.now().microsecond}';
-
-  /// A message to the platform administration, stored in its support conversation (support_messages). The server
-  /// notifies the administration once per conversation; the admin's reply comes back as a notification.
-  static Future<ApiResult> sendSupportMessage({required String subject, required String message, String contact = ''}) {
-    final body = [
-      '📩 $subject',
-      if (contact.trim().isNotEmpty) '${_m('للتواصل', 'Contact')}: ${contact.trim()}',
-      message.trim(),
-    ].join('\n');
-    return _send('POST', '/support/messages', {
-      'session_id': _visitorChatId,
-      'body': body.length > 2000 ? body.substring(0, 2000) : body,
-    });
-  }
 
   // --- Tourist profile (POST /auth/tourist/update-profile) ---
   static Future<ApiResult> updateTouristProfile({

@@ -98,7 +98,7 @@ class FavoriteController extends Controller
         return response()->json([
             'success' => true,
             'is_favorite' => $isFavorite,
-            'message' => $isFavorite ? 'تمت إضافة العنصر إلى المفضلة بنجاح ❤️' : 'تمت إزالة العنصر من المفضلة بنجاح',
+            'message' => $isFavorite ? 'تمت إضافة العنصر إلى المفضلة بنجاح ' : 'تمت إزالة العنصر من المفضلة بنجاح',
         ]);
     }
 }

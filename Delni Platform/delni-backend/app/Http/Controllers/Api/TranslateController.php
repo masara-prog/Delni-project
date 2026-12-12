@@ -37,7 +37,8 @@ class TranslateController extends Controller
         }
         if ($missing) {
             foreach ($this->ask($missing) as $ar => $en) {
-                Cache::store('file')->forever($this->key($ar), $en);
+                // kept for a limited time (config/retention.php), so the cache does not grow for ever
+                Cache::store('file')->put($this->key($ar), $en, now()->addDays((int) config('retention.translation_cache_days', 90)));
                 $out[$ar] = $en;
             }
         }

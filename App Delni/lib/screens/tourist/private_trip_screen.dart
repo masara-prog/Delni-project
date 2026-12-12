@@ -8,7 +8,7 @@ import '../../models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/delni_image.dart';
 import '../../widgets/states.dart';
-import '../shared/support_screens.dart';
+import '../shared/login_prompt.dart';
 
 /// Opens the private-trip request (tourist accounts only), optionally with a landmark or guide already chosen.
 Future<void> openPrivateTripRequest(BuildContext context, {Place? place, Guide? guide}) async {

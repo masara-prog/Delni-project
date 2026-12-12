@@ -81,7 +81,7 @@ class AccountTab extends StatelessWidget {
                   icon: Icons.favorite_border_rounded,
                   title: context.tr('مفضلتي', 'My favourites'),
                   subtitle: state.favorites.keys.isEmpty
-                      ? context.tr('احفظ الرحلات والمعالم والفنادق والمطاعم بلمسة ❤️', 'Save trips, landmarks, hotels and restaurants with a tap ❤️')
+                      ? context.tr('احفظ الرحلات والمعالم والفنادق والمطاعم بلمسة', 'Save trips, landmarks, hotels and restaurants with a tap')
                       : context.tr('${state.favorites.keys.length} عنصر محفوظ', '${state.favorites.keys.length} saved'),
                   tone: Tone.danger,
                   onTap: () => _push(context, const FavoritesScreen()),

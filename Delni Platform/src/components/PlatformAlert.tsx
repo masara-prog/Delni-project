@@ -76,8 +76,9 @@ function lookOf(d: Dialog): keyof typeof LOOKS {
     if (/حذف|إلغاء|الغاء|رفض|تقييد|إيقاف|ايقاف|إزالة|اعتذار/.test(d.message)) return "danger";
     return "confirm";
   }
-  if (/^\s*(❌|⚠️)/.test(d.message) || /^\s*(خطأ|تعذر|تعذّر|فشل)/.test(d.message)) return "error";
-  if (/^\s*(✅|🎉)/.test(d.message) || /✓\s*$/.test(d.message) || /^\s*تم\s/.test(d.message)) return "success";
+  // Messages no longer start with an emoji, so their first words tell the kind (the emoji test stays for older server texts)
+  if (/^\s*(❌|⚠️)/.test(d.message) || /^\s*(خطأ|تعذر|تعذّر|فشل|لا يمكن|لا يوجد|عذراً|عذرا|تنبيه|يرجى|الرجاء|يجب|غير مسموح)/.test(d.message)) return "error";
+  if (/^\s*(✅|🎉)/.test(d.message) || /✓\s*$/.test(d.message) || /^\s*(تم|تمت|شكراً)\s/.test(d.message) || /بنجاح/.test(d.message)) return "success";
   return "info";
 }
 

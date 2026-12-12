@@ -48,12 +48,12 @@ class ContractExpiryAlerts
                     $isSqlite ? 'contract_end_date as end_date' : DB::raw('CONVERT(VARCHAR(10), contract_end_date, 23) as end_date')]);
             foreach ($rows as $row) {
                 $created += self::send("contract-end-{$code}-{$row->id}-{$row->end_date}", 'admin', null,
-                    "⏰ عقد شراكة ينتهي خلال أسبوع: {$row->name}",
+                    "عقد شراكة ينتهي خلال أسبوع: {$row->name}",
                     "ينتهي عقد الشراكة مع {$label} ({$row->name}) بتاريخ {$row->end_date}. يرجى التواصل معهم لتجديد العقد قبل انتهائه.",
                     '/dashboard/admin?tab=' . ($code === 't' ? 'companies' : 'entities'));
                 if ($code === 't') {
                     $created += self::send("contract-end-company-{$row->id}-{$row->end_date}", 'company', $row->id,
-                        '⏰ عقد شركتكم مع المنصة ينتهي قريباً',
+                        'عقد شركتكم مع المنصة ينتهي قريباً',
                         "ينتهي عقد شركتكم مع منصة دلّني بتاريخ {$row->end_date}. يرجى التواصل مع إدارة المنصة لتجديده قبل انتهائه.",
                         '/dashboard/transport?tab=profile');
                 }
@@ -67,17 +67,17 @@ class ContractExpiryAlerts
                 $isSqlite ? 'd.license_date_valid as end_date' : DB::raw('CONVERT(VARCHAR(10), d.license_date_valid, 23) as end_date')]);
         foreach ($drivers as $d) {
             $created += self::send("license-end-driver-{$d->id}-{$d->end_date}", 'driver', $d->id,
-                '⏰ رخصة القيادة الخاصة بك تنتهي قريباً',
+                'رخصة القيادة الخاصة بك تنتهي قريباً',
                 "تنتهي صلاحية رخصة قيادتك بتاريخ {$d->end_date}. يرجى تجديدها وتسليم نسخة منها لشركة النقل قبل انتهائها.",
                 '/dashboard/driver?tab=profile');
             if ($d->contract_number) {
                 $created += self::send("license-end-company-{$d->id}-{$d->end_date}", 'company', $d->contract_number,
-                    "⏰ رخصة السائق {$d->name} تنتهي قريباً",
+                    "رخصة السائق {$d->name} تنتهي قريباً",
                     "تنتهي صلاحية رخصة قيادة السائق ({$d->name}) بتاريخ {$d->end_date}. يرجى متابعة تجديدها وتحديث بياناته.",
                     '/dashboard/transport?tab=drivers');
             }
             $created += self::send("license-end-admin-{$d->id}-{$d->end_date}", 'admin', null,
-                "⏰ رخصة السائق {$d->name} تنتهي خلال أسبوع",
+                "رخصة السائق {$d->name} تنتهي خلال أسبوع",
                 "تنتهي صلاحية رخصة قيادة السائق ({$d->name})" . ($d->company_name ? " التابع لشركة ({$d->company_name})" : '') . " بتاريخ {$d->end_date}.",
                 '/dashboard/admin?tab=drivers');
         }
@@ -98,11 +98,11 @@ class ContractExpiryAlerts
         $created = 0;
         foreach ($guides as $g) {
             $created += self::send("licence-end-admin-{$g->license_number}-{$g->end_date}", 'admin', null,
-                "⏰ ترخيص المرشد ({$g->full_name}) ينتهي قريباً",
+                "ترخيص المرشد ({$g->full_name}) ينتهي قريباً",
                 "ينتهي ترخيص الإرشاد للمرشد ({$g->full_name}) برقم ({$g->license_number}) بتاريخ {$g->end_date}. لن تُسند إليه رحلات تنتهي بعد هذا التاريخ.",
                 '/dashboard/admin?tab=guides');
             $created += self::send("licence-end-guide-{$g->license_number}-{$g->end_date}", 'guide', $g->license_number,
-                '⏰ ترخيص الإرشاد الخاص بك ينتهي قريباً',
+                'ترخيص الإرشاد الخاص بك ينتهي قريباً',
                 "ينتهي ترخيص الإرشاد الخاص بك بتاريخ {$g->end_date}. يرجى تجديده وتحديث تاريخ الانتهاء ووثيقة الترخيص في ملفك الشخصي.",
                 '/dashboard/guide?tab=profile');
         }

@@ -1,6 +1,6 @@
 import { platformConfirm } from "@/components/PlatformAlert";
 import { Link } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 import { useLanguage } from "@/lib/i18n";
 import { LanguageToggle } from "@/components/LanguageToggle";
@@ -18,16 +18,17 @@ import {
   LayoutDashboard,
 } from "lucide-react";
 
+import { AppIcon } from "@/components/AppIcon";
 interface HeaderProps {
   active?: "home" | "trips" | "guides" | "hotels" | "transport" | "restaurants" | "attractions" | "offers" | "support";
 }
 
-export const ROLE_DASHBOARDS: Record<string, { path: string; labelAr: string; labelEn: string; icon: string }> = {
-  tourist: { path: "/dashboard/tourist", labelAr: "لوحة السائح", labelEn: "Tourist Panel", icon: "👤" },
-  guide: { path: "/dashboard/guide", labelAr: "لوحة المرشد", labelEn: "Guide Panel", icon: "🗺️" },
-  driver: { path: "/dashboard/driver", labelAr: "لوحة السائق", labelEn: "Driver Panel", icon: "🚘" },
-  transport: { path: "/dashboard/transport", labelAr: "لوحة النقل", labelEn: "Transport Co.", icon: "🚐" },
-  admin: { path: "/dashboard/admin", labelAr: "لوحة الإدارة", labelEn: "Admin Panel", icon: "👑" },
+export const ROLE_DASHBOARDS: Record<string, { path: string; labelAr: string; labelEn: string; icon: ReactNode }> = {
+  tourist: { path: "/dashboard/tourist", labelAr: "لوحة السائح", labelEn: "Tourist Panel", icon: <AppIcon name="user" /> },
+  guide: { path: "/dashboard/guide", labelAr: "لوحة المرشد", labelEn: "Guide Panel", icon: <AppIcon name="map" /> },
+  driver: { path: "/dashboard/driver", labelAr: "لوحة السائق", labelEn: "Driver Panel", icon: <AppIcon name="car" /> },
+  transport: { path: "/dashboard/transport", labelAr: "لوحة النقل", labelEn: "Transport Co.", icon: <AppIcon name="bus" /> },
+  admin: { path: "/dashboard/admin", labelAr: "لوحة الإدارة", labelEn: "Admin Panel", icon: <AppIcon name="crown" /> },
 };
 
 export function Header({ active }: HeaderProps) {

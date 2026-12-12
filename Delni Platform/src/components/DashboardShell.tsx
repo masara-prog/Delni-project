@@ -5,12 +5,12 @@ import { Logo } from "@/components/Logo";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { useLanguage } from "@/lib/i18n";
 import { clearStoredSession } from "@/lib/api";
-import { DashboardSupportChatModal } from "@/components/DashboardSupportChatModal";
+import { openSupport } from "@/lib/floating";
 import { platformConfirm } from "@/components/PlatformAlert";
 import { NotificationBell } from "@/components/NotificationBell";
 import {
   BadgeCheck, BedDouble, Bell, Building2, Bus, CalendarDays, Car, ChartColumn, ClipboardCheck, Compass, Crown, Heart, House,
-  IdCard, Landmark, LayoutDashboard, LogOut, MapPin, Megaphone, MessageCircle, ScanLine, Star, Ticket, UserRound, Users, UtensilsCrossed, WalletCards,
+  IdCard, Landmark, LayoutDashboard, LogOut, MapPin, Megaphone, MessageCircle, ScanLine, Star, Ticket, UserRound, Users, UtensilsCrossed, WalletCards, X,
   type LucideIcon,
 } from "lucide-react";
 
@@ -25,7 +25,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   favorites: Heart, company_payment: WalletCards,
 };
 
-export type NavItem = { id: string; label: string; icon: string; badge?: string | number; group?: string };
+export type NavItem = { id: string; label: string; icon: ReactNode; badge?: string | number; group?: string };
 
 export function DashboardShell({
   role,
@@ -49,7 +49,6 @@ export function DashboardShell({
 }) {
   const [open, setOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
-  const [showSupportChat, setShowSupportChat] = useState(false);
   const { dir, language } = useLanguage();
   const isAr = language === 'ar';
 
@@ -98,7 +97,9 @@ export function DashboardShell({
       if (restored && nav[0] && active !== nav[0].id) onNavigate(nav[0].id);
       return;
     }
-    if (tab === "support") setShowSupportChat(role !== "admin");
+    if (tab === "support") {
+      if (role !== "admin") openSupport();
+    }
     else if (nav.some((item) => item.id === tab) && tab !== active) onNavigate(tab);
     window.scrollTo({ top: 0, behavior: "smooth" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -185,7 +186,7 @@ export function DashboardShell({
             {role !== "admin" && (
               <button
                 type="button"
-                onClick={() => setShowSupportChat(true)}
+                onClick={openSupport}
                 className="hidden md:inline-flex items-center gap-2 px-3 h-9 rounded-xl border border-border bg-white text-xs font-bold hover:border-primary/40 transition cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4" aria-hidden="true" /> {isAr ? "الدعم" : "Support"}
@@ -358,7 +359,7 @@ export function DashboardShell({
                 <button
                   type="button"
                   onClick={() => {
-                    setShowSupportChat(true);
+                    openSupport();
                     setOpen(false);
                   }}
                   className="mt-3 inline-flex items-center gap-1.5 text-xs font-black px-3.5 py-1.5 rounded-lg transition cursor-pointer shadow-xs hover:opacity-95"
@@ -379,17 +380,9 @@ export function DashboardShell({
         </aside>
 
         {/* Main */}
-        <main ref={mainRef} className="flex-1 min-w-0 p-4 md:p-8">{children}</main>
+        <main ref={mainRef} className="flex-1 min-w-0 p-4 pb-28 md:p-8 md:pb-28">{children}</main>
       </div>
 
-      {/* Embedded Live Support Chat Modal */}
-      <DashboardSupportChatModal
-        open={showSupportChat}
-        onClose={() => setShowSupportChat(false)}
-        userName={userName}
-        userRole={roleLabel}
-        role={role}
-      />
     </div>
   );
 }
@@ -405,7 +398,7 @@ export function StatCard({
   label: string;
   value: string | number;
   hint?: string;
-  icon: string;
+  icon: ReactNode;
   tone?: "sea" | "sun" | "clay" | "green";
   onClick?: () => void;
 }) {

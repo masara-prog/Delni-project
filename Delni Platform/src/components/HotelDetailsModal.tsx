@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLanguage } from "@/lib/i18n";
+import { NearbyPlaces } from "@/components/NearbyPlaces";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { BedDouble, Building2, Check, ChevronLeft, ChevronRight, Clock, ConciergeBell, Landmark, Link2, MapPin, MessageCircle, Phone, Sparkles, Star, UtensilsCrossed, Waves, X, ZoomIn } from "lucide-react";
 
@@ -33,10 +34,13 @@ export function HotelDetailsModal({
   hotel,
   open,
   onClose,
+  onOpenNearby,
 }: {
   hotel: HotelData | null;
   open: boolean;
   onClose: () => void;
+  // Opens another place of the same kind (picked in "nearby places") in this window
+  onOpenNearby?: (id: string) => void;
 }) {
   const { language, dir } = useLanguage();
   const isAr = language === "ar";
@@ -339,6 +343,9 @@ export function HotelDetailsModal({
                 ))}
               </div>
             )}
+
+            {/* The hotels and restaurants closest to this place */}
+            <NearbyPlaces kind="hotel" id={String(hotel.id)} mapsUrl={hotel.mapsQuery} city={hotel.city} onOpenSameKind={onOpenNearby} />
           </div>
 
           {/* ── 3. BOTTOM CONTACT & ACTION BAR ── */}

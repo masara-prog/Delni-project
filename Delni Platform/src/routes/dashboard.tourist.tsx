@@ -1,18 +1,19 @@
 import { platformConfirm } from "@/components/PlatformAlert";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
 import { Modal, PrivateTripModal } from "@/components/Modals";
 import { useLanguage } from "@/lib/i18n";
 import { Ticket as TicketIcon, Calendar, Users, MapPin, Compass, ShieldCheck, Printer, X, Award } from "lucide-react";
 import type { PrivateTrip } from "@/lib/dbSchema";
 import { VehicleDetailsModal, type VehicleDetailsData } from "@/components/VehicleDetailsModal";
-import { getStoredSession, apiGetTouristBookings, apiUpdateTouristProfile, apiGetPrivateTrips, apiDecidePrivateTrip, apiCancelBooking } from "@/lib/api";
+import { getStoredSession, apiGetTouristBookings, apiUpdateTouristProfile, apiGetPrivateTrips, apiDecidePrivateTrip, apiCancelBooking, laravelRequest, clearStoredSession } from "@/lib/api";
 import { submitTripReview, fetchMyTripReviews } from "@/lib/reviews";
 import { useFavorites } from "@/lib/favorites";
 import { FavoritesWishlist } from "@/components/FavoritesWishlist";
 import { Star, Heart, Phone, Mail, Building2 } from "lucide-react";
 
+import { AppIcon } from "@/components/AppIcon";
 function formatTripDate(val: any): string {
   if (!val) return "غير محدد";
   try {
@@ -275,23 +276,23 @@ function TouristDashboard() {
     const u = getStoredSession().user || {};
     const res = await apiDecidePrivateTrip(tripId, u.tourist_id || u.id || "", decision);
     if (!res.success) {
-      alert("❌ لم يتم حفظ قرارك.\n" + res.error);
+      alert("لم يتم حفظ قرارك.\n" + res.error);
       return;
     }
     setPrivateTrips((prev) => prev.map((t) => (t.private_trip_id === tripId ? res.data : t)));
     alert(decision === "مؤكدة"
-      ? "🎉 مبارك! تم إتمام وتأكيد رحلتك الخاصة بنجاح وسيتواصل معك المرشد والسائق."
+      ? "مبارك! تم إتمام وتأكيد رحلتك الخاصة بنجاح وسيتواصل معك المرشد والسائق."
       : "تم إلغاء الرحلة الخاصة بنجاح.");
   };
 
   const nav: NavItem[] = [
-    { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: "🏠" },
-    { id: "bookings", label: isAr ? "حجوزاتي والتذاكر" : "My Bookings & Tickets", icon: "🎟️", badge: upcomingBookings.length },
-    { id: "history", label: isAr ? "سجل رحلاتي السابقة" : "My Trip History", icon: "🕘", badge: awaitingReview || historyBookings.length },
-    { id: "favorites", label: isAr ? "عناصري المفضلة" : "My Wishlist", icon: "❤️", badge: favorites.size },
-    { id: "private_trips", label: isAr ? "رحلاتي الخاصة VIP" : "Custom Private Trips", icon: "👑", badge: privateTrips.length },
-    { id: "company_payment", label: isAr ? "تعليمات السداد" : "Payment Instructions", icon: "🏢" },
-    { id: "profile", label: isAr ? "الملف الشخصي والحساب" : "My Profile & Account", icon: "👤" },
+    { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: <AppIcon name="home" /> },
+    { id: "bookings", label: isAr ? "حجوزاتي والتذاكر" : "My Bookings & Tickets", icon: <AppIcon name="ticket" />, badge: upcomingBookings.length },
+    { id: "history", label: isAr ? "سجل رحلاتي السابقة" : "My Trip History", icon: <AppIcon name="clock" />, badge: awaitingReview || historyBookings.length },
+    { id: "favorites", label: isAr ? "عناصري المفضلة" : "My Wishlist", icon: <AppIcon name="heart" />, badge: favorites.size },
+    { id: "private_trips", label: isAr ? "رحلاتي الخاصة VIP" : "Custom Private Trips", icon: <AppIcon name="crown" />, badge: privateTrips.length },
+    { id: "company_payment", label: isAr ? "تعليمات السداد" : "Payment Instructions", icon: <AppIcon name="building2" /> },
+    { id: "profile", label: isAr ? "الملف الشخصي والحساب" : "My Profile & Account", icon: <AppIcon name="user" /> },
   ];
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
@@ -318,7 +319,7 @@ function TouristDashboard() {
       current_password: newPassword ? touristInfo.current_password : undefined,
     });
     if (res.status !== "success") {
-      alert("❌ لم يتم حفظ التعديلات.\n" + res.message);
+      alert("لم يتم حفظ التعديلات.\n" + res.message);
       return;
     }
     setTouristInfo((t) => ({ ...t, password: "", current_password: "" }));
@@ -371,10 +372,10 @@ function TouristDashboard() {
       {active === "overview" && (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
-            <StatCard label="التذاكر والحجوزات المؤكدة" value={bookings.length} icon="🎟️" tone="green" />
-            <StatCard label="طلبات الرحلات الخاصة VIP" value={privateTrips.length} icon="👑" tone="sea" />
-            <StatCard label="طريقة سداد الحجز" value="نقداً بمقر الشركة" hint="قبل موعد الانطلاق" icon="🏢" tone="sun" />
-            <StatCard label="حالة حساب السائح" value={getStoredSession().user?.account_status === "مقيّد" ? "حساب مقيّد" : "حساب نشط"} icon="🛡️" tone="clay" />
+            <StatCard label="التذاكر والحجوزات المؤكدة" value={bookings.length} icon={<AppIcon name="ticket" />} tone="green" />
+            <StatCard label="طلبات الرحلات الخاصة VIP" value={privateTrips.length} icon={<AppIcon name="crown" />} tone="sea" />
+            <StatCard label="طريقة سداد الحجز" value="نقداً بمقر الشركة" hint="قبل موعد الانطلاق" icon={<AppIcon name="building2" />} tone="sun" />
+            <StatCard label="حالة حساب السائح" value={getStoredSession().user?.account_status === "مقيّد" ? "حساب مقيّد" : "حساب نشط"} icon={<AppIcon name="shield" />} tone="clay" />
           </div>
 
           <div className="space-y-6 text-right">
@@ -389,7 +390,7 @@ function TouristDashboard() {
               {bookings.length === 0 ? (
                 <div className="text-center py-10 px-4 rounded-xl border border-dashed border-border bg-[#FAF7F2]/50">
                   <div className="w-12 h-12 mx-auto rounded-xl bg-amber-500/10 text-amber-600 grid place-items-center text-2xl mb-2">
-                    🎟️
+                    <AppIcon name="ticket" />
                   </div>
                   <h3 className="text-sm font-bold text-foreground">لا توجد لديك تذاكر أو حجوزات مسجلة حالياً</h3>
                   <p className="text-xs text-muted-foreground max-w-md mx-auto mt-1 mb-4 leading-relaxed">
@@ -399,7 +400,7 @@ function TouristDashboard() {
                     to="/trips"
                     className="inline-flex items-center gap-2 px-5 h-9 rounded-xl bg-[#0B4F57] hover:bg-[#13445C] text-white font-bold text-xs transition"
                   >
-                    <span>🧭</span> استكشف الرحلات المتاحة للحجز
+                    <span><AppIcon name="compass" /></span> استكشف الرحلات المتاحة للحجز
                   </Link>
                 </div>
               ) : (
@@ -410,7 +411,7 @@ function TouristDashboard() {
                       className="flex flex-col sm:flex-row gap-3.5 p-3.5 rounded-xl border border-border bg-white hover:border-[#0B4F57]/40 transition shadow-2xs text-right"
                     >
                       <div className="w-full sm:w-28 h-auto min-h-[90px] rounded-lg bg-stone-50 border border-stone-200 flex flex-col items-center justify-center p-2.5 shrink-0 text-center">
-                        <span className="text-lg mb-1">🎫</span>
+                        <span className="text-lg mb-1"><AppIcon name="ticket" /></span>
                         <span className="text-[11px] font-mono font-bold text-[#0B4F57]">{b.code}</span>
                         <span className="text-[11px] text-stone-500 font-medium mt-0.5">{b.type}</span>
                       </div>
@@ -427,10 +428,10 @@ function TouristDashboard() {
                         </div>
 
                         <div className="text-xs font-normal text-muted-foreground space-y-1">
-                          <div>📅 <b>الموعد:</b> {b.date}{b.time ? ` (${b.time})` : ""}</div>
-                          <div>👥 <b>المقاعد المحجوزة:</b> {b.seats} مقاعد · المرافقون: {b.passengers}</div>
-                          <div>📍 <b>نقطة الانطلاق:</b> {b.pickup}</div>
-                          <div>🚘 <b>المرشد السياحي:</b> {b.guideName}{b.guideLicense ? ` (${b.guideLicense})` : ""}</div>
+                          <div><AppIcon name="calendar" /> <b>الموعد:</b> {b.date}{b.time ? ` (${b.time})` : ""}</div>
+                          <div><AppIcon name="users" /> <b>المقاعد المحجوزة:</b> {b.seats} مقاعد · المرافقون: {b.passengers}</div>
+                          <div><AppIcon name="pin" /> <b>نقطة الانطلاق:</b> {b.pickup}</div>
+                          <div><AppIcon name="car" /> <b>المرشد السياحي:</b> {b.guideName}{b.guideLicense ? ` (${b.guideLicense})` : ""}</div>
                         </div>
 
                         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border">
@@ -442,21 +443,21 @@ function TouristDashboard() {
                                 onClick={() => openReview(b)}
                                 className="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white transition flex items-center gap-1 cursor-pointer shadow-xs"
                               >
-                                <span>⭐</span> {reviewedTripIds.includes(b.tripId) ? "تعديل تقييمك للرحلة" : "تقييم الرحلة الآن"}
+                                <span><AppIcon name="star" /></span> {reviewedTripIds.includes(b.tripId) ? "تعديل تقييمك للرحلة" : "تقييم الرحلة الآن"}
                               </button>
                             ) : (
                               <span
                                 title="التقييم يتاح تلقائياً فقط بعد انتهاء موعد الرحلة الفعلي"
                                 className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 border border-slate-200 flex items-center gap-1"
                               >
-                                <span>⏳</span> التقييم متاح بعد انتهاء الرحلة
+                                <span><AppIcon name="hourglass" /></span> التقييم متاح بعد انتهاء الرحلة
                               </span>
                             )}
                             <button
                               onClick={() => setTicketModal(b)}
                               className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#0B4F57] text-white hover:bg-[#13445C] transition flex items-center gap-1 cursor-pointer"
                             >
-                              <span>📱</span> عرض التذكرة الرقمية
+                              <span><AppIcon name="mobile" /></span> عرض التذكرة الرقمية
                             </button>
                           </div>
                         </div>
@@ -483,7 +484,7 @@ function TouristDashboard() {
           {upcomingBookings.length === 0 ? (
             <div className="text-center py-10 px-4 rounded-xl border border-dashed border-border bg-[#FAF7F2]/50">
               <div className="w-12 h-12 mx-auto rounded-xl bg-amber-500/10 text-amber-600 grid place-items-center text-2xl mb-2">
-                🎟️
+                <AppIcon name="ticket" />
               </div>
               <h3 className="text-sm font-bold text-foreground">{historyBookings.length ? "لا توجد لديك رحلات قادمة حالياً" : "لا توجد لديك تذاكر أو حجوزات مسجلة حالياً"}</h3>
               <p className="text-xs text-muted-foreground max-w-md mx-auto mt-1 mb-4 leading-relaxed">
@@ -493,7 +494,7 @@ function TouristDashboard() {
                 to="/trips"
                 className="inline-flex items-center gap-2 px-5 h-9 rounded-xl bg-[#0B4F57] hover:bg-[#13445C] text-white font-bold text-xs transition"
               >
-                <span>🧭</span> استكشف الرحلات المتاحة للحجز
+                <span><AppIcon name="compass" /></span> استكشف الرحلات المتاحة للحجز
               </Link>
               {historyBookings.length > 0 && (
                 <button
@@ -501,7 +502,7 @@ function TouristDashboard() {
                   onClick={() => setActive("history")}
                   className="mr-2 inline-flex items-center gap-2 px-5 h-9 rounded-xl border border-[#0B4F57]/30 text-[#0B4F57] hover:bg-[#0B4F57]/5 font-bold text-xs transition cursor-pointer"
                 >
-                  <span>🕘</span> سجل رحلاتك السابقة ({historyBookings.length})
+                  <span><AppIcon name="clock" /></span> سجل رحلاتك السابقة ({historyBookings.length})
                 </button>
               )}
             </div>
@@ -513,7 +514,7 @@ function TouristDashboard() {
                   className="flex flex-col sm:flex-row gap-3.5 p-3.5 rounded-xl border border-border bg-white hover:border-[#0B4F57]/40 transition shadow-2xs text-right"
                 >
                   <div className="w-full sm:w-28 h-auto min-h-[90px] rounded-lg bg-stone-50 border border-stone-200 flex flex-col items-center justify-center p-2.5 shrink-0 text-center">
-                    <span className="text-lg mb-1">🎫</span>
+                    <span className="text-lg mb-1"><AppIcon name="ticket" /></span>
                     <span className="text-[11px] font-mono font-bold text-[#0B4F57]">{b.code}</span>
                     <span className="text-[11px] text-stone-500 font-medium mt-0.5">{b.type}</span>
                   </div>
@@ -530,10 +531,10 @@ function TouristDashboard() {
                     </div>
 
                     <div className="text-xs font-normal text-muted-foreground space-y-1">
-                      <div>📅 <b>الموعد:</b> {b.date}{b.time ? ` (${b.time})` : ""}</div>
-                      <div>👥 <b>المقاعد:</b> {b.seats} مقاعد · المرافقون: {b.passengers}</div>
-                      <div>📍 <b>نقطة الانطلاق:</b> {b.pickup}</div>
-                      <div>🚘 <b>المرشد السياحي:</b> {b.guideName}{b.guideLicense ? ` (${b.guideLicense})` : ""}</div>
+                      <div><AppIcon name="calendar" /> <b>الموعد:</b> {b.date}{b.time ? ` (${b.time})` : ""}</div>
+                      <div><AppIcon name="users" /> <b>المقاعد:</b> {b.seats} مقاعد · المرافقون: {b.passengers}</div>
+                      <div><AppIcon name="pin" /> <b>نقطة الانطلاق:</b> {b.pickup}</div>
+                      <div><AppIcon name="car" /> <b>المرشد السياحي:</b> {b.guideName}{b.guideLicense ? ` (${b.guideLicense})` : ""}</div>
                     </div>
 
                     <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border">
@@ -545,14 +546,14 @@ function TouristDashboard() {
                             onClick={() => openReview(b)}
                             className="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white transition flex items-center gap-1 cursor-pointer shadow-xs"
                           >
-                            <span>⭐</span> {reviewedTripIds.includes(b.tripId) ? "تعديل تقييمك للرحلة" : "تقييم الرحلة الآن"}
+                            <span><AppIcon name="star" /></span> {reviewedTripIds.includes(b.tripId) ? "تعديل تقييمك للرحلة" : "تقييم الرحلة الآن"}
                           </button>
                         ) : (
                           <span
                             title="التقييم يتاح تلقائياً فقط بعد انتهاء موعد الرحلة الفعلي"
                             className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 border border-slate-200 flex items-center gap-1"
                           >
-                            <span>⏳</span> التقييم متاح بعد انتهاء الرحلة
+                            <span><AppIcon name="hourglass" /></span> التقييم متاح بعد انتهاء الرحلة
                           </span>
                         )}
                         {b.status === "مؤكدة" && b.payment_status !== "paid" && !isTripCompleted(b.tripDate || "") && b.kind && (
@@ -562,7 +563,7 @@ function TouristDashboard() {
                               if (!confirm(`هل تريد إلغاء الحجز (${b.code})؟ ستُتاح المقاعد للحجز من جديد.`)) return;
                               const res = await apiCancelBooking(b.kind!, b.code);
                               if (!res.success) {
-                                alert("❌ لم يتم إلغاء الحجز.\n" + res.error);
+                                alert("لم يتم إلغاء الحجز.\n" + res.error);
                                 return;
                               }
                               setBookings((prev) => prev.map((x) => (x.code === b.code ? { ...x, status: "ملغية", statusLabel: "ملغاة من السائح" } : x)));
@@ -576,7 +577,7 @@ function TouristDashboard() {
                           onClick={() => setTicketModal(b)}
                           className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#0B4F57] text-white hover:bg-[#13445C] transition flex items-center gap-1 cursor-pointer"
                         >
-                          <span>📱</span> عرض التذكرة الرقمية
+                          <span><AppIcon name="mobile" /></span> عرض التذكرة الرقمية
                         </button>
                       </div>
                     </div>
@@ -596,7 +597,7 @@ function TouristDashboard() {
         >
           {historyBookings.length === 0 ? (
             <div className="text-center py-10 px-4 rounded-xl border border-dashed border-border bg-[#FAF7F2]/50">
-              <div className="w-12 h-12 mx-auto rounded-xl bg-[#0B4F57]/10 grid place-items-center text-2xl mb-2">🕘</div>
+              <div className="w-12 h-12 mx-auto rounded-xl bg-[#0B4F57]/10 grid place-items-center text-2xl mb-2"><AppIcon name="clock" /></div>
               <h3 className="text-sm font-bold text-foreground">سجلّك فارغ حتى الآن</h3>
               <p className="text-xs text-muted-foreground max-w-md mx-auto mt-1 leading-relaxed">
                 عند انتهاء أي رحلة حجزتها ستنتقل إلى هنا تلقائياً، وتستطيع تقييمها ومشاركة تجربتك.
@@ -606,7 +607,7 @@ function TouristDashboard() {
             <>
               {awaitingReview > 0 && (
                 <div className="mb-4 p-3.5 rounded-2xl bg-gradient-to-l from-amber-50 to-orange-50 border border-amber-200 flex items-center gap-3">
-                  <span className="text-2xl animate-bounce">⭐</span>
+                  <span className="text-2xl animate-bounce"><AppIcon name="star" /></span>
                   <div className="text-xs">
                     <div className="font-black text-amber-900">
                       لديك {awaitingReview} {awaitingReview === 1 ? "رحلة تنتظر" : "رحلات تنتظر"} تقييمك
@@ -646,16 +647,16 @@ function TouristDashboard() {
                         <div className="absolute bottom-2.5 right-3 left-3 text-white">
                           <div className="font-black text-sm truncate">{b.tripName}</div>
                           <div className="text-[11px] text-white/80 font-medium">
-                            📅 {b.date} · 🎫 <span className="font-mono">{b.code}</span>
+                            <AppIcon name="calendar" /> {b.date} · <AppIcon name="ticket" /> <span className="font-mono">{b.code}</span>
                           </div>
                         </div>
                       </div>
 
                       <div className="p-3.5 space-y-3">
                         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground font-medium">
-                          <span>👥 {b.seats} مقاعد</span>
-                          <span>🚘 {b.guideName}</span>
-                          <span>💰 {b.price}</span>
+                          <span><AppIcon name="users" /> {b.seats} مقاعد</span>
+                          <span><AppIcon name="car" /> {b.guideName}</span>
+                          <span><AppIcon name="banknote" /> {b.price}</span>
                         </div>
 
                         {canRate ? (
@@ -685,15 +686,15 @@ function TouristDashboard() {
                                 onClick={() => openReview(b)}
                                 className="mt-1.5 text-[11px] font-black text-[#0B4F57] hover:underline cursor-pointer"
                               >
-                                ✏️ تعديل تقييمك
+                                <AppIcon name="pen" /> تعديل تقييمك
                               </button>
                             )}
                           </div>
                         ) : (
                           <div className="rounded-xl p-2.5 bg-slate-50 border border-slate-200 text-[11px] text-slate-500 font-bold">
                             {cancelled
-                              ? "🚫 أُلغي هذا الحجز، لذلك لا يمكن تقييم الرحلة."
-                              : "⏳ التقييم يُتاح بعد انتهاء الرحلة."}
+                              ? "أُلغي هذا الحجز، لذلك لا يمكن تقييم الرحلة."
+                              : "التقييم يُتاح بعد انتهاء الرحلة."}
                           </div>
                         )}
 
@@ -702,7 +703,7 @@ function TouristDashboard() {
                             onClick={() => setTicketModal(b)}
                             className="text-[11px] font-bold px-3 py-1.5 rounded-lg border border-[#0B4F57]/25 text-[#0B4F57] hover:bg-[#0B4F57] hover:text-white transition cursor-pointer"
                           >
-                            📱 عرض التذكرة
+                            <AppIcon name="mobile" /> عرض التذكرة
                           </button>
                         </div>
                       </div>
@@ -725,7 +726,7 @@ function TouristDashboard() {
               onClick={() => setPrivateModalOpen(true)}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#B85D36] hover:bg-[#a04e2c] text-white font-black text-xs transition shadow-sm cursor-pointer"
             >
-              <span>👑</span>
+              <span><AppIcon name="crown" /></span>
               <span>{isAr ? "طلب رحلة خاصة جديدة" : "New Private Trip"}</span>
             </button>
           }
@@ -733,7 +734,7 @@ function TouristDashboard() {
           {privateTrips.length === 0 ? (
             <div className="text-center py-10 px-4 rounded-xl border border-dashed border-border bg-[#FAF7F2]/50">
               <div className="w-12 h-12 mx-auto rounded-xl bg-amber-500/10 text-amber-600 grid place-items-center text-2xl mb-2">
-                👑
+                <AppIcon name="crown" />
               </div>
               <h3 className="text-sm font-bold text-foreground">لا توجد لديك طلبات رحلات خاصة VIP حالياً</h3>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-1 mb-4 leading-relaxed">
@@ -744,7 +745,7 @@ function TouristDashboard() {
                 onClick={() => setPrivateModalOpen(true)}
                 className="inline-flex items-center gap-1.5 px-4 h-9 rounded-xl bg-[#B85D36] hover:bg-[#a04e2c] text-white font-bold text-xs transition shadow-sm cursor-pointer"
               >
-                <span>👑</span>
+                <span><AppIcon name="crown" /></span>
                 <span>{isAr ? "طلب رحلة خاصة جديدة" : "Request New Private Trip"}</span>
               </button>
             </div>
@@ -781,7 +782,7 @@ function TouristDashboard() {
                           </span>
                           {p.places && p.places.length > 0 ? (
                             <div className="flex flex-wrap gap-1.5 items-center">
-                              <span className="text-xs font-bold text-slate-700">🏛️ الوجهة والمعالم:</span>
+                              <span className="text-xs font-bold text-slate-700"><AppIcon name="landmark" /> الوجهة والمعالم:</span>
                               {p.places.map((pl: any, idx: number) => (
                                 <span key={idx} className="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-900 font-bold text-xs border border-amber-200">
                                   {pl.place_name || pl.name || pl}
@@ -795,13 +796,13 @@ function TouristDashboard() {
 
                         {p.customer_requirements && (
                           <div className="text-xs text-amber-950 bg-amber-50/70 p-2 rounded-lg border border-amber-200 leading-relaxed">
-                            <span className="font-bold text-amber-900 ml-1">📝 متطلبات وملاحظات الرحلة:</span>
+                            <span className="font-bold text-amber-900 ml-1"><AppIcon name="pen" /> متطلبات وملاحظات الرحلة:</span>
                             <span>{p.customer_requirements}</span>
                           </div>
                         )}
 
                         <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-3 font-medium items-center">
-                          <span>🧭 المرشد السياحي: <b>{p.guide_name || p.guide_license_number || "بمعرفة الإدارة"}</b></span>
+                          <span><AppIcon name="compass" /> المرشد السياحي: <b>{p.guide_name || p.guide_license_number || "بمعرفة الإدارة"}</b></span>
                           {p.assigned_vehicle && (
                             <button
                               type="button"
@@ -817,8 +818,8 @@ function TouristDashboard() {
                               })}
                               className="inline-flex items-center gap-1.5 text-emerald-800 font-bold hover:text-emerald-950 hover:underline cursor-pointer bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 transition"
                             >
-                              <span>🚍 مركبة النقل: <b>{p.assigned_vehicle}</b> {p.vehicle_model ? `(${p.vehicle_model})` : ""}</span>
-                              <span className="text-[11px] bg-emerald-600 text-white px-1.5 py-0.2 rounded font-black">تفاصيل 👁️</span>
+                              <span><AppIcon name="bus" /> مركبة النقل: <b>{p.assigned_vehicle}</b> {p.vehicle_model ? `(${p.vehicle_model})` : ""}</span>
+                              <span className="text-[11px] bg-emerald-600 text-white px-1.5 py-0.2 rounded font-black">تفاصيل <AppIcon name="eye" /></span>
                             </button>
                           )}
                         </div>
@@ -829,9 +830,9 @@ function TouristDashboard() {
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs bg-stone-50 p-3 rounded-xl font-medium text-stone-700 border border-stone-200/60">
-                      <div>📅 <b>تاريخ الانطلاق:</b> <span className="font-bold text-slate-900">{formatTripDate(p.preferred_start_date)}</span></div>
-                      <div>⏳ <b>المدة:</b> {p.duration_days} {p.duration_days > 1 ? "أيام" : "يوم واحد"}</div>
-                      <div className="col-span-2 sm:col-span-1">👥 <b>المرافقون:</b> {p.number_of_companions} أفراد</div>
+                      <div><AppIcon name="calendar" /> <b>تاريخ الانطلاق:</b> <span className="font-bold text-slate-900">{formatTripDate(p.preferred_start_date)}</span></div>
+                      <div><AppIcon name="hourglass" /> <b>المدة:</b> {p.duration_days} {p.duration_days > 1 ? "أيام" : "يوم واحد"}</div>
+                      <div className="col-span-2 sm:col-span-1"><AppIcon name="users" /> <b>المرافقون:</b> {p.number_of_companions} أفراد</div>
                     </div>
 
                     {/* Proposal Details & Station Itinerary (when Quoted) */}
@@ -851,7 +852,7 @@ function TouristDashboard() {
                           {p.assigned_vehicle && (
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-bold text-[11px]">
-                                🚍 المركبة المخصصة: {p.assigned_vehicle} {p.vehicle_model ? `(${p.vehicle_model})` : ""}
+                                <AppIcon name="bus" /> المركبة المخصصة: {p.assigned_vehicle} {p.vehicle_model ? `(${p.vehicle_model})` : ""}
                               </span>
                               <button
                                 type="button"
@@ -867,7 +868,7 @@ function TouristDashboard() {
                                 })}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] shadow-2xs transition cursor-pointer"
                               >
-                                <span>👁️</span>
+                                <span><AppIcon name="eye" /></span>
                                 <span>معاينة تفاصيل المركبة</span>
                               </button>
                             </div>
@@ -896,7 +897,7 @@ function TouristDashboard() {
                           <div className="space-y-2">
                             <div className="font-black text-emerald-950 flex items-center justify-between">
                               <span className="flex items-center gap-1.5">
-                                <span>🧭</span>
+                                <span><AppIcon name="compass" /></span>
                                 <span>
                                   جدول محطات الرحلة المقترح ({parsedSteps.length} محطات - {p.duration_days > 1 ? "برنامج الأيام" : "جدول الساعات"}):
                                 </span>
@@ -941,7 +942,7 @@ function TouristDashboard() {
                                 onClick={() => handleTouristDecision(p.private_trip_id, "مؤكدة")}
                                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs transition cursor-pointer shadow-xs flex items-center gap-1.5"
                               >
-                                <span>✅</span>
+                                <span><AppIcon name="check" /></span>
                                 <span>قبول وتأكيد الحجز</span>
                               </button>
                               <button
@@ -953,7 +954,7 @@ function TouristDashboard() {
                                 }}
                                 className="px-3.5 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 font-bold text-xs transition cursor-pointer flex items-center gap-1"
                               >
-                                <span>❌</span>
+                                <span><AppIcon name="x" /></span>
                                 <span>إلغاء الطلب</span>
                               </button>
                             </div>
@@ -963,7 +964,7 @@ function TouristDashboard() {
                         {isConfirmed && (
                           <div className="pt-2 border-t border-emerald-200 text-xs text-emerald-800 font-bold flex items-center justify-between flex-wrap gap-2">
                             <span className="flex items-center gap-1.5">
-                              <span>✅</span>
+                              <span><AppIcon name="check" /></span>
                               <span>تم تأكيد حجز هذه الرحلة الخاصة بنجاح وفق الجدول المعتمد أعلاه.</span>
                             </span>
                             <span className="text-[11px] text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md font-black">
@@ -974,7 +975,7 @@ function TouristDashboard() {
 
                         {isCancelled && (
                           <div className="pt-2 border-t border-red-200 text-xs text-red-700 font-bold flex items-center gap-1.5">
-                            <span>❌</span>
+                            <span><AppIcon name="x" /></span>
                             <span>تم إلغاء هذه الرحلة الخاصة ({p.status_order}).</span>
                           </div>
                         )}
@@ -982,7 +983,7 @@ function TouristDashboard() {
                     ) : (
                       <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-900 flex items-center justify-between flex-wrap gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="text-xl">⏳</span>
+                          <span className="text-xl"><AppIcon name="hourglass" /></span>
                           <div>
                             <span className="font-bold block">الطلب قيد المراجعة وإعداد الجدول الزمني من الإدارة</span>
                             <span className="text-[11px] text-amber-700">تقوم إدارة المنصة بدراسة المسار وتعيين مركبة النقل وإعداد محطات الرحلة وحساب التكلفة.</span>
@@ -1016,7 +1017,7 @@ function TouristDashboard() {
       {/* Favorites Wishlist Tab */}
       {active === "favorites" && (
         <SectionCard
-          title="مفضلتي ❤️"
+          title="مفضلتي "
           action={
             <span className="text-xs font-bold text-muted-foreground">
               {favorites.size} عناصر محفوظة بحسابك
@@ -1032,7 +1033,7 @@ function TouristDashboard() {
         <SectionCard title={isAr ? "تعليمات السداد" : "Payment Instructions"}>
           <div className="space-y-4 text-right">
             <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1.5 text-amber-900 font-medium leading-relaxed">
-              <div className="text-sm font-bold text-amber-800">📌 الدفع الفيزيائي بموقع الشركة:</div>
+              <div className="text-sm font-bold text-amber-800"><AppIcon name="pushpin" /> الدفع الفيزيائي بموقع الشركة:</div>
               <p>تسهيلاً على السياح وحفاظاً على الشفافية، يتم تأكيد وسداد كافة الرحلات والحجوزات <b>فيزيائياً ونقداً بمقر وموقع شركة النقل المعتمد</b> أو المكتب الرئيسي لمنصة دلّني.</p>
             </div>
 
@@ -1116,6 +1117,7 @@ function TouristDashboard() {
               حفظ وتحديث بيانات الحساب ✓
             </button>
           </form>
+          <DeleteAccountBox />
         </SectionCard>
       )}
 
@@ -1124,11 +1126,11 @@ function TouristDashboard() {
         <Modal open={!!ticketModal} onClose={() => setTicketModal(null)} size="lg">
           {(() => {
             const cancelled = ticketModal.status === "ملغية";
-            const facts: { icon: string; label: string; value: string; sub?: string }[] = [
-              { icon: "🗓️", label: "التاريخ", value: ticketModal.date, sub: ticketModal.time || undefined },
-              { icon: "📍", label: "الانطلاق", value: ticketModal.pickup.replace(/^نقطة الانطلاق:\s*/, "") },
-              { icon: "🧭", label: "المرشد السياحي", value: ticketModal.guideName },
-              { icon: "🚌", label: "الناقل", value: ticketModal.companyName, sub: ticketModal.vehicleModel !== "غير محدد" ? ticketModal.vehicleModel : undefined },
+            const facts: { icon: ReactNode; label: string; value: string; sub?: string }[] = [
+              { icon: <AppIcon name="calendar" />, label: "التاريخ", value: ticketModal.date, sub: ticketModal.time || undefined },
+              { icon: <AppIcon name="pin" />, label: "الانطلاق", value: ticketModal.pickup.replace(/^نقطة الانطلاق:\s*/, "") },
+              { icon: <AppIcon name="compass" />, label: "المرشد السياحي", value: ticketModal.guideName },
+              { icon: <AppIcon name="bus" />, label: "الناقل", value: ticketModal.companyName, sub: ticketModal.vehicleModel !== "غير محدد" ? ticketModal.vehicleModel : undefined },
             ];
             return (
               <div className="bg-[#F4F1EA] p-3 sm:p-5 rounded-3xl text-right" dir="rtl">
@@ -1138,7 +1140,7 @@ function TouristDashboard() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 text-[11px] font-bold text-teal-100">
-                          <span className="px-2 py-0.5 rounded-full bg-white/15">🎫 تذكرة إلكترونية</span>
+                          <span className="px-2 py-0.5 rounded-full bg-white/15"><AppIcon name="ticket" /> تذكرة إلكترونية</span>
                           <span className="px-2 py-0.5 rounded-full bg-white/15">{ticketModal.type}</span>
                         </div>
                         <h3 className="mt-2 text-lg sm:text-xl font-black leading-snug">{ticketModal.tripName}</h3>
@@ -1164,11 +1166,11 @@ function TouristDashboard() {
                       </div>
                       <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[#1ABC9C]/10 border border-[#1ABC9C]/20">
                         <div>
-                          <div className="text-[11px] font-bold text-[#0E8C74]">👥 المقاعد</div>
+                          <div className="text-[11px] font-bold text-[#0E8C74]"><AppIcon name="users" /> المقاعد</div>
                           <div className="text-base font-black text-[#0F172A]">{ticketModal.seats} {ticketModal.seats === 1 ? "مقعد" : "مقاعد"}</div>
                         </div>
                         <div className="text-left">
-                          <div className="text-[11px] font-bold text-[#0E8C74]">💰 الإجمالي</div>
+                          <div className="text-[11px] font-bold text-[#0E8C74]"><AppIcon name="banknote" /> الإجمالي</div>
                           <div className="text-base font-black text-[#0F172A]">{ticketModal.price}</div>
                         </div>
                       </div>
@@ -1197,7 +1199,7 @@ function TouristDashboard() {
 
                   {/* Footer */}
                   <div className="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                    <div className="text-[11px] text-slate-500 font-semibold">💡 يُرجى التواجد بنقطة الانطلاق قبل 30 دقيقة من الموعد</div>
+                    <div className="text-[11px] text-slate-500 font-semibold"><AppIcon name="idea" /> يُرجى التواجد بنقطة الانطلاق قبل 30 دقيقة من الموعد</div>
                     <div className="flex gap-2">
                       <button
                         onClick={() => window.print()}
@@ -1224,11 +1226,11 @@ function TouristDashboard() {
       {reviewModalTicket && (() => {
         const shownStars = hoverStar || reviewStars;
         const moods = [
-          { face: "😞", label: "تجربة غير مرضية", ink: "text-rose-600", bg: "from-rose-50 to-white" },
-          { face: "😕", label: "تحتاج لتحسين", ink: "text-orange-600", bg: "from-orange-50 to-white" },
-          { face: "😐", label: "مقبولة", ink: "text-amber-600", bg: "from-amber-50 to-white" },
-          { face: "😊", label: "جيدة جداً", ink: "text-emerald-600", bg: "from-emerald-50 to-white" },
-          { face: "🤩", label: "ممتازة جداً", ink: "text-teal-700", bg: "from-teal-50 to-white" },
+          { face: <AppIcon name="frown" />, label: "تجربة غير مرضية", ink: "text-rose-600", bg: "from-rose-50 to-white" },
+          { face: <AppIcon name="frown" />, label: "تحتاج لتحسين", ink: "text-orange-600", bg: "from-orange-50 to-white" },
+          { face: <AppIcon name="meh" />, label: "مقبولة", ink: "text-amber-600", bg: "from-amber-50 to-white" },
+          { face: <AppIcon name="smile" />, label: "جيدة جداً", ink: "text-emerald-600", bg: "from-emerald-50 to-white" },
+          { face: <AppIcon name="smile-plus" />, label: "ممتازة جداً", ink: "text-teal-700", bg: "from-teal-50 to-white" },
         ];
         const mood = moods[shownStars - 1];
         const quickTags = reviewStars >= 4
@@ -1256,14 +1258,14 @@ function TouristDashboard() {
                     {reviewModalTicket.type} · {reviewModalTicket.date}
                   </div>
                   <h3 className="font-black text-base leading-snug truncate">{reviewModalTicket.tripName}</h3>
-                  <div className="text-[11px] text-white/70 font-medium truncate">🧭 {reviewModalTicket.guideName}</div>
+                  <div className="text-[11px] text-white/70 font-medium truncate"><AppIcon name="compass" /> {reviewModalTicket.guideName}</div>
                 </div>
               </div>
 
               {reviewSuccessMsg ? (
                 <div className="px-6 py-10 text-center animate-in fade-in zoom-in-95 duration-300">
                   <div className="w-20 h-20 mx-auto rounded-full bg-emerald-100 grid place-items-center text-4xl animate-in zoom-in-50 duration-500">✓</div>
-                  <h4 className="mt-4 font-black text-lg text-foreground">شكراً لك! 🎉</h4>
+                  <h4 className="mt-4 font-black text-lg text-foreground">شكراً لك! <AppIcon name="party" /></h4>
                   <p className="text-xs text-muted-foreground mt-1">تم حفظ تقييمك، وسيظهر في صفحة الرحلة لباقي السياح.</p>
                   <div className="flex justify-center gap-0.5 mt-3" dir="ltr">
                     {[1, 2, 3, 4, 5].map((s) => (
@@ -1342,7 +1344,7 @@ function TouristDashboard() {
 
                   {reviewErrorMsg && (
                     <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-bold animate-in fade-in slide-in-from-top-1">
-                      ⚠️ {reviewErrorMsg}
+                      <AppIcon name="alert" /> {reviewErrorMsg}
                     </div>
                   )}
 
@@ -1358,7 +1360,7 @@ function TouristDashboard() {
                           جاري الإرسال...
                         </>
                       ) : (
-                        <>إرسال التقييم ⭐</>
+                        <>إرسال التقييم <AppIcon name="star" /></>
                       )}
                     </button>
                     <button
@@ -1451,6 +1453,71 @@ function Field({
         }`}
       />
       {error && <div className="text-[11px] text-red-500 mt-1 font-bold">{error}</div>}
+    </div>
+  );
+}
+
+/**
+ * The tourist deletes their own account (POST /auth/delete-account). Refused while a booking or a private trip is still
+ * to come; otherwise the personal data is wiped for good and past bookings stay without a name.
+ */
+function DeleteAccountBox() {
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (!password) return setError("اكتب كلمة المرور لتأكيد حذف الحساب.");
+    if (!(await platformConfirm("سيُحذف حسابك وبياناتك الشخصية نهائياً ولا يمكن التراجع عن ذلك. هل تريد المتابعة؟"))) return;
+    setBusy(true);
+    const res = await laravelRequest("POST", "/auth/delete-account", { password });
+    setBusy(false);
+    if (!res.ok) return setError(res.error || "تعذّر حذف الحساب، حاول مرة أخرى.");
+    clearStoredSession();
+    alert("تم حذف حسابك وبياناتك الشخصية نهائياً. شكراً لاستخدامك منصة «دلّني».");
+    window.location.href = "/";
+  };
+
+  return (
+    <div className="mt-6 pt-5 border-t border-red-100">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="text-sm font-black text-red-700">حذف الحساب</div>
+          <p className="text-xs text-slate-500 mt-1 max-w-md leading-relaxed">
+            تُحذف بياناتك الشخصية نهائياً (الاسم والبريد والهاتف والمفضلة والإشعارات). حجوزاتك السابقة تبقى في سجلات المنصة دون اسمك.
+            لا يمكن الحذف ما دام لديك حجز في رحلة لم تنتهِ.
+          </p>
+        </div>
+        {!open && (
+          <button type="button" onClick={() => setOpen(true)} className="h-9 px-4 rounded-xl border border-red-200 text-red-700 hover:bg-red-50 text-xs font-black transition">
+            حذف حسابي
+          </button>
+        )}
+      </div>
+      {open && (
+        <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-2">
+          <label className="flex-1 min-w-52">
+            <span className="text-xs font-bold text-slate-700 mb-1 block">كلمة المرور للتأكيد</span>
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm outline-none focus:border-red-400"
+            />
+          </label>
+          <button type="button" onClick={() => { setOpen(false); setPassword(""); setError(""); }} className="h-10 px-4 rounded-xl border border-slate-300 text-xs font-black">
+            إلغاء
+          </button>
+          <button disabled={busy} className="h-10 px-4 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-black transition">
+            {busy ? "جارٍ الحذف..." : "حذف الحساب نهائياً"}
+          </button>
+          {error && <div className="w-full text-xs font-bold text-red-700">{error}</div>}
+        </form>
+      )}
     </div>
   );
 }

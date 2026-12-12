@@ -239,8 +239,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               child: EmptyState(
                 icon: Icons.favorite_border_rounded,
                 title: context.tr('مفضلتك فارغة', 'Your favourites are empty'),
-                message: context.tr('اضغط على ❤️ في أي رحلة أو معلم أو فندق أو مطعم لتجده هنا بسرعة.',
-                    'Tap ❤️ on any trip, landmark, hotel or restaurant to find it here quickly.'),
+                message: context.tr('اضغط على رمز القلب في أي رحلة أو معلم أو فندق أو مطعم لتجده هنا بسرعة.',
+                    'Tap the heart on any trip, landmark, hotel or restaurant to find it here quickly.'),
                 actionLabel: context.tr('استكشف الآن', 'Explore now'),
                 onAction: () {
                   Navigator.of(context).popUntil((r) => r.isFirst);

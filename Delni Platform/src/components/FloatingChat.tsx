@@ -4,6 +4,8 @@ import { ArrowUp, ImagePlus, Sparkles, X } from "lucide-react";
 import { LARAVEL_AI_API_URL, LARAVEL_API_URL, laravelRequest } from "@/lib/api";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
 import { useLanguage } from "@/lib/i18n";
+import { FLOATING_OPEN_EVENT } from "@/components/DashboardSupportChatModal";
+import { useBlockingOverlay } from "@/lib/floating";
 
 // Answers use light Markdown: **bold** words, "### " headings and "- " bullets (rendered as React text, never as HTML)
 function richText(text: string) {
@@ -39,6 +41,7 @@ export function FloatingChat() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { language, dir } = useLanguage();
   const [open, setOpen] = useState(false);
+  const covered = useBlockingOverlay();
 
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -53,8 +56,20 @@ export function FloatingChat() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, typing, open, pendingImage]);
 
-  // The assistant shows on the public pages only: not on sign-in/sign-up nor in the dashboards (they have their own support window)
-  if (path.startsWith("/support") || path.startsWith("/auth") || path.startsWith("/dashboard")) {
+  // Support window and assistant float on opposite sides; on a narrow screen opening one closes the other
+  useEffect(() => {
+    if (!open) return;
+    window.dispatchEvent(new CustomEvent(FLOATING_OPEN_EVENT, { detail: "ai" }));
+    const other = (e: Event) => {
+      if ((e as CustomEvent).detail !== "ai" && window.innerWidth < 900) setOpen(false);
+    };
+    window.addEventListener(FLOATING_OPEN_EVENT, other);
+    return () => window.removeEventListener(FLOATING_OPEN_EVENT, other);
+  }, [open]);
+
+  // The assistant floats over every page, dashboards included, so it can be used while working; it stays off the
+  // sign-in/sign-up pages and the visitors' support page
+  if (path.startsWith("/support") || path.startsWith("/auth")) {
     return null;
   }
   if (/^\/(login|signup)\b/.test(path)) return null;
@@ -123,23 +138,27 @@ export function FloatingChat() {
   const suggestions = ar
     ? ["ما أجمل المعالم في ليبيا؟", "ماذا أرتدي عند زيارة غدامس؟", "أشهر الأكلات الليبية", "ما الرحلات المتاحة الآن؟"]
     : ["Must-see places in Libya?", "What should I wear in Ghadames?", "Famous Libyan dishes", "Which trips are open now?"];
-  const side = ar ? "left-6" : "right-6";
+  const side = ar ? "left-3 sm:left-6" : "right-3 sm:right-6";
 
   return (
     <>
       {/* Launcher: a round orange button with the sparkle (the assistant) */}
+      {!(covered && !open) && (
       <button
+        data-floating
         onClick={() => setOpen((o) => !o)}
         aria-label={ar ? "ذكاء دلّني" : "Delni AI"}
         title={ar ? "ذكاء دلّني" : "Delni AI"}
         aria-expanded={open}
-        className={`fixed bottom-6 ${side} z-[90] hidden md:grid place-items-center w-[60px] h-[60px] rounded-full text-white bg-gradient-to-l from-[#EE8A45] to-[#D2621F] shadow-[0_12px_30px_-10px_rgba(210,98,31,0.8)] ring-1 ring-white/25 transition-[transform,box-shadow] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-10px_rgba(210,98,31,0.9)] active:translate-y-0 active:scale-[0.95]`}
+        className={`fixed bottom-6 ${side} z-[90] grid place-items-center w-14 h-14 sm:w-[60px] sm:h-[60px] rounded-full text-white bg-gradient-to-l from-[#EE8A45] to-[#D2621F] shadow-[0_12px_30px_-10px_rgba(210,98,31,0.8)] ring-1 ring-white/25 transition-[transform,box-shadow] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-10px_rgba(210,98,31,0.9)] active:translate-y-0 active:scale-[0.95]`}
       >
         {open ? <X className="w-6 h-6" strokeWidth={2.5} /> : <Sparkles className="w-7 h-7" strokeWidth={2} />}
       </button>
+      )}
 
       {open && (
         <div
+          data-floating
           dir={dir}
           style={{ transformOrigin: ar ? "bottom left" : "bottom right", animation: "delni-chat-in 220ms var(--ease-out) both" }}
           className={`fixed bottom-[88px] ${side} z-[95] w-[94vw] max-w-[400px] h-[76vh] max-h-[640px] flex flex-col overflow-hidden rounded-[28px] bg-white text-[#0B1B2B] ring-1 ring-black/[0.06] shadow-[0_30px_70px_-25px_rgba(11,27,43,0.45)]`}
@@ -174,7 +193,7 @@ export function FloatingChat() {
             {messages.length === 0 && (
               <div className="pt-1">
                 <div className="bg-white rounded-2xl rounded-ss-md px-4 py-3.5 ring-1 ring-black/[0.05] text-[13.5px] leading-relaxed max-w-[90%]">
-                  <div className="font-bold mb-1">{ar ? "أهلاً بك 👋" : "Welcome 👋"}</div>
+                  <div className="font-bold mb-1">{ar ? "أهلاً بك " : "Welcome "}</div>
                   {ar
                     ? "اسألني عن أي شيء في ليبيا: المعالم والطقس والزي والأكلات والرحلات، أو أرسل صورة وأخبرك بما فيها."
                     : "Ask me anything about Libya: places, weather, dress, food and trips, or send a photo and I'll tell you what's in it."}

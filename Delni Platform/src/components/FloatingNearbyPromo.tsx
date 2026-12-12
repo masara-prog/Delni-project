@@ -122,7 +122,7 @@ export const FloatingNearbyPromo: React.FC<FloatingNearbyPromoProps> = ({
       <button
         type="button"
         onClick={() => setFolded(false)}
-        className="fixed bottom-4 right-4 z-40 flex items-center gap-2 pl-4 pr-2 h-12 rounded-full bg-[#00736F] text-white shadow-[0_10px_30px_rgba(0,115,111,0.4)] hover:scale-105 active:scale-95 transition cursor-pointer animate-in fade-in zoom-in-90 duration-300"
+        className="fixed bottom-[96px] right-4 z-40 flex items-center gap-2 pl-4 pr-2 h-12 rounded-full bg-[#00736F] text-white shadow-[0_10px_30px_rgba(0,115,111,0.4)] hover:scale-105 active:scale-95 transition cursor-pointer animate-in fade-in zoom-in-90 duration-300"
         aria-label={isAr ? "عرض العروض القريبة" : "Show nearby offers"}
       >
         <span className="relative w-8 h-8 rounded-full bg-white/15 grid place-items-center">
@@ -139,7 +139,7 @@ export const FloatingNearbyPromo: React.FC<FloatingNearbyPromoProps> = ({
   return (
     <aside
       aria-label={isAr ? "فنادق ومطاعم قريبة من مسار الرحلة" : "Hotels and restaurants near the trip"}
-      className="fixed bottom-4 right-4 z-40 w-[calc(100vw-2rem)] max-w-[330px] text-right select-none"
+      className="fixed bottom-[96px] right-4 z-40 w-[calc(100vw-2rem)] max-w-[330px] text-right select-none"
       dir={isAr ? "rtl" : "ltr"}
     >
       {/* Header */}

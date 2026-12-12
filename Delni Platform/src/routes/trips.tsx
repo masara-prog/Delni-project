@@ -70,7 +70,8 @@ import type { CityDestinationItem } from "@/lib/attractionsData";
 import { Footer } from "@/components/Footer";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { 
-  apiGetDailyTrips, 
+  apiGetDailyTrips,
+  SEATS_CHANGED_EVENT,
   apiGetWeeklyTrips, 
   apiGetHotels, 
   apiGetRestaurants, 
@@ -2208,7 +2209,21 @@ function TripsPage() {
     };
 
     fetchDbTrips();
+    // Seats left change with every booking: reload after a booking or cancellation, and when the tourist comes back to the tab
+    const reload = () => { void fetchDbTrips(); };
+    const onVisible = () => { if (document.visibilityState === "visible") reload(); };
+    window.addEventListener(SEATS_CHANGED_EVENT, reload);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener(SEATS_CHANGED_EVENT, reload);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
+
+  // The open trip follows the reloaded list, so its seats left stay current
+  useEffect(() => {
+    setActiveTripDetails((open) => (open ? liveDbTrips.find((t) => t.id === open.id) || open : open));
+  }, [liveDbTrips]);
 
   const allTrips = useMemo(
     () => liveDbTrips,
@@ -2786,8 +2801,8 @@ function TripsPage() {
             </h3>
             <p className="text-xs text-slate-500 font-semibold max-w-md mx-auto mb-4">
               {isAr
-                ? "سيتم إدراج الرحلات اليومية والأسبوعية هنا فور قيام إدارة المنصة بإنشائها ونشرها. يمكنك أيضاً طلب رحلة خاصة مخصصة بالكامل."
-                : "Trips created by the administration will appear here live. You can also design your own custom private tour."}
+                ? "تظهر الرحلات اليومية والأسبوعية هنا بعد أن تنشئها إدارة المنصة ويوافق عليها المرشد المكلَّف بها. يمكنك أيضاً طلب رحلة خاصة مخصصة بالكامل."
+                : "Daily and weekly trips appear here once the administration creates them and the assigned guide accepts them. You can also design your own custom private tour."}
             </p>
             <button
               type="button"

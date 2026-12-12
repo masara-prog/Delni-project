@@ -23,6 +23,7 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useLanguage } from "@/lib/i18n";
 
+import { AppIcon } from "@/components/AppIcon";
 // Same cleanup as the mobile app: no leading emoji / code in the title; codes keep their left-to-right order in the body
 const CODE_RE = /(?:BK[DW]|PRV)-[0-9-]+/;
 const notifCode = (n: { title?: string; body?: string }) => (`${n.title || ""} ${n.body || ""}`.match(CODE_RE) || [])[0] || null;
@@ -164,7 +165,7 @@ export function NotificationBell() {
           {/* Header */}
           <div className="p-3.5 bg-slate-900 text-white flex items-center justify-between gap-2 shadow-sm">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-base shrink-0">🔔</span>
+              <span className="text-base shrink-0"><AppIcon name="bell" /></span>
               <div className="min-w-0">
                 <h4 className="font-black text-xs sm:text-sm text-white truncate">
                   {isAr ? "التنبيهات والإشعارات الحية" : "Live Notifications"}

@@ -50,6 +50,15 @@ if errorlevel 1 (
     echo        already running
 )
 
+echo  [+] Scheduler (daily data cleanup, contract alerts, guide reply timeout) ...
+rem Runs the server's scheduled tasks (php artisan schedule:work), e.g. the data retention cleanup at 03:00.
+tasklist /v /fo csv | findstr /c:"Delni Scheduler" > nul
+if errorlevel 1 (
+    start "Delni Scheduler - keep open" /min /d "%BACKEND%" cmd /k php artisan schedule:work
+) else (
+    echo        already running
+)
+
 echo.
 echo  Waiting for the servers to be ready ...
 timeout /t 12 > nul
@@ -76,6 +85,6 @@ echo    - Platform (website):   http://localhost:8080
 echo    - App:                  http://127.0.0.1:5050
 echo    - App on the phone:     open the Delni app (run Connect_Phone.bat if it does not load)
 echo.
-echo   Keep the four black windows open while you use Delni.
+echo   Keep the black windows open while you use Delni.
 echo  ==========================================================
 pause

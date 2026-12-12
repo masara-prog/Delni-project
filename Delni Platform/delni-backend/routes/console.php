@@ -23,6 +23,19 @@ Artisan::command('guides:reply-timeout', function () {
 
 \Illuminate\Support\Facades\Schedule::command('guides:reply-timeout')->everyFiveMinutes();
 
+// Data retention policy (config/retention.php): inactive tourist accounts warned, deactivated, then anonymised;
+// rejected guides' licence files and ended companies' insurance images deleted; expired tokens and codes, old
+// notifications and idle support chats deleted. --dry-run only counts. Bookings and other financial records are never deleted.
+Artisan::command('data:cleanup {--dry-run : Count what would be done without changing anything}', function () {
+    $report = (new \App\Support\DataRetention())->run((bool) $this->option('dry-run'));
+    foreach ($report as $step => $count) {
+        $this->line(str_pad($step, 42) . $count);
+    }
+    $this->info($this->option('dry-run') ? 'Dry run: nothing was changed.' : 'Data retention cleanup done.');
+})->purpose('Apply the data retention policy (accounts, personal files, technical data)');
+
+\Illuminate\Support\Facades\Schedule::command('data:cleanup')->dailyAt('03:00');
+
 // One-off: images saved inside the database as base64 text (older records) become files under public/uploads,
 // so lists such as /api/guides and /api/places no longer carry megabytes of image text. New uploads are files already.
 Artisan::command('images:extract', function () {

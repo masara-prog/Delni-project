@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { useLanguage } from "@/lib/i18n";
+import { NearbyPlaces } from "@/components/NearbyPlaces";
 import { FavoriteButton } from "@/components/FavoriteButton";
 
+import { AppIcon } from "@/components/AppIcon";
 export type RestaurantData = {
   id: string;
   name: string;
@@ -32,10 +34,13 @@ export function RestaurantDetailsModal({
   restaurant,
   open,
   onClose,
+  onOpenNearby,
 }: {
   restaurant: RestaurantData | null;
   open: boolean;
   onClose: () => void;
+  // Opens another place of the same kind (picked in "nearby places") in this window
+  onOpenNearby?: (id: string) => void;
 }) {
   const { language, dir } = useLanguage();
   const isAr = language === "ar";
@@ -103,11 +108,11 @@ export function RestaurantDetailsModal({
   const partnershipStatus = restaurant.partnership_status || "شريك معتمد";
 
   const photoCaptions = [
-    { title: isAr ? "الجلسات والأجواء العامة" : "Ambiance & Dining Hall", icon: "✨" },
-    { title: isAr ? "الأطباق والوجبات الطازجة" : "Specialty Dishes & Menu", icon: "🍽️" },
-    { title: isAr ? "المشروبات والضيافة الليبية" : "Beverages & Traditional Tea", icon: "☕" },
-    { title: isAr ? "الواجهة والموقع الخارجي" : "Exterior & Venue", icon: "🏛️" },
-    { title: isAr ? "جلسات العائلات والخصوصية" : "Family & Private Seating", icon: "👪" },
+    { title: isAr ? "الجلسات والأجواء العامة" : "Ambiance & Dining Hall", icon: <AppIcon name="sparkles" /> },
+    { title: isAr ? "الأطباق والوجبات الطازجة" : "Specialty Dishes & Menu", icon: <AppIcon name="food" /> },
+    { title: isAr ? "المشروبات والضيافة الليبية" : "Beverages & Traditional Tea", icon: <AppIcon name="coffee" /> },
+    { title: isAr ? "الواجهة والموقع الخارجي" : "Exterior & Venue", icon: <AppIcon name="landmark" /> },
+    { title: isAr ? "جلسات العائلات والخصوصية" : "Family & Private Seating", icon: <AppIcon name="users" /> },
   ];
 
   const handleShare = () => {
@@ -143,10 +148,10 @@ export function RestaurantDetailsModal({
           <div className="bg-[#D96B27] text-white px-4 py-2 text-xs font-black flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-2">
               <span className={`w-2 h-2 rounded-full ${partnershipStatus === "غير نشط" ? "bg-slate-400" : "bg-emerald-400 animate-ping"}`} />
-              <span>🍽️ {isAr ? `مطعم ومقهى سياحي معتمد (${partnershipStatus})` : `Verified Partner (${partnershipStatus})`}</span>
+              <span><AppIcon name="food" /> {isAr ? `مطعم ومقهى سياحي معتمد (${partnershipStatus})` : `Verified Partner (${partnershipStatus})`}</span>
             </div>
             <div className="flex items-center gap-2 bg-white/20 px-3 py-0.5 rounded-full text-[11px] font-bold">
-              <span>🏷️ {isAr ? `خصم حصري ${discountPct}% لرواد دلّني` : `Exclusive ${discountPct}% Perk`}</span>
+              <span><AppIcon name="tag" /> {isAr ? `خصم حصري ${discountPct}% لرواد دلّني` : `Exclusive ${discountPct}% Perk`}</span>
             </div>
           </div>
 
@@ -158,7 +163,7 @@ export function RestaurantDetailsModal({
               className="w-10 h-10 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-white text-slate-700 dark:text-slate-200 shadow-lg flex items-center justify-center transition hover:scale-105 active:scale-95 cursor-pointer border border-slate-200 dark:border-slate-700"
               title={isAr ? "مشاركة المطعم" : "Share"}
             >
-              <span>{copiedLink ? "✓" : "🔗"}</span>
+              <span>{copiedLink ? "✓" : <AppIcon name="link" />}</span>
             </button>
             <FavoriteButton
               itemType="restaurant"
@@ -214,7 +219,7 @@ export function RestaurantDetailsModal({
                   {restaurant.name}
                 </h3>
                 <div className="flex items-center gap-2 text-xs text-slate-300">
-                  <span>📍 {restaurant.address || restaurant.city}</span>
+                  <span><AppIcon name="pin" /> {restaurant.address || restaurant.city}</span>
                   <span>·</span>
                   {restaurant.rating && restaurant.rating > 0 ? (
                     <span className="text-amber-400 font-bold">★ {restaurant.rating.toFixed(1)}</span>
@@ -244,7 +249,7 @@ export function RestaurantDetailsModal({
                   onClick={() => setLightboxOpen(true)}
                   className="px-2.5 py-1 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/20 text-[11px] font-black text-white flex items-center gap-1 transition hover:scale-105 cursor-pointer shadow-lg"
                 >
-                  <span>🔍 {isAr ? "تكبير" : "Zoom"}</span>
+                  <span><AppIcon name="search" /> {isAr ? "تكبير" : "Zoom"}</span>
                 </button>
               </div>
             </div>
@@ -257,7 +262,7 @@ export function RestaurantDetailsModal({
               {/* Working Hours */}
               <div className="p-3 rounded-2xl bg-amber-50 dark:from-slate-800 dark:to-slate-800/60 border border-amber-100 dark:border-slate-700 flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-[#D96B27] text-white flex items-center justify-center text-base shrink-0 shadow-sm">
-                  ⏱️
+                  <AppIcon name="timer" />
                 </div>
                 <div>
                   <div className="text-[11px] font-black text-slate-500 dark:text-slate-400">
@@ -275,7 +280,7 @@ export function RestaurantDetailsModal({
               {/* Cuisine & Specialty */}
               <div className="p-3 rounded-2xl bg-teal-50 dark:from-slate-800 dark:to-slate-800/60 border border-teal-100 dark:border-slate-700 flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center text-base shrink-0 shadow-sm">
-                  🍲
+                  <AppIcon name="soup" />
                 </div>
                 <div className="truncate">
                   <div className="text-[11px] font-black text-slate-500 dark:text-slate-400">
@@ -293,7 +298,7 @@ export function RestaurantDetailsModal({
               {/* Location & City */}
               <div className="p-3 rounded-2xl bg-emerald-50 dark:from-slate-800 dark:to-slate-800/60 border border-emerald-100 dark:border-slate-700 flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-base shrink-0 shadow-sm">
-                  📍
+                  <AppIcon name="pin" />
                 </div>
                 <div className="truncate">
                   <div className="text-[11px] font-black text-emerald-800 dark:text-emerald-400">
@@ -313,7 +318,7 @@ export function RestaurantDetailsModal({
             {restaurant.description && (
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1">
                 <div className="text-xs font-black text-[#D96B27] dark:text-amber-400 flex items-center gap-1.5">
-                  <span>🍽️</span>
+                  <span><AppIcon name="food" /></span>
                   <span>{isAr ? "نبذة تعريفية:" : "Overview:"}</span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
@@ -330,19 +335,22 @@ export function RestaurantDetailsModal({
                     key={idx}
                     className="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-[11px] font-bold flex items-center gap-1 shadow-xs"
                   >
-                    <span>✨</span>
+                    <span><AppIcon name="sparkles" /></span>
                     <span>{feat}</span>
                   </span>
                 ))}
               </div>
             )}
+
+            {/* The hotels and restaurants closest to this place */}
+            <NearbyPlaces kind="restaurant" id={String(restaurant.id)} mapsUrl={restaurant.mapsQuery} city={restaurant.city} onOpenSameKind={onOpenNearby} />
           </div>
 
           {/* ── 3. BOTTOM ACTION BAR (Direct Dining Contact - Links Icon Removed) ── */}
           <div className="bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 p-3 sm:px-5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md z-30">
             <div className="flex items-center gap-2.5 w-full sm:w-auto">
               <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 flex items-center justify-center text-base shrink-0">
-                🍽️
+                <AppIcon name="food" />
               </div>
               <div>
                 <div className="text-[11px] font-black text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -366,7 +374,7 @@ export function RestaurantDetailsModal({
                   rel="noreferrer"
                   className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs transition flex items-center gap-1.5 shadow-sm hover:scale-105 active:scale-95"
                 >
-                  <span>💬</span>
+                  <span><AppIcon name="chat" /></span>
                   <span>{isAr ? "واتساب" : "WhatsApp"}</span>
                 </a>
               )}
@@ -376,7 +384,7 @@ export function RestaurantDetailsModal({
                 href={`tel:${restaurant.phone}`}
                 className="px-4 py-2 rounded-xl bg-[#D96B27] hover:opacity-95 text-white font-black text-xs transition flex items-center gap-1.5 shadow-sm hover:scale-105 active:scale-95"
               >
-                <span>📞</span>
+                <span><AppIcon name="phone" /></span>
                 <span>{restaurant.phone || (isAr ? "اتصال" : "Call")}</span>
               </a>
 
@@ -392,7 +400,7 @@ export function RestaurantDetailsModal({
                   rel="noreferrer"
                   className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-black text-xs transition flex items-center gap-1 border border-slate-200 dark:border-slate-700"
                 >
-                  <span>🗺️</span>
+                  <span><AppIcon name="map" /></span>
                   <span>{isAr ? "الخريطة" : "Map"}</span>
                 </a>
               )}

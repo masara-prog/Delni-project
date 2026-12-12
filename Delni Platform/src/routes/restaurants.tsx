@@ -11,6 +11,7 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { NearbyBar } from "@/components/NearbyBar";
 import { formatDistance, orderByDistance, useNearby } from "@/lib/nearby";
 
+import { AppIcon } from "@/components/AppIcon";
 export const Route = createFileRoute("/restaurants")({
   head: () => ({
     meta: [
@@ -134,10 +135,10 @@ function RestaurantDetailsView({
   const photos = uniquePhotos.slice(0, 4);
 
   const photoCaptions = [
-    { title: isAr ? "الأطباق الرئيسية والأجواء" : "Main Dishes & Ambiance", icon: "🍽️" },
-    { title: isAr ? "الجلسات والديكور الداخلي" : "Seating & Interior Décor", icon: "🛋️" },
-    { title: isAr ? "الضيافة والحلويات والمشروبات" : "Beverages & Traditional Tea", icon: "☕" },
-    { title: isAr ? "الواجهة والموقع الخارجي" : "Exterior & Surroundings", icon: "✨" },
+    { title: isAr ? "الأطباق الرئيسية والأجواء" : "Main Dishes & Ambiance", icon: <AppIcon name="food" /> },
+    { title: isAr ? "الجلسات والديكور الداخلي" : "Seating & Interior Décor", icon: <AppIcon name="sofa" /> },
+    { title: isAr ? "الضيافة والحلويات والمشروبات" : "Beverages & Traditional Tea", icon: <AppIcon name="coffee" /> },
+    { title: isAr ? "الواجهة والموقع الخارجي" : "Exterior & Surroundings", icon: <AppIcon name="sparkles" /> },
   ];
 
   const description =
@@ -195,7 +196,7 @@ function RestaurantDetailsView({
               <div className="flex flex-wrap items-center gap-2.5 text-xs font-black">
                 {/* Type Pill */}
                 <span className="px-3 py-1 rounded-xl bg-orange-500/20 border border-orange-400/30 text-orange-300 font-black flex items-center gap-1.5 shadow-xs">
-                  <span>🍽️</span>
+                  <span><AppIcon name="food" /></span>
                   <span>{restaurant.type}</span>
                 </span>
 
@@ -207,12 +208,12 @@ function RestaurantDetailsView({
 
                 {/* City Tag */}
                 <span className="px-3 py-1 rounded-xl bg-white/10 border border-white/15 text-slate-200 font-black">
-                  📍 {restaurant.city}
+                  <AppIcon name="pin" /> {restaurant.city}
                 </span>
 
                 {/* Hours Tag */}
                 <span className="px-3 py-1 rounded-xl bg-white/5 border border-white/10 text-slate-400 font-bold">
-                  🕒 {restaurant.hours}
+                  <AppIcon name="clock" /> {restaurant.hours}
                 </span>
               </div>
 
@@ -222,7 +223,7 @@ function RestaurantDetailsView({
 
               <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-slate-300 font-semibold">
                 <span className="flex items-center gap-1 text-slate-400">
-                  <span>📍</span>
+                  <span><AppIcon name="pin" /></span>
                   <span>{restaurant.address}</span>
                 </span>
                 <span className="text-slate-600">•</span>
@@ -275,7 +276,7 @@ function RestaurantDetailsView({
               <div className="absolute top-4 right-4 left-4 z-20 flex items-center justify-between pointer-events-none">
                 <div className="flex items-center gap-2 pointer-events-auto">
                   <span className="bg-black/70 backdrop-blur-md text-white text-xs font-black px-3.5 py-1.5 rounded-full border border-white/20 shadow-lg flex items-center gap-1.5">
-                    <span>{photoCaptions[activePhoto]?.icon || "🍽️"}</span>
+                    <span>{photoCaptions[activePhoto]?.icon || <AppIcon name="food" />}</span>
                     <span>{photoCaptions[activePhoto]?.title || (isAr ? `صورة ${activePhoto + 1}` : `Photo ${activePhoto + 1}`)}</span>
                   </span>
                   <span className="hidden sm:inline-flex bg-white/20 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 rounded-full border border-white/20">
@@ -291,7 +292,7 @@ function RestaurantDetailsView({
                   }}
                   className="pointer-events-auto bg-white/90 hover:bg-white text-slate-900 text-xs font-black px-3.5 py-1.5 rounded-full shadow-md transition hover:scale-105 active:scale-95 flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>🔍</span>
+                  <span><AppIcon name="search" /></span>
                   <span>{isAr ? "تكبير واستعراض الشاشة الكاملة" : "Expand Fullscreen"}</span>
                 </button>
               </div>
@@ -370,7 +371,7 @@ function RestaurantDetailsView({
                     {/* Badge & Label */}
                     <div className="absolute bottom-2.5 right-3 left-3 z-10 flex items-center justify-between text-white">
                       <div className="text-[11px] sm:text-xs font-black truncate drop-shadow-md flex items-center gap-1">
-                        <span>{photoCaptions[idx]?.icon || "🍽️"}</span>
+                        <span>{photoCaptions[idx]?.icon || <AppIcon name="food" />}</span>
                         <span>{photoCaptions[idx]?.title || `صورة ${idx + 1}`}</span>
                       </div>
                       {isSelected && (
@@ -415,9 +416,9 @@ function RestaurantDetailsView({
             {/* Interactive Tab Navigator */}
             <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xl">
               {[
-                { id: "overview", label: isAr ? "نبذة وتجربة التذوق" : "Culinary Story", icon: "🍽️" },
-                { id: "features", label: isAr ? "الأجواء والجلسات" : "Atmosphere", icon: "🌟" },
-                { id: "location", label: isAr ? "الموقع والمواعيد" : "Hours & Map", icon: "📍" },
+                { id: "overview", label: isAr ? "نبذة وتجربة التذوق" : "Culinary Story", icon: <AppIcon name="food" /> },
+                { id: "features", label: isAr ? "الأجواء والجلسات" : "Atmosphere", icon: <AppIcon name="star" /> },
+                { id: "location", label: isAr ? "الموقع والمواعيد" : "Hours & Map", icon: <AppIcon name="pin" /> },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -439,7 +440,7 @@ function RestaurantDetailsView({
             {activeTab === "overview" && (
               <div className="rounded-3xl bg-slate-800/60 border border-white/10 p-6 sm:p-8 space-y-4 backdrop-blur-xl animate-in fade-in duration-300 shadow-md">
                 <div className="flex items-center gap-2.5 text-amber-400 font-black text-lg sm:text-xl">
-                  <span>🍽️</span>
+                  <span><AppIcon name="food" /></span>
                   <h2>{isAr ? "نبذة عن المطعم وفلسفة الطهي" : "About the Dining Experience"}</h2>
                 </div>
                 <p className="text-slate-300 text-sm sm:text-base leading-relaxed font-normal">
@@ -449,14 +450,14 @@ function RestaurantDetailsView({
                 {/* Real Database Attributes: Order Type & Specialty */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-white/10">
                   <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/10">
-                    <span className="text-2xl">🥩</span>
+                    <span className="text-2xl"><AppIcon name="beef" /></span>
                     <div>
                       <div className="text-[11px] font-bold text-slate-400">{isAr ? "نوع وتصنيف المأكولات:" : "Cuisine / Order Type:"}</div>
                       <div className="text-sm font-black text-amber-300">{restaurant.type}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/10">
-                    <span className="text-2xl">🔥</span>
+                    <span className="text-2xl"><AppIcon name="flame" /></span>
                     <div>
                       <div className="text-[11px] font-bold text-slate-400">{isAr ? "التخصص والطلب الأكثر طلباً:" : "Primary Specialty:"}</div>
                       <div className="text-sm font-black text-[#D96B27]">{restaurant.specialty}</div>
@@ -470,7 +471,7 @@ function RestaurantDetailsView({
             {activeTab === "features" && (
               <div className="rounded-3xl bg-slate-800/60 border border-white/10 p-6 sm:p-8 space-y-5 backdrop-blur-xl animate-in fade-in duration-300 shadow-md">
                 <div className="flex items-center gap-2.5 text-amber-400 font-black text-lg sm:text-xl">
-                  <span>🌟</span>
+                  <span><AppIcon name="star" /></span>
                   <h2>{isAr ? "المميزات وتجهيزات الجلسات" : "Dining Atmosphere & Amenities"}</h2>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -493,21 +494,21 @@ function RestaurantDetailsView({
             {activeTab === "location" && (
               <div className="rounded-3xl bg-slate-800/60 border border-white/10 p-6 sm:p-8 space-y-5 backdrop-blur-xl animate-in fade-in duration-300 shadow-md">
                 <div className="flex items-center gap-2.5 text-amber-400 font-black text-lg sm:text-xl">
-                  <span>📍</span>
+                  <span><AppIcon name="pin" /></span>
                   <h2>{isAr ? "الموقع الجغرافي وساعات العمل" : "Location & Operating Hours"}</h2>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
                   <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
                     <div className="text-slate-400 font-bold flex items-center gap-1.5">
-                      <span>🕒</span>
+                      <span><AppIcon name="clock" /></span>
                       <span>{isAr ? "ساعات العمل اليومية:" : "Daily Hours:"}</span>
                     </div>
                     <div className="font-black text-white text-base">{restaurant.hours}</div>
                   </div>
                   <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
                     <div className="text-slate-400 font-bold flex items-center gap-1.5">
-                      <span>💡</span>
+                      <span><AppIcon name="idea" /></span>
                       <span>{isAr ? "أفضل أوقات الزيارة:" : "Best Visiting Time:"}</span>
                     </div>
                     <div className="font-black text-amber-300">
@@ -522,7 +523,7 @@ function RestaurantDetailsView({
                 <div className="p-5 rounded-2xl bg-amber-950/40 border border-amber-400/30 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="space-y-1 text-right w-full sm:w-auto">
                     <div className="text-sm font-black text-white flex items-center gap-2">
-                      <span>🗺️</span>
+                      <span><AppIcon name="map" /></span>
                       <span>{isAr ? "الوصول عبر خرائط Google" : "Google Maps Navigation"}</span>
                     </div>
                     <div className="text-xs text-slate-400 font-medium">
@@ -554,18 +555,18 @@ function RestaurantDetailsView({
 
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-black border border-amber-400/30">
-                  <span>🏷️</span>
+                  <span><AppIcon name="tag" /></span>
                   <span>{isAr ? "ضيافة خاصة لرواد دلّني" : "Exclusive Dallani Perk"}</span>
                 </div>
                 <div className="text-xl sm:text-2xl font-black text-white">
                   {(restaurant.discountPct ?? 0) > 0
-                    ? (isAr ? `خصم ${restaurant.discountPct}% لرواد دلّني` : `${restaurant.discountPct}% off for Dalni visitors`)
+                    ? (isAr ? `خصم ${restaurant.discountPct}% لرواد دلّني` : `${restaurant.discountPct}% off for Delni visitors`)
                     : (isAr ? "تواصل مباشرة مع المطعم" : "Contact the restaurant directly")}
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed font-medium">
                   {isAr
                     ? "أبلغ المضيف أو أرسل استفسارك لحجز طاولتك موضحاً أنك من رواد (منصة دلّني) للاستفادة من الخصم."
-                    : "Mention Dalni upon arrival or booking to claim the discount."}
+                    : "Mention Delni upon arrival or booking to claim the discount."}
                 </p>
               </div>
 
@@ -575,7 +576,7 @@ function RestaurantDetailsView({
                   href={`tel:${restaurant.phone}`}
                   className="w-full py-3.5 px-4 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs sm:text-sm transition flex items-center justify-center gap-2.5 shadow-md active:scale-98 cursor-pointer"
                 >
-                  <span className="text-base">📞</span>
+                  <span className="text-base"><AppIcon name="phone" /></span>
                   <span>{isAr ? `اتصال مباشر وحجز طاولة (${restaurant.phone})` : `Call Restaurant (${restaurant.phone})`}</span>
                 </a>
 
@@ -587,7 +588,7 @@ function RestaurantDetailsView({
                   rel="noreferrer"
                   className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm transition flex items-center justify-center gap-2.5 shadow-md active:scale-98 cursor-pointer"
                 >
-                  <span className="text-base">💬</span>
+                  <span className="text-base"><AppIcon name="chat" /></span>
                   <span>{isAr ? "مراسلة واستعلام عبر واتساب" : "WhatsApp Table Reservation"}</span>
                 </a>
 
@@ -599,7 +600,7 @@ function RestaurantDetailsView({
                   rel="noreferrer"
                   className="w-full py-3 px-4 rounded-2xl bg-white/10 hover:bg-white/20 text-slate-200 font-black text-xs transition flex items-center justify-center gap-2 border border-white/15"
                 >
-                  <span>📍</span>
+                  <span><AppIcon name="pin" /></span>
                   <span>{isAr ? "عرض الموقع في خرائط Google" : "Open in Google Maps"}</span>
                 </a>
               </div>
@@ -607,15 +608,15 @@ function RestaurantDetailsView({
               {/* Verified Quick Stats */}
               <div className="pt-4 border-t border-white/10 text-xs text-slate-400 space-y-2.5 font-bold">
                 <div className="flex items-center justify-between">
-                  <span>🍽️ {isAr ? "نوع الجلسات:" : "Seating:"}</span>
+                  <span><AppIcon name="food" /> {isAr ? "نوع الجلسات:" : "Seating:"}</span>
                   <span className="text-amber-300 font-black">{isAr ? "عائلية + خاصة + شبابية" : "Family & Private"}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>💳 {isAr ? "طرق الدفع:" : "Payment:"}</span>
+                  <span><AppIcon name="card" /> {isAr ? "طرق الدفع:" : "Payment:"}</span>
                   <span className="text-white font-black">{isAr ? "نقداً، بطاقات، سداد، تداول" : "Cash, Cards, Sadad"}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>🚗 {isAr ? "مواقف السيارات:" : "Parking:"}</span>
+                  <span><AppIcon name="car" /> {isAr ? "مواقف السيارات:" : "Parking:"}</span>
                   <span className="text-emerald-400 font-black">{isAr ? "متوفرة ومجانية" : "Free Onsite"}</span>
                 </div>
               </div>
@@ -1354,6 +1355,10 @@ function RestaurantsPage() {
         restaurant={selectedRest}
         open={Boolean(selectedRest)}
         onClose={() => setSelectedRest(null)}
+        onOpenNearby={(id) => {
+          const found = restaurants.find((r) => String(r.id) === id);
+          if (found) setSelectedRest(found);
+        }}
       />
 
       <Footer />

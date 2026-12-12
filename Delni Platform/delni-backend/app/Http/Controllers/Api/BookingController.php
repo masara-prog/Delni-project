@@ -105,11 +105,11 @@ class BookingController extends Controller
 
             $when = $tripDate ? " بتاريخ ({$tripDate})" : '';
             $this->notify("booking-created-{$id}", 'tourist', $tourist->tourist_id, 'booking',
-                "🎫 تم استلام وتسجيل حجزك بنجاح ({$id})",
+                "تم استلام وتسجيل حجزك بنجاح ({$id})",
                 "تم تسجيل حجزك في رحلة ({$trip->trip_title}){$when} لعدد ({$seats}) مقاعد برقم التذكرة ({$id}). يُرجى سداد التكلفة ({$total} د.ل) نقداً بمقر الشركة قبل موعد الرحلة.",
                 '/dashboard/tourist');
             $this->notify("admin-booking-{$id}", 'admin', null, 'booking',
-                "🎫 حجز مقاعد جديد في رحلة {$label} ({$id})",
+                "حجز مقاعد جديد في رحلة {$label} ({$id})",
                 "سجّل السائح ({$tourist->full_name}) حجزاً برقم التذكرة ({$id}) لعدد ({$seats}) مقاعد في رحلة ({$trip->trip_title}){$when}.",
                 '/dashboard/admin');
             return null;
@@ -244,7 +244,7 @@ class BookingController extends Controller
                 DB::table($tripTable)->where($tripKey, $booking->{$tripKey})->increment('available_seats', (int) $booking->number_of_seats);
             }
             $this->notify("admin-booking-cancel-{$bookingId}", 'admin', null, 'booking',
-                "↩️ إلغاء حجز في رحلة {$label} ({$bookingId})",
+                "إلغاء حجز في رحلة {$label} ({$bookingId})",
                 "ألغى السائح حجزه رقم ({$bookingId}) لعدد ({$booking->number_of_seats}) مقاعد في رحلة (" . ($trip?->trip_title ?? '') . ').',
                 '/dashboard/admin');
         });
@@ -270,7 +270,7 @@ class BookingController extends Controller
             $booking = $response->getData(true)['data'];
             [, $key, , , , , , , , $label] = self::KINDS[$kind];
             $this->notify("booking-checkin-{$bookingId}", 'tourist', $booking['tourist_id'], 'booking',
-                "✅ تم تأكيد حجز تذكرتك رسمياً ({$bookingId})",
+                "تم تأكيد حجز تذكرتك رسمياً ({$bookingId})",
                 "تم استلام المبلغ وتأكيد حضورك في الرحلة {$label} ({$booking['trip_title']}) برقم التذكرة ({$bookingId}). نتمنى لك رحلة ممتعة وآمنة!",
                 '/dashboard/tourist');
         }

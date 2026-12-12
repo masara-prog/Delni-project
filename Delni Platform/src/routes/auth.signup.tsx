@@ -10,10 +10,11 @@ import destAcacus from "@/assets/dest-acacus.jpg";
 import destTripoli from "@/assets/dest-tripoli.jpg";
 import { BackHome } from "@/components/BackHome";
 import { useLanguage } from "@/lib/i18n";
-import { MapPin, Award, FileText, Check, Camera, DollarSign, X, Trash2, Plus, User, Phone, Mail, Lock, Shield, Sparkles, UploadCloud, ChevronLeft, ChevronRight, Compass } from "lucide-react";
+import { MapPin, Award, FileText, Check, Clock, Camera, DollarSign, X, Trash2, Plus, User, Phone, Mail, Lock, Shield, Sparkles, UploadCloud, ChevronLeft, ChevronRight, Compass } from "lucide-react";
 import { apiRegisterTourist, apiRegisterGuide, LARAVEL_API_URL } from "@/lib/api";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
 
+import { AppIcon } from "@/components/AppIcon";
 export const Route = createFileRoute("/auth/signup")({
   head: () => ({
     meta: [
@@ -264,49 +265,89 @@ function SignupPage() {
   };
 
   if (submitted) {
+    const guideSteps = [
+      { icon: Check, title: "استلمنا طلبك", desc: "بياناتك وصورتك ورخصة الإرشاد وصلت إلى إدارة المنصة.", state: "done" as const },
+      { icon: Clock, title: "مراجعة الرخصة", desc: "تتحقق الإدارة من رخصة الإرشاد وبياناتك.", state: "current" as const },
+      { icon: Shield, title: "تفعيل الحساب", desc: "بعد الاعتماد تستطيع تسجيل الدخول واستقبال الرحلات.", state: "next" as const },
+    ];
     return (
       <div className="min-h-screen grid place-items-center bg-[#FAF7F2] p-6" dir={dir}>
-        <div className="max-w-lg w-full bg-white rounded-3xl shadow-card border border-[#E8E2D6] p-8 text-center animate-in fade-in zoom-in-95">
-          <div className="py-2 flex justify-center mb-4">
-            <Logo size="xl" showText={false} className="scale-125 hover:scale-130 transition-transform" />
+        <div className="max-w-md w-full bg-white rounded-3xl shadow-card border border-[#E8E2D6] p-7 sm:p-8 animate-in fade-in zoom-in-95">
+          <div className="flex justify-center">
+            <Logo size="lg" showText={false} />
           </div>
           {submitted === "tourist" ? (
-            <>
-              <h1 className="mt-2 text-2xl font-black text-[#0F172A]">تم إنشاء حسابك بنجاح! 🎉</h1>
-              <p className="mt-2 text-sm text-[#64748B] leading-relaxed font-medium">
-                أهلاً بك في منصة دَلِّني. تم تسجيل حسابك بنجاح! يمكنك الآن استكشاف وحجز كافة الرحلات والمعالم السياحية.
-              </p>
-              <div className="mt-6">
-                <Link
-                  to="/trips"
-                  className="w-full h-12 inline-flex items-center justify-center rounded-2xl bg-[#D96B27] hover:bg-[#C2581A] text-white font-black shadow-lg hover:shadow-md transition text-base cursor-pointer"
-                >
-                  استكشف الرحلات السياحية الآن 🧭
-                </Link>
+            <div className="text-center">
+              <div className="mx-auto mt-5 w-14 h-14 rounded-full bg-emerald-50 border border-emerald-200 grid place-items-center">
+                <Check className="w-7 h-7 text-emerald-600" strokeWidth={2.5} />
               </div>
-            </>
+              <h1 className="mt-4 text-2xl font-black text-[#0F172A]">تم إنشاء حسابك بنجاح</h1>
+              <p className="mt-2 text-sm text-[#64748B] leading-relaxed font-medium">
+                أهلاً بك في منصة «دلّني». يمكنك الآن استكشاف الرحلات والمعالم السياحية وحجزها.
+              </p>
+              <Link
+                to="/trips"
+                className="mt-6 w-full h-12 inline-flex items-center justify-center rounded-2xl bg-[#D96B27] hover:bg-[#C2581A] text-white font-black shadow-lg transition text-base"
+              >
+                استكشف الرحلات
+              </Link>
+            </div>
           ) : (
             <>
-              <h1 className="text-2xl font-black text-[#0F172A]">تم إرسال طلب انضمامك كمرشد سياحي! 📋</h1>
-              <p className="mt-2 text-sm text-[#64748B] leading-relaxed font-medium">
-                شكراً لتسجيلك في منصة دَلِّني. تم استلام بياناتك وصورتك ورخصة الإرشاد بنجاح. طلبك الآن <b>قيد المراجعة والتدقيق</b> من قبل إدارة المنصة للتحقق من الرخصة والاعتماد، ولا يمكنك تسجيل الدخول حتى تتم الموافقة على حسابك وتوثيقه.
-              </p>
-              <div className="mt-4 p-3.5 rounded-2xl bg-[#D96B27]/10 border border-[#D96B27]/30 text-xs font-bold text-[#D96B27] flex items-center justify-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#D96B27] animate-pulse" />
-                <span>حالة الحساب: قيد المراجعة — سيتم تفعيل الدخول فور اعتمادك من الإدارة</span>
+              <div className="text-center">
+                <h1 className="mt-5 text-2xl font-black text-[#0F172A]">تم إرسال طلب انضمامك</h1>
+                <p className="mt-2 text-sm text-[#64748B] leading-relaxed font-medium">
+                  شكراً لتسجيلك مرشداً سياحياً في منصة «دلّني». طلبك الآن قيد المراجعة.
+                </p>
               </div>
-              <div className="mt-6 flex flex-col gap-2">
-                <Link
-                  to="/auth/login"
-                  className="w-full h-12 inline-flex items-center justify-center rounded-2xl bg-[#D96B27] hover:bg-[#C2581A] text-white font-black text-base shadow-lg hover:shadow-md transition cursor-pointer"
-                >
-                  الانتقال لتسجيل الدخول 🔑
-                </Link>
+
+              <ol className="mt-6 space-y-0">
+                {guideSteps.map((step, i) => {
+                  const Icon = step.icon;
+                  const tone =
+                    step.state === "done"
+                      ? "bg-emerald-600 text-white border-emerald-600"
+                      : step.state === "current"
+                        ? "bg-[#D96B27]/10 text-[#D96B27] border-[#D96B27]"
+                        : "bg-white text-slate-400 border-slate-300";
+                  return (
+                    <li key={step.title} className="flex gap-3">
+                      <div className="flex flex-col items-center">
+                        <span className={`w-9 h-9 rounded-full border-2 grid place-items-center shrink-0 ${tone}`}>
+                          <Icon className="w-4 h-4" strokeWidth={2.5} />
+                        </span>
+                        {i < guideSteps.length - 1 && <span className="w-0.5 flex-1 min-h-5 bg-slate-200 my-1" />}
+                      </div>
+                      <div className={i < guideSteps.length - 1 ? "pb-4" : ""}>
+                        <div className="flex items-center gap-2">
+                          <span className={`text-sm font-black ${step.state === "next" ? "text-slate-500" : "text-[#0F172A]"}`}>{step.title}</span>
+                          {step.state === "current" && (
+                            <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#D96B27]/10 text-[#D96B27]">الآن</span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#64748B] font-medium leading-relaxed mt-0.5">{step.desc}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+
+              <div className="mt-5 rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 font-bold leading-relaxed">
+                لا يمكنك تسجيل الدخول قبل أن تعتمد الإدارة حسابك. عند الاعتماد سجّل الدخول بالبريد الإلكتروني وكلمة المرور اللذين أدخلتهما.
+              </div>
+
+              <div className="mt-6 grid grid-cols-2 gap-2">
                 <Link
                   to="/"
-                  className="w-full h-10 inline-flex items-center justify-center rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer"
+                  className="h-11 inline-flex items-center justify-center rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-black text-sm transition"
                 >
-                  العودة للرئيسية 🏠
+                  الصفحة الرئيسية
+                </Link>
+                <Link
+                  to="/auth/login"
+                  className="h-11 inline-flex items-center justify-center rounded-2xl bg-[#D96B27] hover:bg-[#C2581A] text-white font-black text-sm shadow-md transition"
+                >
+                  تسجيل الدخول
                 </Link>
               </div>
             </>
@@ -317,8 +358,8 @@ function SignupPage() {
   }
 
   const roles = [
-    { id: "tourist" as const, label: "سائح", desc: "استكشاف وحجز الرحلات", emoji: "🧳" },
-    { id: "guide" as const, label: "مرشد سياحي", desc: "تقديم وإدارة الجولات", emoji: "🗺️" },
+    { id: "tourist" as const, label: "سائح", desc: "استكشاف وحجز الرحلات", emoji: <AppIcon name="luggage" /> },
+    { id: "guide" as const, label: "مرشد سياحي", desc: "تقديم وإدارة الجولات", emoji: <AppIcon name="map" /> },
   ];
 
   return (
@@ -415,7 +456,7 @@ function SignupPage() {
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] flex items-center justify-start gap-2 tracking-tight">
                 <span>إنشاء حساب جديد</span>
-                <span className="text-xl sm:text-2xl">✨</span>
+                <span className="text-xl sm:text-2xl"><AppIcon name="sparkles" /></span>
               </h1>
               <p className="text-[#64748B] text-xs sm:text-sm font-semibold mt-1 text-right">
                 اختر نوع الحساب واملأ بياناتك بسهولة لبدء تجربتك السياحية الرائعة.
@@ -460,7 +501,7 @@ function SignupPage() {
 
             {!submitted && errorMsg && (
               <div className="mb-4 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs font-bold text-red-700 flex items-center gap-2 shadow-xs">
-                <span>⚠️</span>
+                <span><AppIcon name="alert" /></span>
                 <span>{errorMsg}</span>
               </div>
             )}
@@ -819,7 +860,7 @@ function SignupPage() {
                         }`}
                       >
                         <span>ذكر</span>
-                        <span>👨</span>
+                        <span><AppIcon name="user" /></span>
                       </button>
                       <button
                         type="button"
@@ -831,7 +872,7 @@ function SignupPage() {
                         }`}
                       >
                         <span>أنثى</span>
-                        <span>👩</span>
+                        <span><AppIcon name="user" /></span>
                       </button>
                     </div>
                   </div>
@@ -1227,7 +1268,7 @@ function SignupPage() {
                       className="col-span-2 py-3 rounded-2xl bg-[#D96B27] hover:bg-[#C2581A] text-white font-black text-xs sm:text-sm shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 transition cursor-pointer flex items-center justify-center gap-2"
                     >
                       <span>إرسال طلب التسجيل والاعتماد</span>
-                      <span className="text-base">✨</span>
+                      <span className="text-base"><AppIcon name="sparkles" /></span>
                     </button>
                   </div>
                 </form>

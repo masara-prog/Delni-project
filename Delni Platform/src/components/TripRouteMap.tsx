@@ -90,91 +90,99 @@ export function TripRouteMap({ route, isAr, roundTrip = true }: { route?: TripRo
       (path.length > 2 ? `&waypoints=${path.slice(1, -1).map(gq).join("|")}` : "") + "&travelmode=driving"
     : `https://www.google.com/maps/search/?api=1&query=${gq(path[0])}`;
 
+  const isEnd = (i: number) => roundTrip && !!start && i === path.length - 1;
+  const roundKm = Math.round(km / 5) * 5;
+  const dur = (m: number) => (isAr ? `نحو ${formatDuration(m, true)}` : `about ${formatDuration(m, false)}`);
+  const stats = path.length >= 2
+    ? [
+        { icon: Route, label: isAr ? "المسافة على الطريق" : "Road distance", value: isAr ? `نحو ${roundKm} كم` : `about ${roundKm} km` },
+        { icon: Clock, label: isAr ? "إلى أول وجهة" : "To the first stop", value: dur(firstMinutes) },
+        { icon: Navigation, label: isAr ? (roundTrip && start ? "القيادة ذهاباً وعودة" : "مدة القيادة") : roundTrip && start ? "Driving, there and back" : "Total driving", value: dur(totalMinutes) },
+      ]
+    : [];
+
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-lg font-black text-[#0F172A] flex items-center gap-2">
           <Route className="w-5 h-5 text-[#00736F]" aria-hidden="true" />
           {isAr ? "مسار الرحلة على الخريطة" : "Trip route on the map"}
         </h3>
-        {path.length >= 2 && (
-          <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
-            {isAr ? `نحو ${Math.round(km / 5) * 5} كم على الطريق تقريباً` : `About ${Math.round(km / 5) * 5} km by road`}
-          </span>
-        )}
-      </div>
-
-      {/* The cities the trip passes through, in order */}
-      <ol className="flex flex-wrap items-center gap-1.5" aria-label={isAr ? "محطات المسار بالترتيب" : "Route stops in order"}>
-        {path.map((p, i) => (
-          <li key={`${p.name}-${i}`} className="flex items-center gap-1.5">
-            <span
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black border ${
-                i === 0 || (roundTrip && i === path.length - 1 && start)
-                  ? "bg-[#00736F] text-white border-[#00736F]"
-                  : "bg-white text-[#0F172A] border-slate-200"
-              }`}
-            >
-              {i === 0 ? <Navigation className="w-3 h-3" aria-hidden="true" /> : <MapPin className="w-3 h-3" aria-hidden="true" />}
-              {i === 0 ? (isAr ? `الانطلاق: ${p.name}` : `Start: ${p.name}`)
-                : roundTrip && i === path.length - 1 && start ? (isAr ? `العودة: ${p.name}` : `Return: ${p.name}`) : p.name}
-            </span>
-            {i < path.length - 1 && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500">
-                <span className="text-slate-400" aria-hidden="true">←</span>
-                <span className="whitespace-nowrap">{isAr ? `نحو ${formatDuration(legMinutes[i], true)}` : `~${formatDuration(legMinutes[i], false)}`}</span>
-                <span className="text-slate-400" aria-hidden="true">←</span>
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
-
-      {path.length >= 2 && (
-        <div className="grid sm:grid-cols-2 gap-2">
-          <div className="flex items-center gap-2 rounded-xl bg-[#00736F]/5 border border-[#00736F]/15 px-3 py-2">
-            <Clock className="w-4 h-4 text-[#00736F] shrink-0" aria-hidden="true" />
-            <span className="text-xs font-bold text-slate-700">
-              {isAr ? "الوصول إلى أول وجهة" : "To the first stop"}:{" "}
-              <span className="font-black text-[#0F172A]">{isAr ? `نحو ${formatDuration(firstMinutes, true)}` : `about ${formatDuration(firstMinutes, false)}`}</span>
-            </span>
-          </div>
-          <div className="flex items-center gap-2 rounded-xl bg-[#00736F]/5 border border-[#00736F]/15 px-3 py-2">
-            <Route className="w-4 h-4 text-[#00736F] shrink-0" aria-hidden="true" />
-            <span className="text-xs font-bold text-slate-700">
-              {isAr ? (roundTrip && start ? "مدة القيادة الكلية ذهاباً وعودة" : "مدة القيادة الكلية") : roundTrip && start ? "Total driving, there and back" : "Total driving"}:{" "}
-              <span className="font-black text-[#0F172A]">{isAr ? `نحو ${formatDuration(totalMinutes, true)}` : `about ${formatDuration(totalMinutes, false)}`}</span>
-            </span>
-          </div>
-        </div>
-      )}
-
-      <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
-        <iframe
-          title={isAr ? "خريطة مسار الرحلة" : "Trip route map"}
-          src={embed}
-          className="w-full h-72 sm:h-80"
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-        />
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-slate-500">
-          {isAr
-            ? "الأوقات تقديرية لمدة القيادة فقط، دون وقت الزيارة والتوقف، وقد تختلف حسب الطريق والازدحام. يبدأ المسار من مكتب الانطلاق ويمر بمعالم الرحلة بالترتيب الأقرب ثم يعود."
-            : "Times are driving estimates only, without visits and stops, and may vary with roads and traffic. The route starts at the departure office, visits the trip's landmarks in nearest-next order and returns."}
-        </p>
         <a
           href={open}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#00736F] hover:bg-[#005B57] text-white text-xs font-black transition"
+          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#00736F]/30 text-[#00736F] hover:bg-[#00736F] hover:text-white text-xs font-black transition"
         >
           <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-          {isAr ? "افتح المسار في خرائط Google" : "Open the route in Google Maps"}
+          {isAr ? "افتح في خرائط Google" : "Open in Google Maps"}
         </a>
       </div>
+
+      {stats.length > 0 && (
+        <dl className="grid grid-cols-3 rounded-2xl border border-slate-200 bg-white divide-x divide-x-reverse divide-slate-200">
+          {stats.map(({ icon: Icon, label, value }) => (
+            <div key={label} className="px-3 py-3 text-center">
+              <dt className="flex items-center justify-center gap-1 text-[11px] font-bold text-slate-500">
+                <Icon className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" />
+                {label}
+              </dt>
+              <dd className="mt-1 text-xs sm:text-sm font-black text-[#0F172A]">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <div className="grid lg:grid-cols-[minmax(0,15rem)_1fr] gap-4">
+        {/* The stops in order, one under the other, with the driving time between them */}
+        <ol className="space-y-0" aria-label={isAr ? "محطات المسار بالترتيب" : "Route stops in order"}>
+          {path.map((p, i) => {
+            const edge = i === 0 || isEnd(i);
+            return (
+              <li key={`${p.name}-${i}`} className="flex gap-3">
+                <div className="flex flex-col items-center">
+                  <span
+                    className={`w-7 h-7 rounded-full grid place-items-center shrink-0 ${
+                      edge ? "bg-[#00736F] text-white" : "bg-white text-[#00736F] border-2 border-[#00736F]"
+                    }`}
+                  >
+                    {i === 0 ? <Navigation className="w-3.5 h-3.5" aria-hidden="true" /> : <MapPin className="w-3.5 h-3.5" aria-hidden="true" />}
+                  </span>
+                  {i < path.length - 1 && <span className="w-px flex-1 min-h-6 border-r-2 border-dashed border-slate-300 my-1" />}
+                </div>
+                <div className={i < path.length - 1 ? "pb-2" : ""}>
+                  <div className="text-[11px] font-bold text-slate-500 leading-none mt-1">
+                    {i === 0 ? (isAr ? "الانطلاق" : "Start") : isEnd(i) ? (isAr ? "العودة" : "Return") : isAr ? `المحطة ${i}` : `Stop ${i}`}
+                  </div>
+                  <div className="text-sm font-black text-[#0F172A] mt-1">{p.name}</div>
+                  {i < path.length - 1 && (
+                    <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-500">
+                      <Clock className="w-3 h-3" aria-hidden="true" />
+                      {dur(legMinutes[i])}
+                    </div>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+          <iframe
+            title={isAr ? "خريطة مسار الرحلة" : "Trip route map"}
+            src={embed}
+            className="w-full h-72 sm:h-80 lg:h-full lg:min-h-80"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
+        </div>
+      </div>
+
+      <p className="text-[11px] text-slate-500 leading-relaxed">
+        {isAr
+          ? "الأوقات تقديرية للقيادة فقط، دون وقت الزيارة والتوقف، وقد تختلف حسب الطريق."
+          : "Times are driving estimates only, without visits and stops, and may vary with the roads."}
+      </p>
     </section>
   );
 }

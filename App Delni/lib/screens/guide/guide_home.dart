@@ -458,7 +458,7 @@ class _GuideHero extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(context.tr('مرحباً بك 👋', 'Welcome 👋'), style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                            Text(context.tr('مرحباً بك', 'Welcome'), style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
                             Row(
                               children: [
                                 Flexible(
@@ -471,7 +471,7 @@ class _GuideHero extends StatelessWidget {
                             ),
                             Text.rich(
                               TextSpan(children: [
-                                TextSpan(text: context.tr('ترخيص: ', 'Licence: ')),
+                                TextSpan(text: context.tr('ترخيص:', 'Licence:')),
                                 TextSpan(text: '\u2066${g.licenseNumber}\u2069', style: const TextStyle(color: Color(0xFFFDE2B8), fontWeight: FontWeight.w800)),
                                 TextSpan(text: context.tr(' · $tours جولة منفذة', ' · $tours tours done')),
                               ]),
