@@ -6,6 +6,10 @@
  */
 
 import { getStoredSession, LARAVEL_API_URL } from "./api";
+
+// Older notifications stored on the server may start with an emoji; the platform shows icons instead
+const EMOJI_RE = /(?:(?![★☆])[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2705}\u{2709}\u{270F}\u{2728}\u{274C}\u{2764}\u{2795}\u{23F0}-\u{23FA}\u{2B50}]\uFE0F?)[ \u00A0]?/gu;
+export const noEmoji = (s: unknown): string => String(s ?? "").replace(EMOJI_RE, "").replace(/ {2,}/g, " ").trim();
 import { sessionGet } from "./session";
 
 export type NotificationType =
@@ -45,7 +49,7 @@ function storageKeyFor(): string {
 function notifHeaders(extra?: Record<string, string>): Record<string, string> {
   const headers: Record<string, string> = { Accept: "application/json", ...extra };
   if (typeof window !== "undefined") {
-    const token = sessionGet("dalni_auth_token") || localStorage.getItem("dalni_auth_token");
+    const token = sessionGet("dalni_token");
     if (token) headers.Authorization = `Bearer ${token}`;
   }
   return headers;
@@ -141,7 +145,7 @@ export async function fetchUserNotifications(): Promise<NotificationItem[]> {
 
   try {
     const url = `${API_BASE}/notifications?role=${encodeURIComponent(currentRole)}&user_id=${encodeURIComponent(currentUserId)}`;
-    const res = await fetch(url, { headers: notifHeaders(), signal: AbortSignal.timeout(4000) });
+    const res = await fetch(url, { headers: notifHeaders(), signal: AbortSignal.timeout(12000) });
     if (!res.ok) throw new Error("Failed to fetch notifications from the server");
     const json = await res.json();
 
@@ -149,8 +153,8 @@ export async function fetchUserNotifications(): Promise<NotificationItem[]> {
       const serverItems: NotificationItem[] = json.data.map((item: any) => ({
         id: String(item.id),
         type: (item.type as NotificationType) || "system",
-        title: item.title || "إشعار جديد",
-        body: item.body || "",
+        title: noEmoji(item.title) || "إشعار جديد",
+        body: noEmoji(item.body),
         time: formatArabicTime(item.created_at || item.time),
         read: Boolean(item.read || item.is_read),
         recipientRole: item.recipient_role,
@@ -180,7 +184,7 @@ export async function fetchUnreadCount(): Promise<number> {
 
   try {
     const url = `${API_BASE}/notifications/unread-count?role=${encodeURIComponent(currentRole)}&user_id=${encodeURIComponent(currentUserId)}`;
-    const res = await fetch(url, { headers: notifHeaders(), signal: AbortSignal.timeout(3000) });
+    const res = await fetch(url, { headers: notifHeaders(), signal: AbortSignal.timeout(8000) });
     if (res.ok) {
       const json = await res.json();
       if (typeof json.count === "number") return json.count;
@@ -377,7 +381,7 @@ export function markAllNotificationsRead(): void {
 export function notifyTripAssigned(tripTitle: string, guideName?: string, driverName?: string) {
   addNotification({
     type: "trip",
-    title: "🧭 تعيين رحلة سياحية جديدة",
+    title: "تعيين رحلة سياحية جديدة",
     body: `تم تعيين رحلة (${tripTitle}) بنجاح للمرشد ${guideName || "المعتمد"} والناقل المعتمد.`,
     recipientRole: "admin",
     link: "/dashboard/admin",
@@ -385,7 +389,7 @@ export function notifyTripAssigned(tripTitle: string, guideName?: string, driver
 
   addNotification({
     type: "trip",
-    title: "🎉 رحلة جديدة متاحة للحجز!",
+    title: "رحلة جديدة متاحة للحجز!",
     body: `تم إطلاق وتعيين رحلة (${tripTitle}) - المقاعد متاحة الآن للسياح والمشتركين للحجز المباشر.`,
     recipientRole: "all",
     link: "/trips",
@@ -401,7 +405,7 @@ export function notifyTicketVerified(
 ) {
   addNotification({
     type: "booking",
-    title: "✅ تم تأكيد تذكرتك والدفع بنجاح!",
+    title: "تم تأكيد تذكرتك والدفع بنجاح!",
     body: `تم تأكيد تسجيل وحضور (${touristName}) في رحلة (${tripTitle}) لعدد (${seats}) مقاعد بالرمز (${ticketCode}).`,
     recipientRole: "tourist",
     recipientId: touristId,

@@ -187,12 +187,19 @@ let nativeAlert: typeof window.alert | null = null;
 let nativeConfirm: typeof window.confirm | null = null;
 let titleTimer: number | null = null;
 
+// A text next to bold words keeps its outer spaces ("Tripoli and" not "Tripoliand"): translations come back trimmed
+function keepEdges(original: string, en: string): string {
+  const lead = /^\s+/.exec(original)?.[0] ?? "";
+  const trail = /\s+$/.exec(original)?.[0] ?? "";
+  return lead + en.trim() + trail;
+}
+
 function translateTextNode(node: Text) {
   const value = node.nodeValue ?? "";
   if (!ARABIC.test(value) || applied.get(node) === value) return;
   const parent = node.parentElement;
   if (!parent || SKIP.has(parent.tagName) || parent.closest("[data-no-translate]")) return;
-  const en = translate(value);
+  const en = keepEdges(value, translate(value));
   if (en !== value) {
     originals.set(node, value);
     node.nodeValue = en;
@@ -206,7 +213,7 @@ function reapply() {
   run(() => {
     originals.forEach((ar, node) => {
       if (node.isConnected && applied.get(node) === node.nodeValue) {
-        const en = translate(ar);
+        const en = keepEdges(ar, translate(ar));
         node.nodeValue = en;
         applied.set(node, en);
       }

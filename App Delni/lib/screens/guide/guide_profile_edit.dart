@@ -9,6 +9,7 @@ import '../../core/theme.dart';
 import '../../models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/delni_image.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/states.dart';
 
 /// Weekday codes stored for a guide (guide_working_days), Saturday first as on Delni.
@@ -169,7 +170,7 @@ class _GuideProfileEditScreenState extends State<GuideProfileEditScreen> {
             Semantics(
               button: true,
               label: context.tr('تغيير الصورة الشخصية', 'Change profile photo'),
-              child: InkWell(
+              child: Pressable(scale: 0.98, child: InkWell(
                 onTap: _pickAvatar,
                 customBorder: const CircleBorder(),
                 child: Stack(
@@ -194,7 +195,7 @@ class _GuideProfileEditScreenState extends State<GuideProfileEditScreen> {
                     ),
                   ],
                 ),
-              ),
+              )),
             ),
             const SizedBox(height: 8),
             Text(

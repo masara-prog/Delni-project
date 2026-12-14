@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/app_state.dart';
 import '../../core/i18n.dart';
-import '../../core/theme.dart';
+import '../../widgets/motion.dart';
 import 'account_tab.dart';
 import 'bookings_tab.dart';
 import 'explore_tab.dart';
@@ -34,40 +34,20 @@ class _TouristShellState extends State<TouristShell> {
           if (!didPop) state.touristTab.value = 0;
         },
         child: Scaffold(
-          body: IndexedStack(
+          body: FadeIndexedStack(
             index: tab,
             children: const [HomeTab(), ExploreTab(), BookingsTab(), AccountTab()],
           ),
-          bottomNavigationBar: DecoratedBox(
-            decoration: const BoxDecoration(
-              color: Colors.white, boxShadow: AppShadows.navBar, border: Border(top: BorderSide(color: AppColors.border)),
-            ),
-            child: NavigationBar(
-              selectedIndex: tab,
-              onDestinationSelected: (i) => state.touristTab.value = i,
-              destinations: [
-                NavigationDestination(
-                  icon: const Icon(Icons.home_outlined),
-                  selectedIcon: const Icon(Icons.home_rounded),
-                  label: context.tr('الرئيسية', 'Home'),
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.explore_outlined),
-                  selectedIcon: const Icon(Icons.explore_rounded),
-                  label: context.tr('استكشف', 'Explore'),
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.confirmation_number_outlined),
-                  selectedIcon: const Icon(Icons.confirmation_number_rounded),
-                  label: context.tr('حجوزاتي', 'Bookings'),
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.person_outline_rounded),
-                  selectedIcon: const Icon(Icons.person_rounded),
-                  label: context.tr('حسابي', 'Account'),
-                ),
-              ],
-            ),
+          bottomNavigationBar: DelniNavBar(
+            index: tab,
+            onTap: (i) => state.touristTab.value = i,
+            items: [
+              DelniNavItem(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: context.tr('الرئيسية', 'Home')),
+              DelniNavItem(icon: Icons.explore_outlined, selectedIcon: Icons.explore_rounded, label: context.tr('استكشف', 'Explore')),
+              DelniNavItem(
+                  icon: Icons.confirmation_number_outlined, selectedIcon: Icons.confirmation_number_rounded, label: context.tr('حجوزاتي', 'Bookings')),
+              DelniNavItem(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: context.tr('حسابي', 'Account')),
+            ],
           ),
         ),
       ),

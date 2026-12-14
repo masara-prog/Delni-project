@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/motion.dart';
 
 /// Delni design tokens (Delni 2.0): the colours of the Delni logo (teal pin, deep navy road, desert sand).
 /// The previous royal-blue design is kept in git at the tag app-design-v1.
@@ -77,9 +78,9 @@ class Gap {
 }
 
 class AppText {
-  static const display = TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.navy, height: 1.25, letterSpacing: -0.2);
-  static const h1 = TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.navy, height: 1.3);
-  static const h2 = TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.navy, height: 1.35);
+  static const display = TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.navy, height: 1.18, letterSpacing: -0.6);
+  static const h1 = TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.navy, height: 1.25, letterSpacing: -0.4);
+  static const h2 = TextStyle(fontSize: 18.5, fontWeight: FontWeight.w800, color: AppColors.navy, height: 1.3, letterSpacing: -0.25);
   static const h3 = TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppColors.navy, height: 1.4);
   static const body = TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: AppColors.navy, height: 1.6);
   static const bodyMuted = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: AppColors.mutedText, height: 1.6);
@@ -115,6 +116,15 @@ class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       splashFactory: InkSparkle.splashFactory,
+      // One page transition on every platform (see widgets/motion.dart)
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: DelniPageTransitionsBuilder(),
+        TargetPlatform.iOS: DelniPageTransitionsBuilder(),
+        TargetPlatform.windows: DelniPageTransitionsBuilder(),
+        TargetPlatform.macOS: DelniPageTransitionsBuilder(),
+        TargetPlatform.linux: DelniPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: DelniPageTransitionsBuilder(),
+      }),
       dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,

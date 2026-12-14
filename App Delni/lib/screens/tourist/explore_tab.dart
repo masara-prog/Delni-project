@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import '../../core/app_state.dart';
 import '../../core/i18n.dart';
+import '../../core/my_location.dart';
+import '../../core/nearby.dart';
 import '../../core/theme.dart';
 import '../../models.dart';
 import '../../widgets/cards.dart';
 import '../../widgets/common.dart';
 import '../../widgets/states.dart';
 import 'detail_screens.dart';
+import '../../widgets/motion.dart';
 import 'trip_details_screen.dart';
 
 /// Browse the platform catalog: trips, landmarks, hotels, restaurants and guides.
@@ -54,15 +57,21 @@ class _ExploreTabState extends State<ExploreTab> with SingleTickerProviderStateM
           controller: _tabs,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
-          indicatorSize: TabBarIndicatorSize.label,
-          indicatorWeight: 3,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          indicatorSize: TabBarIndicatorSize.tab,
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 14),
           tabs: [
-            Tab(text: context.tr('الرحلات', 'Trips')),
-            Tab(text: context.tr('المعالم', 'Landmarks')),
-            Tab(text: context.tr('الفنادق', 'Hotels')),
-            Tab(text: context.tr('المطاعم', 'Dining')),
-            Tab(text: context.tr('المرشدون', 'Guides')),
+            for (final (icon, ar, en) in const [
+              (Icons.route_rounded, 'الرحلات', 'Trips'),
+              (Icons.account_balance_rounded, 'المعالم', 'Landmarks'),
+              (Icons.hotel_rounded, 'الفنادق', 'Hotels'),
+              (Icons.restaurant_rounded, 'المطاعم', 'Dining'),
+              (Icons.badge_rounded, 'المرشدون', 'Guides'),
+            ])
+              Tab(
+                height: 40,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 18), const SizedBox(width: 6), Text(context.tr(ar, en))]),
+              ),
           ],
         ),
       ),
@@ -111,6 +120,7 @@ class _ExploreTabState extends State<ExploreTab> with SingleTickerProviderStateM
               // Same wording as the cards: hotel, resort, hotel apartments, desert camp...
               kind: (h) => propertyTypeLabel(context, h.propertyType),
               kindLabel: (k) => k,
+              position: (h) => placePosition(h.mapsUrl, h.city),
               itemBuilder: (h) => HotelCard(
                 hotel: h,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => HotelDetailsScreen(hotel: h))),
@@ -124,6 +134,7 @@ class _ExploreTabState extends State<ExploreTab> with SingleTickerProviderStateM
               searchHint: context.tr('ابحث عن مطعم أو مقهى...', 'Search a restaurant or café...'),
               city: (r) => r.city,
               matches: (r, q) => r.name.contains(q) || r.city.contains(q) || r.type.contains(q),
+              position: (r) => placePosition(r.mapsUrl, r.city),
               itemBuilder: (r) => RestaurantCard(
                 restaurant: r,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RestaurantDetailsScreen(restaurant: r))),
@@ -165,6 +176,9 @@ class _CatalogList<T> extends StatefulWidget {
   final String Function(T)? kind;
   final String Function(String)? kindLabel;
 
+  /// Where an item is (hotels, restaurants): turns on the "nearest to me" and "within 50 km" filters.
+  final ({LatLng at, bool approx})? Function(T)? position;
+
   const _CatalogList({
     super.key,
     required this.items,
@@ -178,6 +192,7 @@ class _CatalogList<T> extends StatefulWidget {
     this.grid = false,
     this.kind,
     this.kindLabel,
+    this.position,
   });
 
   @override
@@ -189,8 +204,34 @@ class _CatalogListState<T> extends State<_CatalogList<T>> with AutomaticKeepAliv
   String _city = '';
   String _type = 'all';
 
+  /// off, near (sort by distance) or within (only places within [_radiusKm])
+  String _loc = 'off';
+  static const _radiusKm = 50.0;
+  final MyLocation _me = MyLocation.instance;
+
   @override
   bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _me.addListener(_onLocation);
+  }
+
+  @override
+  void dispose() {
+    _me.removeListener(_onLocation);
+    super.dispose();
+  }
+
+  void _onLocation() {
+    if (mounted && _loc != 'off') setState(() {});
+  }
+
+  void _setLoc(String v) {
+    setState(() => _loc = _loc == v ? 'off' : v);
+    if (_loc != 'off' && _me.state != LocState.ready && _me.state != LocState.locating) _me.locate();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -214,6 +255,41 @@ class _CatalogListState<T> extends State<_CatalogList<T>> with AutomaticKeepAliv
       return q.isEmpty || widget.matches(it, q);
     }).toList();
 
+    // Distance from the tourist, when a location filter is on and the position is known
+    final origin = _loc != 'off' && _me.state == LocState.ready ? _me.at : null;
+    final dist = <T, ({double km, bool approx})>{};
+    if (origin != null && widget.position != null) {
+      for (final it in filtered) {
+        final p = widget.position!(it);
+        if (p != null) dist[it] = (km: distanceKm(origin, p.at), approx: p.approx || _me.approx);
+      }
+      if (_loc == 'within') filtered.removeWhere((it) => (dist[it]?.km ?? double.infinity) > _radiusKm);
+      filtered.sort((a, b) => (dist[a]?.km ?? double.infinity).compareTo(dist[b]?.km ?? double.infinity));
+    }
+    Widget withDistance(T it, Widget card) {
+      final d = dist[it];
+      if (d == null) return card;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4, bottom: 6),
+            child: IconLabel(
+              icon: Icons.near_me_rounded,
+              iconSize: 15,
+              // Without exact coordinates a place in the same city sits on the city centre: say so instead of "≈ 0 m"
+              label: d.approx && d.km < 3
+                  ? context.tr('في مدينتك', 'In your city')
+                  : context.tr('يبعد عنك ${formatDistance(d.km, d.approx, true)}', '${formatDistance(d.km, d.approx, false)} from you'),
+              style: AppText.caption.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700),
+            ),
+          ),
+          card,
+        ],
+      );
+    }
+
     return RefreshIndicator(
       onRefresh: widget.catalog.load,
       child: CustomScrollView(
@@ -231,6 +307,7 @@ class _CatalogListState<T> extends State<_CatalogList<T>> with AutomaticKeepAliv
               ),
             ),
           ),
+          if (widget.position != null) SliverToBoxAdapter(child: _locationBar(context, filtered.length)),
           if (kinds.isNotEmpty)
             SliverToBoxAdapter(
               child: Padding(
@@ -264,7 +341,10 @@ class _CatalogListState<T> extends State<_CatalogList<T>> with AutomaticKeepAliv
                 title: items.isEmpty ? widget.emptyTitle : context.tr('لا توجد نتائج مطابقة', 'No matching results'),
                 message: items.isEmpty
                     ? context.tr('ستظهر هنا فور إضافتها في دلّني.', 'They will appear here once added on Delni.')
-                    : context.tr('جرّب كلمة بحث أخرى أو مدينة مختلفة.', 'Try another search or city.'),
+                    : _loc == 'within' && origin != null
+                        ? context.tr('لا توجد أماكن ضمن 50 كم منك. جرّب «الأقرب إليّ» لترى الأبعد.',
+                            'Nothing within 50 km of you. Try "Nearest" to see farther places.')
+                        : context.tr('جرّب كلمة بحث أخرى أو مدينة مختلفة.', 'Try another search or city.'),
               ),
             )
           else if (widget.grid)
@@ -277,7 +357,8 @@ class _CatalogListState<T> extends State<_CatalogList<T>> with AutomaticKeepAliv
                   crossAxisSpacing: 12,
                   childAspectRatio: 0.74,
                 ),
-                delegate: SliverChildBuilderDelegate((_, i) => widget.itemBuilder(filtered[i]), childCount: filtered.length),
+                delegate: SliverChildBuilderDelegate((_, i) => withDistance(filtered[i], widget.itemBuilder(filtered[i])),
+                    childCount: filtered.length),
               ),
             )
           else
@@ -286,10 +367,83 @@ class _CatalogListState<T> extends State<_CatalogList<T>> with AutomaticKeepAliv
               sliver: SliverList.separated(
                 itemCount: filtered.length,
                 separatorBuilder: (_, __) => const SizedBox(height: Gap.lg),
-                itemBuilder: (_, i) => widget.itemBuilder(filtered[i]),
+                itemBuilder: (_, i) => Reveal(index: i, child: withDistance(filtered[i], widget.itemBuilder(filtered[i]))),
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _locationBar(BuildContext context, int count) {
+    Widget chip(String value, IconData icon, String label) {
+      final on = _loc == value;
+      return FilterChip(
+        selected: on,
+        showCheckmark: false,
+        avatar: Icon(icon, size: 17, color: on ? Colors.white : AppColors.primary),
+        label: Text(label),
+        labelStyle: TextStyle(color: on ? Colors.white : AppColors.navy, fontWeight: FontWeight.w700),
+        selectedColor: AppColors.primary,
+        onSelected: (_) => _setLoc(value),
+      );
+    }
+
+    final status = switch (_loc == 'off' ? null : _me.state) {
+      null || LocState.idle => null,
+      LocState.locating => Row(children: [
+          const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(width: 8),
+          Text(context.tr('جارٍ تحديد موقعك...', 'Finding your location...'), style: AppText.caption),
+        ]),
+      LocState.ready => Row(children: [
+          Icon(_me.approx ? Icons.location_city_rounded : Icons.my_location_rounded, size: 15, color: AppColors.primary),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              _me.approx
+                  ? context.tr('المسافات من مركز ${_me.city} · $count نتيجة', 'Distances from ${_me.city} centre · $count results')
+                  : context.tr('المسافات من موقعك الحالي · $count نتيجة', 'Distances from where you are · $count results'),
+              style: AppText.caption,
+            ),
+          ),
+          _cityMenu(context, context.tr('تغيير', 'Change')),
+          TextButton(onPressed: _me.locate, child: Text(context.tr('تحديث موقعي', 'Update'))),
+        ]),
+      LocState.denied => Row(children: [
+          const Icon(Icons.location_off_rounded, size: 15, color: AppColors.mutedText),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(context.tr('تعذّر معرفة موقعك. اختر مدينتك:', 'Could not get your location. Pick your city:'),
+                style: AppText.caption),
+          ),
+          _cityMenu(context, context.tr('اختر المدينة', 'Pick city')),
+        ]),
+    };
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            chip('near', Icons.near_me_rounded, context.tr('الأقرب إليّ', 'Nearest to me')),
+            chip('within', Icons.radar_rounded, context.tr('ضمن 50 كم مني', 'Within 50 km')),
+          ]),
+          if (status != null) Padding(padding: const EdgeInsets.only(top: 6), child: status),
+        ],
+      ),
+    );
+  }
+
+  Widget _cityMenu(BuildContext context, String label) {
+    return PopupMenuButton<String>(
+      tooltip: label,
+      onSelected: _me.pickCity,
+      itemBuilder: (_) => [for (final c in libyaCityNames) PopupMenuItem(value: c, child: Text(c))],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        child: Text(label, style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
       ),
     );
   }

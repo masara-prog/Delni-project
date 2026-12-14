@@ -256,6 +256,22 @@ const LARAVEL_UNREACHABLE_ERROR =
 // baseUrl: another Laravel server for the same API (the AI assistant's own server)
 export async function laravelRequest<T = any>(method: "GET" | "POST" | "PUT", path: string, payload?: any, timeoutMs = 15000, baseUrl = LARAVEL_API_URL): Promise<LaravelResult<T>> {
   if (typeof window === "undefined") return { ok: false, error: LARAVEL_UNREACHABLE_ERROR };
+  // Reading data: when the server could not be reached (busy for a moment, or restarting), try again twice
+  // before giving up, so a page keeps its data instead of showing empty lists and zeros.
+  // Writes are sent once, so nothing is ever saved twice.
+  if (method === "GET") {
+    let res = await laravelRequestOnce<T>(method, path, payload, timeoutMs, baseUrl);
+    for (const wait of [800, 2000]) {
+      if (res.ok || res.error !== LARAVEL_UNREACHABLE_ERROR) break;
+      await new Promise((r) => setTimeout(r, wait));
+      res = await laravelRequestOnce<T>(method, path, payload, timeoutMs, baseUrl);
+    }
+    return res;
+  }
+  return laravelRequestOnce<T>(method, path, payload, timeoutMs, baseUrl);
+}
+
+async function laravelRequestOnce<T = any>(method: "GET" | "POST" | "PUT", path: string, payload: any, timeoutMs: number, baseUrl: string): Promise<LaravelResult<T>> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -323,7 +339,11 @@ export async function addTransportCompany(company: Partial<TransportCompanyRecor
     google_maps_url: company.google_maps_url || (company.address && (company.address.startsWith("http") || company.address.includes("maps")) ? company.address : "") || "",
   };
   const saved = await laravelRequest("POST", "/transport/companies", { ...newComp, isNew });
-  if (!saved.ok) return { ok: false, error: saved.error || "فشل حفظ شركة النقل" };
+  if (!saved.ok) {
+    // An update can be refused because the company's vehicles serve upcoming trips: pass those trips on
+    const blocking = saved.body?.blocking_trips;
+    return { ok: false, error: saved.error || "فشل حفظ شركة النقل", blocking_trips: Array.isArray(blocking) ? blocking : undefined };
+  }
 
   // The password is stored hashed in DelniDB only, never in the browser
   newComp.password = "";
@@ -674,13 +694,18 @@ export function apiLogout() {
         headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
       }).catch(() => {});
     }
+    // the copy of the account's support conversations does not stay in the browser after signing out
+    // (each account has its own key, "dalni_chat_sessions:<role>-<id>"; the old shared key is cleared too)
+    try {
+      const { role, user } = getStoredSession();
+      const u = (user || {}) as Record<string, unknown>;
+      const id = { tourist: u.tourist_id, guide: u.license_number, driver: u.driver_license_number, transport: u.contract_number }[String(role)];
+      if (role && id) localStorage.removeItem(`dalni_chat_sessions:${role}-${id}`);
+      localStorage.removeItem("dalni_chat_sessions");
+    } catch {}
     sessionRemove(STORAGE_KEYS.TOKEN);
     sessionRemove(STORAGE_KEYS.ROLE);
     sessionRemove(STORAGE_KEYS.CURRENT_USER);
-    // the copy of the account's support conversations does not stay in the browser after signing out
-    try {
-      localStorage.removeItem("dalni_chat_sessions");
-    } catch {}
     window.dispatchEvent(new Event("storage"));
   }
 }
@@ -853,7 +878,14 @@ async function bookTrip(kind: "daily" | "weekly", params: Record<string, any>): 
     ...(kind === "daily" ? { trip_date: params.trip_date } : {}),
   });
   if (!res.ok) return { status: "error", message: res.error };
+  notifySeatsChanged();
   return { status: "success", message: res.body?.message || "تم تسجيل الحجز بنجاح", booking_id: res.body?.booking_id, booking: res.data };
+}
+
+/** Fired after a booking is made or cancelled, so pages showing seats left reload them from the server */
+export const SEATS_CHANGED_EVENT = "dalni:seats-changed";
+function notifySeatsChanged() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(SEATS_CHANGED_EVENT));
 }
 
 type BookingKind = "daily" | "weekly";
@@ -861,6 +893,7 @@ type BookingKind = "daily" | "weekly";
 // The tourist cancels their own unpaid booking (before booking closes); the seats go back on sale
 export async function apiCancelBooking(kind: BookingKind, id: string): Promise<SaveResult<any>> {
   const res = await laravelRequest("POST", `/bookings/${kind}/${encodeURIComponent(id)}/cancel`, {});
+  if (res.ok) notifySeatsChanged();
   return res.ok ? { success: true, data: res.data } : { success: false, error: res.error };
 }
 
@@ -976,24 +1009,22 @@ export async function apiGetTouristBookings(touristId: string) {
 }
 
 export async function apiGetAdminDashboard(): Promise<any> {
-  // Everything comes from DelniDB through Laravel
-  const [daily_trips, weekly_trips, private_trips, daily_offers, weekly_offers, bookings] = await Promise.all([
-    apiGetDailyTrips(true),
-    apiGetWeeklyTrips(true),
-    apiGetPrivateTrips(),
-    apiGetDailyOffers(true),
-    apiGetWeeklyOffers(true),
-    Promise.all([laravelRequest<any[]>("GET", "/bookings/daily"), laravelRequest<any[]>("GET", "/bookings/weekly")]),
-  ]);
-  return {
-    daily_trips,
-    weekly_trips,
-    private_trips,
-    daily_offers,
-    weekly_offers,
-    daily_bookings: bookings[0].ok && Array.isArray(bookings[0].data) ? bookings[0].data : [],
-    weekly_bookings: bookings[1].ok && Array.isArray(bookings[1].data) ? bookings[1].data : [],
+  // Everything comes from DelniDB through Laravel. A list the server could not send is left out (undefined),
+  // so the dashboard keeps what it already shows instead of replacing it with an empty list.
+  const list = async (path: string) => {
+    const res = await laravelRequest<any[]>("GET", path);
+    return res.ok && Array.isArray(res.data) ? res.data : undefined;
   };
+  const [daily_trips, weekly_trips, private_trips, daily_offers, weekly_offers, daily_bookings, weekly_bookings] = await Promise.all([
+    list("/trips/daily?all=1"),
+    list("/trips/weekly?all=1"),
+    list("/private-trips"),
+    list("/offers/daily?all=1"),
+    list("/offers/weekly?all=1"),
+    list("/bookings/daily"),
+    list("/bookings/weekly"),
+  ]);
+  return { daily_trips, weekly_trips, private_trips, daily_offers, weekly_offers, daily_bookings, weekly_bookings };
 }
 
 // A trip that blocks suspending a guide or a transport company (the company's entries also name the vehicle)
@@ -1313,27 +1344,27 @@ export async function sendAIChatMessage(message: string): Promise<{
   const lower = message.toLowerCase();
   if (lower.includes("أوباري") || lower.includes("صحراء") || lower.includes("سفاري") || lower.includes("فزان")) {
     return {
-      reply: "أهلاً بك! 🐪 بحيرات أوباري وصحراء فزان وجهة عالمية فريدة للتخييم وسفاري الكثبان الذهبية (أفضل موسم: نوفمبر - مارس). لدينا رحلات أسبوعية بسيارات دفع رباعي وسائقين محترفين.",
+      reply: "أهلاً بك! بحيرات أوباري وصحراء فزان وجهة عالمية فريدة للتخييم وسفاري الكثبان الذهبية (أفضل موسم: نوفمبر - مارس). لدينا رحلات أسبوعية بسيارات دفع رباعي وسائقين محترفين.",
       suggested_places: ["بحيرات أوباري", "قبر عون", "أكاكوس"],
       suggested_trips: ["مغامرة أوباري وبحيرات الصحراء (6 أيام)"],
     };
   }
   if (lower.includes("لبدة") || lower.includes("رومان") || lower.includes("صبراتة") || lower.includes("آثار")) {
     return {
-      reply: "مرحباً بك! 🏛️ لبدة الكبرى وصبراتة هما درتا التراث الروماني على البحر المتوسط المصنفتان في اليونسكو. نوفر رحلات يومية بحافلات مكيفة ومرشدين معتمدين.",
+      reply: "مرحباً بك! لبدة الكبرى وصبراتة هما درتا التراث الروماني على البحر المتوسط المصنفتان في اليونسكو. نوفر رحلات يومية بحافلات مكيفة ومرشدين معتمدين.",
       suggested_places: ["لبدة الكبرى", "مسرح صبراتة"],
       suggested_trips: ["جولة لبدة الكبرى اليومية", "رحلة صبراتة الأثرية"],
     };
   }
   if (lower.includes("غدامس") || lower.includes("واحة") || lower.includes("لؤلؤة")) {
     return {
-      reply: "أهلاً بك! 🌴 غدامس (لؤلؤة الصحراء) من أقدم وأجمل المدن التراثية في العالم. يمكنك الاستمتاع بعمارتها الفريدة والمنازل الطينية وجلسات الشاي المغاربية الأصيلة.",
+      reply: "أهلاً بك! غدامس (لؤلؤة الصحراء) من أقدم وأجمل المدن التراثية في العالم. يمكنك الاستمتاع بعمارتها الفريدة والمنازل الطينية وجلسات الشاي المغاربية الأصيلة.",
       suggested_places: ["عين الفرس", "المدينة القديمة بغدامس"],
       suggested_trips: ["رحلة واحة غدامس التراثية"],
     };
   }
   return {
-    reply: "مرحباً بك في منصة دَلِّني السياحية! 🌟 أنا مساعدك السياحي الذكي. يسعدني إرشادك لأفضل الرحلات والمعالم الأثرية والصحراوية في ليبيا وتسهيل حجوزاتك. ما هي وجهتك المفضلة؟",
+    reply: "مرحباً بك في منصة دَلِّني السياحية! أنا مساعدك السياحي الذكي. يسعدني إرشادك لأفضل الرحلات والمعالم الأثرية والصحراوية في ليبيا وتسهيل حجوزاتك. ما هي وجهتك المفضلة؟",
     suggested_places: ["لبدة الكبرى", "أوباري", "غدامس", "قورينا"],
     suggested_trips: ["جولة لبدة الكبرى اليومية", "مغامرة أوباري الصحراوية"],
   };

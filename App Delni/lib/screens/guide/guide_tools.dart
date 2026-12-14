@@ -7,6 +7,7 @@ import '../../widgets/common.dart';
 import '../../widgets/contact.dart';
 import '../../widgets/delni_image.dart';
 import '../../widgets/slideshow.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/states.dart';
 
 /// DateTime.weekday of a stored day ("sat", "السبت", "الإثنين"...), or null.
@@ -200,7 +201,7 @@ class _GuideCalendarScreenState extends State<GuideCalendarScreen> {
     final kinds = trips.map((t) => t.kind).toSet().toList();
     final selected = date == _selected;
     final isToday = date == today;
-    return InkWell(
+    return Pressable(scale: 0.98, child: InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () => setState(() => _selected = date),
       child: AnimatedContainer(
@@ -231,7 +232,7 @@ class _GuideCalendarScreenState extends State<GuideCalendarScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 }
 

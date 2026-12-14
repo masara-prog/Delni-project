@@ -20,6 +20,7 @@ import {
   laravelRequest
 } from "@/lib/api";
 
+import { AppIcon } from "@/components/AppIcon";
 // One trip assigned to a company vehicle, as GET /dashboard/transport/{contract} returns it (DashboardController::companyTrips)
 type FleetTrip = {
   kind: string; id: string; title: string; vehicle_plate: string; driver_name: string | null; guide_name: string | null;
@@ -161,18 +162,18 @@ function TransportDashboard() {
   const isAr = language === 'ar';
 
   const nav: NavItem[] = [
-    { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: "📊" },
-    { id: "drivers", label: isAr ? "السائقون المسجلون" : "Drivers", icon: "🚘", badge: drivers.length },
-    { id: "vehicles", label: isAr ? "الأسطول والسيارات" : "Fleet & Vehicles", icon: "🚌", badge: vehicles.length },
-    { id: "trips", label: isAr ? "الرحلات المسنَدة" : "Assigned Tours", icon: "🧭" },
-    { id: "profile", label: isAr ? "بيانات الشركة" : "Company Profile", icon: "🏢" },
+    { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: <AppIcon name="chart" /> },
+    { id: "drivers", label: isAr ? "السائقون المسجلون" : "Drivers", icon: <AppIcon name="car" />, badge: drivers.length },
+    { id: "vehicles", label: isAr ? "الأسطول والسيارات" : "Fleet & Vehicles", icon: <AppIcon name="bus" />, badge: vehicles.length },
+    { id: "trips", label: isAr ? "الرحلات المسنَدة" : "Assigned Tours", icon: <AppIcon name="compass" /> },
+    { id: "profile", label: isAr ? "بيانات الشركة" : "Company Profile", icon: <AppIcon name="building2" /> },
   ];
 
   // A company cannot register more vehicles than the number agreed in its contract (also enforced by the server)
   const vehicleLimitReached = companyInfo.total_vehicles > 0 && vehicles.length >= companyInfo.total_vehicles;
   const openAddVehicle = () => {
     if (vehicleLimitReached) {
-      alert(`⚠️ وصلت شركتك إلى الحد الأقصى لعدد المركبات المتفق عليه في العقد (${companyInfo.total_vehicles} مركبات). لزيادة العدد يرجى التواصل مع إدارة المنصة.`);
+      alert(`وصلت شركتك إلى الحد الأقصى لعدد المركبات المتفق عليه في العقد (${companyInfo.total_vehicles} مركبات). لزيادة العدد يرجى التواصل مع إدارة المنصة.`);
       return;
     }
     setShowAddVehicle(true);
@@ -195,23 +196,23 @@ function TransportDashboard() {
       company_name: companyInfo.company_name,
     });
     if (!res.success) {
-      alert("⚠️ " + res.error);
+      alert(" " + res.error);
       return;
     }
     await reloadFleet();
     setShowAddDriver(false);
-    alert(isAr ? "✅ تمت إضافة السائق بنجاح، وهو متاح الآن للتعيين على المركبات." : "✅ Driver added successfully.");
+    alert(isAr ? "تمت إضافة السائق بنجاح، وهو متاح الآن للتعيين على المركبات." : "Driver added successfully.");
   };
 
   const handleUpdateDriver = async (updated: Driver) => {
     const res = await apiUpdateDriver(updated.driver_license_number, updated);
     if (!res.success) {
-      alert("⚠️ " + res.error);
+      alert(" " + res.error);
       return;
     }
     await reloadFleet();
     setEditingDriver(null);
-    alert(isAr ? "✅ تم تحديث بيانات السائق بنجاح." : "✅ Driver updated successfully.");
+    alert(isAr ? "تم تحديث بيانات السائق بنجاح." : "Driver updated successfully.");
   };
 
   /* ---- HANDLERS VEHICLES ---- */
@@ -252,13 +253,13 @@ function TransportDashboard() {
     }
     const result = await apiChangeCompanyPassword(companyInfo.contract_number, companyCurrentPassword, companyNewPassword);
     if (!result.success) {
-      alert("❌ " + result.error);
+      alert(" " + result.error);
       return;
     }
     setCompanyCurrentPassword("");
     setCompanyNewPassword("");
     setCompanyConfirmPassword("");
-    alert("✅ تم تغيير كلمة مرور حساب الشركة بنجاح");
+    alert("تم تغيير كلمة مرور حساب الشركة بنجاح");
   };
 
   return (
@@ -277,22 +278,22 @@ function TransportDashboard() {
                 onClick={openAddVehicle}
                 className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl border border-primary text-primary font-bold text-sm bg-white hover:bg-primary/5 transition shadow-sm"
               >
-                + إضافة مركبة جديدة 🚌
+                + إضافة مركبة جديدة <AppIcon name="bus" />
               </button>
               <button
                 onClick={() => setShowAddDriver(true)}
                 className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-gradient-sea text-white font-black text-sm shadow-glow hover:-translate-y-0.5 transition"
               >
-                + إضافة سائق جديد 🚘
+                + إضافة سائق جديد <AppIcon name="car" />
               </button>
             </div>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <StatCard label="عدد السائقين" value={drivers.length} icon="🚘" tone="sea" />
-            <StatCard label="حجم الأسطول" value={`${vehicles.length} / ${companyInfo.total_vehicles}`} hint={`${vehicles.filter(v => v.vehicle_status === "جاهزة" || v.status === "جاهزة").length} جاهزة · ${vehicles.filter(v => v.vehicle_status === "صيانة" || v.status === "صيانة").length} صيانة`} icon="🚌" tone="clay" />
-            <StatCard label="السيارات المتاحة" value={vehicles.filter(v => v.vehicle_status === "جاهزة" || v.status === "جاهزة").length} icon="🚗" tone="green" />
-            <StatCard label="حالة توثيق العقد" value={companyInfo.verification_status || "غير محدد"} icon="📜" tone="sun" />
+            <StatCard label="عدد السائقين" value={drivers.length} icon={<AppIcon name="car" />} tone="sea" />
+            <StatCard label="حجم الأسطول" value={`${vehicles.length} / ${companyInfo.total_vehicles}`} hint={`${vehicles.filter(v => v.vehicle_status === "جاهزة" || v.status === "جاهزة").length} جاهزة · ${vehicles.filter(v => v.vehicle_status === "صيانة" || v.status === "صيانة").length} صيانة`} icon={<AppIcon name="bus" />} tone="clay" />
+            <StatCard label="السيارات المتاحة" value={vehicles.filter(v => v.vehicle_status === "جاهزة" || v.status === "جاهزة").length} icon={<AppIcon name="car" />} tone="green" />
+            <StatCard label="حالة توثيق العقد" value={companyInfo.verification_status || "غير محدد"} icon={<AppIcon name="file" />} tone="sun" />
           </div>
 
           <div className="grid lg:grid-cols-3 gap-6 text-right">
@@ -343,11 +344,11 @@ function TransportDashboard() {
                             <span className="font-black text-foreground text-sm">{v.vehicle_type}</span>
                             <Badge tone={v.vehicle_status === "جاهزة" ? "green" : v.vehicle_status === "صيانة" ? "sun" : "red"}>{v.vehicle_status}</Badge>
                           </div>
-                          <div className="text-xs text-primary font-bold mt-0.5">🏷️ {v.plate_number} · 👥 {v.seating_capacity} مقعد</div>
+                          <div className="text-xs text-primary font-bold mt-0.5"><AppIcon name="tag" /> {v.plate_number} · <AppIcon name="users" /> {v.seating_capacity} مقعد</div>
                         </div>
                       </div>
                       <div className="text-xs text-muted-foreground bg-muted/40 p-2 rounded-xl border border-border/50">
-                        🛡️ {v.insurance_details}
+                        <AppIcon name="shield" /> {v.insurance_details}
                       </div>
                       <div className="flex justify-end gap-2 pt-1">
                         <button onClick={() => setEditingVehicle(v)} className="px-3 py-1 bg-primary/10 text-primary text-xs font-black rounded-lg">تعديل البيانات والتأمين</button>
@@ -372,7 +373,7 @@ function TransportDashboard() {
                         <div key={v.plate_number} className="p-3 rounded-xl bg-muted/50 text-right">
                           <div className="font-black text-sm text-foreground">{v.vehicle_type}</div>
                           <div className="text-xs text-muted-foreground mt-0.5">
-                            🚘 {d ? d.full_name : "بانتظار تعيين سائق"} · 🚘 لوحة: {v.plate_number}
+                            <AppIcon name="car" /> {d ? d.full_name : "بانتظار تعيين سائق"} · <AppIcon name="car" /> لوحة: {v.plate_number}
                           </div>
                         </div>
                       );
@@ -405,7 +406,7 @@ function TransportDashboard() {
               onClick={() => setShowAddDriver(true)}
               className="px-4 py-2 rounded-xl bg-gradient-sea text-white text-xs font-black shadow-glow"
             >
-              + إضافة سائق جديد 🚘
+              + إضافة سائق جديد <AppIcon name="car" />
             </button>
           }
         >
@@ -427,7 +428,7 @@ function TransportDashboard() {
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-full bg-gradient-sea text-white grid place-items-center text-xs font-black shadow-xs flex-shrink-0">
-                          🚘
+                          <AppIcon name="car" />
                         </div>
                         <div>
                           <div className="font-black text-foreground text-xs">{d.full_name}</div>
@@ -446,7 +447,7 @@ function TransportDashboard() {
                     <td className="py-3 px-3">
                       {d.assigned_vehicle_plate && d.assigned_vehicle_plate !== "غير مسند" ? (
                         <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl">
-                          🚌 لوحة: {d.assigned_vehicle_plate}
+                          <AppIcon name="bus" /> لوحة: {d.assigned_vehicle_plate}
                         </span>
                       ) : (
                         <span className="text-xs text-slate-400 font-bold bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-lg">
@@ -459,7 +460,7 @@ function TransportDashboard() {
                         {d.operational_status || "متاح"}
                       </Badge>
                       {(d as any).current_trip_stage && (
-                        <div className="text-[11px] font-bold text-primary mt-1">🧭 مرحلة الرحلة: {(d as any).current_trip_stage}</div>
+                        <div className="text-[11px] font-bold text-primary mt-1"><AppIcon name="compass" /> مرحلة الرحلة: {(d as any).current_trip_stage}</div>
                       )}
                     </td>
                     <td className="py-3 px-3">
@@ -469,7 +470,7 @@ function TransportDashboard() {
                           className="px-3 py-1.5 bg-[#0B4F57]/10 text-[#0B4F57] hover:bg-[#0B4F57]/20 transition text-xs font-black rounded-xl cursor-pointer flex items-center gap-1 shadow-xs"
                           title="عرض وتعديل كافة البيانات"
                         >
-                          <span>✏️</span>
+                          <span><AppIcon name="pen" /></span>
                           <span>تعديل واطلاع</span>
                         </button>
                       </div>
@@ -491,7 +492,7 @@ function TransportDashboard() {
               onClick={openAddVehicle}
               className="px-4 py-2 rounded-xl bg-gradient-sea text-white text-xs font-black shadow-glow"
             >
-              + إضافة مركبة جديدة 🚌
+              + إضافة مركبة جديدة <AppIcon name="bus" />
             </button>
           }
         >
@@ -504,7 +505,7 @@ function TransportDashboard() {
                     <Badge tone={v.vehicle_status === "جاهزة" ? "green" : v.vehicle_status === "صيانة" ? "sun" : "red"}>{v.vehicle_status}</Badge>
                   </div>
                   <div className="absolute bottom-3 left-3 bg-black/70 text-white text-xs font-mono px-2.5 py-1 rounded-lg backdrop-blur">
-                    🏷️ {v.plate_number}
+                    <AppIcon name="tag" /> {v.plate_number}
                   </div>
                 </div>
                 <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
@@ -512,18 +513,18 @@ function TransportDashboard() {
                     <div className="text-xs text-muted-foreground font-bold">نوع وموديل السيارة:</div>
                     <h4 className="font-black text-foreground text-base mt-0.5">{v.vehicle_type}</h4>
                     <div className="flex items-center justify-between text-xs mt-1">
-                      <span className="font-bold text-primary">👥 عدد المقاعد: {v.seating_capacity} مقعد</span>
+                      <span className="font-bold text-primary"><AppIcon name="users" /> عدد المقاعد: {v.seating_capacity} مقعد</span>
                       <span className="font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
-                        💰 {v.daily_rate || 450} د.ل / اليوم
+                        <AppIcon name="banknote" /> {v.daily_rate || 450} د.ل / اليوم
                       </span>
                     </div>
                     
                     <div className="mt-3 p-3 rounded-xl bg-muted/30 border border-border/60 text-xs space-y-1">
-                      <div className="font-black text-foreground">🛡️ تفاصيل التأمين:</div>
+                      <div className="font-black text-foreground"><AppIcon name="shield" /> تفاصيل التأمين:</div>
                       <p className="text-muted-foreground">{v.insurance_details}</p>
                       {v.insurance_image && (
                         <div className="mt-1 flex items-center gap-1.5 text-primary text-[11px] font-bold">
-                          <span>📄 صورة الوثيقة:</span>
+                          <span><AppIcon name="file" /> صورة الوثيقة:</span>
                           <button
                             type="button"
                             onClick={() => setPreviewInsuranceDoc(v.insurance_image || "/assets/test-enhanced.jpg")}
@@ -550,10 +551,10 @@ function TransportDashboard() {
       {active === "trips" && (
         <SectionCard title="الرحلات المسنَدة للشركة وسائقيها">
           {fleetTrips === null ? (
-            <div className="p-8 text-center text-xs font-bold text-muted-foreground">⏳ جارٍ تحميل الرحلات…</div>
+            <div className="p-8 text-center text-xs font-bold text-muted-foreground"><AppIcon name="hourglass" /> جارٍ تحميل الرحلات…</div>
           ) : fleetTrips.length === 0 ? (
             <div className="p-12 text-center text-muted-foreground bg-muted/20 rounded-2xl border border-dashed border-border">
-              <span className="text-3xl block mb-2">🚌</span>
+              <span className="text-3xl block mb-2"><AppIcon name="bus" /></span>
               <div className="font-bold text-sm text-foreground">لا توجد رحلات مسندة حالياً لأسطول الشركة</div>
               <div className="text-xs text-muted-foreground mt-1">ستظهر الرحلات المجدولة تلقائياً فور إسناد الإدارة رحلة لإحدى مركبات الشركة.</div>
             </div>
@@ -592,7 +593,7 @@ function TransportDashboard() {
             {/* Note banner explaining locked fields */}
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
               <div className="font-black flex items-center gap-1.5 text-slate-900">
-                <span>🔒</span>
+                <span><AppIcon name="lock" /></span>
                 <span>بيانات العقد والاعتماد الرسمي (محمية ومطابقة للعقد الورقي):</span>
               </div>
               <p className="text-[11px] text-slate-600 leading-relaxed">
@@ -604,7 +605,7 @@ function TransportDashboard() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-bold text-slate-500 mb-1 flex items-center justify-between">
-                  <span>رقم العقد الرسمي 🔒</span>
+                  <span>رقم العقد الرسمي <AppIcon name="lock" /></span>
                   <span className="text-[11px] text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md font-bold">معتمد</span>
                 </label>
                 <input
@@ -618,7 +619,7 @@ function TransportDashboard() {
 
               <div>
                 <label className="text-xs font-bold text-slate-500 mb-1 flex items-center justify-between">
-                  <span>اسم الشركة الرسمي 🔒</span>
+                  <span>اسم الشركة الرسمي <AppIcon name="lock" /></span>
                   <span className="text-[11px] text-slate-500 bg-slate-200 px-2 py-0.5 rounded-md font-bold">مسجل</span>
                 </label>
                 <input
@@ -633,7 +634,7 @@ function TransportDashboard() {
 
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="text-xs font-bold text-slate-500 mb-1 block">إجمالي المركبات 🔒</label>
+                <label className="text-xs font-bold text-slate-500 mb-1 block">إجمالي المركبات <AppIcon name="lock" /></label>
                 <input
                   type="number"
                   value={String(companyInfo.total_vehicles)}
@@ -643,7 +644,7 @@ function TransportDashboard() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-500 mb-1 block">بداية العقد 🔒</label>
+                <label className="text-xs font-bold text-slate-500 mb-1 block">بداية العقد <AppIcon name="lock" /></label>
                 <input
                   type="date"
                   value={companyInfo.contract_start_date ? String(companyInfo.contract_start_date).split("T")[0] : ""}
@@ -653,7 +654,7 @@ function TransportDashboard() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-500 mb-1 block">نهاية العقد 🔒</label>
+                <label className="text-xs font-bold text-slate-500 mb-1 block">نهاية العقد <AppIcon name="lock" /></label>
                 <input
                   type="date"
                   value={companyInfo.contract_end_date ? String(companyInfo.contract_end_date).split("T")[0] : ""}
@@ -667,13 +668,13 @@ function TransportDashboard() {
             {/* Read-only Contact & Location Details */}
             <div className="pt-3 border-t border-border space-y-3">
               <div className="text-xs font-black text-slate-700 flex items-center gap-1.5">
-                <span>📍</span>
+                <span><AppIcon name="pin" /></span>
                 <span>بيانات المقر والتواصل (ثابتة ومعتمدة):</span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-500 mb-1 block">رقم هاتف التواصل الرئيسي 🔒</label>
+                  <label className="text-xs font-bold text-slate-500 mb-1 block">رقم هاتف التواصل الرئيسي <AppIcon name="lock" /></label>
                   <input
                     type="text"
                     value={companyInfo.phone_number}
@@ -684,7 +685,7 @@ function TransportDashboard() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 mb-1 block">البريد الإلكتروني للشركة 🔒</label>
+                  <label className="text-xs font-bold text-slate-500 mb-1 block">البريد الإلكتروني للشركة <AppIcon name="lock" /></label>
                   <input
                     type="email"
                     value={companyInfo.email || ""}
@@ -697,7 +698,7 @@ function TransportDashboard() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-500 mb-1 block">المدينة (طرابلس أو بنغازي) 🔒</label>
+                  <label className="text-xs font-bold text-slate-500 mb-1 block">المدينة (طرابلس أو بنغازي) <AppIcon name="lock" /></label>
                   <select
                     value={companyInfo.city === "بنغازي" ? "بنغازي" : "طرابلس"}
                     disabled
@@ -709,7 +710,7 @@ function TransportDashboard() {
                 </div>
                 <div>
                   <label className="text-xs font-bold text-slate-500 mb-1 flex items-center justify-between">
-                    <span>رابط موقع المقر (خرائط Google) 🔒</span>
+                    <span>رابط موقع المقر (خرائط Google) <AppIcon name="lock" /></span>
                     {companyInfo.address && companyInfo.address.startsWith("http") && (
                       <a
                         href={companyInfo.address}
@@ -717,7 +718,7 @@ function TransportDashboard() {
                         rel="noreferrer"
                         className="text-[11px] text-primary hover:underline font-bold"
                       >
-                        معاينة الخريطة 📍
+                        معاينة الخريطة <AppIcon name="pin" />
                       </a>
                     )}
                   </label>
@@ -736,7 +737,7 @@ function TransportDashboard() {
             {/* Editable Password Section */}
             <div className="p-4 rounded-2xl border-2 border-primary/20 bg-primary/5 space-y-3 pt-4">
               <div className="text-xs font-black text-primary flex items-center gap-1.5">
-                <span>🔑</span>
+                <span><AppIcon name="key" /></span>
                 <span>تغيير كلمة مرور حساب شركة النقل:</span>
               </div>
 
@@ -838,7 +839,7 @@ function TransportDashboard() {
           >
             <div className="p-4 bg-[#00736F] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-lg">🛡️</span>
+                <span className="text-lg"><AppIcon name="shield" /></span>
                 <span className="font-black text-sm">معاينة ورقة وثيقة التأمين</span>
               </div>
               <button
@@ -1049,7 +1050,7 @@ function DriverModal({
           )}
         </div>
         {driver && (
-          <p className="text-[11px] text-muted-foreground">🔒 كلمة مرور السائق لا تُعدّل من هنا؛ يغيّرها السائق بنفسه من لوحته.</p>
+          <p className="text-[11px] text-muted-foreground"><AppIcon name="lock" /> كلمة مرور السائق لا تُعدّل من هنا؛ يغيّرها السائق بنفسه من لوحته.</p>
         )}
 
         <div>
@@ -1212,7 +1213,7 @@ function VehicleModal({
       <form className="space-y-3.5 text-right" onSubmit={handleSubmit}>
         {errorMsg && (
           <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-600 flex items-center gap-2 animate-in fade-in">
-            <span>⚠️</span>
+            <span><AppIcon name="alert" /></span>
             <span>{errorMsg}</span>
           </div>
         )}
@@ -1247,9 +1248,9 @@ function VehicleModal({
               onKeyDown={handleKeyDownNext(typeRef)}
               className="w-full h-10 px-3 rounded-xl border border-border bg-white text-xs font-bold text-right outline-none focus:border-primary cursor-pointer"
             >
-              <option value="15">👥 15 راكب (فان / ميني باص صغير)</option>
-              <option value="25">👥 25 راكب (ميني باص سياحي متوسط)</option>
-              <option value="50">👥 50 راكب (حافلة سياحية كبرى)</option>
+              <option value="15">15 راكب (فان / ميني باص صغير)</option>
+              <option value="25">25 راكب (ميني باص سياحي متوسط)</option>
+              <option value="50">50 راكب (حافلة سياحية كبرى)</option>
             </select>
           </div>
         </div>
@@ -1297,7 +1298,7 @@ function VehicleModal({
         <div className="p-3.5 rounded-2xl border-2 border-[#0B4F57]/30 bg-[#0B4F57]/5 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-black text-[#0B4F57] flex items-center gap-1.5">
-              🚘 {isAr ? "تعيين سائق مخصص للمركبة (سائق مخصص لا يتكرر):" : "Assign Dedicated Driver:"}
+              <AppIcon name="car" /> {isAr ? "تعيين سائق مخصص للمركبة (سائق مخصص لا يتكرر):" : "Assign Dedicated Driver:"}
             </span>
             <span className="text-[11px] font-bold text-slate-500">
               {selectableDrivers.length} {isAr ? "سائق متاح" : "available"}
@@ -1326,7 +1327,7 @@ function VehicleModal({
             </div>
           ) : (
             <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold space-y-1">
-              <div>⚠️ {isAr ? "كافة السائقين مخصصون لحافلات أخرى بالفعل!" : "All drivers are dedicated to other vehicles!"}</div>
+              <div><AppIcon name="alert" /> {isAr ? "كافة السائقين مخصصون لحافلات أخرى بالفعل!" : "All drivers are dedicated to other vehicles!"}</div>
               <p className="text-[11px] font-normal text-amber-800 leading-relaxed">
                 {isAr
                   ? "وفقاً للنظام: لكل حافلة سائق مخصص لا يتكرر. لإسناد سائق لهذه المركبة، يرجى إضافة سائق جديد أولاً من تبويب (السائقون المسجلون)."
@@ -1352,7 +1353,7 @@ function VehicleModal({
         </div>
 
         <div className="p-3 rounded-xl border border-border bg-muted/20 space-y-2">
-          <label className="text-xs font-black text-foreground block">{isAr ? "🛡️ إضافة صورة وثيقة التأمين أو كتيّب السيارة" : "🛡️ Add Insurance Document or Vehicle Booklet Image"}</label>
+          <label className="text-xs font-black text-foreground block">{isAr ? "إضافة صورة وثيقة التأمين أو كتيّب السيارة" : "Add Insurance Document or Vehicle Booklet Image"}</label>
           <ImageFilePicker label={isAr ? "صورة الوثيقة أو الكتيّب" : "Document or Booklet Image"} value={insuranceImg} onChange={setInsuranceImg} />
         </div>
 
@@ -1435,11 +1436,11 @@ function ImageFilePicker({ label, value, onChange }: { label: string; value: str
         {value ? (
           <img src={value} alt="" className="w-12 h-12 rounded-lg object-cover border border-primary/40 shadow-xs flex-shrink-0" />
         ) : (
-          <div className="w-12 h-12 rounded-lg bg-muted border border-dashed border-border grid place-items-center text-xs text-muted-foreground flex-shrink-0">📷</div>
+          <div className="w-12 h-12 rounded-lg bg-muted border border-dashed border-border grid place-items-center text-xs text-muted-foreground flex-shrink-0"><AppIcon name="camera" /></div>
         )}
         <div className="flex-1 space-y-1">
           <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-sea text-white text-xs font-black cursor-pointer hover:opacity-90 transition shadow-soft">
-            📁 اختيار صورة من الجهاز
+            <AppIcon name="folder" /> اختيار صورة من الجهاز
             <input type="file" accept="image/*" className="hidden" onChange={handleFile} />
           </label>
           <input

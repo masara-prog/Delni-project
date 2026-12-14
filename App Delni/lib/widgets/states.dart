@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
+import 'motion.dart';
 import 'common.dart';
 
 /// Pulsing grey block used to sketch content while it loads.
@@ -61,7 +62,7 @@ class SkeletonList extends StatelessWidget {
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       itemCount: count,
       separatorBuilder: (_, __) => const SizedBox(height: Gap.lg),
-      itemBuilder: (_, __) => Container(
+      itemBuilder: (_, i) => Reveal(index: i, child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -78,7 +79,7 @@ class SkeletonList extends StatelessWidget {
             const SkeletonBox(width: 120, height: 12),
           ],
         ),
-      ),
+      )),
     );
   }
 }

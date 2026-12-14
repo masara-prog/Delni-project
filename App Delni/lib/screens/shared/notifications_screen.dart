@@ -7,6 +7,7 @@ import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../models.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/states.dart';
 
 /// The signed-in account's notifications (GET /notifications), newest first, grouped by day.
@@ -47,20 +48,29 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       AppScope.read(context).setUnread(_items!.where((x) => !x.read).length);
       ApiService.markNotificationRead(n.id);
     }
-    // A tourist's booking or private-trip notification opens "My bookings" on its section
+    // The server's link names the section (?tab=); older notifications carry a ticket number instead
     final code = _codeOf(n);
+    final tab = n.tab;
     final isTourist = ApiService.currentSession?.isTourist ?? false;
-    if (isTourist && code != null) {
+    final touristSegment = tab == 'private_trips'
+        ? 1
+        : tab == 'bookings'
+            ? 0
+            : code != null
+                ? (code.startsWith('PRV') ? 1 : 0)
+                : (n.type == 'booking' ? 0 : n.type == 'private_trip' ? 1 : null);
+    if (isTourist && touristSegment != null) {
       final state = AppScope.read(context);
-      state.bookingsSegment.value = code.startsWith('PRV') ? 1 : 0;
+      state.bookingsSegment.value = touristSegment;
       state.touristTab.value = 2;
       state.bookingsRevision.value++;
       Navigator.of(context).popUntil((r) => r.isFirst);
       return;
     }
-    // A guide's trip notification opens "My trips"
+    // A guide's trip or passenger notification opens "My trips"
     final isGuide = ApiService.currentSession?.role == 'guide';
-    if (isGuide && (code != null || n.type == 'trip' || n.type == 'private_trip')) {
+    if (isGuide && (tab == 'assigned_trips' || tab == 'active_tourists' || code != null ||
+        n.type == 'trip' || n.type == 'private_trip' || n.type == 'assignment' || n.type == 'booking')) {
       AppScope.read(context).guideTab.value = 1;
       Navigator.of(context).popUntil((r) => r.isFirst);
       return;
@@ -269,7 +279,7 @@ class _NotificationTile extends StatelessWidget {
         color: n.read ? Colors.white : Color.alphaBlend(bg.withValues(alpha: 0.35), Colors.white),
         borderRadius: BorderRadius.circular(AppRadius.lg),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
+        child: Pressable(scale: 0.98, child: InkWell(
           onTap: onTap,
           child: Container(
             decoration: BoxDecoration(
@@ -358,7 +368,7 @@ class _NotificationTile extends StatelessWidget {
               ],
             ),
           ),
-        ),
+        )),
       ),
     );
   }
@@ -416,7 +426,7 @@ class _NotificationSheet extends StatelessWidget {
             Material(
               color: AppColors.primarySoft,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              child: InkWell(
+              child: Pressable(scale: 0.98, child: InkWell(
                 borderRadius: BorderRadius.circular(AppRadius.md),
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: code));
@@ -441,7 +451,7 @@ class _NotificationSheet extends StatelessWidget {
                     ],
                   ),
                 ),
-              ),
+              )),
             ),
           ],
           if (code != null && isTourist) ...[

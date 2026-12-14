@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
+import 'motion.dart';
 
 // ---------------------------------------------------------------------------
 // Buttons
@@ -62,12 +63,16 @@ class AppButton extends StatelessWidget {
       ),
       child: child,
     );
-    return variant == ButtonVariant.primary && onPressed != null && !loading
-        ? DecoratedBox(
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: AppShadows.soft),
-            child: button,
-          )
-        : button;
+    final pressable = onPressed != null && !loading;
+    return Pressable(
+      enabled: pressable,
+      child: variant == ButtonVariant.primary && pressable
+          ? DecoratedBox(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: AppShadows.glow),
+              child: button,
+            )
+          : button,
+    );
   }
 }
 
@@ -256,7 +261,7 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppRadius.lg);
-    return Container(
+    return Pressable(enabled: onTap != null, scale: 0.98, child: Container(
       decoration: BoxDecoration(
         color: color,
         borderRadius: radius,
@@ -272,7 +277,7 @@ class AppCard extends StatelessWidget {
           child: Padding(padding: padding, child: child),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -359,6 +364,39 @@ class StatusBadge extends StatelessWidget {
 }
 
 /// Badge on top of photos (white glass).
+/// A row of filled star icons (a hotel's class), instead of typed star characters.
+class StarRow extends StatelessWidget {
+  final int count;
+  final double size;
+  final Color color;
+  const StarRow({super.key, required this.count, this.size = 13, this.color = AppColors.gold});
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [for (var i = 0; i < count.clamp(1, 5); i++) Icon(Icons.star_rounded, size: size, color: color)],
+      );
+}
+
+/// A small label with a leading icon (status chips on photos and cards).
+class IconLabel extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final TextStyle style;
+  final double iconSize;
+  const IconLabel({super.key, required this.icon, required this.label, required this.style, this.iconSize = 13});
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: iconSize, color: style.color),
+          const SizedBox(width: 4),
+          Flexible(child: Text(label, style: style, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        ],
+      );
+}
+
 class PhotoBadge extends StatelessWidget {
   final String label;
   final IconData? icon;

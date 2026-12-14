@@ -11,6 +11,7 @@ import {
   Sparkles,
   Bus,
 } from "lucide-react";
+import { openSupport } from "@/lib/floating";
 import {
   getUserNotifications,
   fetchUserNotifications,
@@ -23,6 +24,7 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useLanguage } from "@/lib/i18n";
 
+import { AppIcon } from "@/components/AppIcon";
 // Same cleanup as the mobile app: no leading emoji / code in the title; codes keep their left-to-right order in the body
 const CODE_RE = /(?:BK[DW]|PRV)-[0-9-]+/;
 const notifCode = (n: { title?: string; body?: string }) => (`${n.title || ""} ${n.body || ""}`.match(CODE_RE) || [])[0] || null;
@@ -59,22 +61,28 @@ export function NotificationBell() {
   useEffect(() => {
     refreshNotifications();
 
+    // Another tab refreshed the cache: show it only if it is this tab's account (each account has its own key)
     const handleEvent = () => {
-      const local = getUserNotifications();
-      setNotifications(local);
+      setNotifications(getUserNotifications());
     };
 
     window.addEventListener(NOTIF_EVENT, handleEvent);
     window.addEventListener("storage", handleEvent);
 
-    // Periodic check every 10 seconds for real-time responsiveness
+    // Checked every 15 seconds while the tab is in view, and at once when the user comes back to it.
+    // A hidden tab does not poll: several open tabs used to keep the one-request-at-a-time local server busy.
     const timer = setInterval(() => {
-      refreshNotifications();
-    }, 10000);
+      if (document.visibilityState === "visible") refreshNotifications();
+    }, 15000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshNotifications();
+    };
+    document.addEventListener("visibilitychange", onVisible);
 
     return () => {
       window.removeEventListener(NOTIF_EVENT, handleEvent);
       window.removeEventListener("storage", handleEvent);
+      document.removeEventListener("visibilitychange", onVisible);
       clearInterval(timer);
     };
   }, []);
@@ -104,7 +112,7 @@ export function NotificationBell() {
       setIsOpen(false);
       navigate({ to: target.to as any, search: target.search as any });
       if (target.search?.tab === "support") {
-        window.dispatchEvent(new CustomEvent("delni:open-support"));
+        openSupport();
       }
     }
   };
@@ -167,7 +175,7 @@ export function NotificationBell() {
           {/* Header */}
           <div className="p-3.5 bg-slate-900 text-white flex items-center justify-between gap-2 shadow-sm">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-base shrink-0">🔔</span>
+              <span className="text-base shrink-0"><AppIcon name="bell" /></span>
               <div className="min-w-0">
                 <h4 className="font-black text-xs sm:text-sm text-white truncate">
                   {isAr ? "التنبيهات والإشعارات الحية" : "Live Notifications"}

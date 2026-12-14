@@ -19,6 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // The guides' column list is cached (TourGuide::tableColumns); a migration may change it
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\MigrationsEnded::class,
+            fn () => \Illuminate\Support\Facades\Cache::forget('tour_guides_columns'));
     }
 }

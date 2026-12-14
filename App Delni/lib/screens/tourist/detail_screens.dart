@@ -10,6 +10,7 @@ import '../../widgets/contact.dart';
 import '../../widgets/delni_image.dart';
 import '../../widgets/favorite_heart.dart';
 import 'detail_widgets.dart';
+import 'nearby_places.dart';
 import 'private_trip_screen.dart';
 import 'trip_details_screen.dart';
 
@@ -59,6 +60,9 @@ class _FacilityPage extends StatelessWidget {
   /// The favourites heart in the header.
   final Widget? heart;
 
+  /// Hotels and restaurants near this place, under the contact card.
+  final Widget? nearby;
+
   /// Quick facts shown as tiles (icon, label, value); empty values are skipped.
   final List<(IconData, String, String)> facts;
 
@@ -83,6 +87,7 @@ class _FacilityPage extends StatelessWidget {
     this.tagline = '',
     this.facts = const [],
     this.heart,
+    this.nearby,
   });
 
   @override
@@ -91,6 +96,7 @@ class _FacilityPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: CustomScrollView(
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
           DetailHeader(photos: photos, title: name, fallbackIcon: fallbackIcon, action: heart),
           SliverToBoxAdapter(
@@ -208,6 +214,8 @@ class _FacilityPage extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (nearby != null) nearby!,
+                  const SizedBox(height: Gap.xl),
                 ],
               ),
             ),
@@ -346,6 +354,7 @@ class HotelDetailsScreen extends StatelessWidget {
       hours: h.workingHours,
       mapsUrl: h.mapsUrl,
       address: h.address,
+      nearby: NearbyPlacesSection(kind: 'hotel', id: h.id, mapsUrl: h.mapsUrl, city: h.city),
     );
   }
 }
@@ -382,6 +391,7 @@ class RestaurantDetailsScreen extends StatelessWidget {
       hours: r.workingHours,
       mapsUrl: r.mapsUrl,
       address: r.address,
+      nearby: NearbyPlacesSection(kind: 'restaurant', id: r.id, mapsUrl: r.mapsUrl, city: r.city),
     );
   }
 }
@@ -396,6 +406,7 @@ class GuideDetailsScreen extends StatelessWidget {
     final top = MediaQuery.of(context).padding.top;
     return Scaffold(
       body: CustomScrollView(
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
           SliverToBoxAdapter(
             child: Container(
@@ -541,6 +552,7 @@ class PlaceDetailsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: CustomScrollView(
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
           DetailHeader(
               photos: [p.image],

@@ -13,10 +13,12 @@ import { Building2, Bus, Compass, Home, Landmark, Map as MapIcon, Plane, RotateC
 
 import appCss from "../styles.css?url";
 import { FloatingChat } from "@/components/FloatingChat";
+import { FloatingSupport } from "@/components/FloatingSupport";
 import { PlatformAlert } from "@/components/PlatformAlert";
 import { LanguageProvider, useLanguage } from "@/lib/i18n";
 import { LanguageToggle } from "@/components/LanguageToggle";
 
+import { AppIcon } from "@/components/AppIcon";
 // ========= شريط جانبي مؤقت للوحات التحكم (Role Dashboards Sidebar) =========
 const GENERAL_LINKS = [
   { label: "الرئيسية", labelEn: "Home", to: "/", icon: Home },
@@ -29,11 +31,11 @@ const GENERAL_LINKS = [
 ];
 
 const DASHBOARD_LINKS = [
-  { label: "🛡️ لوحة الإدارة", labelEn: "🛡️ Admin Panel", to: "/dashboard/admin", badge: "أدمن" },
-  { label: "🚐 لوحة شركة النقل", labelEn: "🚐 Transport Co.", to: "/dashboard/transport", badge: "شركة" },
-  { label: "🚘 لوحة تحكم السائق", labelEn: "🚘 Driver Panel", to: "/dashboard/driver", badge: "سائق" },
-  { label: "🗺️ لوحة تحكم المرشد", labelEn: "🗺️ Guide Panel", to: "/dashboard/guide", badge: "مرشد" },
-  { label: "👤 لوحة تحكم السائح", labelEn: "👤 Tourist Panel", to: "/dashboard/tourist", badge: "سائح" },
+  { label: "لوحة الإدارة", labelEn: "Admin Panel", to: "/dashboard/admin", badge: "أدمن" },
+  { label: "لوحة شركة النقل", labelEn: "Transport Co.", to: "/dashboard/transport", badge: "شركة" },
+  { label: "لوحة تحكم السائق", labelEn: "Driver Panel", to: "/dashboard/driver", badge: "سائق" },
+  { label: "لوحة تحكم المرشد", labelEn: "Guide Panel", to: "/dashboard/guide", badge: "مرشد" },
+  { label: "لوحة تحكم السائح", labelEn: "Tourist Panel", to: "/dashboard/tourist", badge: "سائح" },
 ];
 
 function RoleDashboardsSidebar() {
@@ -52,7 +54,7 @@ function RoleDashboardsSidebar() {
           }`}
           title={t('dashboards')}
         >
-          <span className="text-xl animate-bounce">🧭</span>
+          <span className="text-xl animate-bounce"><AppIcon name="compass" /></span>
           <span className="[writing-mode:vertical-lr] text-[11px] font-black tracking-widest text-white/95 group-hover:text-white transition uppercase">
             {language === 'ar' ? 'لوحات التحكم' : 'Dashboards'}
           </span>
@@ -82,7 +84,7 @@ function RoleDashboardsSidebar() {
         {/* Header */}
         <div className="p-5 border-b border-[#1ABC9C]/20 bg-[#0B1120] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-xl">🧭</span>
+            <span className="text-xl"><AppIcon name="compass" /></span>
             <div>
               <h3 className="font-black text-sm text-white">{language === 'ar' ? 'لوحات التحكم والأدوار' : 'Role Dashboards'}</h3>
               <p className="text-[11px] text-teal-200/70 font-bold">{language === 'ar' ? 'التنقل السريع بين حسابات المنصة' : 'Quick role switcher'}</p>
@@ -149,7 +151,7 @@ function RoleDashboardsSidebar() {
 
         {/* Footer info inside sidebar */}
         <div className="p-4 bg-slate-950 border-t border-slate-800 text-[11px] text-slate-450 leading-relaxed">
-          <div className="font-bold text-slate-400">💡 {language === 'ar' ? 'تلميح للمعاينة:' : 'Preview Tip:'}</div>
+          <div className="font-bold text-slate-400"><AppIcon name="idea" /> {language === 'ar' ? 'تلميح للمعاينة:' : 'Preview Tip:'}</div>
           {language === 'ar' ? 'تتيح لك هذه اللوحة التنقل السريع بين أدوار المستخدمين المختلفة لمحاكاة تجربة الاستخدام بشكل كامل.' : 'Easily switch roles (Admin, Driver, Guide, Tourist, Transport) to simulate the full user experience.'}
         </div>
       </div>
@@ -293,6 +295,7 @@ function RootComponent() {
       <LanguageProvider>
         <Outlet />
         <FloatingChat />
+        <FloatingSupport />
         <PlatformAlert />
       </LanguageProvider>
     </QueryClientProvider>

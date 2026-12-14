@@ -6,6 +6,7 @@ import { useLanguage } from "@/lib/i18n";
 import { sendUserMessage } from "@/lib/supportChat";
 import { AlertTriangle, Building2, Bus, CreditCard, Map as MapIcon } from "lucide-react";
 
+import { AppIcon } from "@/components/AppIcon";
 export const Route = createFileRoute("/support")({
   head: () => ({
     meta: [
@@ -27,19 +28,19 @@ type Msg = {
 function SupportChatPage() {
   const { language } = useLanguage();
   const quickReplies = useMemo(() => language === 'ar' ? [
-    "🚨 إرسال بلاغ",
-    "📅 تعديل حجز",
-    "💳 مشكلة في الدفع",
-    "🗺️ استفسار عن رحلة",
-    "🚌 مشكلة مع سائق",
-    "⭐ تقديم اقتراح",
+    "إرسال بلاغ",
+    "تعديل حجز",
+    "مشكلة في الدفع",
+    "استفسار عن رحلة",
+    "مشكلة مع سائق",
+    "تقديم اقتراح",
   ] : [
-    "🚨 Submit Report",
-    "📅 Edit Booking",
-    "💳 Payment Issue",
-    "🗺️ Trip Inquiry",
-    "🚌 Driver Issue",
-    "⭐ Suggestion",
+    "Submit Report",
+    "Edit Booking",
+    "Payment Issue",
+    "Trip Inquiry",
+    "Driver Issue",
+    "Suggestion",
   ], [language]);
 
   const [messages, setMessages] = useState<Msg[]>([
@@ -47,7 +48,7 @@ function SupportChatPage() {
       id: 1, 
       from: "admin", 
       time: "9:12", 
-      text: language === 'ar' ? "أهلاً بك في دعم دلّني 👋 كيف يمكننا مساعدتك اليوم؟" : "Welcome to Dallani Support 👋 How can we help you today?" 
+      text: language === 'ar' ? "أهلاً بك في دعم دلّني كيف يمكننا مساعدتك اليوم؟" : "Welcome to Dallani Support How can we help you today?" 
     },
   ]);
   const [input, setInput] = useState("");
@@ -78,7 +79,7 @@ function SupportChatPage() {
         {
           id: Date.now() + 1,
           from: "admin",
-          text: language === 'ar' ? "شكراً لتواصلك، تم استلام رسالتك وإرسالها فوراً للوحة الإدارة ⏳" : "Thank you for contacting us. Your message has been received and forwarded to Admin ⏳",
+          text: language === 'ar' ? "شكراً لتواصلك، تم استلام رسالتك وإرسالها فوراً للوحة الإدارة " : "Thank you for contacting us. Your message has been received and forwarded to Admin ",
           time: new Date().toLocaleTimeString("ar-LY", { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
@@ -196,8 +197,8 @@ function SupportChatPage() {
             }}
             className="border-t border-border p-3 flex items-center gap-2 bg-white"
           >
-            <button type="button" className="w-11 h-11 rounded-xl hover:bg-muted grid place-items-center text-lg" aria-label="attach">📎</button>
-            <button type="button" className="w-11 h-11 rounded-xl hover:bg-muted grid place-items-center text-lg" aria-label="emoji">😊</button>
+            <button type="button" className="w-11 h-11 rounded-xl hover:bg-muted grid place-items-center text-lg" aria-label="attach"><AppIcon name="clip" /></button>
+            <button type="button" className="w-11 h-11 rounded-xl hover:bg-muted grid place-items-center text-lg" aria-label="emoji"><AppIcon name="smile" /></button>
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}

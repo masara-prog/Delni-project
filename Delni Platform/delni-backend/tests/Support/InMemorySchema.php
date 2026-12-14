@@ -64,6 +64,9 @@ class InMemorySchema
             $t->string('password', 255);
             $t->string('account_status', 50)->nullable();
             $t->timestamp('created_at')->nullable();
+            $t->dateTime('last_login_at')->nullable();
+            $t->dateTime('inactivity_warned_at')->nullable();
+            $t->dateTime('deactivated_at')->nullable();
         });
 
         Schema::create('tour_guides', function (Blueprint $t) {
@@ -85,6 +88,7 @@ class InMemorySchema
             $t->date('license_expiry_date')->nullable();
             $t->string('availability_status', 50)->nullable();
             $t->timestamp('created_at')->nullable();
+            $t->dateTime('rejected_at')->nullable();
         });
 
         Schema::create('guide_working_days', function (Blueprint $t) {

@@ -2169,8 +2169,21 @@ export function PrivateTripModal({
 
   // Selected landmarks array derived from database IDs
   const selectedLandmarks = useMemo(() => {
-    return allAttractions.filter((a) => selectedLandmarkIds.includes(a.id));
+    // in the order the tourist picked them, which is the order they appear on the route
+    return selectedLandmarkIds
+      .map((id) => allAttractions.find((a) => a.id === id))
+      .filter((a): a is (typeof allAttractions)[number] => !!a);
   }, [allAttractions, selectedLandmarkIds]);
+
+  // The landmark kinds in the database, for the quick filter chips
+  const landmarkCategories = useMemo(() => {
+    const count = new Map<string, number>();
+    allAttractions.forEach((a) => {
+      const c = String(a.category || "").trim();
+      if (c) count.set(c, (count.get(c) || 0) + 1);
+    });
+    return Array.from(count.entries()).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([c]) => c);
+  }, [allAttractions]);
 
   // Filtered landmarks for search, city, and category
   const filteredLandmarks = useMemo(() => {
@@ -2432,7 +2445,7 @@ export function PrivateTripModal({
   const sectionHead = (n: number, title: string, hint: string, aside?: ReactNode) => (
     <div className="flex items-start justify-between gap-3 mb-4">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 w-7 h-7 shrink-0 rounded-full bg-primary/10 text-primary grid place-items-center text-sm font-black tabular-nums">{n}</span>
+        <span className="mt-0.5 w-8 h-8 shrink-0 rounded-xl bg-[#00736F] text-white grid place-items-center text-sm font-black tabular-nums shadow-[0_6px_14px_-8px_rgba(0,115,111,0.9)]">{n}</span>
         <div>
           <h3 className="text-[17px] font-black text-foreground leading-snug">{title}</h3>
           <p className="text-[13px] text-muted-foreground mt-0.5 leading-relaxed">{hint}</p>
@@ -2444,7 +2457,7 @@ export function PrivateTripModal({
 
   // The route panel: departure city, then the chosen landmarks in order, then the facts of the request
   const routePanel = (
-    <div className="rounded-3xl bg-white border border-border p-5 space-y-5">
+    <div className="rounded-3xl bg-white ring-1 ring-[#E8E2D6] p-5 space-y-5">
       <div>
         <h3 className="text-[15px] font-black text-foreground">{isAr ? "مسار رحلتك" : "Your route"}</h3>
         <p className="text-xs text-muted-foreground mt-0.5">{isAr ? "يتحدّث مع كل اختيار." : "Updates as you choose."}</p>
@@ -2506,22 +2519,36 @@ export function PrivateTripModal({
     <Modal open={open} onClose={onClose} size="2xl">
       {step === "form" ? (
         <div className="bg-background text-foreground" dir={dir}>
-          {/* Header: what this is and what happens next, nothing more */}
-          <div className="px-5 sm:px-8 pt-7 pb-6 border-b border-border">
-            <h2 className="text-2xl sm:text-[28px] font-black leading-tight text-foreground">
-              {isAr ? "صمّم رحلتك الخاصة" : "Plan your private trip"}
-            </h2>
-            <p className="text-sm text-muted-foreground mt-2 max-w-2xl leading-relaxed">
-              {isAr
-                ? "اختر من أين تنطلق والمعالم التي تريدها والموعد. تراجع إدارة دلّني المسار وتجهّز المركبة والمرشد، ثم يصلك عرض السعر لتؤكده."
-                : "Choose where you leave from, the landmarks and the dates. Delni plans the route, the vehicle and the guide, then sends you a price to confirm."}
-            </p>
+          {/* Header in the platform's colours: what this is and what happens next */}
+          <div className="relative overflow-hidden bg-[#0B3B4A] text-white px-5 sm:px-8 pt-8 pb-7">
+            <div aria-hidden="true" className="absolute -left-24 -top-28 h-72 w-72 rounded-full bg-[#00736F] opacity-60 blur-3xl" />
+            <div aria-hidden="true" className="absolute -bottom-32 right-1/4 h-64 w-64 rounded-full bg-[#2DBFB3] opacity-20 blur-3xl" />
+            <div className="relative">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-[#B7E8E2] ring-1 ring-white/15">
+                <Sparkles className="w-3.5 h-3.5" /> {isAr ? "رحلة خاصة" : "Private trip"}
+              </span>
+              <h2 className="mt-3 text-2xl sm:text-[30px] font-black leading-tight tracking-tight">
+                {isAr ? "صمّم رحلتك الخاصة" : "Plan your private trip"}
+              </h2>
+              <p className="text-sm text-white/75 mt-2 max-w-2xl leading-relaxed">
+                {isAr
+                  ? "اختر من أين تنطلق والمعالم التي تريدها والموعد. تراجع إدارة دلّني المسار وتجهّز المركبة والمرشد، ثم يصلك عرض السعر لتؤكده."
+                  : "Choose where you leave from, the landmarks and the dates. Delni plans the route, the vehicle and the guide, then sends you a price to confirm."}
+              </p>
+              <ol className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[12px] font-bold text-white/80">
+                {(isAr ? ["تختار المسار والموعد", "نجهّز البرنامج والسعر", "تؤكد العرض"] : ["You choose", "We prepare a quote", "You confirm"]).map((t, i) => (
+                  <li key={t} className="flex items-center gap-2">
+                    <span className="grid h-5 w-5 place-items-center rounded-full bg-white/15 text-[11px] tabular-nums">{i + 1}</span>{t}
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="px-5 sm:px-8 py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8">
-            <div className="space-y-9 min-w-0">
+          <form onSubmit={handleSubmit} className="bg-[#FAF8F5] px-4 sm:px-8 py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6">
+            <div className="space-y-5 min-w-0">
               {/* 1. Departure city */}
-              <section aria-labelledby="pt-departure">
+              <section className="rounded-3xl bg-white ring-1 ring-[#E8E2D6] p-5 sm:p-6" aria-labelledby="pt-departure">
                 {sectionHead(1, isAr ? "من أين تنطلق؟" : "Where do you leave from?", isAr ? "تبدأ الرحلة وتنتهي في مكتب دلّني بالمدينة التي تختارها." : "The trip starts and ends at the Delni office in this city.")}
                 <div role="radiogroup" id="pt-departure" className="grid grid-cols-2 gap-3">
                   {DEPARTURES.map((d) => {
@@ -2550,7 +2577,7 @@ export function PrivateTripModal({
               </section>
 
               {/* 2. Landmarks */}
-              <section aria-labelledby="pt-places">
+              <section className="rounded-3xl bg-white ring-1 ring-[#E8E2D6] p-5 sm:p-6" aria-labelledby="pt-places">
                 {sectionHead(
                   2,
                   isAr ? "المعالم التي تريد زيارتها" : "Landmarks to visit",
@@ -2588,62 +2615,113 @@ export function PrivateTripModal({
                   )}
                 </div>
 
+                {landmarkCategories.length > 1 && (
+                  <div className="flex flex-wrap gap-2 mb-3" role="group" aria-label={isAr ? "نوع المعلم" : "Kind"}>
+                    {["all", ...landmarkCategories].map((c) => {
+                      const on = landmarkCategoryFilter === c;
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setLandmarkCategoryFilter(c)}
+                          className={`h-8 shrink-0 px-3.5 rounded-full text-[12px] font-bold cursor-pointer transition ${
+                            on ? "bg-[#0B3B4A] text-white" : "bg-[#FAF8F5] text-foreground ring-1 ring-[#E8E2D6] hover:ring-[#00736F]/40"
+                          }`}
+                        >
+                          {c === "all" ? (isAr ? "كل الأنواع" : "All kinds") : c}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* The chosen landmarks, in order, removable */}
+                {selectedLandmarks.length > 0 && (
+                  <div className="mb-3 rounded-2xl bg-[#00736F]/[0.06] ring-1 ring-[#00736F]/15 p-3">
+                    <div className="text-[11px] font-bold text-[#00736F] mb-2">{isAr ? "مختاراتك بالترتيب" : "Your picks, in order"}</div>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedLandmarks.map((lm, i) => (
+                        <span key={lm.id} className="inline-flex items-center gap-1.5 h-8 ps-1 pe-1.5 rounded-full bg-white ring-1 ring-[#E8E2D6] text-[13px] font-bold text-foreground">
+                          <span className="grid h-6 w-6 place-items-center rounded-full bg-[#00736F] text-white text-[11px] font-black tabular-nums">{i + 1}</span>
+                          {isAr ? lm.name : lm.nameEn}
+                          <button
+                            type="button"
+                            onClick={() => toggleLandmark(lm.id)}
+                            aria-label={isAr ? `إزالة ${lm.name}` : `Remove ${lm.name}`}
+                            className="grid h-5 w-5 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer transition"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {loadingPlaces ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3" aria-busy="true">
-                    {[0, 1, 2, 3, 4, 5].map((i) => (
-                      <div key={i} className="aspect-[4/3] rounded-2xl bg-muted animate-pulse" />
+                  <div className="grid sm:grid-cols-2 gap-2" aria-busy="true">
+                    {[0, 1, 2, 3].map((i) => (
+                      <div key={i} className="h-[68px] rounded-2xl bg-muted animate-pulse" />
                     ))}
                   </div>
                 ) : placesError ? (
-                  <div className="rounded-2xl border border-border bg-white p-5 text-center space-y-3">
+                  <div className="rounded-2xl ring-1 ring-[#E8E2D6] bg-[#FAF8F5] p-5 text-center space-y-3">
                     <p className="text-sm text-foreground">{isAr ? "لم تُحمَّل المعالم. تأكد من تشغيل خادم المنصة ثم أعد المحاولة." : "Landmarks did not load. Check the platform server is running, then try again."}</p>
                     <button type="button" onClick={loadLandmarks} className="h-10 px-5 rounded-xl bg-primary text-primary-foreground text-sm font-bold cursor-pointer hover:bg-primary/90 transition">
                       {isAr ? "إعادة المحاولة" : "Try again"}
                     </button>
                   </div>
                 ) : filteredLandmarks.length === 0 ? (
-                  <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+                  <p className="rounded-2xl border border-dashed border-[#E8E2D6] p-6 text-center text-sm text-muted-foreground">
                     {isAr ? "لا يوجد معلم بهذا الاسم. جرّب كلمة أخرى أو اختر «كل المناطق»." : "No landmark matches. Try another word or choose all regions."}
                   </p>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {filteredLandmarks.map((lm) => {
-                      const order = selectedLandmarkIds.indexOf(lm.id);
-                      const on = order >= 0;
-                      return (
-                        <button
-                          key={lm.id}
-                          type="button"
-                          aria-pressed={on}
-                          onClick={() => { toggleLandmark(lm.id); setFormError(null); }}
-                          className={`group relative aspect-[4/3] rounded-2xl overflow-hidden text-start cursor-pointer transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                            on ? "ring-[3px] ring-primary" : "ring-1 ring-border hover:ring-primary/50"
-                          }`}
-                        >
-                          {lm.image ? (
-                            <img src={lm.image} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover transition duration-300 group-hover:scale-[1.03]" />
-                          ) : (
-                            <div className="absolute inset-0 bg-primary/15" />
-                          )}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                          <span className={`absolute top-2.5 end-2.5 w-7 h-7 rounded-full grid place-items-center text-xs font-black tabular-nums transition ${
-                            on ? "bg-primary text-white" : "bg-white/85 text-transparent"
-                          }`}>
-                            {on ? order + 1 : ""}
-                          </span>
-                          <div className="absolute bottom-0 inset-x-0 p-3">
-                            <div className="text-white text-[15px] font-black leading-tight drop-shadow-sm">{isAr ? lm.name : lm.nameEn}</div>
-                            {lm.category && <div className="text-white/80 text-[11px] font-semibold mt-0.5 truncate">{lm.category}</div>}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <>
+                    <div className="max-h-[332px] overflow-y-auto overscroll-contain -mx-1 px-1 py-1 grid sm:grid-cols-2 gap-2">
+                      {filteredLandmarks.map((lm) => {
+                        const order = selectedLandmarkIds.indexOf(lm.id);
+                        const on = order >= 0;
+                        return (
+                          <button
+                            key={lm.id}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => { toggleLandmark(lm.id); setFormError(null); }}
+                            className={`flex items-center gap-3 p-2 pe-3 rounded-2xl text-start cursor-pointer transition active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                              on ? "bg-[#00736F]/[0.07] ring-2 ring-[#00736F]" : "bg-white ring-1 ring-[#E8E2D6] hover:ring-[#00736F]/40"
+                            }`}
+                          >
+                            {lm.image ? (
+                              <img src={lm.image} alt="" loading="lazy" className="w-[52px] h-[52px] shrink-0 rounded-xl object-cover bg-muted" />
+                            ) : (
+                              <span className="w-[52px] h-[52px] shrink-0 rounded-xl bg-[#00736F]/10 grid place-items-center text-[#00736F]"><MapPin className="w-5 h-5" /></span>
+                            )}
+                            <span className="flex-1 min-w-0">
+                              <span className="block text-sm font-black text-foreground truncate">{isAr ? lm.name : lm.nameEn}</span>
+                              <span className="block text-xs text-muted-foreground truncate">{[isAr ? lm.city : lm.cityEn, lm.category].filter(Boolean).join(" · ")}</span>
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className={`w-7 h-7 shrink-0 rounded-full grid place-items-center text-xs font-black tabular-nums transition ${
+                                on ? "bg-[#00736F] text-white" : "ring-1 ring-[#E8E2D6] text-muted-foreground"
+                              }`}
+                            >
+                              {on ? order + 1 : <Plus className="w-3.5 h-3.5" />}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-2 text-[11px] text-muted-foreground">
+                      {isAr ? `${filteredLandmarks.length} معلماً. اضغط على المعلم لإضافته أو إزالته.` : `${filteredLandmarks.length} landmarks. Tap one to add or remove it.`}
+                    </p>
+                  </>
                 )}
               </section>
 
               {/* 3. Dates and travellers */}
-              <section aria-labelledby="pt-when">
+              <section className="rounded-3xl bg-white ring-1 ring-[#E8E2D6] p-5 sm:p-6" aria-labelledby="pt-when">
                 {sectionHead(3, isAr ? "الموعد والمسافرون" : "Dates and travellers", isAr ? "أقرب موعد متاح بعد 10 أيام، لتجهيز المسار والمركبة والمرشد." : "The earliest start is 10 days from today, to prepare the route, vehicle and guide.")}
                 <div className="grid sm:grid-cols-3 gap-3" id="pt-when">
                   <label className="flex flex-col justify-center gap-1 rounded-2xl border border-border bg-white px-3 h-16 focus-within:border-primary transition">
@@ -2668,7 +2746,7 @@ export function PrivateTripModal({
               </section>
 
               {/* 4. Guide */}
-              <section aria-labelledby="pt-guide">
+              <section className="rounded-3xl bg-white ring-1 ring-[#E8E2D6] p-5 sm:p-6" aria-labelledby="pt-guide">
                 {sectionHead(4, isAr ? "المرشد السياحي" : "Tour guide", isAr ? "اختياري: اختر مرشداً بعينه، أو اترك الاختيار لإدارة دلّني." : "Optional: pick a guide, or let Delni choose.")}
                 <div className="flex flex-wrap items-center gap-2 mb-3" id="pt-guide">
                   {([
@@ -2747,7 +2825,7 @@ export function PrivateTripModal({
               </section>
 
               {/* 5. Notes */}
-              <section aria-labelledby="pt-notes">
+              <section className="rounded-3xl bg-white ring-1 ring-[#E8E2D6] p-5 sm:p-6" aria-labelledby="pt-notes">
                 {sectionHead(5, isAr ? "ملاحظات للإدارة" : "Notes for Delni", isAr ? "اختياري: فندق معيّن، احتياجات خاصة، أو أي تفصيل يهمك." : "Optional: a hotel you want, special needs, anything that matters.")}
                 <textarea
                   id="pt-notes"
@@ -2761,7 +2839,7 @@ export function PrivateTripModal({
             </div>
 
             {/* Route panel + send: beside the form on wide screens, after it on phones */}
-            <aside className="mt-9 lg:mt-0">
+            <aside className="mt-5 lg:mt-0">
               <div className="lg:sticky lg:top-4 space-y-4">
                 {routePanel}
                 {formError && (

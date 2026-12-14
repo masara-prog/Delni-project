@@ -1,7 +1,7 @@
 import { platformConfirm } from "@/components/PlatformAlert";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useRef, type ReactNode } from "react";
-import { Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
+import { Printer, Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
 import { useLanguage } from "@/lib/i18n";
 import { 
@@ -53,6 +53,8 @@ import {
 import { TOUR_GUIDES_DATA, formatWorkingDays, REGIONS_MAP, formatOperatingRegions } from "@/lib/guidesData";
 import { getChatSessions as getAllChatSessions, saveChatSessions, sendAdminReply, pullAdminSessions, markAdminSessionRead } from "@/lib/supportChat";
 
+import { AppIcon } from "@/components/AppIcon";
+import { ETicket, printTicket } from "@/components/ETicket";
 // Conversations opened by platform users (the admin's own test conversations are not shown)
 const getChatSessions = () => getAllChatSessions().filter((s) => !s.id.startsWith("session-admin-") && s.recipient_role !== "admin");
 import type {
@@ -102,7 +104,7 @@ export const formatTripDate = (rawDate?: string | null): string => {
 function TripNotesBox({ raw }: { raw: unknown }) {
   const { customerNeeds, adminNotes } = splitTripNotes(raw);
   if (customerNeeds.length === 0 && adminNotes.length === 0) return null;
-  const Group = ({ title, icon, items, tone }: { title: string; icon: string; items: string[]; tone: "amber" | "blue" }) => (
+  const Group = ({ title, icon, items, tone }: { title: string; icon: ReactNode; items: string[]; tone: "amber" | "blue" }) => (
     <div className={tone === "amber" ? "rounded-xl border border-amber-200/70 bg-amber-50/60 p-3" : "rounded-xl border border-teal-200/70 bg-teal-50/50 p-3"}>
       <div className={`flex items-center gap-1.5 text-[11px] font-black mb-2 ${tone === "amber" ? "text-amber-900" : "text-teal-900"}`}>
         <span aria-hidden="true">{icon}</span>
@@ -121,8 +123,8 @@ function TripNotesBox({ raw }: { raw: unknown }) {
   );
   return (
     <div className={`grid gap-2 ${customerNeeds.length > 0 && adminNotes.length > 0 ? "sm:grid-cols-2" : ""}`}>
-      {customerNeeds.length > 0 && <Group title="متطلبات السائح" icon="📝" items={customerNeeds} tone="amber" />}
-      {adminNotes.length > 0 && <Group title="ملاحظات الإدارة" icon="🗂️" items={adminNotes} tone="blue" />}
+      {customerNeeds.length > 0 && <Group title="متطلبات السائح" icon={<AppIcon name="pen" />} items={customerNeeds} tone="amber" />}
+      {adminNotes.length > 0 && <Group title="ملاحظات الإدارة" icon={<AppIcon name="folder" />} items={adminNotes} tone="blue" />}
     </div>
   );
 }
@@ -821,6 +823,27 @@ function AdminDashboard() {
 
   /* The trips that block suspending a guide or a company, shown in the trips section so the admin can reassign them */
   const [tripsFocus, setTripsFocus] = useState<TripsFocus | null>(null);
+  // Finding a trip in the trips section: by its name (or landmark, guide, plate), its city and its state
+  const [tripSearch, setTripSearch] = useState("");
+  const [tripCity, setTripCity] = useState("all");
+  const [tripState, setTripState] = useState<"all" | "active" | "waiting" | "declined" | "stopped">("all");
+  const tripCities = (t: any): string[] =>
+    [t.departure_city, t.destination, t.destination_city, t.destination_region, ...(Array.isArray(t.destinations) ? t.destinations : [])]
+      .map((x) => String(x || "").trim())
+      .filter(Boolean);
+  const tripMatches = (t: any): boolean => {
+    const q = tripSearch.trim().toLowerCase();
+    if (q) {
+      const hay = [t.title, t.description, t.guide_license, ...(t.vehicle_plates || []), ...tripCities(t)].map((x) => String(x || "").toLowerCase());
+      if (!hay.some((x) => x.includes(q))) return false;
+    }
+    if (tripCity !== "all" && !tripCities(t).some((c) => c.includes(tripCity))) return false;
+    if (tripState === "active" && !(t.is_active !== false && t.guide_approval_status === "وافق المرشد")) return false;
+    if (tripState === "waiting" && t.guide_approval_status !== "بانتظار رد المرشد") return false;
+    if (tripState === "declined" && t.guide_approval_status !== "اعتذر المرشد") return false;
+    if (tripState === "stopped" && t.is_active !== false) return false;
+    return true;
+  };
 
   /* ---- CHATBOT STATE ---- */
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
@@ -948,17 +971,17 @@ function AdminDashboard() {
     const res = await apiVerifyGuide(lic, status);
     if (res.status !== "success") {
       const reason = res.message || "لم يتم تحديث حالة المرشد.";
-      if (!inline) alert("❌ " + reason);
+      if (!inline) alert(" " + reason);
       return { message: reason, blockingTrips: res.blocking_trips };
     }
     setGuides(prev => prev.map(g => g.license_number === lic ? { ...g, verification_status: status } : g));
     setViewingGuide(null);
     const name = targetGuide?.full_name || lic;
     alert(status === "موثق"
-      ? `✅ تم اعتماد وتفعيل حساب المرشد (${name}) بنجاح، ويمكنه الآن تسجيل الدخول ببريده الإلكتروني.`
+      ? `تم اعتماد وتفعيل حساب المرشد (${name}) بنجاح، ويمكنه الآن تسجيل الدخول ببريده الإلكتروني.`
       : status === "موقوف"
-        ? `⛔ تم تقييد حساب المرشد (${name})، ولا يمكنه الدخول إلى المنصة أو التطبيق حتى تعيدي تفعيله.`
-        : `✅ تم رفض طلب المرشد (${name}).`);
+        ? `تم تقييد حساب المرشد (${name})، ولا يمكنه الدخول إلى المنصة أو التطبيق حتى تعيدي تفعيله.`
+        : `تم رفض طلب المرشد (${name}).`);
     return null;
   };
 
@@ -1021,25 +1044,31 @@ function AdminDashboard() {
     if (comp.ok && Array.isArray(comp.data)) setCompanies(comp.data.map(mapCompanyRow));
     if (veh.ok && Array.isArray(veh.data)) setVehicles(veh.data.map(mapVehicleRow));
     if (drv.ok && Array.isArray(drv.data)) setDrivers(drv.data.map(mapDriverRow));
-    setHotels(hotelRows.map(mapHotelRow));
-    setRestaurants(restaurantRows.map(mapRestaurantRow));
+    // these helpers answer [] when the server could not be reached: an empty answer does not wipe what is shown
+    if (hotelRows.length) setHotels(hotelRows.map(mapHotelRow));
+    if (restaurantRows.length) setRestaurants(restaurantRows.map(mapRestaurantRow));
     if (guideRows.ok && Array.isArray(guideRows.data)) setGuides(guideRows.data.map(mapGuideRow));
     if (touristRows.ok && Array.isArray(touristRows.data)) setTourists(touristRows.data);
-    setAttractions(placeRows.map(mapPlaceRow));
+    if (placeRows.length) setAttractions(placeRows.map(mapPlaceRow));
   };
 
   // Re-reads all trips (active and cancelled) from DelniDB after a confirmed change
   const reloadTrips = async () => {
     const [daily, weekly] = await Promise.all([apiGetDailyTrips(true), apiGetWeeklyTrips(true)]);
-    setDailyTrips(daily.map(mapDailyTripRow));
-    setWeeklyTrips(weekly.map(mapWeeklyTripRow));
+    if (daily.length) setDailyTrips(daily.map(mapDailyTripRow));
+    if (weekly.length) setWeeklyTrips(weekly.map(mapWeeklyTripRow));
   };
 
   // Fetch live guides and admin data from DelniDB
   useEffect(() => {
     async function fetchAdminData() {
       reloadDirectory();
-      const res = await apiGetAdminDashboard();
+      let res = await apiGetAdminDashboard();
+      // The server did not answer at all (restarting, or still starting): try once more a few seconds later
+      if (res && Object.values(res).every((v) => v === undefined)) {
+        await new Promise((r) => setTimeout(r, 4000));
+        res = await apiGetAdminDashboard();
+      }
       if (!res) return;
 
       if (Array.isArray(res.daily_trips)) setDailyTrips(res.daily_trips.map(mapDailyTripRow));
@@ -1072,11 +1101,12 @@ function AdminDashboard() {
       if (busy || document.visibilityState !== "visible") return;
       busy = true;
       try {
-        const [privateRows, bookings] = await Promise.all([
-          apiGetPrivateTrips(),
+        const [privateRes, bookings] = await Promise.all([
+          laravelRequest<any[]>("GET", "/private-trips"),
           Promise.all([laravelRequest<any[]>("GET", "/bookings/daily"), laravelRequest<any[]>("GET", "/bookings/weekly")]),
         ]);
-        if (Array.isArray(privateRows)) setPrivateTrips(privateRows);
+        // only answers that arrived replace what is shown (a failed request never empties a list)
+        if (privateRes.ok && Array.isArray(privateRes.data)) setPrivateTrips(privateRes.data);
         if (bookings[0].ok && Array.isArray(bookings[0].data)) setDailyBookings(bookings[0].data);
         if (bookings[1].ok && Array.isArray(bookings[1].data)) setWeeklyBookings(bookings[1].data);
       } finally {
@@ -1128,11 +1158,11 @@ function AdminDashboard() {
         };
         const res = await apiCreateDailyTrip(payload);
         if (res.status === "error") {
-          alert("❌ لم يتم حفظ الرحلة.\n" + res.message);
+          alert("لم يتم حفظ الرحلة.\n" + res.message);
           return;
         }
         await reloadTrips();
-        alert("✅ " + (res.message || "تم حفظ الرحلة اليومية بنجاح"));
+        alert(" " + (res.message || "تم حفظ الرحلة اليومية بنجاح"));
       } else {
         const imgList = (data.images && data.images.length > 0)
           ? data.images
@@ -1161,11 +1191,11 @@ function AdminDashboard() {
         };
         const res = await apiCreateWeeklyTrip(payload);
         if (res.status === "error") {
-          alert("❌ لم يتم حفظ الرحلة.\n" + res.message);
+          alert("لم يتم حفظ الرحلة.\n" + res.message);
           return;
         }
         await reloadTrips();
-        alert("✅ " + (res.message || "تم حفظ الرحلة الأسبوعية بنجاح"));
+        alert(" " + (res.message || "تم حفظ الرحلة الأسبوعية بنجاح"));
       }
       setShowAddTrip(null);
     } catch (err: any) {
@@ -1201,11 +1231,11 @@ function AdminDashboard() {
       };
       const res = await apiUpdateDailyTrip(tripId, payload);
       if (res.status === "error") {
-        alert("❌ لم يتم حفظ التعديل.\n" + res.message);
+        alert("لم يتم حفظ التعديل.\n" + res.message);
         return;
       }
       await reloadTrips();
-      alert("✅ " + (res.message || "تم تحديث الرحلة اليومية بنجاح"));
+      alert(" " + (res.message || "تم تحديث الرحلة اليومية بنجاح"));
     } catch (err: any) {
       alert("حدث خطأ أثناء تعديل الرحلة: " + (err.message || "فشل الاتصال"));
       return;
@@ -1216,7 +1246,7 @@ function AdminDashboard() {
   const handleCancelDailyTrip = async (id: string) => {
     if (!await platformConfirm("سيتم إلغاء هذه الرحلة وإيقاف الحجز عليها وإشعار المرشد والسائق والشركة والسياح المحجوزين.\nلن يُحذف أي شيء. هل تريد المتابعة؟")) return;
     const res = await apiCancelDailyTrip(id);
-    alert((res.ok ? "✅ " : "❌ ") + res.message);
+    alert((res.ok ? " " : " ") + res.message);
     if (res.ok) await reloadTrips();
   };
 
@@ -1250,11 +1280,11 @@ function AdminDashboard() {
       };
       const res = await apiUpdateWeeklyTrip(tripId, payload);
       if (res.status === "error") {
-        alert("❌ لم يتم حفظ التعديل.\n" + res.message);
+        alert("لم يتم حفظ التعديل.\n" + res.message);
         return;
       }
       await reloadTrips();
-      alert("✅ " + (res.message || "تم تعديل الرحلة الأسبوعية بنجاح"));
+      alert(" " + (res.message || "تم تعديل الرحلة الأسبوعية بنجاح"));
     } catch (err: any) {
       alert("حدث خطأ أثناء تعديل الرحلة: " + (err.message || "فشل الاتصال"));
       return;
@@ -1265,7 +1295,7 @@ function AdminDashboard() {
   const handleCancelWeeklyTrip = async (id: string) => {
     if (!await platformConfirm("سيتم إلغاء هذه الرحلة وإيقاف الحجز عليها وإشعار المرشد والسائق والشركة والسياح المحجوزين.\nلن يُحذف أي شيء. هل تريد المتابعة؟")) return;
     const res = await apiCancelWeeklyTrip(id);
-    alert((res.ok ? "✅ " : "❌ ") + res.message);
+    alert((res.ok ? " " : " ") + res.message);
     if (res.ok) await reloadTrips();
   };
   const handleSavePrivate = async (
@@ -1306,7 +1336,7 @@ function AdminDashboard() {
       // The stations travel in their own field; the plan is not a note for the tourist
     });
     if (!res.success) {
-      alert("❌ لم يتم حفظ مراجعة الرحلة الخاصة.\n" + res.error);
+      alert("لم يتم حفظ مراجعة الرحلة الخاصة.\n" + res.error);
       return;
     }
     setPrivateTrips((prev: any) => prev.map((p: any) => p.private_trip_id === id ? res.data : p));
@@ -1320,12 +1350,12 @@ function AdminDashboard() {
         .filter(Boolean);
       alert(
         [
-          `✅ أُرسلت الرحلة للمرشد للموافقة عليها`,
-          `💰 التسعيرة المعتمدة: ${price} د.ل`,
+          `أُرسلت الرحلة للمرشد للموافقة عليها`,
+          `التسعيرة المعتمدة: ${price} د.ل`,
           ``,
           `• بعد موافقة المرشد يصل العرض للسائح تلقائياً.`,
           `• إذا اعتذر المرشد أو لم يرد خلال 24 ساعة يصلك إشعار لتعيين مرشد آخر.`,
-          ...(notes.length ? [``, `⚠️ للعلم:`, ...notes.map((n) => `• ${n}`)] : []),
+          ...(notes.length ? [``, `للعلم:`, ...notes.map((n) => `• ${n}`)] : []),
         ].join("\n"),
       );
     } else if (status === "مرفوضة من الأدمن") {
@@ -1395,7 +1425,7 @@ function AdminDashboard() {
     setHotels((prev) => isNew ? [row, ...prev] : prev.map(x => x.id === row.id ? row : x));
     if (isNew) setShowAddHotel(false);
     else setEditingHotel(null);
-    alert(isNew ? "✅ تمت إضافة مكان الإقامة بنجاح" : "✅ تم تعديل بيانات مكان الإقامة بنجاح");
+    alert(isNew ? "تمت إضافة مكان الإقامة بنجاح" : "تم تعديل بيانات مكان الإقامة بنجاح");
     return null;
   };
   const handleSaveRestaurant = async (r: any, isNew: boolean): Promise<string | null> => {
@@ -1418,7 +1448,7 @@ function AdminDashboard() {
 
     const res = await laravelRequest("PUT", `/tourists/${encodeURIComponent(touristId)}/status`, { account_status: newStatus });
     if (!res.ok) {
-      alert("❌ لم يتم تحديث حالة السائح.\n" + res.error);
+      alert("لم يتم تحديث حالة السائح.\n" + res.error);
       return;
     }
     setTourists(prev => prev.map(t => t.tourist_id === touristId ? { ...t, account_status: newStatus } : t));
@@ -1439,14 +1469,14 @@ function AdminDashboard() {
   const handleSaveAttraction = async (a: any, isNew: boolean) => {
     const res = await laravelRequest("POST", "/places", { ...toPlacePayload(a), isNew });
     if (!res.ok) {
-      alert("❌ " + (isNew ? "لم تتم إضافة المعلم السياحي." : "لم يتم تعديل بيانات المعلم السياحي.") + "\n" + res.error);
+      alert(" " + (isNew ? "لم تتم إضافة المعلم السياحي." : "لم يتم تعديل بيانات المعلم السياحي.") + "\n" + res.error);
       return;
     }
     const row = mapPlaceRow(res.data);
     setAttractions((prev) => isNew ? [...prev, row] : prev.map(x => x.place_id === row.place_id ? row : x));
     if (isNew) setShowAddAttraction(false);
     else setEditingAttraction(null);
-    alert(isNew ? `✅ تمت إضافة المعلم السياحي (${row.place_name}) بنجاح.` : `✅ تم تعديل بيانات المعلم السياحي (${row.place_name}) بنجاح.`);
+    alert(isNew ? `تمت إضافة المعلم السياحي (${row.place_name}) بنجاح.` : `تم تعديل بيانات المعلم السياحي (${row.place_name}) بنجاح.`);
   };
   const handleReplyTicket = (ticketId: string, reply: string) => {
     const updated = tickets.map(t => t.id === ticketId ? { ...t, reply, status: "تم الرد" as const } : t);
@@ -1459,7 +1489,7 @@ function AdminDashboard() {
   const saveOffer = async (kind: "daily" | "weekly", o: any, isNew: boolean) => {
     const res = kind === "daily" ? await apiCreateDailyOffer(o) : await apiCreateWeeklyOffer(o);
     if (!res.success) {
-      alert("❌ لم يتم حفظ العرض.\n" + res.error);
+      alert("لم يتم حفظ العرض.\n" + res.error);
       return;
     }
     if (kind === "daily") {
@@ -1475,7 +1505,7 @@ function AdminDashboard() {
   const endOffer = async (kind: "daily" | "weekly", id: string) => {
     if (!await platformConfirm("سيتم إنهاء هذا العرض ولن يظهر للسياح بعد الآن، دون حذفه. هل تريد المتابعة؟")) return;
     const res = kind === "daily" ? await apiEndDailyOffer(id) : await apiEndWeeklyOffer(id);
-    alert((res.ok ? "✅ " : "❌ ") + res.message);
+    alert((res.ok ? " " : " ") + res.message);
     if (!res.ok) return;
     const all = kind === "daily" ? await apiGetDailyOffers(true) : await apiGetWeeklyOffers(true);
     if (kind === "daily") setDailyOffers(all.map(mapDailyOfferRow));
@@ -1489,7 +1519,7 @@ function AdminDashboard() {
     const res = await sendAdminReply(activeChatId, text);
     if (!res.ok) {
       setBotInput(text);
-      alert("❌ لم يُحفظ الرد ولم يصل للمستخدم.\n" + (res.error || ""));
+      alert("لم يُحفظ الرد ولم يصل للمستخدم.\n" + (res.error || ""));
     }
   };
 
@@ -1507,7 +1537,7 @@ function AdminDashboard() {
       ? await apiSetBookingPayment(kind, id, current.payment_status !== "paid")
       : await apiSetBookingAttendance(kind, id, !current.attended);
     if (!res.success) {
-      alert("❌ لم يتم حفظ التعديل.\n" + res.error);
+      alert("لم يتم حفظ التعديل.\n" + res.error);
       return;
     }
     replaceBooking(kind, res.data);
@@ -1548,6 +1578,7 @@ function AdminDashboard() {
   /* ---- TICKET SCANNER & VERIFICATION (DelniDB e-ticket validation) ---- */
   const [scanCode, setScanCode] = useState("");
   const [scannedTicket, setScannedTicket] = useState<any | null>(null);
+  const scanTicketRef = useRef<HTMLDivElement>(null);
   const [scanStatusMsg, setScanStatusMsg] = useState<{ type: "success" | "error" | "info"; msg: string } | null>(null);
 
   const handleVerifyTicketCode = async (codeToSearch: string) => {
@@ -1559,7 +1590,7 @@ function AdminDashboard() {
     const res = await apiFindTicket(raw);
     if (!res.success) {
       setScannedTicket(null);
-      setScanStatusMsg({ type: "error", msg: `❌ ${res.error} (${raw})` });
+      setScanStatusMsg({ type: "error", msg: `${res.error} (${raw})` });
       return;
     }
     const b = res.data;
@@ -1580,7 +1611,7 @@ function AdminDashboard() {
       guideName: b.guide_name || "—",
       rawBooking: b,
     });
-    setScanStatusMsg({ type: "success", msg: "✅ تم العثور على التذكرة ومطابقتها بنجاح في قاعدة بيانات منصة دلّني!" });
+    setScanStatusMsg({ type: "success", msg: "وُجدت التذكرة. راجع بياناتها قبل التأكيد." });
   };
 
   // Cash received and tourist checked in, saved in DelniDB (the server notifies the tourist)
@@ -1589,14 +1620,14 @@ function AdminDashboard() {
     const kind = scannedTicket.isDaily ? "daily" : "weekly";
     const res = await apiCheckInBooking(kind, scannedTicket.code);
     if (!res.success) {
-      setScanStatusMsg({ type: "error", msg: "❌ لم يتم تأكيد التذكرة: " + res.error });
+      setScanStatusMsg({ type: "error", msg: "لم يتم تأكيد التذكرة: " + res.error });
       return;
     }
     replaceBooking(kind, res.data);
     setScannedTicket((prev: any) => ({ ...prev, paymentStatus: "paid", attended: true, bookingStatus: res.data.booking_status }));
     setScanStatusMsg({
       type: "success",
-      msg: `🎉 ممتاز! تم تأكيد تسجيل السائح (${scannedTicket.touristName}) وسداد التذكرة (${scannedTicket.code}) لعدد (${scannedTicket.seats}) مقاعد بنجاح، وتم إرسال إشعار فوري للسائح!`
+      msg: `سُجّل استلام المبلغ وحضور ${scannedTicket.touristName}، ووصله إشعار بذلك.`
     });
   };
 
@@ -1662,25 +1693,25 @@ function AdminDashboard() {
   }, [isSuperAdmin, active]);
 
   const allNav: NavItem[] = [
-    { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: "📊" },
+    { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: <AppIcon name="chart" /> },
     // Badges count only items waiting for the admin (hidden at zero)
-    { id: "scanner", label: isAr ? "تأكيد التذاكر برقم التذكرة" : "Ticket check-in", icon: "🎫" },
-    { id: "companies", label: isAr ? "شركات النقل" : "Transport Companies", icon: "🚌" },
-    { id: "drivers", label: isAr ? "السائقون المسجلون" : "Registered Drivers", icon: "🚘" },
-    { id: "guides", label: isAr ? "اعتماد وثائق المرشدين" : "Guide Verification", icon: "🗺️", badge: guides.filter(g => g.verification_status?.includes("بانتظار") || g.verification_status?.includes("انتظار") || g.verification_status?.includes("مراجعة")).length || undefined },
-    { id: "tourists", label: isAr ? "إدارة وتقييد السياح" : "Tourists Management", icon: "👥" },
-    { id: "trips", label: isAr ? "إدارة وتعيين الرحلات" : "Manage & Assign Tours", icon: "🧭", badge: [...weeklyTrips, ...dailyTrips].filter(t => t.guide_approval_status === "اعتذر المرشد").length || undefined },
-    { id: "vehicles", label: isAr ? "أسطول المركبات" : "Vehicles", icon: "🚌" },
-    { id: "bookings", label: isAr ? "سجل الحجوزات والدفع" : "Bookings & Payments", icon: "🎟️", badge: [...dailyBookings, ...weeklyBookings].filter(b => b.payment_status !== "paid").length || undefined },
-    { id: "offers", label: isAr ? "العروض الترويجية" : "Promotions & Offers", icon: "🎯" },
-    { id: "private_trips", label: isAr ? "الرحلات الخاصة" : "Private Custom Trips", icon: "👑", badge: privateTrips.filter(p => p.status_order === "قيد الدراسة" || p.status_order === "اعتذر المرشد").length || undefined },
+    { id: "scanner", label: isAr ? "تأكيد التذاكر برقم التذكرة" : "Ticket check-in", icon: <AppIcon name="ticket" /> },
+    { id: "companies", label: isAr ? "شركات النقل" : "Transport Companies", icon: <AppIcon name="bus" /> },
+    { id: "drivers", label: isAr ? "السائقون المسجلون" : "Registered Drivers", icon: <AppIcon name="car" /> },
+    { id: "guides", label: isAr ? "اعتماد وثائق المرشدين" : "Guide Verification", icon: <AppIcon name="map" />, badge: guides.filter(g => g.verification_status?.includes("بانتظار") || g.verification_status?.includes("انتظار") || g.verification_status?.includes("مراجعة")).length || undefined },
+    { id: "tourists", label: isAr ? "إدارة وتقييد السياح" : "Tourists Management", icon: <AppIcon name="users" /> },
+    { id: "trips", label: isAr ? "إدارة وتعيين الرحلات" : "Manage & Assign Tours", icon: <AppIcon name="compass" />, badge: [...weeklyTrips, ...dailyTrips].filter(t => t.guide_approval_status === "اعتذر المرشد").length || undefined },
+    { id: "vehicles", label: isAr ? "أسطول المركبات" : "Vehicles", icon: <AppIcon name="bus" /> },
+    { id: "bookings", label: isAr ? "سجل الحجوزات والدفع" : "Bookings & Payments", icon: <AppIcon name="ticket" />, badge: [...dailyBookings, ...weeklyBookings].filter(b => b.payment_status !== "paid").length || undefined },
+    { id: "offers", label: isAr ? "العروض الترويجية" : "Promotions & Offers", icon: <AppIcon name="target" /> },
+    { id: "private_trips", label: isAr ? "الرحلات الخاصة" : "Private Custom Trips", icon: <AppIcon name="crown" />, badge: privateTrips.filter(p => p.status_order === "قيد الدراسة" || p.status_order === "اعتذر المرشد").length || undefined },
     { id: "hotels", label: isAr ? "أماكن الإقامة والفنادق" : "Hotels & Stays", icon: "" },
-    { id: "restaurants", label: isAr ? "المطاعم والمقاهي" : "Restaurants & Cafés", icon: "🍽️" },
-    { id: "landmarks", label: isAr ? "المعالم السياحية" : "Landmarks", icon: "🏛️" },
-    { id: "reviews", label: isAr ? "التقييمات والمراجعات" : "Reviews & Ratings", icon: "⭐" },
-    { id: "analytics", label: isAr ? "إحصائيات الأكثر حجزاً وتقييماً" : "Analytics & Stats", icon: "📈" },
-    { id: "inquiries_chat", label: isAr ? "الاستفسارات والشات بوت" : "Inquiries & AI Chat", icon: "💬", badge: chatSessions.filter(s => s.unread).length || undefined },
-    ...(isSuperAdmin ? [{ id: "admins", label: isAr ? "إدارة المشرفين والصلاحيات" : "Admins & Permissions", icon: "🛡️" }] : []),
+    { id: "restaurants", label: isAr ? "المطاعم والمقاهي" : "Restaurants & Cafés", icon: <AppIcon name="food" /> },
+    { id: "landmarks", label: isAr ? "المعالم السياحية" : "Landmarks", icon: <AppIcon name="landmark" /> },
+    { id: "reviews", label: isAr ? "التقييمات والمراجعات" : "Reviews & Ratings", icon: <AppIcon name="star" /> },
+    { id: "analytics", label: isAr ? "إحصائيات الأكثر حجزاً وتقييماً" : "Analytics & Stats", icon: <AppIcon name="chart" /> },
+    { id: "inquiries_chat", label: isAr ? "الاستفسارات والشات بوت" : "Inquiries & AI Chat", icon: <AppIcon name="chat" />, badge: chatSessions.filter(s => s.unread).length || undefined },
+    ...(isSuperAdmin ? [{ id: "admins", label: isAr ? "إدارة المشرفين والصلاحيات" : "Admins & Permissions", icon: <AppIcon name="shield" /> }] : []),
   ];
 
   const hasSectionAccess = (sectionId: string) =>
@@ -1722,10 +1753,10 @@ function AdminDashboard() {
               const suspended = companies.filter((c) => c.status === "موقوفة").length;
               const active = companies.length - suspended;
               return isAr ? `${active} نشطة${suspended ? ` · ${suspended} موقوفة` : ""}` : `${active} active${suspended ? ` · ${suspended} suspended` : ""}`;
-            })()} icon="🚌" tone="clay" />
-            <StatCard label={isAr ? "السائقون المسجلون" : "Registered Drivers"} value={drivers.length} hint={isAr ? "مسجلون عبر شركات النقل" : "Registered via Transport Cos"} icon="🚘" tone="sea" />
-            <StatCard label={isAr ? "طلبات اعتماد المرشدين" : "Guide Verification Requests"} value={guides.filter(g => g.verification_status?.includes("بانتظار") || g.verification_status?.includes("انتظار") || g.verification_status?.includes("مراجعة")).length} hint={isAr ? "وثائق بانتظار المراجعة" : "Pending documents review"} icon="🗺️" tone="sun" />
-            <StatCard label={isAr ? "الرحلات الخاصة VIP" : "VIP Custom Trips"} value={privateTrips.length} hint={isAr ? `${privateTrips.filter(p => p.status_order === "قيد الدراسة").length} طلبات جديدة` : `${privateTrips.filter(p => p.status_order === "قيد الدراسة").length} New Requests`} icon="👑" tone="green" />
+            })()} icon={<AppIcon name="bus" />} tone="clay" />
+            <StatCard label={isAr ? "السائقون المسجلون" : "Registered Drivers"} value={drivers.length} hint={isAr ? "مسجلون عبر شركات النقل" : "Registered via Transport Cos"} icon={<AppIcon name="car" />} tone="sea" />
+            <StatCard label={isAr ? "طلبات اعتماد المرشدين" : "Guide Verification Requests"} value={guides.filter(g => g.verification_status?.includes("بانتظار") || g.verification_status?.includes("انتظار") || g.verification_status?.includes("مراجعة")).length} hint={isAr ? "وثائق بانتظار المراجعة" : "Pending documents review"} icon={<AppIcon name="map" />} tone="sun" />
+            <StatCard label={isAr ? "الرحلات الخاصة VIP" : "VIP Custom Trips"} value={privateTrips.length} hint={isAr ? `${privateTrips.filter(p => p.status_order === "قيد الدراسة").length} طلبات جديدة` : `${privateTrips.filter(p => p.status_order === "قيد الدراسة").length} New Requests`} icon={<AppIcon name="crown" />} tone="green" />
           </div>
         </>
       )}
@@ -1776,7 +1807,7 @@ function AdminDashboard() {
                           <img src={g.avatar} alt={g.full_name} className="w-11 h-11 rounded-full object-cover border border-amber-300" />
                         ) : (
                           <div className="w-11 h-11 rounded-full bg-amber-100 text-amber-800 grid place-items-center text-lg font-black">
-                            🗺️
+                            <AppIcon name="map" />
                           </div>
                         )}
                         <div>
@@ -1784,13 +1815,13 @@ function AdminDashboard() {
                             <span>{g.full_name}</span>
                             <span className="font-mono text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 font-bold">{g.license_number}</span>
                           </div>
-                          {g.email && <div className="text-xs text-primary font-bold mt-0.5">✉️ {g.email} • 📞 {g.phone_number}</div>}
-                          <div className="text-xs text-muted-foreground mt-0.5">📜 {g.certificate_name || g.certificate || "ترخيص سياحي رسمي"}</div>
+                          {g.email && <div className="text-xs text-primary font-bold mt-0.5"><AppIcon name="mail" /> {g.email} • <AppIcon name="phone" /> {g.phone_number}</div>}
+                          <div className="text-xs text-muted-foreground mt-0.5"><AppIcon name="file" /> {g.certificate_name || g.certificate || "ترخيص سياحي رسمي"}</div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <button onClick={() => setViewingGuide(g)} className="px-4 py-2 bg-gradient-sea text-white rounded-xl text-xs font-black shadow-xs hover:opacity-95 transition cursor-pointer">
-                          معاينة الوثائق والاعتماد 📄
+                          معاينة الوثائق والاعتماد <AppIcon name="file" />
                         </button>
                         <button onClick={() => handleVerifyGuide(g.license_number, "موثق")} className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black shadow-xs transition cursor-pointer">
                           قبول فوري ✓
@@ -1807,7 +1838,7 @@ function AdminDashboard() {
                   <div key={r.id} className="p-3.5 rounded-xl border border-border bg-white space-y-1">
                     <div className="flex justify-between items-center">
                       <span className="font-black text-foreground text-xs">{r.tourist_name} عن {r.target_type}: <span className="text-primary">{r.target_name}</span></span>
-                      <span className="text-gold-foreground text-xs font-bold">{"⭐".repeat(r.stars_rating)} ({r.stars_rating}/5)</span>
+                      <span className="text-gold-foreground text-xs font-bold">{"★".repeat(r.stars_rating)} ({r.stars_rating}/5)</span>
                     </div>
                     <p className="text-xs text-muted-foreground">" {r.comment_text} "</p>
                   </div>
@@ -1818,188 +1849,179 @@ function AdminDashboard() {
           <div className="space-y-6">
             <SectionCard title="إجراءات سريعة للأدمن">
               <div className="grid grid-cols-2 gap-2">
-                <QuickAction icon="🚌" label="إضافة شركة نقل" onClick={() => setShowAddCompany(true)} />
-                <QuickAction icon="🧭" label="رحلة يومية" onClick={() => setShowAddTrip("daily")} />
-                <QuickAction icon="🗓️" label="رحلة أسبوعية" onClick={() => setShowAddTrip("weekly")} />
+                <QuickAction icon={<AppIcon name="bus" />} label="إضافة شركة نقل" onClick={() => setShowAddCompany(true)} />
+                <QuickAction icon={<AppIcon name="compass" />} label="رحلة يومية" onClick={() => setShowAddTrip("daily")} />
+                <QuickAction icon={<AppIcon name="calendar" />} label="رحلة أسبوعية" onClick={() => setShowAddTrip("weekly")} />
                 <QuickAction icon={<Building2 className="w-5 h-5 text-[#00736F]" aria-hidden="true" />} label="إضافة فندق" onClick={() => setShowAddHotel(true)} />
-                <QuickAction icon="🍽️" label="إضافة مطعم" onClick={() => setShowAddRestaurant(true)} />
-                <QuickAction icon="🏛️" label="معلم سياحي" onClick={() => setShowAddAttraction(true)} />
-                <QuickAction icon="🎯" label="عرض يومي" onClick={() => setShowAddDailyOffer(true)} />
-                <QuickAction icon="🎁" label="عرض أسبوعي" onClick={() => setShowAddWeeklyOffer(true)} />
+                <QuickAction icon={<AppIcon name="food" />} label="إضافة مطعم" onClick={() => setShowAddRestaurant(true)} />
+                <QuickAction icon={<AppIcon name="landmark" />} label="معلم سياحي" onClick={() => setShowAddAttraction(true)} />
+                <QuickAction icon={<AppIcon name="target" />} label="عرض يومي" onClick={() => setShowAddDailyOffer(true)} />
+                <QuickAction icon={<AppIcon name="gift" />} label="عرض أسبوعي" onClick={() => setShowAddWeeklyOffer(true)} />
               </div>
             </SectionCard>
           </div>
         </div>
       )}
 
-      {/* SCANNER & VERIFICATION TAB */}
-      {active === "scanner" && (
+      {/* SCANNER & VERIFICATION TAB: look up a ticket by its number, check it, then confirm payment and attendance */}
+      {active === "scanner" && (() => {
+        const allBookings = [...dailyBookings, ...weeklyBookings];
+        const paidCount = allBookings.filter((b: any) => b.payment_status === "paid").length;
+        const attendedCount = allBookings.filter((b: any) => b.attended === true || b.attended === 1 || b.attended === "1").length;
+        const t = scannedTicket;
+        const tCancelled = !!t && /ملغ/.test(String(t.bookingStatus || ""));
+        const tDone = !!t && t.paymentStatus === "paid" && t.attended;
+        return (
         <div className="space-y-6 text-right animate-in fade-in duration-200">
-          {/* Header Explanation Banner */}
-          <div className="p-5 rounded-2xl bg-teal-900 text-white shadow-md relative overflow-hidden">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-lg">🎫</span>
-                  <h2 className="text-xl font-black">مكتب تأكيد التذاكر الإلكترونية</h2>
+          {/* Search hero */}
+          <div className="relative overflow-hidden rounded-[28px] bg-[#0B3B4A] text-white px-5 py-7 sm:px-9 sm:py-9">
+            <div aria-hidden="true" className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#00736F] opacity-60 blur-3xl" />
+            <div aria-hidden="true" className="absolute -bottom-32 right-1/4 h-64 w-64 rounded-full bg-[#2DBFB3] opacity-20 blur-3xl" />
+            <div className="relative grid gap-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-[#B7E8E2] ring-1 ring-white/15">
+                  <AppIcon name="ticket" /> مكتب تأكيد التذاكر
                 </div>
-                <p className="text-xs sm:text-sm text-teal-100 max-w-2xl font-medium leading-relaxed">
-                  عند حضور السائح لمقر الشركة أو نقطة الانطلاق، أدخل رقم التذكرة الظاهر في تذكرته لمطابقة بيانات الحجز وتأكيد الدفع والتسجيل فورياً.
+                <h2 className="mt-3 text-2xl sm:text-[30px] font-black leading-tight tracking-tight">تحقّق من التذكرة وأكّد الحضور</h2>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/75">
+                  اكتب رقم التذكرة كما يظهر عند السائح. تظهر لك تذكرته كاملة، ثم تؤكد استلام المبلغ وحضوره بضغطة واحدة.
                 </p>
+                <form
+                  onSubmit={(e) => { e.preventDefault(); handleVerifyTicketCode(scanCode); }}
+                  className="mt-6 flex max-w-2xl flex-col gap-2 rounded-[20px] bg-white p-2 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] sm:flex-row"
+                >
+                  <label className="relative flex-1">
+                    <span className="sr-only">رقم التذكرة</span>
+                    <span className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-lg text-[#00736F]"><AppIcon name="ticket" /></span>
+                    <input
+                      type="text"
+                      value={scanCode}
+                      onChange={(e) => setScanCode(e.target.value)}
+                      placeholder="مثال: BKW-261107183218-4814"
+                      dir="ltr"
+                      className="h-12 w-full rounded-2xl bg-transparent pr-12 pl-4 text-right font-mono text-base font-black text-[#0F172A] outline-none placeholder:font-sans placeholder:font-semibold placeholder:text-slate-400"
+                      autoFocus
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#00736F] px-7 text-sm font-black text-white transition hover:bg-[#0F172A] active:scale-[0.98]"
+                  >
+                    <AppIcon name="search" /> تحقّق
+                  </button>
+                </form>
               </div>
-              <div className="shrink-0 bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-xl border border-white/20 text-center">
-                <div className="text-[11px] text-teal-200 font-bold">الحجوزات النشطة</div>
-                <div className="text-xl font-black text-white">{dailyBookings.length + weeklyBookings.length}</div>
+              <div className="grid grid-cols-3 gap-2 lg:w-[340px]">
+                {[
+                  { label: "حجوزات نشطة", value: allBookings.length },
+                  { label: "مدفوعة", value: paidCount },
+                  { label: "حضرت", value: attendedCount },
+                ].map((k) => (
+                  <div key={k.label} className="rounded-2xl bg-white/[0.07] px-3 py-3 text-center ring-1 ring-white/10">
+                    <div className="text-2xl font-black tabular-nums">{k.value}</div>
+                    <div className="mt-0.5 text-[11px] font-bold text-[#B7E8E2]">{k.label}</div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
 
-          {/* Scanner Input Station */}
-          <SectionCard title="🔍 إدخال رقم التذكرة">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleVerifyTicketCode(scanCode);
-              }}
-              className="space-y-4"
+          {/* Result message */}
+          {scanStatusMsg && (
+            <div
+              role="status"
+              className={`flex items-start gap-3 rounded-2xl px-4 py-3.5 text-sm font-bold ring-1 animate-in fade-in duration-200 ${
+                scanStatusMsg.type === "success"
+                  ? "bg-emerald-50 text-emerald-900 ring-emerald-200"
+                  : scanStatusMsg.type === "error"
+                  ? "bg-red-50 text-red-900 ring-red-200"
+                  : "bg-teal-50 text-teal-900 ring-teal-200"
+              }`}
             >
-              <div className="flex flex-col sm:flex-row gap-3 items-stretch">
-                <div className="relative flex-1">
-                  <input
-                    type="text"
-                    value={scanCode}
-                    onChange={(e) => setScanCode(e.target.value)}
-                    placeholder="اكتب رقم التذكرة (مثال: BKW-261107183218-4814)..."
-                    className="w-full h-13 px-4 rounded-2xl border-2 border-slate-200 focus:border-[#00736F] focus:ring-4 focus:ring-teal-100 font-mono text-base font-black text-slate-800 outline-none transition bg-white"
-                    autoFocus
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="px-8 h-13 rounded-2xl bg-[#00736F] hover:bg-[#00224f] text-white font-black text-sm transition shadow-md flex items-center justify-center gap-2 cursor-pointer shrink-0"
-                >
-                  <span>تحقق من التذكرة 🔍</span>
-                </button>
-              </div>
+              <span className="mt-0.5 text-base">
+                {scanStatusMsg.type === "success" ? <AppIcon name="check" /> : scanStatusMsg.type === "error" ? <AppIcon name="alert" /> : <AppIcon name="info" />}
+              </span>
+              <span className="leading-relaxed">{scanStatusMsg.msg}</span>
+            </div>
+          )}
 
-              {/* Status Message */}
-              {scanStatusMsg && (
-                <div
-                  className={`p-4 rounded-2xl border-2 text-xs sm:text-sm font-bold flex items-center gap-2.5 animate-in fade-in duration-200 ${
-                    scanStatusMsg.type === "success"
-                      ? "bg-emerald-50 border-emerald-300 text-emerald-900"
-                      : scanStatusMsg.type === "error"
-                      ? "bg-red-50 border-red-300 text-red-900"
-                      : "bg-teal-50 border-teal-300 text-teal-900"
-                  }`}
-                >
-                  <span className="text-lg">
-                    {scanStatusMsg.type === "success" ? "✅" : scanStatusMsg.type === "error" ? "⚠️" : "ℹ️"}
-                  </span>
-                  <span>{scanStatusMsg.msg}</span>
-                </div>
-              )}
-            </form>
-          </SectionCard>
-
-          {/* Verified Scanned Ticket Card */}
-          {scannedTicket && (
-            <SectionCard title="🎫 بيانات التذكرة المفحوصة والمطابقة">
-              <div className="p-6 rounded-2xl bg-white border-2 border-slate-200 shadow-sm space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-[#00736F] text-white flex items-center justify-center text-2xl font-black shadow-sm">
-                      🎫
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-lg font-black text-slate-900 font-mono">{scannedTicket.code}</h3>
-                        <Badge tone={scannedTicket.isDaily ? "sea" : "sun"}>
-                          {scannedTicket.isDaily ? "رحلة يومية" : "رحلة أسبوعية"}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-slate-500 font-medium">{scannedTicket.tripTitle}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`px-3 py-1 rounded-xl font-black text-xs border ${
-                        scannedTicket.paymentStatus === "paid"
-                          ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                          : "bg-amber-50 text-amber-800 border-amber-200"
-                      }`}
+          {/* The ticket found, or how the desk works when nothing is searched yet */}
+          {t ? (
+            <div className="rounded-[28px] bg-[#F3ECE1] p-3 sm:p-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <ETicket
+                ref={scanTicketRef}
+                code={t.code}
+                tripName={t.tripTitle}
+                kindLabel={t.isDaily ? "رحلة يومية" : "رحلة أسبوعية"}
+                status={tCancelled ? "cancelled" : tDone ? "completed" : t.paymentStatus === "paid" ? "confirmed" : "pending"}
+                statusLabel={tCancelled ? "ملغاة" : tDone ? "تم الحضور" : t.paymentStatus === "paid" ? "مدفوعة" : "بانتظار السداد"}
+                passenger={t.touristName}
+                facts={[
+                  { icon: "calendar", label: t.isDaily ? "تاريخ الرحلة" : "تاريخ الحجز", value: t.date || "—" },
+                  { icon: "compass", label: "المرشد السياحي", value: t.guideName },
+                  { icon: "id", label: "رقم السائح", value: String(t.touristId || "—") },
+                  { icon: "clipboard", label: "حالة الحجز", value: t.bookingStatus || "—" },
+                ]}
+                seats={t.seats}
+                total={`${t.totalPrice} د.ل`}
+                chips={[
+                  { label: t.paymentStatus === "paid" ? "المبلغ مستلم" : "المبلغ لم يُستلم بعد", on: t.paymentStatus === "paid" },
+                  { label: t.attended ? "الحضور مسجّل" : "الحضور لم يُسجّل بعد", on: !!t.attended },
+                ]}
+                actions={
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => { setScannedTicket(null); setScanStatusMsg(null); setScanCode(""); }}
+                      className="h-11 cursor-pointer rounded-full px-5 text-sm font-black text-[#0F172A] transition hover:bg-white/70"
                     >
-                      {scannedTicket.paymentStatus === "paid" ? "✓ مسدد ومؤكد" : "⏳ بانتظار السداد الميداني"}
-                    </span>
-                    <span
-                      className={`px-3 py-1 rounded-xl font-black text-xs border ${
-                        scannedTicket.attended
-                          ? "bg-teal-50 text-teal-800 border-teal-200"
-                          : "bg-stone-50 text-stone-600 border-stone-200"
-                      }`}
+                      تذكرة أخرى
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => printTicket(scanTicketRef.current, `تذكرة ${t.code}`)}
+                      className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-white px-5 text-sm font-black text-[#0F172A] ring-1 ring-[#E8E2D6] transition hover:bg-[#FAF8F5]"
                     >
-                      {scannedTicket.attended ? "✓ تم الحضور" : "لم يسجل الحضور"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Details Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <div className="text-[11px] text-slate-400 font-bold mb-1">👤 السائح / المسافر</div>
-                    <div className="font-black text-slate-800 text-sm truncate">{scannedTicket.touristName}</div>
-                    <div className="text-[11px] text-slate-500 font-mono mt-0.5">{scannedTicket.touristId}</div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <div className="text-[11px] text-slate-400 font-bold mb-1">👥 المقاعد المحجوزة</div>
-                    <div className="font-black text-[#00736F] text-sm">{scannedTicket.seats} مقاعد معتمدة</div>
-                    <div className="text-[11px] text-emerald-700 font-bold mt-0.5">شاملة التأمين المعتمد</div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <div className="text-[11px] text-slate-400 font-bold mb-1">💰 إجمالي المبلغ</div>
-                    <div className="font-black text-emerald-600 text-base">{scannedTicket.totalPrice} د.ل</div>
-                    <div className="text-[11px] text-slate-500 font-medium mt-0.5">الدفع نقداً أو إلكترونياً</div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <div className="text-[11px] text-slate-400 font-bold mb-1">🧭 المرشد المرافق</div>
-                    <div className="font-black text-slate-800 text-sm truncate">{scannedTicket.guideName}</div>
-                    <div className="text-[11px] text-slate-500 font-medium mt-0.5">مرشد سياحي معتمد</div>
-                  </div>
-                </div>
-
-                {/* Confirm & Settle Action */}
-                <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                  <div className="text-xs text-slate-600 font-medium">
-                    {scannedTicket.paymentStatus === "paid" && scannedTicket.attended ? (
-                      <span className="text-emerald-700 font-bold flex items-center gap-1.5">
-                        <span>✅</span>
-                        <span>هذه التذكرة مؤكدة ومسددة ومسجلة بالفعل.</span>
+                      <Printer className="w-4 h-4" /> طباعة التذكرة
+                    </button>
+                    {!tCancelled && (tDone ? (
+                      <span className="flex h-11 items-center gap-2 rounded-full bg-emerald-50 px-5 text-sm font-black text-emerald-800 ring-1 ring-emerald-200">
+                        <AppIcon name="check" /> مؤكدة ومسجّلة
                       </span>
                     ) : (
-                      <span className="text-slate-700 font-bold flex items-center gap-1.5">
-                        <span>💡</span>
-                        <span>انقر على الزر لتأكيد استلام الدفع وتثبيت مقاعد السائح رسمياً في النظام.</span>
-                      </span>
-                    )}
+                      <button
+                        type="button"
+                        onClick={handleConfirmAndPayTicket}
+                        className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#00736F] px-6 text-sm font-black text-white shadow-[0_10px_24px_-12px_rgba(0,115,111,0.9)] transition hover:bg-[#0B3B4A] active:scale-[0.98]"
+                      >
+                        <AppIcon name="check" /> تأكيد استلام المبلغ والحضور
+                      </button>
+                    ))}
+                  </>
+                }
+              />
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[
+                { icon: "ticket" as const, title: "اكتب رقم التذكرة", text: "الرقم مكتوب في تذكرة السائح على الهاتف أو الورق." },
+                { icon: "eye" as const, title: "راجع البيانات", text: "تأكد من اسم السائح والرحلة وعدد المقاعد والمبلغ." },
+                { icon: "check" as const, title: "أكّد الحضور", text: "يُسجّل المبلغ والحضور في النظام، ويصل للسائح إشعار." },
+              ].map((s, i) => (
+                <div key={s.title} className="rounded-2xl bg-white p-5 ring-1 ring-[#E8E2D6]">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#00736F]/10 text-lg text-[#00736F]"><AppIcon name={s.icon} /></span>
+                    <span className="text-xs font-black text-slate-400 tabular-nums">0{i + 1}</span>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={handleConfirmAndPayTicket}
-                    className="w-full sm:w-auto px-8 h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer shrink-0"
-                  >
-                    <span>✅ تأكيد سداد الحجز وتثبيت الحضور في النظام</span>
-                  </button>
+                  <div className="mt-3 text-[15px] font-black text-[#0F172A]">{s.title}</div>
+                  <p className="mt-1 text-[13px] leading-relaxed text-slate-500">{s.text}</p>
                 </div>
-              </div>
-            </SectionCard>
+              ))}
+            </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
       {/* COMPANIES TAB */}
       {active === "companies" && (
@@ -2023,7 +2045,7 @@ function AdminDashboard() {
                     <td className="py-3 font-bold text-foreground">{c.name || c.company_name}</td>
                     <td className="py-3">
                       <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${c.city === "بنغازي" ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-teal-50 text-teal-800 border border-teal-200"}`}>
-                        📍 {c.city || "طرابلس"}
+                        <AppIcon name="pin" /> {c.city || "طرابلس"}
                       </span>
                     </td>
                     <td className="py-3">
@@ -2034,7 +2056,7 @@ function AdminDashboard() {
                           rel="noreferrer"
                           className="px-2.5 py-1 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition"
                         >
-                          🗺️ الخريطة ↗
+                          <AppIcon name="map" /> الخريطة ↗
                         </a>
                       ) : (
                         <span className="text-xs text-muted-foreground">{c.address || "غير محدد"}</span>
@@ -2042,7 +2064,7 @@ function AdminDashboard() {
                     </td>
                     <td className="py-3 text-muted-foreground">{c.phone || c.phone_number}</td>
                     <td className="py-3 font-bold">{c.total_vehicles} مركبة</td>
-                    <td className="py-3"><Badge tone={c.status === "موثق" || c.verification_status === "موثق" ? "green" : "sun"}>{c.status || c.verification_status || "موثق"}</Badge></td>
+                    <td className="py-3"><Badge tone={(c.verification_status || c.status) === "موقوفة" ? "red" : "green"}>{(c.verification_status || c.status) === "موقوفة" ? "موقوفة" : "نشطة"}</Badge></td>
                     <td className="py-3 flex gap-2">
                       <button onClick={() => setEditingCompany(c)} className="px-3 py-1 bg-primary/10 text-primary text-xs font-black rounded-lg">تعديل</button>
                     </td>
@@ -2057,7 +2079,7 @@ function AdminDashboard() {
       {/* DRIVERS TAB */}
       {active === "drivers" && (
         <SectionCard title="السائقون المسجلون في المنصة عبر الشركات">
-          <div className="mb-4 p-3 rounded-xl bg-primary/5 border border-primary/20 text-xs text-muted-foreground font-semibold text-right">📌 إضافة السائق وتعيين المركبات من صلاحيات شركات النقل. هنا يطلع الأدمن على الجميع.</div>
+          <div className="mb-4 p-3 rounded-xl bg-primary/5 border border-primary/20 text-xs text-muted-foreground font-semibold text-right"><AppIcon name="pushpin" /> إضافة السائق وتعيين المركبات من صلاحيات شركات النقل. هنا يطلع الأدمن على الجميع.</div>
           <div className="overflow-x-auto text-right">
             <table className="w-full text-sm">
               <thead><tr className="text-right text-xs text-muted-foreground border-b border-border">
@@ -2072,7 +2094,7 @@ function AdminDashboard() {
                     <td className="py-3 font-bold text-primary text-xs">{d.contract_number}</td>
                     <td className="py-3 text-muted-foreground font-bold">
                       {d.assigned_vehicle_plate}
-                      {d.current_trip_stage && <div className="text-[11px] font-bold text-primary mt-0.5">🧭 {d.current_trip_stage}</div>}
+                      {d.current_trip_stage && <div className="text-[11px] font-bold text-primary mt-0.5"><AppIcon name="compass" /> {d.current_trip_stage}</div>}
                     </td>
                     <td className="py-3"><Badge tone={d.account_status === "نشط" ? "green" : "red"}>{d.account_status}</Badge></td>
                   </tr>
@@ -2099,7 +2121,7 @@ function AdminDashboard() {
           }
         >
           <div className="mb-4 p-3 rounded-xl bg-sun-soft/30 border border-sun/20 text-xs text-muted-foreground font-semibold text-right flex flex-wrap justify-between items-center gap-2">
-            <span>📌 جدول تفصيلي شامل لكافة المرشدين السياحيين المسجلين في قاعدة بيانات دِلني (سواء تم اعتمادهم وتوثيقهم أو بانتظار موافقة الإدارة).</span>
+            <span><AppIcon name="pushpin" /> جدول تفصيلي شامل لكافة المرشدين السياحيين المسجلين في قاعدة بيانات دِلني (سواء تم اعتمادهم وتوثيقهم أو بانتظار موافقة الإدارة).</span>
           </div>
 
           {guides.length === 0 ? (
@@ -2141,7 +2163,7 @@ function AdminDashboard() {
                             <img src={g.avatar} alt={g.full_name} className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0" />
                           ) : (
                             <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-600 grid place-items-center text-base shrink-0 border border-slate-200">
-                              👤
+                              <AppIcon name="user" />
                             </div>
                           )}
                           <div className="min-w-0">
@@ -2163,16 +2185,16 @@ function AdminDashboard() {
                         <div className="flex flex-col gap-1">
                           {g.places && g.places.length > 0 ? (
                             <span className="text-xs font-bold text-[#EA580C] bg-orange-50/80 px-2.5 py-0.5 rounded-lg border border-orange-200/60 block truncate" title={g.places.map((p: any) => p.place_name).join('، ')}>
-                              🏛️ {g.places.length} معالم: {g.places.map((p: any) => p.place_name).slice(0, 2).join('، ')}{g.places.length > 2 ? '...' : ''}
+                              <AppIcon name="landmark" /> {g.places.length} معالم: {g.places.map((p: any) => p.place_name).slice(0, 2).join('، ')}{g.places.length > 2 ? '...' : ''}
                             </span>
                           ) : (
                             <span className="text-xs font-bold text-slate-500 bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-200 block truncate">
-                              🏛️ غير محدد
+                              <AppIcon name="landmark" /> غير محدد
                             </span>
                           )}
                           {Array.isArray(g.working_days) && g.working_days.length > 0 ? (
                             <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60 block truncate">
-                              📅 {g.working_days.slice(0, 3).join('، ')}{g.working_days.length > 3 ? '...' : ''}
+                              <AppIcon name="calendar" /> {g.working_days.slice(0, 3).join('، ')}{g.working_days.length > 3 ? '...' : ''}
                             </span>
                           ) : null}
                         </div>
@@ -2199,7 +2221,7 @@ function AdminDashboard() {
                         {g.digital_certificate_file || g.certificate_name ? (
                           <div className="flex flex-col gap-0.5">
                             <span className="text-xs font-semibold text-slate-800 truncate max-w-[170px]" title={g.certificate_name || g.certificate}>
-                              📄 {g.certificate_name || "مستند ترخيص"}
+                              <AppIcon name="file" /> {g.certificate_name || "مستند ترخيص"}
                             </span>
                             <span className="text-[11px] text-emerald-600 font-bold">✓ وثيقة مرفوعة</span>
                           </div>
@@ -2224,7 +2246,7 @@ function AdminDashboard() {
                             title="معاينة الوثائق واعتماد الحساب"
                           >
                             <span>فحص واعتماد</span>
-                            <span>📄</span>
+                            <span><AppIcon name="file" /></span>
                           </button>
                           {g.verification_status !== "موثق" && (
                             <button
@@ -2269,7 +2291,7 @@ function AdminDashboard() {
           {/* Information & Privacy Notice */}
           <div className="p-4 rounded-2xl border border-teal-200 bg-teal-50/70 text-xs font-semibold text-teal-950 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="text-3xl flex-shrink-0">👥</span>
+              <span className="text-3xl flex-shrink-0"><AppIcon name="users" /></span>
               <div>
                 <span className="font-black block text-sm mb-0.5 text-[#00736F]">
                   إدارة ورقابة حسابات السياح المسجلين في منصة دلّني:
@@ -2292,7 +2314,7 @@ function AdminDashboard() {
                 <div className="text-2xl font-black text-foreground mt-1">{tourists.length} سائح</div>
               </div>
               <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-xl font-black">
-                👥
+                <AppIcon name="users" />
               </div>
             </div>
 
@@ -2304,7 +2326,7 @@ function AdminDashboard() {
                 </div>
               </div>
               <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl font-black">
-                🎟️
+                <AppIcon name="ticket" />
               </div>
             </div>
           </div>
@@ -2319,7 +2341,7 @@ function AdminDashboard() {
                     type="text"
                     value={touristSearch}
                     onChange={(e) => setTouristSearch(e.target.value)}
-                    placeholder="🔍 ابحث بالاسم أو برقم الجواز..."
+                    placeholder="ابحث بالاسم أو برقم الجواز..."
                     className="w-64 h-10 px-3.5 pr-8 rounded-xl border border-border text-xs font-bold text-right outline-none focus:border-primary bg-white shadow-2xs"
                   />
                   {touristSearch && (
@@ -2344,7 +2366,7 @@ function AdminDashboard() {
                 (t.phone_number && t.phone_number.includes(q));
             }).length === 0 ? (
               <div className="p-12 text-center text-muted-foreground space-y-2">
-                <div className="text-4xl">🔍</div>
+                <div className="text-4xl"><AppIcon name="search" /></div>
                 <div className="font-bold text-sm">لم يتم العثور على أي سائح يطابق معايير البحث</div>
                 <p className="text-xs">تأكد من كتابة الاسم أو رقم الجواز بشكل صحيح أو قم بمسح حقل البحث.</p>
               </div>
@@ -2393,11 +2415,14 @@ function AdminDashboard() {
                             <td className="p-3 text-muted-foreground font-mono font-semibold" dir="ltr">{t.phone_number}</td>
                             <td className="p-3 text-center">
                               <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-black text-xs">
-                                🎟️ {totalBookings} حجز
+                                <AppIcon name="ticket" /> {totalBookings} حجز
                               </span>
                             </td>
                             <td className="p-3 text-center">
-                              <Badge tone={t.account_status === "مقيّد" ? "red" : "green"}>{t.account_status === "مقيّد" ? "مقيّد" : "نشط"}</Badge>
+                              {/* معطّل = deactivated for inactivity (comes back when the tourist signs in); محذوف = personal data wiped */}
+                              <Badge tone={t.account_status === "مقيّد" || t.account_status === "محذوف" ? "red" : t.account_status === "معطّل" ? "sun" : "green"}>
+                                {["مقيّد", "معطّل", "محذوف"].includes(String(t.account_status)) ? t.account_status : "نشط"}
+                              </Badge>
                             </td>
                             <td className="p-3 text-center">
                               <div className="inline-flex items-center gap-1.5">
@@ -2405,10 +2430,10 @@ function AdminDashboard() {
                                   onClick={() => handleViewTourist(t)}
                                   className="px-3 py-1.5 rounded-xl bg-[#00736F] hover:bg-teal-900 text-white font-black text-xs transition cursor-pointer inline-flex items-center gap-1 shadow-2xs"
                                 >
-                                  <span>👁️</span>
+                                  <span><AppIcon name="eye" /></span>
                                   <span>عرض الحجوزات والملف</span>
                                 </button>
-                                <button
+                                {t.account_status !== "محذوف" && <button
                                   onClick={() => handleToggleTouristStatus(t.tourist_id, t.account_status || "نشط")}
                                   className={`px-3 py-1.5 rounded-xl border font-black text-xs transition cursor-pointer ${
                                     t.account_status === "مقيّد"
@@ -2416,8 +2441,8 @@ function AdminDashboard() {
                                       : "border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
                                   }`}
                                 >
-                                  {t.account_status === "مقيّد" ? "✅ إلغاء التقييد" : "⛔ تقييد الحساب"}
-                                </button>
+                                  {t.account_status === "مقيّد" ? "إلغاء التقييد" : "تقييد الحساب"}
+                                </button>}
                               </div>
                             </td>
                           </tr>
@@ -2448,49 +2473,89 @@ function AdminDashboard() {
         />
       )}
 
-      {active === "trips" && !tripsFocus && (
+      {active === "trips" && !tripsFocus && (() => {
+        const allTrips = [...dailyTrips, ...weeklyTrips];
+        const cityOptions = [...new Set(allTrips.map((t: any) => String(t.departure_city || "").trim()).concat(allTrips.map((t: any) => String(t.destination || t.destination_city || "").trim())).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
+        const shownDaily = dailyTrips.filter(tripMatches);
+        const shownWeekly = weeklyTrips.filter(tripMatches);
+        const filtering = !!tripSearch.trim() || tripCity !== "all" || tripState !== "all";
+        const emptyNote = (n: number) => n === 0 && (
+          <p className="text-center text-sm font-bold text-muted-foreground py-6">{filtering ? "لا توجد رحلات تطابق البحث أو الفلاتر." : "لا توجد رحلات بعد."}</p>
+        );
+        return (
         <div className="space-y-6 text-right">
+          {/* Find a trip */}
+          <div className="bg-white rounded-2xl border border-border p-3 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center sticky top-16 z-10 shadow-soft">
+            <label className="md:col-span-6 flex items-center gap-2 h-11 px-3 rounded-xl bg-muted/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-primary/30">
+              <AppIcon name="search" />
+              <input
+                type="search"
+                value={tripSearch}
+                onChange={(e) => setTripSearch(e.target.value)}
+                placeholder="ابحث باسم الرحلة، أو معلم، أو رقم ترخيص المرشد، أو لوحة الحافلة..."
+                className="flex-1 bg-transparent outline-none text-sm font-bold"
+              />
+            </label>
+            <select value={tripCity} onChange={(e) => setTripCity(e.target.value)} className="md:col-span-3 h-11 px-3 rounded-xl bg-muted/60 text-sm font-bold cursor-pointer" aria-label="المدينة">
+              <option value="all">كل المدن</option>
+              {cityOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <select value={tripState} onChange={(e) => setTripState(e.target.value as typeof tripState)} className="md:col-span-3 h-11 px-3 rounded-xl bg-muted/60 text-sm font-bold cursor-pointer" aria-label="حالة الرحلة">
+              <option value="all">كل الحالات</option>
+              <option value="active">منشورة (وافق المرشد)</option>
+              <option value="waiting">بانتظار رد المرشد</option>
+              <option value="declined">اعتذر المرشد</option>
+              <option value="stopped">موقوفة أو ملغاة</option>
+            </select>
+            {filtering && (
+              <div className="md:col-span-12 flex items-center justify-between text-xs font-bold text-muted-foreground">
+                <span>النتائج: {shownDaily.length} رحلة يومية و{shownWeekly.length} رحلة أسبوعية</span>
+                <button type="button" onClick={() => { setTripSearch(""); setTripCity("all"); setTripState("all"); }} className="text-primary underline cursor-pointer">مسح الفلاتر</button>
+              </div>
+            )}
+          </div>
           {/* Daily Trips */}
-          <SectionCard title="🧭 إدارة الرحلات اليومية" action={<button onClick={() => setShowAddTrip("daily")} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ رحلة يومية جديدة</button>}>
+          <SectionCard title="إدارة الرحلات اليومية" action={<button onClick={() => setShowAddTrip("daily")} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ رحلة يومية جديدة</button>}>
             <div className="space-y-4">
-              {dailyTrips.map((d) => (
+              {emptyNote(shownDaily.length)}
+              {shownDaily.map((d) => (
                 <div key={d.id} className="p-4 rounded-2xl border border-border bg-white flex flex-wrap gap-4 hover:shadow-soft transition-shadow text-right">
                   {d.photo && <img src={d.photo} alt={d.title} className="w-24 h-20 rounded-xl object-cover border flex-shrink-0" />}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="font-black text-foreground text-sm">{d.title}</h4>
                       <Badge tone={d.is_active ? "green" : "muted"}>{d.is_active ? "نشطة" : "موقوفة"}</Badge>
-                      {d.guide_approval_status === "بانتظار رد المرشد" && <Badge tone="sun">⏳ بانتظار موافقة المرشد (غير منشورة)</Badge>}
-                      {d.guide_approval_status === "اعتذر المرشد" && <Badge tone="red">{d.guide_reply_expired ? "⏰ لم يرد المرشد خلال 24 ساعة — عيّن مرشداً آخر" : "⚠️ اعتذر المرشد — عيّن مرشداً آخر"}</Badge>}
+                      {d.guide_approval_status === "بانتظار رد المرشد" && <Badge tone="sun"><AppIcon name="hourglass" /> بانتظار موافقة المرشد (غير منشورة)</Badge>}
+                      {d.guide_approval_status === "اعتذر المرشد" && <Badge tone="red">{d.guide_reply_expired ? "لم يرد المرشد خلال 24 ساعة — عيّن مرشداً آخر" : "اعتذر المرشد — عيّن مرشداً آخر"}</Badge>}
                       {d.guide_approval_status === "وافق المرشد" && <Badge tone="green">✓ وافق المرشد</Badge>}
                       <span className="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-black">
-                        📅 أيام الانطلاق: {Array.isArray(d.recurring_days) ? d.recurring_days.join(" و ") : (d.recurring_days || "غير محددة")}
+                        <AppIcon name="calendar" /> أيام الانطلاق: {Array.isArray(d.recurring_days) ? d.recurring_days.join(" و ") : (d.recurring_days || "غير محددة")}
                       </span>
                       <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-black">
-                        🚌 حافلة {d.bus_capacity || 50} راكب
+                        <AppIcon name="bus" /> حافلة {d.bus_capacity || 50} راكب
                       </span>
                       {d.destination && (
                         <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200 text-[11px] font-black">
-                          📍 {d.destination}
+                          <AppIcon name="pin" /> {d.destination}
                         </span>
                       )}
                       {(d as any).activities && (
                         <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-black">
-                          🎯 {(d as any).activities}
+                          <AppIcon name="target" /> {(d as any).activities}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{d.description}</p>
                     <div className="flex flex-wrap gap-3 text-xs font-bold text-foreground mt-2">
-                      <span>💰 د.ل {d.price_per_seat}</span>
-                      <span>👥 {d.bookings_count} حجز</span>
-                      <span>⭐ {d.rating_avg}</span>
-                      <span>🪑 {d.available_seats} مقعد متاح من أصل {d.max_capacity}</span>
-                      {d.guide_license && <span>🚘 مرشد: {d.guide_license}</span>}
+                      <span><AppIcon name="banknote" /> د.ل {d.price_per_seat}</span>
+                      <span><AppIcon name="users" /> {d.bookings_count} حجز</span>
+                      <span><AppIcon name="star" /> {d.rating_avg}</span>
+                      <span><AppIcon name="armchair" /> {d.available_seats} مقعد متاح من أصل {d.max_capacity}</span>
+                      {d.guide_license && <span><AppIcon name="car" /> مرشد: {d.guide_license}</span>}
                     </div>
                     {d.vehicle_plates && d.vehicle_plates.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5 items-center">
-                        <span className="text-[11px] font-black text-muted-foreground">🚌 الحافلة المعينة:</span>
+                        <span className="text-[11px] font-black text-muted-foreground"><AppIcon name="bus" /> الحافلة المعينة:</span>
                         {d.vehicle_plates.map(plate => (
                           <span key={plate} className="inline-flex items-center gap-1 px-2 py-0.5 bg-teal-50 text-teal-700 rounded-full text-[11px] font-black border border-teal-100">{plate}</span>
                         ))}
@@ -2498,7 +2563,7 @@ function AdminDashboard() {
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    <button onClick={() => setEditingDailyTrip(d)} className="px-3 py-1.5 bg-primary/10 text-primary rounded-xl text-xs font-black">تعديل وتعيين الحافلة</button>
+                    <button onClick={() => setEditingDailyTrip(d)} className="px-3 py-1.5 bg-primary/10 text-primary rounded-xl text-xs font-black">تعديل الرحلة</button>
                     {d.is_active !== false ? <button onClick={() => handleCancelDailyTrip(d.daily_trip_id || d.id || "")} className="px-3 py-1.5 bg-red-50 text-red-600 rounded-xl text-xs font-black">إلغاء الرحلة</button> : <span className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-xl text-xs font-black">ملغاة</span>}
                   </div>
                 </div>
@@ -2507,41 +2572,42 @@ function AdminDashboard() {
           </SectionCard>
 
           {/* Weekly Trips */}
-          <SectionCard title="🗓️ إدارة الرحلات الأسبوعية (رحلات متعددة الأيام)" action={<button onClick={() => setShowAddTrip("weekly")} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ رحلة أسبوعية جديدة</button>}>
+          <SectionCard title="إدارة الرحلات الأسبوعية (رحلات متعددة الأيام)" action={<button onClick={() => setShowAddTrip("weekly")} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ رحلة أسبوعية جديدة</button>}>
             <div className="space-y-4">
-              {weeklyTrips.map((w) => (
+              {emptyNote(shownWeekly.length)}
+              {shownWeekly.map((w) => (
                 <div key={w.id} className="p-4 rounded-2xl border border-border bg-white flex flex-wrap gap-4 hover:shadow-soft transition-shadow text-right">
                   {w.photo && <img src={w.photo} alt={w.title} className="w-28 h-20 rounded-xl object-cover border flex-shrink-0" />}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="font-black text-foreground text-sm">{w.title}</h4>
                       <Badge tone={w.is_active ? "green" : "muted"}>{w.is_active ? "نشطة" : "موقوفة"}</Badge>
-                      {w.guide_approval_status === "بانتظار رد المرشد" && <Badge tone="sun">⏳ بانتظار موافقة المرشد (غير منشورة)</Badge>}
-                      {w.guide_approval_status === "اعتذر المرشد" && <Badge tone="red">{w.guide_reply_expired ? "⏰ لم يرد المرشد خلال 24 ساعة — عيّن مرشداً آخر" : "⚠️ اعتذر المرشد — عيّن مرشداً آخر"}</Badge>}
+                      {w.guide_approval_status === "بانتظار رد المرشد" && <Badge tone="sun"><AppIcon name="hourglass" /> بانتظار موافقة المرشد (غير منشورة)</Badge>}
+                      {w.guide_approval_status === "اعتذر المرشد" && <Badge tone="red">{w.guide_reply_expired ? "لم يرد المرشد خلال 24 ساعة — عيّن مرشداً آخر" : "اعتذر المرشد — عيّن مرشداً آخر"}</Badge>}
                       {w.guide_approval_status === "وافق المرشد" && <Badge tone="green">✓ وافق المرشد</Badge>}
                       <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-black">
-                        🗓️ تبدأ يوم {w.weekly_day || weekdayOf(w.start_date) || "—"}
+                        <AppIcon name="calendar" /> تبدأ يوم {w.weekly_day || weekdayOf(w.start_date) || "—"}
                       </span>
                       <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-black">
-                        🚍 حافلة {w.bus_capacity || 25} راكب
+                        <AppIcon name="bus" /> حافلة {w.bus_capacity || 25} راكب
                       </span>
                       {w.destination && (
                         <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200 text-[11px] font-black">
-                          📍 {w.destination}
+                          <AppIcon name="pin" /> {w.destination}
                         </span>
                       )}
                     </div>
                     <div className="flex flex-wrap gap-3 text-xs font-bold text-foreground mt-2">
-                      <span>🗓️ {w.start_date} ← {w.end_date}</span>
-                      <span>💰 د.ل {w.seat_per_price}</span>
-                      <span>👥 {w.bookings_count} حجز</span>
-                      <span>⭐ {w.rating_avg}</span>
-                      <span>🪑 {w.available_seats || w.max_capacity} مقعد متاح من أصل {w.max_capacity}</span>
-                      {w.guide_license && <span>🚘 مرشد: {w.guide_license}</span>}
+                      <span><AppIcon name="calendar" /> {w.start_date} ← {w.end_date}</span>
+                      <span><AppIcon name="banknote" /> د.ل {w.seat_per_price}</span>
+                      <span><AppIcon name="users" /> {w.bookings_count} حجز</span>
+                      <span><AppIcon name="star" /> {w.rating_avg}</span>
+                      <span><AppIcon name="armchair" /> {w.available_seats || w.max_capacity} مقعد متاح من أصل {w.max_capacity}</span>
+                      {w.guide_license && <span><AppIcon name="car" /> مرشد: {w.guide_license}</span>}
                     </div>
                     {w.vehicle_plates && w.vehicle_plates.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5 items-center">
-                        <span className="text-[11px] font-black text-muted-foreground">🚌 الحافلة المعينة:</span>
+                        <span className="text-[11px] font-black text-muted-foreground"><AppIcon name="bus" /> الحافلة المعينة:</span>
                         {w.vehicle_plates.map(plate => (
                           <span key={plate} className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-700 rounded-full text-[11px] font-black border border-amber-100">{plate}</span>
                         ))}
@@ -2549,7 +2615,7 @@ function AdminDashboard() {
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    <button onClick={() => setEditingWeeklyTrip(w)} className="px-3 py-1.5 bg-primary/10 text-primary rounded-xl text-xs font-black">تعديل وتعيين الحافلة</button>
+                    <button onClick={() => setEditingWeeklyTrip(w)} className="px-3 py-1.5 bg-primary/10 text-primary rounded-xl text-xs font-black">تعديل الرحلة</button>
                     {w.is_active !== false ? <button onClick={() => handleCancelWeeklyTrip(w.weekly_trip_id || w.id || "")} className="px-3 py-1.5 bg-red-50 text-red-600 rounded-xl text-xs font-black">إلغاء الرحلة</button> : <span className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-xl text-xs font-black">ملغاة</span>}
                   </div>
                 </div>
@@ -2558,13 +2624,14 @@ function AdminDashboard() {
           </SectionCard>
 
         </div>
-      )}
+        );
+      })()}
 
       {/* VEHICLES (own section) */}
       {active === "vehicles" && (
         <div className="space-y-6 text-right">
           {/* All Platform Vehicles Overview */}
-          <SectionCard title="🚌 أسطول المركبات المتاحة بالمنصة (من كل الشركات المشتركة)">
+          <SectionCard title="أسطول المركبات المتاحة بالمنصة (من كل الشركات المشتركة)">
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-right">
               {vehicles.map((v) => (
                 <div key={v.plate_number} className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-2">
@@ -2575,9 +2642,9 @@ function AdminDashboard() {
                     </div>
                     <Badge tone={v.status === "جاهزة" ? "green" : v.status === "في رحلة" ? "sun" : "red"}>{v.status}</Badge>
                   </div>
-                  <div className="text-xs font-bold text-primary">🏢 {v.company_name} · 👥 {v.capacity} مقعد</div>
+                  <div className="text-xs font-bold text-primary"><AppIcon name="building2" /> {v.company_name} · <AppIcon name="users" /> {v.capacity} مقعد</div>
                   <div className="text-xs font-black text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200 flex items-center justify-between">
-                    <span>💰 سعر التأجير اليومي:</span>
+                    <span><AppIcon name="banknote" /> سعر التأجير اليومي:</span>
                     <span>{v.daily_rate} د.ل / اليوم</span>
                   </div>
                   <button
@@ -2596,7 +2663,7 @@ function AdminDashboard() {
                     }
                     className="w-full h-9 rounded-xl bg-[#00736F] hover:bg-teal-900 text-white text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    👁️ تفاصيل المركبة
+                    <AppIcon name="eye" /> تفاصيل المركبة
                   </button>
                 </div>
               ))}
@@ -2609,7 +2676,7 @@ function AdminDashboard() {
       {active === "bookings" && (
         <div className="space-y-6 text-right">
           <div className="p-4 rounded-2xl border border-teal-200 bg-teal-50/70 text-xs font-semibold text-teal-950 flex items-center gap-3">
-            <span className="text-2xl">🎟️</span>
+            <span className="text-2xl"><AppIcon name="ticket" /></span>
             <div>
               <span className="font-black block text-sm mb-0.5">سجل الحجوزات الميدانية (حجوزات الرحلات اليومية والأسبوعية):</span>
               متابعة مباشرة لمدفوعات السياح وحالة الحضور والتأكيد لجميع الرحلات اليومية والأسبوعية.
@@ -2620,7 +2687,7 @@ function AdminDashboard() {
           <div className="p-4 rounded-2xl border border-border bg-white space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr] gap-3">
               <label className="space-y-1">
-                <span className="text-[11px] font-black text-slate-600">🧭 الرحلة</span>
+                <span className="text-[11px] font-black text-slate-600"><AppIcon name="compass" /> الرحلة</span>
                 <select
                   value={bkTrip}
                   onChange={(e) => setBkTrip(e.target.value)}
@@ -2650,7 +2717,7 @@ function AdminDashboard() {
                 </select>
               </label>
               <label className="space-y-1">
-                <span className="text-[11px] font-black text-slate-600">🔎 بحث</span>
+                <span className="text-[11px] font-black text-slate-600"><AppIcon name="search" /> بحث</span>
                 <input
                   value={bkQuery}
                   onChange={(e) => setBkQuery(e.target.value)}
@@ -2661,9 +2728,9 @@ function AdminDashboard() {
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
               {([
-                ["💳 الدفع", bkPay, setBkPay, [["all", "الكل"], ["unpaid", "غير مدفوع"], ["paid", "مدفوع"]]],
-                ["✅ الحضور", bkAttend, setBkAttend, [["all", "الكل"], ["no", "لم يحضر"], ["yes", "حضر"]]],
-                ["📌 الحالة", bkStatus, setBkStatus, [["all", "الكل"], ["active", "سارية"], ["cancelled", "ملغاة"]]],
+                ["الدفع", bkPay, setBkPay, [["all", "الكل"], ["unpaid", "غير مدفوع"], ["paid", "مدفوع"]]],
+                ["الحضور", bkAttend, setBkAttend, [["all", "الكل"], ["no", "لم يحضر"], ["yes", "حضر"]]],
+                ["الحالة", bkStatus, setBkStatus, [["all", "الكل"], ["active", "سارية"], ["cancelled", "ملغاة"]]],
               ] as const).map(([label, value, setter, options]) => (
                 <div key={label} className="flex items-center gap-1.5">
                   <span className="font-black text-slate-600">{label}:</span>
@@ -2700,7 +2767,7 @@ function AdminDashboard() {
 
           {/* Daily Trips Bookings */}
           {!bkTrip.startsWith("weekly:") && (
-          <SectionCard title={`🎟️ حجوزات الرحلات اليومية (${filteredDaily.length})`}>
+          <SectionCard title={`حجوزات الرحلات اليومية (${filteredDaily.length})`}>
             <div className="overflow-x-auto text-right rounded-2xl border border-border">
               <table className="w-full text-sm border-collapse">
                 <thead>
@@ -2737,7 +2804,7 @@ function AdminDashboard() {
                         </td>
                         <td className="px-4 py-3 align-middle border-l border-border/60 last:border-l-0 text-xs font-bold text-slate-700">
                           <div>{trip?.trip_title || trip?.title || b.daily_trip_id}</div>
-                          {(b as any).trip_date && <div className="text-[11px] font-medium text-slate-500">📅 {String((b as any).trip_date).slice(0, 10)}</div>}
+                          {(b as any).trip_date && <div className="text-[11px] font-medium text-slate-500"><AppIcon name="calendar" /> {String((b as any).trip_date).slice(0, 10)}</div>}
                           {String(b.booking_status || "").startsWith("ملغ") && <Badge tone="red">{b.booking_status}</Badge>}
                         </td>
                         <td className="px-4 py-3 align-middle border-l border-border/60 last:border-l-0 font-bold">{b.number_of_seats} مقاعد</td>
@@ -2777,7 +2844,7 @@ function AdminDashboard() {
                               ? "px-2.5 py-1 bg-red-100 text-red-600 rounded-lg text-xs font-black no-underline cursor-not-allowed"
                               : "px-2.5 py-1 bg-[#00736F]/10 hover:bg-[#00736F]/20 text-[#00736F] rounded-lg text-xs font-black transition cursor-pointer"}
                           >
-                            {cancelled ? "✕ حجز ملغى" : "🎫 تأكيد الدفع"}
+                            {cancelled ? "✕ حجز ملغى" : "تأكيد الدفع"}
                           </button>
                         </td>
                       </tr>
@@ -2791,7 +2858,7 @@ function AdminDashboard() {
 
           {/* Weekly Trips Bookings */}
           {!bkTrip.startsWith("daily:") && (
-          <SectionCard title={`🗓️ حجوزات الرحلات الأسبوعية (${filteredWeekly.length})`}>
+          <SectionCard title={`حجوزات الرحلات الأسبوعية (${filteredWeekly.length})`}>
             <div className="overflow-x-auto text-right rounded-2xl border border-border">
               <table className="w-full text-sm border-collapse">
                 <thead>
@@ -2864,7 +2931,7 @@ function AdminDashboard() {
                               ? "px-2.5 py-1 bg-red-100 text-red-600 rounded-lg text-xs font-black no-underline cursor-not-allowed"
                               : "px-2.5 py-1 bg-[#00736F]/10 hover:bg-[#00736F]/20 text-[#00736F] rounded-lg text-xs font-black transition cursor-pointer"}
                           >
-                            {cancelled ? "✕ حجز ملغى" : "🎫 تأكيد الدفع"}
+                            {cancelled ? "✕ حجز ملغى" : "تأكيد الدفع"}
                           </button>
                         </td>
                       </tr>
@@ -2882,14 +2949,14 @@ function AdminDashboard() {
       {active === "offers" && (
         <div className="space-y-6 text-right">
           <div className="p-4 rounded-2xl border border-primary/20 bg-primary/5 text-xs font-semibold text-muted-foreground flex items-center justify-between">
-            <span>🎯 إدارة العروض الترويجية والخصومات الحصرية — ربط العروض بالرحلات اليومية والأسبوعية مع نسبة الخصم وتاريخ الصلاحية.</span>
+            <span><AppIcon name="target" /> إدارة العروض الترويجية والخصومات الحصرية — ربط العروض بالرحلات اليومية والأسبوعية مع نسبة الخصم وتاريخ الصلاحية.</span>
             <span className="px-3 py-1 bg-primary text-white rounded-xl text-xs font-black">
               {dailyOffers.length + weeklyOffers.length} عرض نشط
             </span>
           </div>
 
           {/* Daily Offers */}
-          <SectionCard title="🎯 عروض الرحلات اليومية" action={<button onClick={() => setShowAddDailyOffer(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة عرض يومي</button>}>
+          <SectionCard title="عروض الرحلات اليومية" action={<button onClick={() => setShowAddDailyOffer(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة عرض يومي</button>}>
             <CompactEntityList
               items={dailyOffers}
               emptyText="لا توجد عروض رحلات يومية منشأة حالياً. يمكنك إنشاء عرض جديد وربطه برحلة يومية الآن."
@@ -2901,7 +2968,7 @@ function AdminDashboard() {
                   name: o.offer_title || o.title_offer || "عرض",
                   sub: [discount ? `خصم ${discount}%` : "", trip?.title || (o as any).trip_title || "", (o.end_date || o.date_end) ? `حتى ${o.end_date || o.date_end}` : ""].filter(Boolean).join(" · "),
                   image: trip?.photo || o.offer_image_url || (o as any).url_image_offer,
-                  icon: "🎯",
+                  icon: <AppIcon name="target" />,
                 };
               }}
               details={(o) => {
@@ -2923,13 +2990,13 @@ function AdminDashboard() {
                             </span>
                           </div>
                           <p className="text-xs text-muted-foreground line-clamp-2">{o.description}</p>
-                          <div className="text-xs font-bold text-primary">🧭 الرحلة: {trip?.title || (o as any).trip_title || o.daily_trip_id}</div>
+                          <div className="text-xs font-bold text-primary"><AppIcon name="compass" /> الرحلة: {trip?.title || (o as any).trip_title || o.daily_trip_id}</div>
                           {originalPrice && (
                             <div className="text-xs font-black text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100 inline-block">
                               السعر بعد الخصم: {discountedPrice} د.ل (بدلاً من {originalPrice} د.ل)
                             </div>
                           )}
-                          <div className="text-xs text-muted-foreground font-bold">📅 الصلاحية: {o.start_date || o.date_start || "—"} ← {o.end_date || o.date_end || "—"}</div>
+                          <div className="text-xs text-muted-foreground font-bold"><AppIcon name="calendar" /> الصلاحية: {o.start_date || o.date_start || "—"} ← {o.end_date || o.date_end || "—"}</div>
                         </div>
                         <div className="flex gap-2 pt-3 border-t border-slate-100">
                           <button onClick={() => setEditingDailyOffer(o)} className="flex-1 px-3 py-1.5 bg-primary/10 text-primary text-xs font-black rounded-lg hover:bg-primary/20 transition">تعديل</button>
@@ -2943,7 +3010,7 @@ function AdminDashboard() {
           </SectionCard>
 
           {/* Weekly Offers */}
-          <SectionCard title="🎁 عروض الرحلات الأسبوعية" action={<button onClick={() => setShowAddWeeklyOffer(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة عرض أسبوعي</button>}>
+          <SectionCard title="عروض الرحلات الأسبوعية" action={<button onClick={() => setShowAddWeeklyOffer(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة عرض أسبوعي</button>}>
             <CompactEntityList
               items={weeklyOffers}
               emptyText="لا توجد عروض رحلات أسبوعية منشأة حالياً. يمكنك إنشاء عرض جديد وربطه برحلة أسبوعية الآن."
@@ -2955,7 +3022,7 @@ function AdminDashboard() {
                   name: o.offer_title || "عرض",
                   sub: [discount ? `خصم ${discount}%` : "", trip?.title || (o as any).trip_title || "", (o.end_date || o.date_end) ? `حتى ${o.end_date || o.date_end}` : ""].filter(Boolean).join(" · "),
                   image: trip?.photo || o.offer_image_url || (o as any).url_image_offer,
-                  icon: "🎁",
+                  icon: <AppIcon name="gift" />,
                 };
               }}
               details={(o) => {
@@ -2977,13 +3044,13 @@ function AdminDashboard() {
                             </span>
                           </div>
                           <p className="text-xs text-muted-foreground line-clamp-2">{o.description}</p>
-                          <div className="text-xs font-bold text-amber-800">🗓️ الرحلة: {trip?.title || (o as any).trip_title || o.weekly_trip_id}</div>
+                          <div className="text-xs font-bold text-amber-800"><AppIcon name="calendar" /> الرحلة: {trip?.title || (o as any).trip_title || o.weekly_trip_id}</div>
                           {originalPrice && (
                             <div className="text-xs font-black text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 inline-block">
                               السعر بعد الخصم: {discountedPrice} د.ل (بدلاً من {originalPrice} د.ل)
                             </div>
                           )}
-                           <div className="text-xs text-muted-foreground font-bold">📅 الصلاحية: {o.start_date || o.date_start || "—"} ← {o.end_date || o.date_end || "—"}</div>
+                           <div className="text-xs text-muted-foreground font-bold"><AppIcon name="calendar" /> الصلاحية: {o.start_date || o.date_start || "—"} ← {o.end_date || o.date_end || "—"}</div>
                         </div>
                         <div className="flex gap-2 pt-3 border-t border-slate-100">
                           <button onClick={() => setEditingWeeklyOffer(o)} className="flex-1 px-3 py-1.5 bg-primary/10 text-primary text-xs font-black rounded-lg hover:bg-primary/20 transition">تعديل</button>
@@ -3030,7 +3097,7 @@ function AdminDashboard() {
                           <h3 className="font-black text-foreground text-base">{pt.customer_name || "سائح دلّني"}</h3>
                           {pt.customer_phone && (
                             <span className="font-mono text-xs font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
-                              📞 {pt.customer_phone}
+                              <AppIcon name="phone" /> {pt.customer_phone}
                             </span>
                           )}
                           <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 font-mono text-[11px] font-black text-amber-900">
@@ -3038,14 +3105,14 @@ function AdminDashboard() {
                           </span>
                         </div>
                         <div className="text-[11px] text-muted-foreground mt-1.5 flex flex-wrap gap-x-3 gap-y-1 font-bold">
-                          {pt.departure_city && <span>📍 من {pt.departure_city}</span>}
-                          <span>📅 {formatTripDate(pt.preferred_start_date)}</span>
-                          <span>⏱️ {pt.duration_days} {pt.duration_days > 1 ? "أيام" : "يوم"}</span>
-                          <span>👥 {pt.number_of_companions}</span>
-                          {placesCount > 0 && <span>🏛️ {placesCount} {placesCount > 1 ? "معالم" : "معلم"}</span>}
-                          {pt.quoted_price && <span className="text-emerald-700 font-black">💰 {pt.quoted_price} د.ل</span>}
+                          {pt.departure_city && <span><AppIcon name="pin" /> من {pt.departure_city}</span>}
+                          <span><AppIcon name="calendar" /> {formatTripDate(pt.preferred_start_date)}</span>
+                          <span><AppIcon name="timer" /> {pt.duration_days} {pt.duration_days > 1 ? "أيام" : "يوم"}</span>
+                          <span><AppIcon name="users" /> {pt.number_of_companions}</span>
+                          {placesCount > 0 && <span><AppIcon name="landmark" /> {placesCount} {placesCount > 1 ? "معالم" : "معلم"}</span>}
+                          {pt.quoted_price && <span className="text-emerald-700 font-black"><AppIcon name="banknote" /> {pt.quoted_price} د.ل</span>}
                           <span>
-                            🚘{" "}
+                            <AppIcon name="car" />{" "}
                             <span className="text-primary font-black">
                               {pt.guide_name ? `${pt.guide_name} (${pt.guide_license_number || ""})` : (pt.guide_license_number || "غير محدد (بمعرفة الإدارة)")}
                             </span>
@@ -3072,13 +3139,13 @@ function AdminDashboard() {
                     <div className="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl font-medium border border-slate-100 space-y-1.5">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-black text-slate-900 flex items-center gap-1">
-                          <span>📍</span>
+                          <span><AppIcon name="pin" /></span>
                           <span>المعالم السياحية المستهدفة:</span>
                         </span>
                         {pt.places && pt.places.length > 0 ? (
                           pt.places.map((pl: any, pidx: number) => (
                             <span key={pidx} className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold text-xs flex items-center gap-1 shadow-2xs">
-                              <span>🏛️</span>
+                              <span><AppIcon name="landmark" /></span>
                               <span>{placeLabel(pl)}</span>
                             </span>
                           ))
@@ -3103,7 +3170,7 @@ function AdminDashboard() {
                               className="w-16 h-12 rounded-lg object-cover border border-teal-200 bg-white"
                             />
                           ) : (
-                            <span className="p-1.5 rounded-lg bg-teal-100 text-teal-900 text-base">🚍</span>
+                            <span className="p-1.5 rounded-lg bg-teal-100 text-teal-900 text-base"><AppIcon name="bus" /></span>
                           )}
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
@@ -3115,13 +3182,13 @@ function AdminDashboard() {
                               </span>
                               {pt.vehicle_capacity && (
                                 <span className="bg-white px-2 py-0.5 rounded border border-teal-200 text-slate-700 font-bold text-[11px]">
-                                  👥 سعة {pt.vehicle_capacity} راكب
+                                  <AppIcon name="users" /> سعة {pt.vehicle_capacity} راكب
                                 </span>
                               )}
                             </div>
                             {pt.transport_company_name && (
                               <div className="text-[11px] text-teal-700 font-medium mt-0.5">
-                                🏢 التابعة لـ: <span className="font-bold">{pt.transport_company_name}</span>
+                                <AppIcon name="building2" /> التابعة لـ: <span className="font-bold">{pt.transport_company_name}</span>
                               </div>
                             )}
                           </div>
@@ -3144,7 +3211,7 @@ function AdminDashboard() {
                           }}
                           className="px-3.5 py-1.5 rounded-xl bg-[#00736F] hover:bg-[#00224f] text-white font-black text-xs transition cursor-pointer flex items-center gap-1.5 shadow-xs"
                         >
-                          <span>👁️</span>
+                          <span><AppIcon name="eye" /></span>
                           <span>عرض تفاصيل المركبة</span>
                         </button>
                       </div>
@@ -3153,23 +3220,23 @@ function AdminDashboard() {
                     {/* Trip Parameters & Quoted Pricing */}
                     <div className="flex flex-wrap gap-4 text-xs font-bold text-muted-foreground items-center pt-1">
                       <span className="text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">
-                        📅 تاريخ الانطلاق: <b className="text-foreground">{formatTripDate(pt.preferred_start_date)}</b>
+                        <AppIcon name="calendar" /> تاريخ الانطلاق: <b className="text-foreground">{formatTripDate(pt.preferred_start_date)}</b>
                       </span>
                       {pt.departure_city && (
                         <span className="text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">
-                          📍 مدينة الانطلاق: <b className="text-foreground">{pt.departure_city}</b>
+                          <AppIcon name="pin" /> مدينة الانطلاق: <b className="text-foreground">{pt.departure_city}</b>
                         </span>
                       )}
-                      <span>⏱️ مدة الرحلة: {pt.duration_days} {pt.duration_days > 1 ? "أيام" : "يوم واحد"}</span>
-                      <span>👥 عدد المرافقين: {pt.number_of_companions} أفراد</span>
+                      <span><AppIcon name="timer" /> مدة الرحلة: {pt.duration_days} {pt.duration_days > 1 ? "أيام" : "يوم واحد"}</span>
+                      <span><AppIcon name="users" /> عدد المرافقين: {pt.number_of_companions} أفراد</span>
                       {pt.quoted_price && (
                         <span className="text-emerald-700 font-black bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-200">
-                          💰 السعر الإجمالي المعتمد: {pt.quoted_price} د.ل
+                          <AppIcon name="banknote" /> السعر الإجمالي المعتمد: {pt.quoted_price} د.ل
                         </span>
                       )}
                       {Number(pt.additional_expenses) > 0 && (
                         <span className="text-teal-800 font-black bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200">
-                          🛠️ مصروفات الخدمات: {pt.additional_expenses} د.ل
+                          <AppIcon name="wrench" /> مصروفات الخدمات: {pt.additional_expenses} د.ل
                         </span>
                       )}
                     </div>
@@ -3179,7 +3246,7 @@ function AdminDashboard() {
                       <div className="bg-[#FAF7F2] border border-[#E8E2D6] rounded-xl p-3 text-xs space-y-2">
                         <div className="font-black text-slate-800 flex items-center justify-between">
                           <span className="flex items-center gap-1.5 text-[#00736F]">
-                            <span>🧭</span>
+                            <span><AppIcon name="compass" /></span>
                             <span>
                               جدول محطات الرحلة المقترح ({parsedSteps.length} محطات - {pt.duration_days > 1 ? "نظام الأيام" : "نظام الساعات"}):
                             </span>
@@ -3214,16 +3281,16 @@ function AdminDashboard() {
                       <div>
                         {isCancelled ? (
                           <div className="flex items-center gap-2 text-xs font-bold text-red-700 bg-red-50 border border-red-200 px-3.5 py-1.5 rounded-xl">
-                            <span>⛔</span>
+                            <span><AppIcon name="ban" /></span>
                             <span>هذه الرحلة ملغاة من قبل السائح — تم إغلاق الطلب ولا يمكن جدولتها أو تعديل تسعيرتها.</span>
                           </div>
                         ) : pt.status_order === "اعتذر المرشد" ? (
                           <div className="flex items-center gap-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-xl">
-                            <span>⚠️</span>
+                            <span><AppIcon name="alert" /></span>
                             <span>{(pt as any).guide_reply_expired ? "لم يرد المرشد على هذه الرحلة خلال 24 ساعة — يرجى تعيين مرشد آخر وإعادة الإرسال." : "اعتذر المرشد عن هذه الرحلة — يرجى تعيين مرشد آخر وإعادة الإرسال."}</span>
                           </div>
                         ) : pt.status_order === "بانتظار رد المرشد" ? (
-                          <span className="text-[11px] text-slate-500 font-bold">⏳ أُرسلت الرحلة للمرشد وبانتظار رده (مهلة الرد 24 ساعة)، وبعد موافقته تصل للسائح.</span>
+                          <span className="text-[11px] text-slate-500 font-bold"><AppIcon name="hourglass" /> أُرسلت الرحلة للمرشد وبانتظار رده (مهلة الرد 24 ساعة)، وبعد موافقته تصل للسائح.</span>
                         ) : (
                           <span className="text-[11px] text-slate-400">يمكنك إعداد جدول المحطات واحتساب التسعيرة ثم إرسالها للمرشد للموافقة، وبعد موافقته تصل للسائح</span>
                         )}
@@ -3245,7 +3312,7 @@ function AdminDashboard() {
                             onClick={() => setEvaluatingPrivateTrip(pt)}
                             className="px-4 py-1.5 bg-gradient-sea text-white rounded-xl text-xs font-black shadow-glow hover:opacity-95 cursor-pointer flex items-center gap-1.5"
                           >
-                            <span>🧭</span>
+                            <span><AppIcon name="compass" /></span>
                             <span>{pt.quoted_price ? "مراجعة وتعديل جدول المحطات والتسعيرة" : "إعداد جدول المحطات واحتساب التسعيرة ↗"}</span>
                           </button>
                         )}
@@ -3265,7 +3332,7 @@ function AdminDashboard() {
           {/* Information Notice (hotels and restaurants) */}
           {active !== "landmarks" && (
           <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/70 text-xs font-semibold text-amber-900 flex items-center gap-3">
-            <span className="text-2xl flex-shrink-0">🏛️</span>
+            <span className="text-2xl flex-shrink-0"><AppIcon name="landmark" /></span>
             <div>
               <span className="font-black block text-sm mb-0.5">تنويه هام بشأن الفنادق والمطاعم والمعالم:</span>
               الفنادق والمطاعم في منصة دلّني هي أدلة استكشافية وتعريفية فقط (عرض المنشأة ونوع الطعام والتواصل المباشر مع المنشأة)، وهي غير قابلة للحجز المباشر للغرف أو الطاولات عبر المنصة. المعالم السياحية تظهر بصورة رئيسية واحدة مع خرائط Google Maps.
@@ -3319,7 +3386,7 @@ function AdminDashboard() {
           )}
 
           {active === "restaurants" && (
-          <SectionCard title="🍽️ دليل المطاعم والمقاهي (دليل تعريفي — نبذة وساعات عمل وخرائط و5 صور)" action={<button onClick={() => setShowAddRestaurant(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة مطعم/مقهى بالدليل</button>}>
+          <SectionCard title="دليل المطاعم والمقاهي (دليل تعريفي — نبذة وساعات عمل وخرائط و5 صور)" action={<button onClick={() => setShowAddRestaurant(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة مطعم/مقهى بالدليل</button>}>
             <CompactEntityList
               items={restaurants}
               emptyText="لا توجد مطاعم أو مقاهٍ مسجلة بعد"
@@ -3328,7 +3395,7 @@ function AdminDashboard() {
                 name: r.name,
                 sub: `${r.city} · ${r.type}`,
                 image: r.facility_image_1,
-                icon: "🍽️",
+                icon: <AppIcon name="food" />,
                 suspended: r.partnership_status === "موقوف",
               })}
               details={(r) => (
@@ -3353,7 +3420,7 @@ function AdminDashboard() {
           )}
 
           {active === "landmarks" && (
-          <SectionCard title="🏛️ المعالم والوجهات السياحية المعتمدة (برقم البلدية ID + خريطة Google Maps)" action={<button onClick={() => setShowAddAttraction(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة وتوثيق معلم</button>}>
+          <SectionCard title="المعالم والوجهات السياحية المعتمدة (برقم البلدية ID + خريطة Google Maps)" action={<button onClick={() => setShowAddAttraction(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة وتوثيق معلم</button>}>
             <CompactEntityList
               items={attractions}
               emptyText="لا توجد معالم سياحية مسجلة بعد"
@@ -3362,7 +3429,7 @@ function AdminDashboard() {
                 name: a.name,
                 sub: [a.city, a.category].filter(Boolean).join(" · "),
                 image: a.place_image || (a as any).photo,
-                icon: "🏛️",
+                icon: <AppIcon name="landmark" />,
               })}
               details={(a) => {
                 const munId = a.place_id || a.municipality_code || a.id;
@@ -3371,7 +3438,7 @@ function AdminDashboard() {
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
                       <div className="flex items-center gap-2">
                         <span className="px-2.5 py-0.5 rounded-lg bg-teal-100/80 text-teal-900 font-mono text-xs font-black border border-teal-200">
-                          🏛️ رقم البلدية: {munId}
+                          <AppIcon name="landmark" /> رقم البلدية: {munId}
                         </span>
                       </div>
                       <Badge tone="sea">{a.category || "مدينة سياحية"}</Badge>
@@ -3382,7 +3449,7 @@ function AdminDashboard() {
                       <div className="flex-1 min-w-0">
                         <h4 className="font-black text-foreground text-sm truncate">{a.name}</h4>
                         <div className="text-xs text-muted-foreground mt-0.5">
-                          📍 {a.city} {a.region ? `· ${a.region}` : ""}
+                          <AppIcon name="pin" /> {a.city} {a.region ? `· ${a.region}` : ""}
                         </div>
                         <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2 leading-relaxed">{a.description}</p>
                       </div>
@@ -3393,7 +3460,7 @@ function AdminDashboard() {
                       <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px] text-slate-700 leading-snug space-y-1.5">
                         {a.highlights && (
                           <div>
-                            <strong className="text-[#00736F] font-bold">✨ أبرز المحطات: </strong>
+                            <strong className="text-[#00736F] font-bold"><AppIcon name="sparkles" /> أبرز المحطات: </strong>
                             <span>{Array.isArray(a.highlights) ? a.highlights.join("، ") : a.highlights}</span>
                           </div>
                         )}
@@ -3403,18 +3470,18 @@ function AdminDashboard() {
                     {(a.latitude || a.google_maps_url) && (
                       <div className="p-2.5 rounded-xl flex items-center justify-between gap-2" style={{ background: "rgba(37,99,235,0.06)", border: "1px solid rgba(37,99,235,0.15)" }}>
                         <div className="text-xs font-bold text-teal-700">
-                          📍 {a.latitude && a.longitude ? `${a.latitude}°N, ${a.longitude}°E` : "موقع مضاف"}
+                          <AppIcon name="pin" /> {a.latitude && a.longitude ? `${a.latitude}°N, ${a.longitude}°E` : "موقع مضاف"}
                         </div>
                         {a.google_maps_url && (
                           <a href={a.google_maps_url} target="_blank" rel="noreferrer" className="flex-shrink-0 px-3 py-1 bg-teal-600 text-white rounded-lg text-[11px] font-black hover:bg-teal-700 transition">
-                            🗺️ فتح الخريطة
+                            <AppIcon name="map" /> فتح الخريطة
                           </a>
                         )}
                       </div>
                     )}
 
                     <div className="flex justify-between items-center pt-1 border-t border-slate-100">
-                      <span className="text-[11px] text-slate-400 font-medium">👥 {a.visitors_count || 0} استعلام وزيارة</span>
+                      <span className="text-[11px] text-slate-400 font-medium"><AppIcon name="users" /> {a.visitors_count || 0} استعلام وزيارة</span>
                       <div className="flex gap-2">
                         <button onClick={() => setEditingAttraction(a)} className="px-3 py-1 bg-primary/10 hover:bg-primary/20 text-primary text-xs font-black rounded-lg transition cursor-pointer">تعديل</button>
                       </div>
@@ -3439,9 +3506,9 @@ function AdminDashboard() {
                     <Badge tone="sea">{rev.target_type}</Badge>
                     <span className="font-black text-foreground text-sm">{rev.target_name}</span>
                   </div>
-                  <div className="text-gold-foreground font-black text-sm">{"⭐".repeat(rev.stars_rating)} ({rev.stars_rating}/5)</div>
+                  <div className="text-gold-foreground font-black text-sm">{"★".repeat(rev.stars_rating)} ({rev.stars_rating}/5)</div>
                 </div>
-                <div className="text-xs text-muted-foreground">👤 {rev.tourist_name} · 🗓️ {rev.created_at}</div>
+                <div className="text-xs text-muted-foreground"><AppIcon name="user" /> {rev.tourist_name} · <AppIcon name="calendar" /> {rev.created_at}</div>
                 <p className="p-3 rounded-xl bg-muted/30 text-xs font-semibold text-foreground">" {rev.comment_text} "</p>
               </div>
             ))}
@@ -3453,20 +3520,20 @@ function AdminDashboard() {
       {active === "analytics" && (
         <div className="space-y-6 text-right">
           <div className="grid md:grid-cols-2 gap-6">
-            <SectionCard title="🔥 الرحلات الأكثر حجزاً">
+            <SectionCard title="الرحلات الأكثر حجزاً">
               <div className="space-y-3">
                 {[...dailyTrips, ...weeklyTrips].sort((a, b) => (b.bookings_count ?? 0) - (a.bookings_count ?? 0)).map((t, idx) => (
                   <div key={t.id} className="flex justify-between items-center p-3 rounded-xl bg-muted/40">
                     <div>
                       <div className="font-black text-sm text-foreground">#{idx + 1} - {t.title}</div>
-                      <div className="text-xs text-muted-foreground">💰 د.ل {('price_per_seat' in t) ? t.price_per_seat : t.seat_per_price}</div>
+                      <div className="text-xs text-muted-foreground"><AppIcon name="banknote" /> د.ل {('price_per_seat' in t) ? t.price_per_seat : t.seat_per_price}</div>
                     </div>
                     <Badge tone="green">{t.bookings_count} حجز</Badge>
                   </div>
                 ))}
               </div>
             </SectionCard>
-            <SectionCard title="⭐ الأعلى تقييماً">
+            <SectionCard title="الأعلى تقييماً">
               {(() => {
                 // Tourists' real ratings (average of their reviews) of trips and guides
                 const rated = [
@@ -3492,7 +3559,7 @@ function AdminDashboard() {
                           <div className="font-black text-sm text-foreground">#{idx + 1} - {item.name}</div>
                           <div className="text-xs text-muted-foreground">{item.type} · {item.count} تقييم</div>
                         </div>
-                        <div className="text-gold-foreground font-black text-xs">⭐ {item.rate.toFixed(1)}/5</div>
+                        <div className="text-gold-foreground font-black text-xs"><AppIcon name="star" /> {item.rate.toFixed(1)}/5</div>
                       </div>
                     ))}
                   </div>
@@ -3511,7 +3578,7 @@ function AdminDashboard() {
             <SectionCard
               title={
                 <div className="flex items-center justify-between w-full gap-2">
-                  <span>المحادثات والاستفسارات الواردة 💬</span>
+                  <span>المحادثات والاستفسارات الواردة <AppIcon name="chat" /></span>
                   <div className="flex items-center gap-1.5">
                     {chatSessions.filter(s => s.unread).length > 0 && (
                       <span className="px-2.5 py-0.5 rounded-full bg-red-500 text-white text-[11px] font-black shadow-xs animate-pulse">
@@ -3524,7 +3591,7 @@ function AdminDashboard() {
                       className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-primary/10 text-slate-600 hover:text-primary text-[11px] font-bold transition cursor-pointer"
                       title="تحديث المحادثات"
                     >
-                      🔄 تحديث
+                      <AppIcon name="refresh" /> تحديث
                     </button>
                   </div>
                 </div>
@@ -3665,7 +3732,7 @@ function AdminDashboard() {
                       </div>
                       <p className="text-xs text-muted-foreground bg-muted/30 p-2 rounded-lg">{tk.message}</p>
                       {tk.reply ? (
-                        <div className="p-2 rounded-lg bg-primary/10 text-primary text-xs font-bold">💬 {tk.reply}</div>
+                        <div className="p-2 rounded-lg bg-primary/10 text-primary text-xs font-bold"><AppIcon name="chat" /> {tk.reply}</div>
                       ) : (
                         <div className="flex gap-2">
                           <input id={`reply-${tk.id}`} type="text" placeholder="اكتب رداً..." className="flex-1 h-8 px-2 text-xs rounded-lg border outline-none text-right" />
@@ -3739,7 +3806,7 @@ function AdminDashboard() {
 
                   {/* Status strip */}
                   <div className="px-4 py-1.5 bg-[#FFF8F1] border-b border-amber-200/70 flex items-center justify-between text-[11px] flex-shrink-0">
-                    <span className="font-bold text-[#B45309]">⚡ ردودك تصل للمستخدم فورياً مع إشعار مباشر</span>
+                    <span className="font-bold text-[#B45309]">ردودك تصل للمستخدم فورياً مع إشعار مباشر</span>
                     <span className="text-[#9A6B4C] font-semibold">مساعد البوت مفعّل للمساعدة الأولية</span>
                   </div>
 
@@ -3756,7 +3823,7 @@ function AdminDashboard() {
                         }`}>
                           {msg.from !== "user" && (
                             <div className={`text-[10.5px] font-black mb-1 ${msg.from === "admin" ? "text-amber-200" : "text-[#C25B1E]"}`}>
-                              {msg.from === "admin" ? "🛡️ مشرف الإدارة" : "🤖 مساعد دلّني"}
+                              {msg.from === "admin" ? <><AppIcon name="shield" /> مشرف الإدارة</> : <><AppIcon name="bot" /> مساعد دلّني</>}
                             </div>
                           )}
                           <div className="whitespace-pre-wrap leading-relaxed">{msg.text}</div>
@@ -3804,7 +3871,7 @@ function AdminDashboard() {
                         disabled={!botInput.trim()}
                         className="px-5 h-9 bg-gradient-to-l from-[#EE8A45] to-[#D2621F] text-white rounded-full text-xs font-black shadow-sm hover:brightness-110 active:scale-95 disabled:opacity-40 transition-all cursor-pointer"
                       >
-                        إرسال 📤
+                        إرسال <AppIcon name="upload" />
                       </button>
                     </div>
                   </div>
@@ -4192,11 +4259,11 @@ function FacilityDetails({
       <div className="flex flex-wrap items-center justify-end gap-2">
         {mapUrl && (
           <a href={mapUrl} target="_blank" rel="noreferrer" className="px-3.5 h-9 rounded-xl bg-white border border-slate-200 text-[#00736F] text-xs font-black hover:bg-slate-50 transition inline-flex items-center gap-1.5">
-            🗺️ الموقع على الخريطة
+            <AppIcon name="map" /> الموقع على الخريطة
           </a>
         )}
         <button type="button" onClick={onEdit} className="px-4 h-9 rounded-xl bg-[#00736F] hover:bg-teal-900 text-white text-xs font-black transition cursor-pointer">
-          ✏️ تعديل البيانات
+          <AppIcon name="pen" /> تعديل البيانات
         </button>
       </div>
     </div>
@@ -4287,7 +4354,7 @@ function VehiclesMultiSelect({ vehicles, selected, onChange }: { vehicles: Vehic
 
   return (
     <div className="text-right">
-      <label className="text-xs font-black text-foreground mb-1 block">🚌 تعيين السيارات للرحلة (اختر واحدة أو أكثر من شركات المنصة)</label>
+      <label className="text-xs font-black text-foreground mb-1 block"><AppIcon name="bus" /> تعيين السيارات للرحلة (اختر واحدة أو أكثر من شركات المنصة)</label>
       <p className="text-[11px] text-muted-foreground mb-2">تظهر هنا جميع السيارات والحافلات المسجلة بالمنصة من مختلف الشركات المتعاقدة:</p>
       <div className="space-y-1.5 max-h-52 overflow-y-auto p-1">
         {vehicles.map(v => (
@@ -4308,9 +4375,9 @@ function VehiclesMultiSelect({ vehicles, selected, onChange }: { vehicles: Vehic
               <div className="min-w-0">
                 <div className="font-black text-foreground text-xs flex items-center gap-1.5">
                   <span>{v.plate_number}</span>
-                  <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[11px] font-bold">🏢 {v.company_name}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[11px] font-bold"><AppIcon name="building2" /> {v.company_name}</span>
                 </div>
-                <div className="text-[11px] text-muted-foreground truncate mt-0.5">{v.vehicle_type} · 👥 سعة {v.capacity} مقعد</div>
+                <div className="text-[11px] text-muted-foreground truncate mt-0.5">{v.vehicle_type} · <AppIcon name="users" /> سعة {v.capacity} مقعد</div>
               </div>
             </div>
             <span className={`flex-shrink-0 text-[11px] font-black px-2 py-0.5 rounded-full ${
@@ -4321,7 +4388,7 @@ function VehiclesMultiSelect({ vehicles, selected, onChange }: { vehicles: Vehic
       </div>
       {selected.length > 0 && (
         <div className="mt-2 p-2 bg-primary/8 rounded-xl text-xs font-bold text-primary">
-          ✅ السيارات المختارة: {selected.join(" · ")}
+          <AppIcon name="check" /> السيارات المختارة: {selected.join(" · ")}
         </div>
       )}
     </div>
@@ -4433,7 +4500,7 @@ function AddPrivateTripModal({ onClose, onAdd, guides, tourists = [] }: { onClos
           <div className="p-3 bg-primary/5 rounded-xl border border-primary/20">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-[11px] font-bold text-primary flex items-center gap-1.5">
-                <span>🔍</span>
+                <span><AppIcon name="search" /></span>
                 {isAr ? "اختيار سائح مسجل (تعبئة الـ ID والبيانات تلقائياً):" : "Select Registered Tourist (Auto-fills ID & Info):"}
               </span>
               {touristId && (
@@ -4532,7 +4599,7 @@ function AddPrivateTripModal({ onClose, onAdd, guides, tourists = [] }: { onClos
 
         {/* بيانات الإدارة: المرشد والسعر وخطة السير */}
         <div className="p-3 bg-primary/5 rounded-xl border border-primary/20 space-y-3">
-          <div className="text-xs font-black text-primary">⚙️ تخصيص الإدارة وتعيين المرشد والسعر:</div>
+          <div className="text-xs font-black text-primary"><AppIcon name="settings" /> تخصيص الإدارة وتعيين المرشد والسعر:</div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -4665,10 +4732,10 @@ function LocationMapPickerModal({
 </html>`;
 
   return (
-    <ModalShell title={`🗺️ تحديد مقر الشركة على الخريطة (${initialCity})`} onClose={onClose}>
+    <ModalShell title={`تحديد مقر الشركة على الخريطة (${initialCity})`} onClose={onClose}>
       <div className="space-y-3 text-right">
         <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-xs text-teal-900 leading-relaxed font-semibold">
-          📍 انقر في أي مكان داخل الخريطة أو اسحب العلامة لتحديد المقر بدقة، وسيتولد الرابط تلقائياً.
+          <AppIcon name="pin" /> انقر في أي مكان داخل الخريطة أو اسحب العلامة لتحديد المقر بدقة، وسيتولد الرابط تلقائياً.
         </div>
 
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -4678,7 +4745,7 @@ function LocationMapPickerModal({
             rel="noreferrer"
             className="px-3 py-1.5 bg-teal-600 text-white rounded-lg text-xs font-bold hover:bg-teal-700 transition flex items-center gap-1 cursor-pointer"
           >
-            ↗️ فتح خرائط Google في نافذة جديدة
+            فتح خرائط Google ↗ في نافذة جديدة
           </a>
           <span className="text-[11px] font-mono text-muted-foreground font-bold">
             الإحداثيات: {selectedCoords.lat.toFixed(5)}, {selectedCoords.lng.toFixed(5)}
@@ -4732,11 +4799,11 @@ function AddCompanyModal({ companies = [], onClose, onAdd }: { companies?: Compa
   const [contractNo, setContractNo] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [city, setCity] = useState("طرابلس");
+  const [city, setCity] = useState("");
   const [address, setAddress] = useState("");
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
-  const [vehiclesCount, setVehiclesCount] = useState<number | string>(5);
+  const [vehiclesCount, setVehiclesCount] = useState<number | string>("");
   const contractStartDate = new Date().toLocaleDateString("en-CA");
   const [contractEndDate, setContractEndDate] = useState("");
   const [companyStatus, setCompanyStatus] = useState("نشطة");
@@ -4773,6 +4840,10 @@ function AddCompanyModal({ companies = [], onClose, onAdd }: { companies?: Compa
     const cleanPhone = phone.replace(/[\s-]/g, "");
     if (!/^\d{9,10}$/.test(cleanPhone)) {
       setErrorMsg("رقم هاتف الشركة يجب أن يتكون من 9 أو 10 أرقام فقط.");
+      return;
+    }
+    if (!city) {
+      setErrorMsg("يرجى اختيار المدينة المعتمدة للشركة (حقل إلزامي).");
       return;
     }
     if (!address.trim()) {
@@ -4837,10 +4908,10 @@ function AddCompanyModal({ companies = [], onClose, onAdd }: { companies?: Compa
   return (
     <>
       <ModalShell title="إضافة شركة نقل سياحي جديدة (كافة الحقول إلزامية)" onClose={onClose} maxWidth="max-w-3xl">
-        <form className="space-y-4 text-right" onSubmit={handleSubmit}>
+        <form className="space-y-4 text-right" onSubmit={handleSubmit} autoComplete="off">
           {errorMsg && (
             <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs font-bold text-red-600 flex items-center gap-2.5 animate-in fade-in">
-              <span className="text-base">⚠️</span>
+              <span className="text-base"><AppIcon name="alert" /></span>
               <span>{errorMsg}</span>
             </div>
           )}
@@ -4848,7 +4919,7 @@ function AddCompanyModal({ companies = [], onClose, onAdd }: { companies?: Compa
           {/* 1. البيانات الأساسية والعقد */}
           <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3.5">
             <div className="flex items-center gap-2 text-xs font-black text-[#00736F] border-b border-slate-200/80 pb-2">
-              <span>🏢</span>
+              <span><AppIcon name="building2" /></span>
               <span>بيانات الشركة والتعاقد الرسمي</span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -4877,8 +4948,10 @@ function AddCompanyModal({ companies = [], onClose, onAdd }: { companies?: Compa
                 <select
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
+                  required
                   className="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-xs font-bold text-right bg-white focus:border-[#00736F] focus:ring-2 focus:ring-[#00736F]/15 outline-none shadow-xs"
                 >
+                  <option value="" disabled>اختر المدينة</option>
                   <option value="طرابلس">طرابلس</option>
                   <option value="بنغازي">بنغازي</option>
                 </select>
@@ -4889,7 +4962,7 @@ function AddCompanyModal({ companies = [], onClose, onAdd }: { companies?: Compa
           {/* 2. الموقع الجغرافي وحساب الدخول */}
           <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3.5">
             <div className="flex items-center gap-2 text-xs font-black text-[#00736F] border-b border-slate-200/80 pb-2">
-              <span>📍</span>
+              <span><AppIcon name="pin" /></span>
               <span>الموقع الجغرافي وبيانات الحساب</span>
             </div>
 
@@ -4901,7 +4974,7 @@ function AddCompanyModal({ companies = [], onClose, onAdd }: { companies?: Compa
                   onClick={() => setShowMapPicker(true)}
                   className="text-xs font-bold text-[#00736F] hover:bg-teal-100 flex items-center gap-1.5 cursor-pointer bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200 transition shadow-xs"
                 >
-                  🗺️ تحديد دقيق من الخريطة
+                  <AppIcon name="map" /> تحديد دقيق من الخريطة
                 </button>
               </div>
               <input
@@ -4920,7 +4993,7 @@ function AddCompanyModal({ companies = [], onClose, onAdd }: { companies?: Compa
                     rel="noreferrer"
                     className="text-[11px] text-teal-700 hover:text-teal-900 font-bold flex items-center gap-1"
                   >
-                    📍 معاينة رابط المقر في Google Maps ↗
+                    <AppIcon name="pin" /> معاينة رابط المقر في Google Maps ↗
                   </a>
                 ) : (
                   <span className="text-[11px] text-slate-500 font-medium">
@@ -4931,20 +5004,21 @@ function AddCompanyModal({ companies = [], onClose, onAdd }: { companies?: Compa
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
-              <Field label="البريد الإلكتروني للشركة *" type="email" value={email} onChange={setEmail} placeholder="transport@company.ly" required />
-              <Field label="كلمة المرور للدخول *" type="password" value={pass} onChange={setPass} placeholder="8 خانات على الأقل" required />
+              {/* The browser must not fill in the admin's own saved login here: the company gets its own account */}
+              <Field label="البريد الإلكتروني للشركة *" type="email" name="new-company-email" autoComplete="off" value={email} onChange={setEmail} placeholder="transport@company.ly" required />
+              <Field label="كلمة المرور للدخول *" type="password" name="new-company-password" autoComplete="new-password" value={pass} onChange={setPass} placeholder="8 خانات على الأقل" required />
             </div>
           </div>
 
           {/* 3. سعة الأسطول وفترة التعاقد والحالة */}
           <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3.5">
             <div className="flex items-center gap-2 text-xs font-black text-[#00736F] border-b border-slate-200/80 pb-2">
-              <span>📊</span>
+              <span><AppIcon name="chart" /></span>
               <span>الأسطول والتعاقد</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-3.5 gap-y-3">
-              <Field label="عدد مركبات الأسطول *" type="number" min={1} value={String(vehiclesCount)} onChange={v => setVehiclesCount(v)} required />
+              <Field label="عدد مركبات الأسطول *" type="number" min={1} value={String(vehiclesCount)} onChange={v => setVehiclesCount(v)} placeholder="مثال: 5" required />
               <div>
                 <label className="text-xs font-bold text-foreground mb-1 block">حالة الشركة *</label>
                 <select
@@ -5037,42 +5111,48 @@ function EditCompanyModal({
     e.preventDefault();
     setErrorMsg("");
 
+    // Suspending is always possible, even with an expired or incomplete contract: only the contract checks are skipped
+    const suspending = status === "موقوفة";
     if (!name.trim()) {
       setErrorMsg("يرجى إدخال اسم شركة النقل.");
       return;
     }
-    if (!phone.trim()) {
+    const cleanPhone = phone.replace(/[\s-]/g, "");
+    if (!cleanPhone) {
       setErrorMsg("يرجى إدخال رقم هاتف الشركة.");
       return;
     }
-    const cleanPhone = phone.replace(/[\s-]/g, "");
-    if (!/^\d{9,10}$/.test(cleanPhone)) {
+    if (cleanPhone !== (company.phone_number || company.phone || "") && !/^\d{9,10}$/.test(cleanPhone)) {
       setErrorMsg("رقم هاتف الشركة يجب أن يتكون من 9 أو 10 أرقام فقط.");
       return;
     }
-    if (!address.trim()) {
-      setErrorMsg("يرجى تحديد رابط موقع مقر شركة النقل على خرائط Google Maps.");
-      return;
-    }
     const cleanAddress = address.trim();
-    if (!cleanAddress.startsWith("http://") && !cleanAddress.startsWith("https://") && !cleanAddress.includes("maps.app.goo.gl") && !cleanAddress.includes("google.com/maps") && !cleanAddress.includes("maps.google.com")) {
-      setErrorMsg("يرجى إدخال رابط Google Maps صالح لمقر الشركة.");
-      return;
+    if (!suspending) {
+      if (!cleanAddress) {
+        setErrorMsg("يرجى تحديد رابط موقع مقر شركة النقل على خرائط Google Maps.");
+        return;
+      }
+      if (!cleanAddress.startsWith("http://") && !cleanAddress.startsWith("https://") && !cleanAddress.includes("maps.app.goo.gl") && !cleanAddress.includes("google.com/maps") && !cleanAddress.includes("maps.google.com")) {
+        setErrorMsg("يرجى إدخال رابط Google Maps صالح لمقر الشركة.");
+        return;
+      }
     }
     const totalV = Number(vehiclesCount);
     if (isNaN(totalV) || totalV <= 0) {
       setErrorMsg("إجمالي عدد مركبات الأسطول يجب أن يكون رقماً صحيحاً أكبر من الصفر.");
       return;
     }
-    if (!contractEndDate) {
-      setErrorMsg("يرجى تحديد تاريخ انتهاء التعاقد.");
-      return;
+    if (!suspending) {
+      if (!contractEndDate) {
+        setErrorMsg("يرجى تحديد تاريخ انتهاء التعاقد.");
+        return;
+      }
+      if (contractEndDate <= contractStartDate) {
+        setErrorMsg("تاريخ انتهاء التعاقد يجب أن يكون بعد تاريخ بداية التعاقد.");
+        return;
+      }
     }
-    if (contractEndDate <= contractStartDate) {
-      setErrorMsg("تاريخ انتهاء التعاقد يجب أن يكون بعد تاريخ بداية التعاقد.");
-      return;
-    }
-    if (isNewPastDate(contractEndDate, company.contract_end_date)) {
+    if (contractEndDate && isNewPastDate(contractEndDate, company.contract_end_date)) {
       setErrorMsg("تاريخ انتهاء التعاقد الجديد يجب أن يكون تاريخاً قادماً.");
       return;
     }
@@ -5082,17 +5162,17 @@ function EditCompanyModal({
       ...company,
       contract_number: contractNo.trim(),
       contract_start_date: contractStartDate,
-      contract_end_date: contractEndDate,
+      contract_end_date: contractEndDate || (company.contract_end_date ?? undefined),
       company_name: name.trim(),
       name: name.trim(),
       phone_number: phone.trim(),
       phone: phone.trim(),
       city: city.trim(),
-      address: cleanAddress,
-      google_maps_url: cleanAddress,
+      address: cleanAddress || company.address,
+      google_maps_url: cleanAddress || company.google_maps_url,
       email: email.trim(),
       total_vehicles: totalV,
-available_cars: totalV,
+      available_cars: totalV,
       verification_status: status,
       status: status,
     });
@@ -5101,14 +5181,50 @@ available_cars: totalV,
     if (saveError) setErrorMsg("لم يتم حفظ التعديلات: " + saveError.message);
   };
 
+  const contractExpired = !!contractEndDate && contractEndDate < new Date().toLocaleDateString("en-CA");
+  const contractState = !contractEndDate ? "بلا تاريخ انتهاء" : contractExpired
+    ? <>العقد منتهٍ منذ <bdi dir="ltr">{contractEndDate}</bdi></>
+    : <>العقد ساري حتى <bdi dir="ltr">{contractEndDate}</bdi></>;
+  const inputCls = "w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-right text-xs font-semibold outline-none transition focus:border-[#00736F] focus:ring-2 focus:ring-[#00736F]/15";
+  const labelCls = "text-[11px] font-bold text-slate-600 mb-1.5 block";
+  const sectionHead = (Icon: typeof Building2, title: string, hint: string) => (
+    <div className="flex items-center gap-3 mb-4">
+      <span className="w-9 h-9 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center shrink-0">
+        <Icon className="w-[18px] h-[18px]" />
+      </span>
+      <div>
+        <div className="text-sm font-black text-slate-800">{title}</div>
+        <div className="text-[11px] text-slate-500 font-medium">{hint}</div>
+      </div>
+    </div>
+  );
+
   return (
     <>
-      <ModalShell title={`تعديل بيانات شركة: ${company.company_name || company.name || ""}`} onClose={onClose} maxWidth="max-w-3xl">
+      <ModalShell title="تعديل بيانات شركة النقل" onClose={onClose} maxWidth="max-w-3xl">
         <form className="space-y-4 text-right" onSubmit={handleSubmit}>
+          {/* Summary of the company being edited */}
+          <div className="rounded-2xl border border-[#00736F]/15 bg-gradient-to-l from-[#00736F]/[0.07] to-white p-4 flex flex-wrap items-center gap-4">
+            <span className="w-12 h-12 rounded-2xl bg-[#00736F] text-white grid place-items-center shadow-md shrink-0">
+              <Building2 className="w-6 h-6" />
+            </span>
+            <div className="flex-1 min-w-[180px]">
+              <div className="text-base font-black text-slate-900">{name || company.company_name || company.name}</div>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600" title="رقم العقد ثابت ولا يُعدّل">عقد رقم <bdi className="font-mono">{contractNo}</bdi></span>
+                <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 inline-flex items-center gap-1"><MapPin className="w-3 h-3" />{city}</span>
+                <span className={`px-2 py-0.5 rounded-md border ${contractExpired || !contractEndDate ? "bg-amber-50 border-amber-200 text-amber-800" : "bg-emerald-50 border-emerald-200 text-emerald-800"}`}>{contractState}</span>
+              </div>
+            </div>
+            <span className={`px-3 py-1 rounded-full text-xs font-black ${status === "موقوفة" ? "bg-red-50 text-red-700 border border-red-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"}`}>
+              {status === "موقوفة" ? "موقوفة" : "نشطة"}
+            </span>
+          </div>
+
           {errorMsg && (
             <div role="alert" className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 space-y-2.5 animate-in fade-in">
               <div className="font-bold flex items-center gap-2.5">
-                <span className="text-base">⚠️</span>
+                <span className="text-base"><AppIcon name="alert" /></span>
                 <span>{errorMsg}</span>
               </div>
               <BlockingTripsLinks
@@ -5121,123 +5237,122 @@ available_cars: totalV,
             </div>
           )}
 
-          {/* 1. البيانات الأساسية والعقد */}
-          <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3.5">
-            <div className="flex items-center gap-2 text-xs font-black text-[#00736F] border-b border-slate-200/80 pb-2">
-              <span>🏢</span>
-              <span>البيانات الرسمية والتعاقد</span>
+          {/* Account status: suspending works whatever the contract's state */}
+          <div className="rounded-2xl border border-slate-200 p-4">
+            {sectionHead(Check, "حالة حساب الشركة", "يمكن إيقاف الشركة في أي وقت، حتى لو كان عقدها منتهياً أو غير مكتمل")}
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100">
+              {(["نشطة", "موقوفة"] as const).map((opt) => (
+                <button
+                  key={opt}
+                  type="button"
+                  onClick={() => setStatus(opt)}
+                  className={`h-10 rounded-lg text-xs font-black transition cursor-pointer ${status === opt
+                    ? opt === "موقوفة" ? "bg-white text-red-700 shadow-sm ring-1 ring-red-200" : "bg-white text-[#00736F] shadow-sm ring-1 ring-[#00736F]/25"
+                    : "text-slate-500 hover:text-slate-700"}`}
+                >
+                  {opt === "نشطة" ? "نشطة" : "موقوفة"}
+                </button>
+              ))}
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              <Field label="اسم شركة النقل السياحي *" value={name} onChange={setName} required />
+            {status === "موقوفة" && (
+              <p className="mt-3 text-[11px] leading-relaxed font-semibold text-red-700 bg-red-50 border border-red-100 rounded-xl p-2.5">
+                عند الإيقاف لا تستطيع الشركة ولا سائقوها الدخول إلى المنصة أو التطبيق، ولا تُسند مركباتها لأي رحلة. ولا يُشترط للإيقاف عقد ساري أو تاريخ انتهاء.
+              </p>
+            )}
+          </div>
+
+          {/* Company and contact details */}
+          <div className="rounded-2xl border border-slate-200 p-4">
+            {sectionHead(FileText, "بيانات الشركة والتواصل", "الاسم ووسائل التواصل التي تظهر للإدارة")}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-bold text-slate-500 mb-1.5 flex items-center justify-between">
-                  <span>رقم العقد الورقي (المعرف) 🔒</span>
-                  <span className="text-[11px] text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md font-bold">رقم ثابت</span>
-                </label>
-                <input
-                  type="text"
-                  value={contractNo}
-                  disabled
-                  readOnly
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-mono font-bold text-xs text-right cursor-not-allowed shadow-xs"
-                />
+                <label className={labelCls}>اسم شركة النقل السياحي *</label>
+                <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} required />
+              </div>
+              <div>
+                <label className={labelCls}>رقم العقد الورقي</label>
+                <input className={`${inputCls} bg-slate-50 text-slate-500 font-mono cursor-not-allowed`} value={contractNo} disabled readOnly />
+              </div>
+              <LibyanPhoneField label="رقم هاتف الشركة *" value={phone} onChange={setPhone} />
+              <div>
+                <label className={labelCls}>البريد الإلكتروني للشركة</label>
+                <input className={inputCls} type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="company@dalni.ly" />
               </div>
             </div>
           </div>
 
-          {/* 2. بيانات التواصل والمدينة */}
-          <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3.5">
-            <div className="flex items-center gap-2 text-xs font-black text-[#00736F] border-b border-slate-200/80 pb-2">
-              <span>📞</span>
-              <span>بيانات التواصل والمقر الجغرافي</span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              <LibyanPhoneField label="رقم هاتف الشركة *" value={phone} onChange={setPhone} />
-              <Field label="البريد الإلكتروني للشركة" type="email" value={email} onChange={setEmail} placeholder="company@dalni.ly" />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
+          {/* Location */}
+          <div className="rounded-2xl border border-slate-200 p-4">
+            {sectionHead(MapPin, "المقر الجغرافي", "المدينة وموقع المقر على خرائط Google")}
+            <div className="grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-4">
               <div>
-                <label className="text-xs font-bold text-slate-800 block mb-1.5">المدينة المعتمدة *</label>
-                <select
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-xs font-bold text-right bg-white focus:border-[#00736F] outline-none shadow-xs"
-                >
+                <label className={labelCls}>المدينة المعتمدة *</label>
+                <select value={city} onChange={(e) => setCity(e.target.value)} className={`${inputCls} font-bold`}>
                   <option value="طرابلس">طرابلس</option>
                   <option value="بنغازي">بنغازي</option>
                 </select>
               </div>
-
               <div>
-                <div className="flex justify-between items-center mb-1.5">
-                  <label className="text-xs font-bold text-slate-800">موقع المقر (خرائط Google Maps) *</label>
+                <label className={labelCls}>رابط موقع المقر {status === "موقوفة" ? "" : "*"}</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="https://maps.google.com/?q=..."
+                    dir="ltr"
+                    className={`${inputCls} flex-1 text-left font-mono`}
+                  />
                   <button
                     type="button"
                     onClick={() => setShowMapPicker(true)}
-                    className="text-xs font-bold text-[#00736F] hover:bg-teal-100 flex items-center gap-1.5 cursor-pointer bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200 transition shadow-xs"
+                    className="h-11 px-3.5 rounded-xl border border-[#00736F]/25 bg-[#00736F]/5 hover:bg-[#00736F]/10 text-[#00736F] text-xs font-black inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
                   >
-                    🗺️ تحديد دقيق من الخريطة
+                    <MapPin className="w-4 h-4" />
+                    من الخريطة
                   </button>
                 </div>
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="https://maps.google.com/?q=..."
-                  required
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-right focus:border-[#00736F] outline-none text-xs font-semibold shadow-xs"
-                />
-                <div className="flex justify-between items-center mt-1.5">
-                  {address && (address.startsWith("http") || address.includes("maps")) && (
-                    <a
-                      href={address.startsWith("http") ? address : `https://${address}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[11px] text-teal-700 hover:text-teal-900 font-bold flex items-center gap-1"
-                    >
-                      📍 معاينة رابط المقر في Google Maps ↗
-                    </a>
-                  )}
-                </div>
+                {address && (address.startsWith("http") || address.includes("maps")) && (
+                  <a
+                    href={address.startsWith("http") ? address : `https://${address}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1.5 inline-block text-[11px] text-[#00736F] hover:underline font-bold"
+                  >
+                    معاينة الموقع في خرائط Google ↗
+                  </a>
+                )}
               </div>
             </div>
           </div>
 
-          {/* 3. سعة الأسطول وفترة التعاقد والحالة */}
-          <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3.5">
-            <div className="flex items-center gap-2 text-xs font-black text-[#00736F] border-b border-slate-200/80 pb-2">
-              <span>📊</span>
-              <span>الأسطول والتعاقد</span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-3.5 gap-y-3">
-              <Field label="عدد مركبات الأسطول *" type="number" min={1} value={String(vehiclesCount)} onChange={v => setVehiclesCount(v)} required />
+          {/* Fleet and contract */}
+          <div className="rounded-2xl border border-slate-200 p-4">
+            {sectionHead(CarFront, "الأسطول والتعاقد", "عدد مركبات العقد وفترة التعاقد")}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="text-xs font-bold text-foreground mb-1 block">حالة الشركة *</label>
-                <select
-                  value={status}
-                  onChange={e => setStatus(e.target.value as any)}
-                  className="w-full h-10 px-3 rounded-xl border border-border bg-white text-right focus:border-primary outline-none text-xs font-semibold"
-                >
-                  <option value="نشطة">نشطة</option>
-                  <option value="موقوفة">موقوفة</option>
-                </select>
+                <label className={labelCls}>عدد مركبات الأسطول *</label>
+                <input className={inputCls} type="number" min={1} value={String(vehiclesCount)} onChange={(e) => setVehiclesCount(e.target.value)} required />
               </div>
               <div>
-                <label className="text-xs font-bold text-foreground mb-1 block">تاريخ بداية التعاقد</label>
+                <label className={labelCls}>بداية التعاقد</label>
+                <input className={`${inputCls} bg-slate-50 text-slate-500 font-mono cursor-not-allowed`} value={contractStartDate} readOnly />
+              </div>
+              <div>
+                <label className={labelCls}>انتهاء التعاقد {status === "موقوفة" ? "" : "*"}</label>
                 <input
-                  type="text"
-                  value={contractStartDate}
-                  readOnly
-                  className="w-full h-10 px-3 rounded-xl border border-border bg-slate-100 text-slate-600 text-right outline-none text-xs font-semibold font-mono cursor-not-allowed"
+                  className={`${inputCls} font-mono`}
+                  type="date"
+                  min={minFutureDate(company.contract_end_date)}
+                  value={contractEndDate}
+                  onChange={(e) => setContractEndDate(e.target.value)}
+                  required={status !== "موقوفة"}
                 />
               </div>
-              <Field label="تاريخ انتهاء التعاقد *" type="date" min={minFutureDate(company.contract_end_date)} value={contractEndDate} onChange={setContractEndDate} required />
             </div>
           </div>
 
-          <div className="flex items-center gap-3 justify-end pt-3 border-t border-slate-200">
+          <div className="flex items-center gap-3 justify-end pt-1">
             <button
               type="button"
               onClick={onClose}
@@ -5248,10 +5363,10 @@ available_cars: totalV,
             <button
               type="submit"
               disabled={saving}
-              className="px-6 h-11 rounded-xl bg-[#00736F] hover:bg-[#00224f] disabled:opacity-60 disabled:cursor-wait text-white font-black text-xs shadow-md transition cursor-pointer flex items-center gap-2"
+              className={`px-6 h-11 rounded-xl disabled:opacity-60 disabled:cursor-wait text-white font-black text-xs shadow-md transition cursor-pointer flex items-center gap-2 ${status === "موقوفة" && company.verification_status !== "موقوفة" && company.status !== "موقوفة" ? "bg-red-600 hover:bg-red-700" : "bg-[#00736F] hover:bg-[#005a57]"}`}
             >
-              <span>{saving ? "جاري الحفظ..." : "حفظ التعديلات"}</span>
-              <span>✓</span>
+              <Check className="w-4 h-4" />
+              <span>{saving ? "جارٍ الحفظ..." : status === "موقوفة" && company.verification_status !== "موقوفة" && company.status !== "موقوفة" ? "حفظ وإيقاف الشركة" : "حفظ التعديلات"}</span>
             </button>
           </div>
         </form>
@@ -5487,9 +5602,11 @@ function AssignedTripsPanel({
                 value={
                   priv
                     ? `${priv.customer_name || priv.tourist_id || "—"} · ${priv.number_of_companions} مرافق`
-                    : trip
-                      ? `${trip.bookings_count} حجز · ${trip.available_seats ?? trip.max_capacity} متاح من ${trip.max_capacity}`
-                      : undefined
+                    : daily
+                      ? `${daily.bookings_count} حجز · ${daily.max_capacity} مقعداً لكل موعد انطلاق`
+                      : trip
+                        ? `${trip.bookings_count} حجز · ${trip.available_seats ?? trip.max_capacity} متاح من ${trip.max_capacity}`
+                        : undefined
                 }
               />
               <TripFact
@@ -5500,25 +5617,25 @@ function AssignedTripsPanel({
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div className={`p-3 rounded-xl border space-y-2 ${focus.kind === "guide" && !reassigned ? "border-red-200 bg-red-50/50" : "border-border"}`}>
-                <div className="text-[11px] font-black text-primary">🧭 المرشد</div>
+                <div className="text-[11px] font-black text-primary"><AppIcon name="compass" /> المرشد</div>
                 <TripFact label="الاسم" value={guide?.full_name || priv?.guide_name} />
                 <TripFact label="رقم الترخيص" value={guideLicense} />
                 <TripFact label="الهاتف" value={guide?.phone_number || priv?.guide_phone} />
               </div>
               <div className={`p-3 rounded-xl border space-y-2 ${focus.kind === "company" && !reassigned ? "border-red-200 bg-red-50/50" : "border-border"}`}>
-                <div className="text-[11px] font-black text-primary">🚌 المركبة</div>
+                <div className="text-[11px] font-black text-primary"><AppIcon name="bus" /> المركبة</div>
                 <TripFact label="رقم اللوحة" value={plate} />
                 <TripFact label="النوع والسعة" value={vehicle ? `${vehicle.vehicle_type} · ${vehicle.capacity || vehicle.seating_capacity || "—"} مقعد` : priv?.vehicle_model} />
                 <TripFact label="الحالة" value={vehicle?.status || vehicle?.vehicle_status || priv?.vehicle_status} />
               </div>
               <div className="p-3 rounded-xl border border-border space-y-2">
-                <div className="text-[11px] font-black text-primary">🪪 السائق</div>
+                <div className="text-[11px] font-black text-primary"><AppIcon name="id" /> السائق</div>
                 <TripFact label="الاسم" value={driver?.full_name} />
                 <TripFact label="الهاتف" value={driver?.phone_number} />
                 <TripFact label="الرخصة سارية حتى" value={driver?.license_date_valid} />
               </div>
               <div className="p-3 rounded-xl border border-border space-y-2">
-                <div className="text-[11px] font-black text-primary">🏢 شركة النقل</div>
+                <div className="text-[11px] font-black text-primary"><AppIcon name="building2" /> شركة النقل</div>
                 <TripFact label="الاسم" value={company?.company_name || company?.name || vehicle?.company_name || priv?.transport_company_name} />
                 <TripFact label="رقم العقد" value={company?.contract_number || vehicle?.contract_number} />
                 <TripFact label="الهاتف" value={company?.phone_number || company?.phone || priv?.transport_company_phone} />
@@ -5554,19 +5671,32 @@ function GuideVerificationModal({
     setBusy(null);
     if (err) setProblem(err);
   };
-  const working = (status: "موثق" | "مرفوض" | "موقوف", label: string, doing: string) => (busy === status ? `⏳ ${doing}` : label);
+  const working = (status: "موثق" | "مرفوض" | "موقوف", label: string, doing: string) => (busy === status ? `${doing}` : label);
+  // Lists carry only a marker for the licence document (the file is several MB): the real file is loaded here
+  const [certFile, setCertFile] = useState<string | undefined>(
+    guide.digital_certificate_file === "[db_stored]" ? undefined : guide.digital_certificate_file,
+  );
+  const [certLoading, setCertLoading] = useState(guide.digital_certificate_file === "[db_stored]");
+  useEffect(() => {
+    if (guide.digital_certificate_file !== "[db_stored]") return;
+    let alive = true;
+    laravelRequest<{ file: string | null }>("GET", `/guides/${encodeURIComponent(guide.license_number)}/certificate`, undefined, 30000)
+      .then((r) => { if (alive) setCertFile(r.ok ? r.data?.file || undefined : undefined); })
+      .finally(() => { if (alive) setCertLoading(false); });
+    return () => { alive = false; };
+  }, [guide.license_number, guide.digital_certificate_file]);
   const isImage =
-    guide.digital_certificate_file?.startsWith("data:image/") ||
-    /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(guide.digital_certificate_file || "");
+    certFile?.startsWith("data:image/") ||
+    /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(certFile || "");
   const isPdf =
-    guide.digital_certificate_file?.startsWith("data:application/pdf") ||
-    /\.pdf$/i.test(guide.digital_certificate_file || "");
+    certFile?.startsWith("data:application/pdf") ||
+    /\.pdf$/i.test(certFile || "");
 
   const handleOpenInNewTab = () => {
-    if (!guide.digital_certificate_file) return;
+    if (!certFile) return;
     try {
-      if (guide.digital_certificate_file.startsWith("data:")) {
-        const parts = guide.digital_certificate_file.split(",");
+      if (certFile.startsWith("data:")) {
+        const parts = certFile.split(",");
         const mime = parts[0].match(/:(.*?);/)?.[1] || (isPdf ? "application/pdf" : "image/jpeg");
         const byteCharacters = atob(parts[1]);
         const byteNumbers = new Array(byteCharacters.length);
@@ -5578,10 +5708,10 @@ function GuideVerificationModal({
         const blobUrl = URL.createObjectURL(blob);
         window.open(blobUrl, "_blank");
       } else {
-        window.open(guide.digital_certificate_file, "_blank");
+        window.open(certFile, "_blank");
       }
     } catch {
-      window.open(guide.digital_certificate_file, "_blank");
+      window.open(certFile, "_blank");
     }
   };
 
@@ -5613,7 +5743,7 @@ function GuideVerificationModal({
               <div className="font-black text-[#0F172A] text-base truncate">{guide.full_name}</div>
               <div className="flex flex-wrap items-center gap-1.5 mt-1">
                 <span className="font-mono text-[11px] font-black text-[#00736F] bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-lg">
-                  🪪 {guide.license_number}
+                  <AppIcon name="id" /> {guide.license_number}
                 </span>
                 <Badge tone={guide.verification_status === "موثق" ? "green" : guide.verification_status === "مرفوض" ? "red" : "sun"}>
                   {guide.verification_status || "بانتظار التوثيق"}
@@ -5625,11 +5755,11 @@ function GuideVerificationModal({
           <div className="p-4 space-y-4 text-xs">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {[
-                { label: "📞 الهاتف", value: guide.phone_number },
-                { label: "✉️ البريد الإلكتروني", value: guide.email },
-                { label: "🧭 سنوات الخبرة", value: guide.years_of_experience ? `${guide.years_of_experience} سنوات` : null },
-                { label: "💰 السعر اليومي", value: (guide.daily_rate || guide.price_per_day) ? `${guide.daily_rate || guide.price_per_day} د.ل` : null },
-                { label: "🟢 حالة التوافر", value: guide.availability_status || "متاح" },
+                { label: "الهاتف", value: guide.phone_number },
+                { label: "البريد الإلكتروني", value: guide.email },
+                { label: "سنوات الخبرة", value: guide.years_of_experience ? `${guide.years_of_experience} سنوات` : null },
+                { label: "السعر اليومي", value: (guide.daily_rate || guide.price_per_day) ? `${guide.daily_rate || guide.price_per_day} د.ل` : null },
+                { label: "حالة التوافر", value: guide.availability_status || "متاح" },
               ].map((row) => (
                 <div key={row.label} className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 min-w-0">
                   <div className="text-[11px] font-bold text-muted-foreground">{row.label}</div>
@@ -5640,7 +5770,7 @@ function GuideVerificationModal({
                 const expired = !!guide.license_expiry_date && guide.license_expiry_date <= new Date().toLocaleDateString("en-CA");
                 return (
                   <div className={`p-2.5 rounded-xl border min-w-0 ${!guide.license_expiry_date ? "bg-amber-50 border-amber-200" : expired ? "bg-red-50 border-red-200" : "bg-slate-50 border-slate-100"}`}>
-                    <div className="text-[11px] font-bold text-muted-foreground">📅 انتهاء الترخيص</div>
+                    <div className="text-[11px] font-bold text-muted-foreground"><AppIcon name="calendar" /> انتهاء الترخيص</div>
                     <div className={`text-[13px] font-black mt-0.5 ${!guide.license_expiry_date ? "text-amber-700" : expired ? "text-red-700" : "text-[#0F172A]"}`}>
                       {guide.license_expiry_date ? `${guide.license_expiry_date}${expired ? " (منتهٍ)" : ""}` : "غير مسجل"}
                     </div>
@@ -5650,7 +5780,7 @@ function GuideVerificationModal({
             </div>
 
             <div>
-              <div className="text-[11px] font-black text-slate-500 mb-1.5">🏛️ المعالم المعتمدة لخبرته</div>
+              <div className="text-[11px] font-black text-slate-500 mb-1.5"><AppIcon name="landmark" /> المعالم المعتمدة لخبرته</div>
               <div className="flex flex-wrap gap-1.5">
                 {guide.places && guide.places.length > 0 ? (
                   guide.places.map((p: any) => (
@@ -5665,7 +5795,7 @@ function GuideVerificationModal({
             </div>
 
             <div>
-              <div className="text-[11px] font-black text-slate-500 mb-1.5">📆 أيام العمل</div>
+              <div className="text-[11px] font-black text-slate-500 mb-1.5"><AppIcon name="calendar" /> أيام العمل</div>
               <div className="flex flex-wrap gap-1.5">
                 {Array.isArray(guide.working_days) && guide.working_days.length > 0 ? (
                   guide.working_days.map((day: string, idx: number) => (
@@ -5681,7 +5811,7 @@ function GuideVerificationModal({
 
             {guide.bio && (
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 leading-relaxed text-slate-700">
-                <div className="text-[11px] font-black text-slate-500 mb-1">📝 نبذة عن المرشد</div>
+                <div className="text-[11px] font-black text-slate-500 mb-1"><AppIcon name="pen" /> نبذة عن المرشد</div>
                 {guide.bio}
               </div>
             )}
@@ -5689,13 +5819,17 @@ function GuideVerificationModal({
         </div>
 
         {/* Uploaded licence document: a small row; the file opens full size on demand */}
-        {guide.digital_certificate_file ? (
+        {certLoading ? (
+          <div className="p-3 rounded-2xl border border-border bg-white flex items-center gap-3 text-xs font-bold text-muted-foreground">
+            <span className="w-12 h-12 rounded-xl bg-muted animate-pulse" /> جارٍ تحميل وثيقة الترخيص
+          </div>
+        ) : certFile ? (
           <div className="p-3 rounded-2xl border border-border bg-white flex items-center gap-3">
             {isImage ? (
-              <img src={guide.digital_certificate_file} alt="" className="w-12 h-12 rounded-xl object-cover border border-slate-200" />
+              <img src={certFile} alt="" className="w-12 h-12 rounded-xl object-cover border border-slate-200" />
             ) : (
               <span className="w-12 h-12 rounded-xl bg-red-50 border border-red-100 text-red-600 flex items-center justify-center text-[11px] font-black">
-                {isPdf ? "PDF" : "📎"}
+                {isPdf ? "PDF" : <AppIcon name="clip" />}
               </span>
             )}
             <div className="flex-1 min-w-0">
@@ -5707,19 +5841,19 @@ function GuideVerificationModal({
               onClick={handleOpenInNewTab}
               className="px-3.5 py-2 rounded-xl bg-[#00736F] hover:bg-teal-900 text-white font-black text-xs transition cursor-pointer flex items-center gap-1.5"
             >
-              🔍 تكبير وعرض
+              <AppIcon name="search" /> تكبير وعرض
             </button>
           </div>
         ) : (
           <div className="p-3 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/60 text-xs font-bold text-amber-900">
-            ⚠️ لم يرفع هذا المرشد وثيقة الترخيص (سجل برقم الرخصة {guide.license_number} فقط)
+            <AppIcon name="alert" /> لم يرفع هذا المرشد وثيقة الترخيص (سجل برقم الرخصة {guide.license_number} فقط)
           </div>
         )}
 
         {problem && (
           <div role="alert" className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-900 text-xs space-y-2.5">
             <div className="font-bold leading-relaxed flex items-start gap-2">
-              <span aria-hidden="true">⚠️</span>
+              <span aria-hidden="true"><AppIcon name="alert" /></span>
               <span>{problem.message}</span>
             </div>
             <BlockingTripsLinks
@@ -5749,7 +5883,7 @@ function GuideVerificationModal({
               onClick={() => act("موقوف")}
               className="px-5 h-10 border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-black text-xs transition cursor-pointer disabled:opacity-60 disabled:cursor-wait"
             >
-              {working("موقوف", "⛔ تقييد حساب المرشد", "جارٍ التقييد...")}
+              {working("موقوف", "تقييد حساب المرشد", "جارٍ التقييد...")}
             </button>
           ) : guide.verification_status === "موقوف" ? (
             <button
@@ -5758,7 +5892,7 @@ function GuideVerificationModal({
               onClick={() => act("موثق")}
               className="px-6 h-10 bg-gradient-sea text-white hover:opacity-95 rounded-xl font-black text-xs shadow-glow transition cursor-pointer disabled:opacity-60 disabled:cursor-wait"
             >
-              {working("موثق", "✅ إعادة تفعيل الحساب", "جارٍ التفعيل...")}
+              {working("موثق", "إعادة تفعيل الحساب", "جارٍ التفعيل...")}
             </button>
           ) : (
             <>
@@ -5768,7 +5902,7 @@ function GuideVerificationModal({
                 onClick={() => act("مرفوض")}
                 className="px-5 h-10 border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-black text-xs transition cursor-pointer disabled:opacity-60 disabled:cursor-wait"
               >
-                {working("مرفوض", "❌ رفض الطلب", "جارٍ الرفض...")}
+                {working("مرفوض", "رفض الطلب", "جارٍ الرفض...")}
               </button>
               <button
                 type="button"
@@ -5776,7 +5910,7 @@ function GuideVerificationModal({
                 onClick={() => act("موثق")}
                 className="px-6 h-10 bg-gradient-sea text-white hover:opacity-95 rounded-xl font-black text-xs shadow-glow transition cursor-pointer disabled:opacity-60 disabled:cursor-wait"
               >
-                {working("موثق", "✅ قبول واعتماد المرشد", "جارٍ الاعتماد...")}
+                {working("موثق", "قبول واعتماد المرشد", "جارٍ الاعتماد...")}
               </button>
             </>
           )}
@@ -5813,7 +5947,8 @@ function TripItineraryTimelineEditor({
   dayCount?: number;
 }) {
   const [isEditing, setIsEditing] = useState(false);
-  const fixedDays = mode === "days" && dayCount > 0;
+  // A weekly trip of more than 60 days is a date still being typed or a typo, so no stations are built for it
+  const fixedDays = mode === "days" && dayCount > 0 && dayCount <= 60;
 
   // One station per trip day: extra days are added, days past the end date are dropped
   useEffect(() => {
@@ -5854,7 +5989,7 @@ function TripItineraryTimelineEditor({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
           <h3 className="text-base sm:text-lg font-black text-[#00736F] flex items-center gap-2">
-            <span>{mode === "days" ? "📅" : "⏱️"}</span>
+            <span>{mode === "days" ? <AppIcon name="calendar" /> : <AppIcon name="timer" />}</span>
             <span>{mode === "days" ? "محطات وجدول الأيام خطوة بخطوة" : "محطات وخط سير الرحلة خطوة بخطوة"}</span>
           </h3>
           <p className="text-xs text-slate-500 font-bold mt-0.5">
@@ -5872,7 +6007,7 @@ function TripItineraryTimelineEditor({
               onClick={handleAddStep}
               className="px-3 py-1.5 text-xs font-black rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer flex items-center gap-1 shadow-xs"
             >
-              <span>➕</span>
+              <span><AppIcon name="plus" /></span>
               <span>إضافة محطة</span>
             </button>
           )}
@@ -5883,7 +6018,7 @@ function TripItineraryTimelineEditor({
               isEditing ? "bg-teal-600 text-white border-teal-700" : "bg-white text-[#00736F] border-teal-200 hover:bg-teal-50"
             }`}
           >
-            <span>{isEditing ? "✓ تم التعديل" : "✏️ تخصيص وتعديل المحطات"}</span>
+            <span>{isEditing ? "✓ تم التعديل" : "تخصيص وتعديل المحطات"}</span>
           </button>
         </div>
       </div>
@@ -5891,12 +6026,12 @@ function TripItineraryTimelineEditor({
       {/* Steps List */}
       {steps.length === 0 ? (
         <div className="text-center py-7 px-4 bg-amber-50/70 border-2 border-dashed border-amber-300 rounded-2xl space-y-2">
-          <span className="text-3xl block">📍</span>
+          <span className="text-3xl block"><AppIcon name="pin" /></span>
           <p className="text-sm font-black text-amber-900">
             النموذج فارغ: لم تتم إضافة أي محطات لخط سير الرحلة بعد
           </p>
           <p className="text-xs text-amber-700 font-bold">
-            يرجى النقر على زر &quot;{mode === "days" ? "➕ إضافة محطة يوم" : "➕ إضافة محطة"}&quot; أعلاه لإدخال محطات المسار وتفاصيلها.
+            يرجى النقر على زر &quot;{mode === "days" ? "إضافة محطة يوم" : "إضافة محطة"}&quot; أعلاه لإدخال محطات المسار وتفاصيلها.
           </p>
         </div>
       ) : (
@@ -5924,7 +6059,7 @@ function TripItineraryTimelineEditor({
                         className="px-2 py-0.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-[11px] font-black transition cursor-pointer flex items-center gap-1"
                         title="حذف هذه المحطة من خط السير"
                       >
-                        <span>🗑️</span>
+                        <span><AppIcon name="trash" /></span>
                         <span>حذف المحطة</span>
                       </button>}
                     </div>
@@ -5989,7 +6124,7 @@ function TripItineraryTimelineEditor({
                     </p>
                     {isLunchStep && selectedRestaurant && (
                       <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-100/70 border border-amber-300 text-amber-900 rounded-lg text-[11px] font-black">
-                        <span>🍽️ المطعم المعتمد:</span>
+                        <span><AppIcon name="food" /> المطعم المعتمد:</span>
                         <span>{selectedRestaurant.name} ({selectedRestaurant.city})</span>
                       </div>
                     )}
@@ -6131,13 +6266,13 @@ function TripVehicleAndDriverSelector({
     <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="font-black text-emerald-950 text-sm flex items-center gap-1.5">
-          <span>🚌</span>
+          <span><AppIcon name="bus" /></span>
           <span>تحديد سعة الحافلة وفلترة المركبات الشاغرة فقط</span>
         </div>
         <div className="flex items-center gap-2">
           {startDate && (
             <span className="px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-900 text-[11px] font-black border border-teal-200">
-              📅 تاريخ الانطلاق: {startDate}
+              <AppIcon name="calendar" /> تاريخ الانطلاق: {startDate}
             </span>
           )}
           <span className="px-3 py-0.5 rounded-full bg-emerald-200 text-emerald-900 text-xs font-black">
@@ -6156,7 +6291,7 @@ function TripVehicleAndDriverSelector({
               : "bg-white/60 border-slate-200 hover:border-emerald-300"
           }`}
         >
-          <div className="text-2xl">🚐</div>
+          <div className="text-2xl"><AppIcon name="bus" /></div>
           <div className="min-w-0 flex-1">
             <div className="font-black text-xs text-slate-900">15 راكب</div>
             <div className="text-[11px] text-slate-500 font-bold truncate">فان سياحي مجهز (تويوتا/مرسيدس)</div>
@@ -6173,7 +6308,7 @@ function TripVehicleAndDriverSelector({
               : "bg-white/60 border-slate-200 hover:border-emerald-300"
           }`}
         >
-          <div className="text-2xl">🚌</div>
+          <div className="text-2xl"><AppIcon name="bus" /></div>
           <div className="min-w-0 flex-1">
             <div className="font-black text-xs text-slate-900">25 راكب</div>
             <div className="text-[11px] text-slate-500 font-bold truncate">ميني باص سياحي (كوستر فاخر)</div>
@@ -6190,7 +6325,7 @@ function TripVehicleAndDriverSelector({
               : "bg-white/60 border-slate-200 hover:border-emerald-300"
           }`}
         >
-          <div className="text-2xl">🚍</div>
+          <div className="text-2xl"><AppIcon name="bus" /></div>
           <div className="min-w-0 flex-1">
             <div className="font-black text-xs text-slate-900">50 راكب</div>
             <div className="text-[11px] text-slate-500 font-bold truncate">حافلة سياحية كبرى VIP</div>
@@ -6200,7 +6335,7 @@ function TripVehicleAndDriverSelector({
       </div>
 
       <div className="p-2.5 bg-teal-50/80 rounded-xl border border-teal-200 text-[11px] text-teal-900 font-bold flex items-center gap-2">
-        <span>🔒</span>
+        <span><AppIcon name="lock" /></span>
         <span>
           نظام حجز الأسطول: تظهر المركبات الشاغرة فقط في موعد الانطلاق، وبمجرد اختيار الحافلة تصبح محجوزة وغير متاحة لأي رحلة أخرى طوال مدة الرحلة.
         </span>
@@ -6240,7 +6375,7 @@ function TripVehicleAndDriverSelector({
                   }`}
                 >
                   <div className="text-xl mt-0.5">
-                    {cap > 30 ? "🚍" : cap > 18 ? "🚌" : "🚐"}
+                    {cap > 30 ? <AppIcon name="bus" /> : cap > 18 ? <AppIcon name="bus" /> : <AppIcon name="bus" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-0.5">
@@ -6267,22 +6402,22 @@ function TripVehicleAndDriverSelector({
                     </div>
                     <div className="mt-1 pt-1 border-t border-slate-100 text-[11px] flex items-center justify-between">
                       <span className="text-emerald-900 font-black truncate">
-                        🚘 {assignedDriver ? assignedDriver.full_name : "سائق معتمد من الشركة"}
+                        <AppIcon name="car" /> {assignedDriver ? assignedDriver.full_name : "سائق معتمد من الشركة"}
                       </span>
                       {assignedDriver?.phone_number && (
                         <span className="text-slate-600 font-bold text-[11px] mr-1">
-                          📞 {assignedDriver.phone_number}
+                          <AppIcon name="phone" /> {assignedDriver.phone_number}
                         </span>
                       )}
                     </div>
                     {vehicleAvailability.get(v.plate_number)?.warning && (
                       <div className="mt-1 text-[11px] text-amber-800 font-bold bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                        ⚠️ {vehicleAvailability.get(v.plate_number)?.warning}
+                        <AppIcon name="alert" /> {vehicleAvailability.get(v.plate_number)?.warning}
                       </div>
                     )}
                     {isSelected && (
                       <div className="mt-1 text-[11px] text-emerald-800 font-bold bg-emerald-100/60 px-2 py-0.5 rounded">
-                        🔒 تصبح غير متاحة طوال فترة الرحلة لضمان التفرغ الكامل.
+                        <AppIcon name="lock" /> تصبح غير متاحة طوال فترة الرحلة لضمان التفرغ الكامل.
                       </div>
                     )}
                   </div>
@@ -6292,7 +6427,7 @@ function TripVehicleAndDriverSelector({
           </div>
         ) : (
           <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs text-center font-bold">
-            ⚠️ لا توجد مركبات شاغرة بسعة {busCapacity} راكب في أيام هذه الرحلة. يمكنك عرض المركبات المشغولة لمعرفة السبب.
+            <AppIcon name="alert" /> لا توجد مركبات شاغرة بسعة {busCapacity} راكب في أيام هذه الرحلة. يمكنك عرض المركبات المشغولة لمعرفة السبب.
           </div>
         )}
 
@@ -6300,7 +6435,7 @@ function TripVehicleAndDriverSelector({
         {showUnavailable && unavailableVehicles.length > 0 && (
           <div className="pt-2 border-t border-slate-200 space-y-1.5">
             <span className="text-[11px] font-bold text-red-700 block">
-              ⚠️ مركبات مشغولة في رحلات أخرى أو في الصيانة:
+              <AppIcon name="alert" /> مركبات مشغولة في رحلات أخرى أو في الصيانة:
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 opacity-65">
               {unavailableVehicles.map((v) => {
@@ -6441,7 +6576,7 @@ function TripRestaurantSelector({
     <div className="p-4 bg-orange-50/70 rounded-2xl border border-orange-200 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="font-black text-orange-950 text-sm flex items-center gap-1.5">
-          <span>🍽️</span>
+          <span><AppIcon name="food" /></span>
           <span>مطاعم ومقاهي الرحلة (اختيار متعدد وتصفية ذكية حسب المدينة)</span>
         </div>
         <div className="flex items-center gap-2">
@@ -6491,7 +6626,7 @@ function TripRestaurantSelector({
               categoryFilter === "restaurant" ? "bg-orange-600 text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <span>🍽️</span>
+            <span><AppIcon name="food" /></span>
             <span>مطاعم</span>
           </button>
           <button
@@ -6501,14 +6636,14 @@ function TripRestaurantSelector({
               categoryFilter === "cafe" ? "bg-orange-600 text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <span>☕</span>
+            <span><AppIcon name="coffee" /></span>
             <span>مقاهي وكافيهات</span>
           </button>
         </div>
 
         {/* City Filter Override */}
         <div className="flex items-center gap-1.5 text-xs font-bold text-orange-950">
-          <span>📍 تصفية المدينة:</span>
+          <span><AppIcon name="pin" /> تصفية المدينة:</span>
           <select
             value={cityFilterOverride}
             onChange={(e) => setCityFilterOverride(e.target.value)}
@@ -6558,7 +6693,7 @@ function TripRestaurantSelector({
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-0.5">
                   <div className="flex items-center gap-1.5 truncate">
-                    <span>{isCafe ? "☕" : "🍽️"}</span>
+                    <span>{isCafe ? <AppIcon name="coffee" /> : <AppIcon name="food" />}</span>
                     <span className="font-black text-xs text-slate-900 truncate">{r.name}</span>
                   </div>
                   {isSelected ? (
@@ -6571,7 +6706,7 @@ function TripRestaurantSelector({
                   {r.type || (isCafe ? "كافيه ومقهى" : "مطعم مأكولات")} · <span className="text-orange-700 font-black">مدينة {r.city}</span>
                 </div>
                 <div className="text-[11px] text-slate-500 font-medium truncate">
-                  📍 {r.address || "ليبيا"} | خصم {r.discount_percentage ?? 0}%
+                  <AppIcon name="pin" /> {r.address || "ليبيا"} | خصم {r.discount_percentage ?? 0}%
                 </div>
               </div>
             </div>
@@ -6679,10 +6814,10 @@ function TripHotelSelector({
                   )}
                 </div>
                 <div className="text-[11px] text-teal-900 font-bold mb-0.5">
-                  ⭐ {h.stars || 4} نجوم · <span className="text-teal-700 font-black">مدينة {h.city}</span>
+                  <AppIcon name="star" /> {h.stars || 4} نجوم · <span className="text-teal-700 font-black">مدينة {h.city}</span>
                 </div>
                 <div className="text-[11px] text-slate-500 font-medium truncate">
-                  📍 {h.address} | خصم {h.discount_percentage || 15}%
+                  <AppIcon name="pin" /> {h.address} | خصم {h.discount_percentage || 15}%
                 </div>
               </div>
             </div>
@@ -6697,10 +6832,19 @@ function TripHotelSelector({
 /* Weekly trips: one station per trip day, and a guide must work every weekday the trip covers */
 const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]; // Date.getDay() order
 
+// A trip date the admin can mean: a real date from 2020 to 2099. While the year is being typed the date input gives
+// 0002, 0020, 0202 ... and those must not be counted as trips of hundreds of thousands of days.
+function isSaneTripDate(d: string): boolean {
+  const v = String(d || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(new Date(`${v}T00:00:00`).getTime())) return false;
+  const year = Number(v.slice(0, 4));
+  return year >= 2020 && year <= 2099;
+}
+
 function tripDayCount(start: string, end: string): number {
   const s = new Date(`${String(start).slice(0, 10)}T00:00:00`);
   const e = new Date(`${String(end).slice(0, 10)}T00:00:00`);
-  if (!start || !end || isNaN(s.getTime()) || isNaN(e.getTime()) || e < s) return 0;
+  if (!start || !end || !isSaneTripDate(start) || !isSaneTripDate(end) || isNaN(s.getTime()) || isNaN(e.getTime()) || e < s) return 0;
   return Math.round((e.getTime() - s.getTime()) / 86400000) + 1;
 }
 
@@ -6708,6 +6852,13 @@ function weekdayCodesBetween(start: string, end: string): string[] {
   const days = tripDayCount(start, end);
   const first = new Date(`${String(start).slice(0, 10)}T00:00:00`).getDay();
   return Array.from(new Set(Array.from({ length: Math.min(days, 7) }, (_, i) => WEEKDAY_CODES[(first + i) % 7])));
+}
+
+// The trip's landmarks (by name) that are not among the guide's expertise landmarks; empty = the guide knows them all.
+// The server applies the same rule to daily and weekly trips.
+function guideMissingPlaces(g: { places?: any[] }, names: string[]): string[] {
+  const known = new Set((g.places || []).map((p: any) => String(p.place_name || p.name || "").trim()));
+  return Array.from(new Set(names.map((n) => String(n).trim()).filter(Boolean))).filter((n) => !known.has(n));
 }
 
 // The guide's working days as codes (sun, mon, ...); null = every day
@@ -6833,7 +6984,8 @@ function CreateTripModal({
   const [departureCity, setDepartureCity] = useState("طرابلس");
   const [price, setPrice] = useState("");
   const [busCapacity, setBusCapacity] = useState<15 | 25 | 50>(25);
-  const [guideLic, setGuideLic] = useState(guides[0]?.license_number || "");
+  // No guide is picked in advance: the admin chooses one from the guides that fit the trip
+  const [guideLic, setGuideLic] = useState("");
   const [selectedPlate, setSelectedPlate] = useState<string>("");
   
   // Multi-select restaurants & cafes
@@ -6908,6 +7060,9 @@ function CreateTripModal({
     return guides.filter((g) => {
       // Only guides the admin approved can be given a trip
       if (g.verification_status !== "موثق") return false;
+
+      // Every landmark of the trip must be among the guide's expertise landmarks
+      if (guideMissingPlaces(g, multiDestinations).length > 0) return false;
 
       // City filter for weekly trips / daily trips if guide has city specified
       if (g.city) {
@@ -7019,6 +7174,17 @@ function CreateTripModal({
       return;
     }
 
+    if (!isDaily && (!isSaneTripDate(startDate) || !isSaneTripDate(endDate))) {
+      alert("تاريخ الانطلاق أو العودة غير صحيح. اكتب السنة كاملة من أربعة أرقام، مثل 2027.");
+      return;
+    }
+
+    // The guide must be one of the listed guides: approved, free on the trip days and expert in all its landmarks
+    if (!guideLic || !filteredGuidesList.some((g) => g.license_number === guideLic)) {
+      alert("يرجى اختيار مرشد من القائمة: تظهر فقط أسماء المرشدين الذين تشمل خبرتهم كل معالم الرحلة ويعملون في أيامها.");
+      return;
+    }
+
     const selectedAttractionObjects = (attractions || []).filter(a => effectiveDestinations.includes(a.name || a.place_name || ""));
     const placeIds = selectedAttractionObjects.map(a => a.place_id || a.id);
 
@@ -7074,7 +7240,7 @@ function CreateTripModal({
         {/* 1. Basic Info */}
         <div className="space-y-3.5 p-4 bg-slate-50 rounded-2xl border border-slate-200">
           <div className="font-black text-slate-800 text-sm flex items-center gap-1.5">
-            <span>🏷️</span>
+            <span><AppIcon name="tag" /></span>
             <span>البيانات الأساسية للرحلة</span>
           </div>
 
@@ -7119,7 +7285,7 @@ function CreateTripModal({
                 )}
                 {multiDestinations.map(d => (
                   <span key={d} className="bg-teal-100 text-teal-900 px-2.5 py-1 rounded-lg text-xs font-black flex items-center gap-1.5 border border-teal-200 shadow-2xs">
-                    <span>🏛️ {d}</span>
+                    <span><AppIcon name="landmark" /> {d}</span>
                     <button type="button" onClick={() => handleMultiDestToggle(d)} className="text-teal-500 hover:text-red-600 font-black cursor-pointer">×</button>
                   </span>
                 ))}
@@ -7150,7 +7316,7 @@ function CreateTripModal({
                         isSelected ? "bg-[#00736F] text-white border-[#00736F] shadow-xs" : "bg-slate-50 text-slate-700 hover:bg-slate-100 border-slate-200"
                       }`}
                     >
-                      <span>📍 {aName}</span>
+                      <span><AppIcon name="pin" /> {aName}</span>
                       {a.city && a.city !== aName && <span className={`text-[11px] ${isSelected ? "text-teal-200" : "text-slate-400"}`}>({a.city})</span>}
                       {isSelected && <span className="mr-1 text-emerald-300 font-black">✓</span>}
                     </button>
@@ -7180,7 +7346,7 @@ function CreateTripModal({
                     isActive ? "bg-emerald-600 text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  <span>🟢</span>
+                  <span><AppIcon name="dot" /></span>
                   <span>نشطة ومتاحة</span>
                 </button>
                 <button
@@ -7190,7 +7356,7 @@ function CreateTripModal({
                     !isActive ? "bg-slate-700 text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  <span>⚪</span>
+                  <span><AppIcon name="circle" /></span>
                   <span>مسودة</span>
                 </button>
               </div>
@@ -7203,7 +7369,7 @@ function CreateTripModal({
           <div className="p-4 bg-teal-50/80 rounded-2xl border border-teal-200 space-y-2.5">
             <div className="flex items-center justify-between">
               <label className="font-black text-teal-900 text-xs flex items-center gap-1.5">
-                <span>📅</span>
+                <span><AppIcon name="calendar" /></span>
                 <span>جدول أيام الانطلاق الأسبوعية (اختر يوماً واحداً أو يومين):</span>
               </label>
               <span className="px-2.5 py-0.5 rounded-full bg-teal-200 text-teal-900 text-[11px] font-black">
@@ -7239,7 +7405,7 @@ function CreateTripModal({
           <div className="p-4 bg-amber-50/80 rounded-2xl border border-amber-200 space-y-3">
             <div className="flex items-center justify-between">
               <label className="font-black text-amber-950 text-xs flex items-center gap-1.5">
-                <span>🗓️</span>
+                <span><AppIcon name="calendar" /></span>
                 <span>فترة وموعد الرحلة الأسبوعية:</span>
               </label>
               {weeklyDay && (
@@ -7252,7 +7418,7 @@ function CreateTripModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-[11px] font-bold text-amber-900 block mb-1">
-                  📅 تاريخ الانطلاق من مدينة الانطلاق *:
+                  <AppIcon name="calendar" /> تاريخ الانطلاق من مدينة الانطلاق *:
                 </label>
                 <input
                   type="date"
@@ -7264,7 +7430,7 @@ function CreateTripModal({
               </div>
               <div>
                 <label className="text-[11px] font-bold text-amber-900 block mb-1">
-                  🏁 تاريخ العودة إلى مدينة الانطلاق *:
+                  <AppIcon name="flag" /> تاريخ العودة إلى مدينة الانطلاق *:
                 </label>
                 <input
                   type="date"
@@ -7328,7 +7494,7 @@ function CreateTripModal({
         <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-1 mb-0.5">
             <label className="text-xs font-bold text-slate-800 block">
-              🧭 المرشد السياحي المعين للرحلة {isDaily && !showAllGuides && (
+              <AppIcon name="compass" /> المرشد السياحي المعين للرحلة {isDaily && !showAllGuides && (
                 <span className="text-teal-700 font-black">
                   (مفلتر تلقائياً وفقاً لأيام عمل المرشد لتناسب أيام الرحلة: {recurringDays.join(" و ")})
                 </span>
@@ -7339,8 +7505,8 @@ function CreateTripModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1 custom-scrollbar">
             {filteredGuidesList.length === 0 && (
               <div className="col-span-full text-center text-xs text-amber-800 py-3 font-bold bg-amber-50 rounded-xl border border-amber-200 space-y-1">
-                <div>لا يوجد مرشدين متاحين يطابق جدول عملهم الأيام المختارة ({recurringDays.join(" و ")}).</div>
-                <div className="text-[11px] font-bold text-slate-600">غيّر أيام الرحلة، أو اطلب من المرشد تحديث أيام عمله.</div>
+                <div>لا يوجد مرشد متاح تشمل خبرته كل معالم الرحلة ويعمل في أيامها.</div>
+                <div className="text-[11px] font-bold text-slate-600">غيّر معالم الرحلة أو أيامها، أو أضف هذه المعالم إلى خبرة المرشد من صفحة المرشدين.</div>
               </div>
             )}
             {filteredGuidesList.map((g) => {
@@ -7365,19 +7531,19 @@ function CreateTripModal({
                   }`}
                 >
                   <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-lg overflow-hidden shrink-0 border border-slate-200">
-                    {g.avatar ? <img src={g.avatar} alt={g.full_name} className="w-full h-full object-cover" /> : "👤"}
+                    {g.avatar ? <img src={g.avatar} alt={g.full_name} className="w-full h-full object-cover" /> : <AppIcon name="user" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-start mb-0.5">
                       <div className="font-black text-xs text-slate-900 truncate">{g.full_name}</div>
-                      {isSelected && <span className="text-amber-600 text-xs font-black">✅</span>}
+                      {isSelected && <span className="text-amber-600 text-xs font-black"><AppIcon name="check" /></span>}
                     </div>
                     {g.title && <div className="text-[11px] text-teal-700 font-bold truncate">{g.title}</div>}
                     <div className="text-[11px] text-slate-500 font-bold">
                       رخصة: {g.license_number} | خبرة {g.years_of_experience} سنوات
                     </div>
                     <div className="text-[11px] text-slate-600 font-bold mt-0.5 flex items-center gap-1">
-                      <span>📅 أيام العمل:</span>
+                      <span><AppIcon name="calendar" /> أيام العمل:</span>
                       <span className="text-slate-800 font-black">{daysLabel}</span>
                     </div>
                     <div className="text-[11px] text-emerald-700 font-black mt-0.5">
@@ -7385,13 +7551,13 @@ function CreateTripModal({
                     </div>
                     {g.places && g.places.length > 0 && (
                       <div className="text-[11px] text-amber-900 font-bold mt-1 bg-amber-50 p-1 rounded-lg border border-amber-200">
-                        <span>🏛️ المعالم المعتمدة: </span>
+                        <span><AppIcon name="landmark" /> المعالم المعتمدة: </span>
                         <span>{g.places.map((p: any) => p.place_name || p.name).join("، ")}</span>
                       </div>
                     )}
                     {multiDestinations.length > 0 && (g.places || []).some((p: any) => multiDestinations.includes(p.place_name || p.name)) && (
                       <div className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-black">
-                        <span>🌟</span>
+                        <span><AppIcon name="star" /></span>
                         <span>خبير بمعالم هذه الرحلة</span>
                       </div>
                     )}
@@ -7527,9 +7693,11 @@ function DailyTripEditModal({
       if (g.verification_status !== "موثق") return false;
       // The trip's current guide always stays in the list; the others pass the same checks as the server
       if ((trip.guide_license_number || trip.guide_license) === g.license_number) return true;
+      // Every landmark of the trip must be among the guide's expertise landmarks
+      if (guideMissingPlaces(g, multiDestinations).length > 0) return false;
       return showAllGuides || !dailyGuideProblem(g, recurringDays, dailyTrips, weeklyTrips, trip.id);
     });
-  }, [guides, showAllGuides, recurringDays, dailyTrips, weeklyTrips, trip]);
+  }, [guides, showAllGuides, recurringDays, dailyTrips, weeklyTrips, trip, multiDestinations]);
 
   const selectedPrimaryRestaurant = useMemo(() => {
     return restaurants.find(r => selectedRestaurantIds.includes(r.id)) || null;
@@ -7562,6 +7730,11 @@ function DailyTripEditModal({
           }
           if (multiDestinations.length === 0) {
             alert("يرجى اختيار معلَم سياحي واحد على الأقل للرحلة اليومية من المعالم المسجلة بالمنصة.");
+            return;
+          }
+          const missingPlaces = guideMissingPlaces(guides.find((g) => g.license_number === guide) || {}, multiDestinations);
+          if (guide && missingPlaces.length > 0) {
+            alert(`المرشد المختار ليس من خبرته: ${missingPlaces.join("، ")}. يرجى اختيار مرشد تشمل خبرته جميع معالم الرحلة.`);
             return;
           }
           if (!itinerarySteps || itinerarySteps.length === 0) {
@@ -7633,7 +7806,7 @@ function DailyTripEditModal({
               )}
               {multiDestinations.map(d => (
                 <span key={d} className="bg-teal-100 text-teal-900 px-2.5 py-1 rounded-lg text-xs font-black flex items-center gap-1.5 border border-teal-200 shadow-2xs">
-                  <span>🏛️ {d}</span>
+                  <span><AppIcon name="landmark" /> {d}</span>
                   <button type="button" onClick={() => handleMultiDestToggle(d)} className="text-teal-500 hover:text-red-600 font-black cursor-pointer">×</button>
                 </span>
               ))}
@@ -7665,7 +7838,7 @@ function DailyTripEditModal({
                       isSelected ? "bg-[#00736F] text-white border-[#00736F] shadow-xs" : "bg-slate-50 text-slate-700 hover:bg-slate-100 border-slate-200"
                     }`}
                   >
-                    <span>📍 {aName}</span>
+                    <span><AppIcon name="pin" /> {aName}</span>
                     {a.city && a.city !== aName && <span className={`text-[11px] ${isSelected ? "text-teal-200" : "text-slate-400"}`}>({a.city})</span>}
                     {isSelected && <span className="mr-1 text-emerald-300 font-black">✓</span>}
                   </button>
@@ -7679,7 +7852,7 @@ function DailyTripEditModal({
         {/* 1 or 2 Days Selector */}
         <div className="p-3 bg-teal-50 rounded-xl border border-teal-200 space-y-2">
           <div className="font-black text-teal-900 text-xs flex justify-between">
-            <span>📅 جدول الأيام (يوم واحد أو يومين أسبوعياً):</span>
+            <span><AppIcon name="calendar" /> جدول الأيام (يوم واحد أو يومين أسبوعياً):</span>
             <span className="text-emerald-700">المختار: {recurringDays.join(" و ")}</span>
           </div>
           <div className="grid grid-cols-7 gap-1">
@@ -7732,7 +7905,7 @@ function DailyTripEditModal({
         <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-1 mb-0.5">
             <label className="text-xs font-bold text-slate-800 block">
-              🧭 المرشد السياحي المعين للرحلة {!showAllGuides && (
+              <AppIcon name="compass" /> المرشد السياحي المعين للرحلة {!showAllGuides && (
                 <span className="text-teal-700 font-black">
                   (مفلتر تلقائياً وفقاً لأيام عمل المرشد: {recurringDays.join(" و ")})
                 </span>
@@ -7743,8 +7916,8 @@ function DailyTripEditModal({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
             {filteredGuidesList.length === 0 && (
               <div className="col-span-full text-center text-xs text-amber-800 py-3 font-bold bg-amber-50 rounded-xl border border-amber-200 space-y-1">
-                <div>لا يوجد مرشدين متاحين يطابق جدول عملهم الأيام المختارة ({recurringDays.join(" و ")}).</div>
-                <div className="text-[11px] font-bold text-slate-600">غيّر أيام الرحلة، أو اطلب من المرشد تحديث أيام عمله.</div>
+                <div>لا يوجد مرشد متاح تشمل خبرته كل معالم الرحلة ويعمل في أيامها.</div>
+                <div className="text-[11px] font-bold text-slate-600">غيّر معالم الرحلة أو أيامها، أو أضف هذه المعالم إلى خبرة المرشد من صفحة المرشدين.</div>
               </div>
             )}
             {filteredGuidesList.map((g) => {
@@ -7768,24 +7941,29 @@ function DailyTripEditModal({
                   }`}
                 >
                   <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-lg overflow-hidden shrink-0 border">
-                    {g.avatar ? <img src={g.avatar} alt={g.full_name} className="w-full h-full object-cover" /> : "👤"}
+                    {g.avatar ? <img src={g.avatar} alt={g.full_name} className="w-full h-full object-cover" /> : <AppIcon name="user" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-start mb-0.5">
                       <div className="font-black text-xs text-slate-900 truncate">{g.full_name}</div>
-                      {guide === g.license_number && <div className="text-amber-600 text-xs">✅</div>}
+                      {guide === g.license_number && <div className="text-amber-600 text-xs"><AppIcon name="check" /></div>}
                     </div>
                     {g.title && <div className="text-[11px] text-primary font-bold truncate">{g.title}</div>}
                     <div className="text-[11px] text-slate-500 font-bold">
                       رخصة: {g.license_number} | خبرة {g.years_of_experience} سنوات
                     </div>
                     <div className="text-[11px] text-slate-600 font-bold mt-0.5 flex items-center gap-1">
-                      <span>📅 أيام العمل:</span>
+                      <span><AppIcon name="calendar" /> أيام العمل:</span>
                       <span className="text-slate-800 font-black">{daysLabel}</span>
                     </div>
                     <div className="text-[11px] text-emerald-700 font-black mt-0.5">
                       {(g.daily_rate || g.price_per_day) ? `${g.daily_rate || g.price_per_day} د.ل / اليوم` : "السعر غير محدد"}
                     </div>
+                    {guideMissingPlaces(g, multiDestinations).length > 0 && (
+                      <div className="mt-1 text-[11px] font-black text-red-700 bg-red-50 border border-red-200 rounded-lg px-1.5 py-1">
+                        ليس من خبرته: {guideMissingPlaces(g, multiDestinations).join("، ")}. اختر مرشداً آخر.
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -7920,6 +8098,10 @@ function WeeklyTripEditModal({
       // Only guides the admin approved can be given a trip
       if (g.verification_status !== "موثق") return false;
 
+      // Every landmark of the trip must be among the guide's expertise landmarks (the current guide stays listed, marked)
+      const isCurrentGuide = (trip.guide_license_number || trip.guide_license) === g.license_number;
+      if (!isCurrentGuide && guideMissingPlaces(g, multiDestinations).length > 0) return false;
+
       // The guide works on every weekday the trip covers (7+ days = the whole week)
       if (startDate && endDate) {
         const codes = guideDayCodes(g);
@@ -7979,6 +8161,19 @@ function WeeklyTripEditModal({
           const hasIncompleteEditWeeklyStep = itinerarySteps.some(s => !s.title || !s.title.trim());
           if (hasIncompleteEditWeeklyStep) {
             alert("تنبيه: يرجى كتابة عنوان واضح لكافة محطات خط سير الرحلة!");
+            return;
+          }
+          if (!isSaneTripDate(startDate) || !isSaneTripDate(endDate)) {
+            alert("تاريخ الانطلاق أو العودة غير صحيح. اكتب السنة كاملة من أربعة أرقام، مثل 2027.");
+            return;
+          }
+          if (endDate <= startDate) {
+            alert("تاريخ العودة يجب أن يكون بعد تاريخ الانطلاق (الرحلة الأسبوعية تمتد يومين على الأقل).");
+            return;
+          }
+          const missingPlaces = guideMissingPlaces(guides.find((g) => g.license_number === guide) || {}, multiDestinations);
+          if (guide && missingPlaces.length > 0) {
+            alert(`المرشد المختار ليس من خبرته: ${missingPlaces.join("، ")}. يرجى اختيار مرشد تشمل خبرته جميع معالم الرحلة.`);
             return;
           }
           const selectedPlaceIds = (attractions || [])
@@ -8044,7 +8239,7 @@ function WeeklyTripEditModal({
               {multiDestinations.length === 0 && <span className="text-slate-400 text-[11px]">اختر معلماً أو أكثر من المعالم المسجلة أدناه...</span>}
               {multiDestinations.map(d => (
                 <span key={d} className="bg-teal-100 text-teal-800 px-2 py-0.5 rounded-md text-[11px] font-bold flex items-center gap-1">
-                  🏛️ {d}
+                  <AppIcon name="landmark" /> {d}
                   <button type="button" onClick={() => handleMultiDestToggle(d)} className="text-teal-500 hover:text-red-500 font-bold mr-1">×</button>
                 </span>
               ))}
@@ -8071,7 +8266,7 @@ function WeeklyTripEditModal({
                       isSelected ? "bg-[#00736F] text-white border-[#00736F]" : "bg-white text-slate-700 hover:bg-slate-100 border-slate-200"
                     }`}
                   >
-                    🏛️ {name} {attr.city && attr.city !== name ? `(${attr.city})` : ""} {isSelected && "✓"}
+                    <AppIcon name="landmark" /> {name} {attr.city && attr.city !== name ? `(${attr.city})` : ""} {isSelected && "✓"}
                   </button>
                 );
               })
@@ -8082,14 +8277,14 @@ function WeeklyTripEditModal({
 
         <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 space-y-2">
           <div className="font-black text-amber-900 text-xs flex justify-between items-center">
-            <span>🗓️ موعد الانطلاق (يوم واحد أسبوعياً):</span>
+            <span><AppIcon name="calendar" /> موعد الانطلاق (يوم واحد أسبوعياً):</span>
             <span className="px-3 py-1 bg-amber-200/50 rounded-lg text-amber-900 font-black">يتم تحديده تلقائياً: كل {weeklyDay}</span>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <Field label="تاريخ الانطلاق من مدينة الانطلاق" type="date" value={startDate} onChange={handleStartDateChange} />
-          <Field label="تاريخ العودة إلى مدينة الانطلاق" type="date" value={endDate} onChange={setEndDate} />
+          <Field label="تاريخ الانطلاق من مدينة الانطلاق" type="date" value={startDate} onChange={handleStartDateChange} min="2020-01-01" max="2099-12-31" />
+          <Field label="تاريخ العودة إلى مدينة الانطلاق" type="date" value={endDate} onChange={setEndDate} min={startDate || "2020-01-01"} max="2099-12-31" />
         </div>
 
         {/* Bus Capacity & Fleet */}
@@ -8139,7 +8334,7 @@ function WeeklyTripEditModal({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
             {filteredGuidesList.length === 0 && (
               <div className="col-span-full text-center text-xs text-amber-700 py-3 font-bold bg-amber-100/50 rounded-xl">
-                لا يوجد مرشدين حقيقيين متاحين.
+                لا يوجد مرشد متاح تشمل خبرته كل معالم الرحلة ويعمل في أيامها. غيّر معالم الرحلة أو تاريخها.
               </div>
             )}
             {filteredGuidesList.map((g) => (
@@ -8153,12 +8348,12 @@ function WeeklyTripEditModal({
                 }`}
               >
                 <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-lg overflow-hidden shrink-0 border">
-                  {g.avatar ? <img src={g.avatar} alt={g.full_name} className="w-full h-full object-cover" /> : "👤"}
+                  {g.avatar ? <img src={g.avatar} alt={g.full_name} className="w-full h-full object-cover" /> : <AppIcon name="user" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-start mb-0.5">
                     <div className="font-black text-xs text-slate-900 truncate">{g.full_name}</div>
-                    {guide === g.license_number && <div className="text-amber-600 text-xs">✅</div>}
+                    {guide === g.license_number && <div className="text-amber-600 text-xs"><AppIcon name="check" /></div>}
                   </div>
                   {g.title && <div className="text-[11px] text-primary font-bold truncate">{g.title}</div>}
                   <div className="text-[11px] text-slate-500 font-bold">
@@ -8169,13 +8364,17 @@ function WeeklyTripEditModal({
                   </div>
                   {g.places && g.places.length > 0 && (
                     <div className="text-[11px] text-amber-900 font-bold mt-1 bg-amber-50 p-1 rounded-lg border border-amber-200">
-                      <span>🏛️ المعالم المعتمدة: </span>
+                      <span><AppIcon name="landmark" /> المعالم المعتمدة: </span>
                       <span>{g.places.map((p: any) => p.place_name || p.name).join("، ")}</span>
                     </div>
                   )}
-                  {multiDestinations.length > 0 && (g.places || []).some((p: any) => multiDestinations.includes(p.place_name || p.name)) && (
+                  {guideMissingPlaces(g, multiDestinations).length > 0 ? (
+                    <div className="mt-1 text-[11px] font-black text-red-700 bg-red-50 border border-red-200 rounded-lg px-1.5 py-1">
+                      ليس من خبرته: {guideMissingPlaces(g, multiDestinations).join("، ")}. اختر مرشداً آخر.
+                    </div>
+                  ) : multiDestinations.length > 0 && (
                     <div className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-black">
-                      <span>🌟</span>
+                      <Check className="w-3 h-3" />
                       <span>خبير بمعالم هذه الرحلة</span>
                     </div>
                   )}
@@ -8429,37 +8628,37 @@ function EvaluatePrivateTripModal({
           <div className="flex justify-between items-center flex-wrap gap-2 pb-2.5 border-b border-slate-200">
             <div className="flex items-center gap-2">
               <span className="font-black text-sm text-foreground">
-                👤 العميل: {trip.customer_name || "سائح دلّني"}
+                <AppIcon name="user" /> العميل: {trip.customer_name || "سائح دلّني"}
               </span>
               {trip.customer_phone && (
                 <span className="font-mono text-xs font-bold text-slate-600 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200">
-                  📞 {trip.customer_phone}
+                  <AppIcon name="phone" /> {trip.customer_phone}
                 </span>
               )}
             </div>
             <span className="px-3 py-1 rounded-xl bg-primary/10 text-primary font-black text-xs">
-              ⏱️ نظام الجدولة: {isMultiDay ? `متعددة الأيام (${durationDays} أيام)` : "يومية بالساعات (يوم واحد)"}
+              <AppIcon name="timer" /> نظام الجدولة: {isMultiDay ? `متعددة الأيام (${durationDays} أيام)` : "يومية بالساعات (يوم واحد)"}
             </span>
           </div>
 
           <div className="flex flex-wrap gap-4 text-muted-foreground font-bold">
             <span className="text-slate-800">
-              📅 تاريخ الانطلاق المفضل: <b className="text-primary font-black">{formatTripDate(trip.preferred_start_date)}</b>
+              <AppIcon name="calendar" /> تاريخ الانطلاق المفضل: <b className="text-primary font-black">{formatTripDate(trip.preferred_start_date)}</b>
             </span>
             {trip.departure_city && (
-              <span className="text-slate-800">📍 مدينة الانطلاق: <b className="text-primary font-black">{trip.departure_city}</b></span>
+              <span className="text-slate-800"><AppIcon name="pin" /> مدينة الانطلاق: <b className="text-primary font-black">{trip.departure_city}</b></span>
             )}
-            <span>👥 عدد المرافقين: <b className="text-slate-800">{trip.number_of_companions} أفراد</b></span>
-            <span>⏳ مدة الرحلة: <b className="text-slate-800">{trip.duration_days} {trip.duration_days > 1 ? "أيام" : "يوم"}</b></span>
+            <span><AppIcon name="users" /> عدد المرافقين: <b className="text-slate-800">{trip.number_of_companions} أفراد</b></span>
+            <span><AppIcon name="hourglass" /> مدة الرحلة: <b className="text-slate-800">{trip.duration_days} {trip.duration_days > 1 ? "أيام" : "يوم"}</b></span>
           </div>
 
           {/* Clean Destinations Tags */}
           <div className="flex items-center gap-2 flex-wrap pt-1">
-            <span className="font-black text-slate-900 text-xs">🏛️ المعالم السياحية المستهدفة:</span>
+            <span className="font-black text-slate-900 text-xs"><AppIcon name="landmark" /> المعالم السياحية المستهدفة:</span>
             {trip.places && trip.places.length > 0 ? (
               trip.places.map((pl: any, idx: number) => (
                 <span key={idx} className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold text-xs flex items-center gap-1">
-                  <span>📍</span>
+                  <span><AppIcon name="pin" /></span>
                   <span>{placeLabel(pl)}</span>
                 </span>
               ))
@@ -8477,7 +8676,7 @@ function EvaluatePrivateTripModal({
         {/* Tourist Selected Guide Display & Confirmation */}
         <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
           <label className="text-xs font-black text-foreground block">
-            🚘 المرشد السياحي المعين للرحلة:
+            <AppIcon name="car" /> المرشد السياحي المعين للرحلة:
           </label>
           <select
             value={guide}
@@ -8494,8 +8693,8 @@ function EvaluatePrivateTripModal({
             {eligibleGuides.map((g) => (
               <option key={g.license_number} value={g.license_number}>
                 {g.license_number === assignedGuideLic ? "✓ المسند حالياً — " : ""}
-                {outsidePlaces(g) ? "⚠ لا يعمل في معالم الرحلة — " : ""}
-                {g.full_name} ({g.license_number}) — {g.daily_rate ? `${g.daily_rate} د.ل / اليوم` : "السعر غير محدد"} {g.license_number === trip.guide_license_number ? "⭐ (اختيار السائح المفضل)" : ""}
+                {outsidePlaces(g) ? "لا يعمل في معالم الرحلة — " : ""}
+                {g.full_name} ({g.license_number}) — {g.daily_rate ? `${g.daily_rate} د.ل / اليوم` : "السعر غير محدد"} {g.license_number === trip.guide_license_number ? "(اختيار السائح المفضل)" : ""}
               </option>
             ))}
           </select>
@@ -8529,7 +8728,7 @@ function EvaluatePrivateTripModal({
             <p className={`text-[11px] font-bold mt-1 ${initialGuideLic ? "text-emerald-700" : "text-amber-700"}`}>
               {initialGuideLic
                 ? `✓ تم تثبيت المرشد (${requestedGuide}) بناءً على اختيار السائح.`
-                : `⚠ المرشد الذي اختاره السائح (${requestedGuide}) غير متاح للرحلات الخاصة (مسند لرحلات يومية أو أسبوعية أو في إجازة)، يرجى اختيار مرشد آخر.`}
+                : `المرشد الذي اختاره السائح (${requestedGuide}) غير متاح للرحلات الخاصة (مسند لرحلات يومية أو أسبوعية أو في إجازة)، يرجى اختيار مرشد آخر.`}
             </p>
           )}
         </div>
@@ -8537,7 +8736,7 @@ function EvaluatePrivateTripModal({
         {/* Vehicle Selection - Admin Duty */}
         <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
           <label className="text-xs font-black text-foreground block">
-            🚌 سيارة النقل المخصصة (تحديد الإدارة بحسب عدد الركاب والمسار):
+            <AppIcon name="bus" /> سيارة النقل المخصصة (تحديد الإدارة بحسب عدد الركاب والمسار):
           </label>
           <select
             value={vehicle}
@@ -8563,7 +8762,7 @@ function EvaluatePrivateTripModal({
           )}
           {assignedUnavailable && (
             <p className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-              ⚠ المركبة المسندة سابقاً ({assignedPlate}) لم تعد متاحة: {assignedUnavailable.reason} — يرجى اختيار مركبة أخرى.
+              <AppIcon name="alert" /> المركبة المسندة سابقاً ({assignedPlate}) لم تعد متاحة: {assignedUnavailable.reason} — يرجى اختيار مركبة أخرى.
             </p>
           )}
           {unavailableVehicles.length > 0 && (
@@ -8591,7 +8790,7 @@ function EvaluatePrivateTripModal({
           {selectedVehicle && (
             <div className="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 flex items-center justify-between gap-3 flex-wrap mt-2">
               <div className="flex items-center gap-3">
-                <span className="p-2 rounded-xl bg-teal-100 text-teal-900 text-xl">🚍</span>
+                <span className="p-2 rounded-xl bg-teal-100 text-teal-900 text-xl"><AppIcon name="bus" /></span>
                 <div>
                   <div className="font-black text-xs text-teal-950">
                     {selectedVehicle.vehicle_type} — {selectedVehicle.company_name}
@@ -8619,7 +8818,7 @@ function EvaluatePrivateTripModal({
                 }}
                 className="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs cursor-pointer shadow-xs transition flex items-center gap-1.5"
               >
-                <span>👁️</span>
+                <span><AppIcon name="eye" /></span>
                 <span>فحص مواصفات وتفاصيل المركبة</span>
               </button>
             </div>
@@ -8666,7 +8865,7 @@ function EvaluatePrivateTripModal({
                   <div className="min-w-0 pr-1">
                     <div className="truncate font-black text-[11px] text-slate-900">{h.name}</div>
                     <div className="text-[11px] text-slate-500 flex items-center gap-1">
-                      <span>📍 {h.city}</span>
+                      <span><AppIcon name="pin" /> {h.city}</span>
                       <span>•</span>
                       <span>{"★".repeat(h.stars || 4)}</span>
                     </div>
@@ -8685,7 +8884,7 @@ function EvaluatePrivateTripModal({
         {/* Services Fee */}
         <div>
           <label className="text-xs font-black text-foreground mb-1 block">
-            🛠️ مصروفات الخدمات المقدمة (لوجستيات، تصاريح، ضيافة) (د.ل):
+            <AppIcon name="wrench" /> مصروفات الخدمات المقدمة (لوجستيات، تصاريح، ضيافة) (د.ل):
           </label>
           <input
             type="number"
@@ -8698,13 +8897,13 @@ function EvaluatePrivateTripModal({
         {/* Breakdown Calculation Box */}
         <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/60 text-xs space-y-2">
           <div className="flex justify-between items-center">
-            <span className="font-black text-emerald-900">🧾 تفاصيل جمع الحسبة التلقائية:</span>
+            <span className="font-black text-emerald-900"><AppIcon name="receipt" /> تفاصيل جمع الحسبة التلقائية:</span>
             <button
               type="button"
               onClick={applyAutoPrice}
               className="text-[11px] font-black text-emerald-700 underline hover:text-emerald-900 cursor-pointer"
             >
-              🔄 تطبيق السعر المحسوب في الإجمالي
+              <AppIcon name="refresh" /> تطبيق السعر المحسوب في الإجمالي
             </button>
           </div>
           <div className="text-muted-foreground space-y-1">
@@ -8746,7 +8945,7 @@ function EvaluatePrivateTripModal({
         <div className="pt-2 border-t border-border">
           <div className="mb-2">
             <span className="text-xs font-black text-foreground flex items-center gap-1.5">
-              <span>🧭</span>
+              <span><AppIcon name="compass" /></span>
               <span>إعداد جدول محطات الرحلة المقترح ({isMultiDay ? "آلية الرحلات الأسبوعية بالأيام" : "آلية الرحلات اليومية بالساعات"}):</span>
             </span>
             <p className="text-[11px] text-muted-foreground">
@@ -8978,7 +9177,7 @@ function HotelModal({
         {errorMsg && (
           <div className="p-3.5 rounded-xl bg-red-50 border-2 border-red-300 text-red-800 text-xs font-black flex items-center justify-between gap-2 shadow-xs animate-in fade-in duration-200">
             <span className="flex items-center gap-2">
-              <span className="text-base">⚠️</span>
+              <span className="text-base"><AppIcon name="alert" /></span>
               <span>{errorMsg}</span>
             </span>
             <button
@@ -9029,7 +9228,7 @@ function HotelModal({
         <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
           <div className="flex items-center justify-between">
             <label className="text-xs font-black text-slate-800 block">
-              📑 فترة العقد وحالة النشاط بالمنصة:
+              <AppIcon name="file" /> فترة العقد وحالة النشاط بالمنصة:
             </label>
             <span className="text-[11px] font-bold text-slate-500">
               * البداية تلقائياً من يوم التسجيل
@@ -9039,7 +9238,7 @@ function HotelModal({
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
             <div className="sm:col-span-4">
               <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                📅 تاريخ بداية العقد (يوم التسجيل)
+                <AppIcon name="calendar" /> تاريخ بداية العقد (يوم التسجيل)
               </label>
               <div className="relative">
                 <input
@@ -9056,7 +9255,7 @@ function HotelModal({
 
             <div className="sm:col-span-4">
               <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                🏁 تاريخ نهاية العقد <span className="text-red-500">*</span>
+                <AppIcon name="flag" /> تاريخ نهاية العقد <span className="text-red-500">*</span>
               </label>
               <input
                 type="date"
@@ -9072,7 +9271,7 @@ function HotelModal({
 
             <div className="sm:col-span-4">
               <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                ⚡ حالة المنشأة والعرض بالمنصة
+                <AppIcon name="zap" /> حالة المنشأة والعرض بالمنصة
               </label>
               <div className="grid grid-cols-2 gap-1.5 h-10 p-1 bg-slate-200/80 rounded-xl">
                 <button
@@ -9167,7 +9366,7 @@ function HotelModal({
           <LibyanPhoneField label="رقم الهاتف للتواصل والواتساب *" allowLandline value={phone} onChange={v => { setPhone(v); setErrorMsg(null); }} />
           <div>
             <label className="text-xs font-bold text-foreground mb-1 block">
-              🏷️ نسبة خصم رواد دلّني (%)
+              <AppIcon name="tag" /> نسبة خصم رواد دلّني (%)
             </label>
             <div className="relative">
               <input
@@ -9340,10 +9539,10 @@ function RestaurantModal({
   };
 
   const availableFeatures = [
-    { id: "واي فاي وإنترنت مجاني", icon: "📶" },
-    { id: "مواقف سيارات خاصة", icon: "🅿️" },
-    { id: "خدمة دفع إلكتروني (بطاقات)", icon: "💳" },
-    { id: "جلسات خارجية بالهواء الطلق", icon: "🌿" },
+    { id: "واي فاي وإنترنت مجاني", icon: <AppIcon name="signal" /> },
+    { id: "مواقف سيارات خاصة", icon: <AppIcon name="car" /> },
+    { id: "خدمة دفع إلكتروني (بطاقات)", icon: <AppIcon name="card" /> },
+    { id: "جلسات خارجية بالهواء الطلق", icon: <AppIcon name="leaf" /> },
   ];
 
   const initialFeatures = Array.isArray(restaurant?.features)
@@ -9361,10 +9560,10 @@ function RestaurantModal({
   const [i5, setI5] = useState(restaurant?.facility_image_5 || "");
 
   const categoryOptions = [
-    { id: "traditional", label: "🍲 مطعم تراثي وشعبي", desc: "أكلات ليبية أصيلة (كسكسي، بازين، مبطن)" },
-    { id: "seafood", label: "🐟 مأكولات بحرية وأسماك", desc: "أسماك طازجة، جمبري، صيد يومي ومحار" },
-    { id: "cafe", label: "☕ كافيه ومقهى عصري", desc: "قهوة مختصة وجلسات هادئة" },
-    { id: "fastfood", label: "🍔 وجبات سريعة وعالمية", desc: "برجر، بيتزا، شاورما وأطباق عالمية" },
+    { id: "traditional", label: "مطعم تراثي وشعبي", desc: "أكلات ليبية أصيلة (كسكسي، بازين، مبطن)" },
+    { id: "seafood", label: "مأكولات بحرية وأسماك", desc: "أسماك طازجة، جمبري، صيد يومي ومحار" },
+    { id: "cafe", label: "كافيه ومقهى عصري", desc: "قهوة مختصة وجلسات هادئة" },
+    { id: "fastfood", label: "وجبات سريعة وعالمية", desc: "برجر، بيتزا، شاورما وأطباق عالمية" },
   ];
 
   const libyanCities = [
@@ -9491,7 +9690,7 @@ function RestaurantModal({
         {errorMsg && (
           <div className="p-3.5 rounded-xl bg-red-50 border-2 border-red-300 text-red-800 text-xs font-black flex items-center justify-between gap-2 shadow-xs animate-in fade-in duration-200">
             <span className="flex items-center gap-2">
-              <span className="text-base">⚠️</span>
+              <span className="text-base"><AppIcon name="alert" /></span>
               <span>{errorMsg}</span>
             </span>
             <button
@@ -9507,7 +9706,7 @@ function RestaurantModal({
         {/* Notice Banner */}
         <div className="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs text-amber-950 flex items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <span className="font-black text-sm block">🍽️ إدارة عقد وبيانات المطاعم والمقاهي بالدليل:</span>
+            <span className="font-black text-sm block"><AppIcon name="food" /> إدارة عقد وبيانات المطاعم والمقاهي بالدليل:</span>
             <p className="text-[11px] text-amber-900/90 font-medium">
               يبدأ العقد تلقائياً من يوم التسجيل.
             </p>
@@ -9540,7 +9739,7 @@ function RestaurantModal({
         <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
           <div className="flex items-center justify-between">
             <label className="text-xs font-black text-slate-800 block">
-              📑 فترة العقد وحالة النشاط بالمنصة:
+              <AppIcon name="file" /> فترة العقد وحالة النشاط بالمنصة:
             </label>
             <span className="text-[11px] font-bold text-slate-500">
               * البداية تلقائياً من يوم التسجيل
@@ -9550,7 +9749,7 @@ function RestaurantModal({
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
             <div className="sm:col-span-4">
               <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                📅 تاريخ بداية العقد (يوم التسجيل)
+                <AppIcon name="calendar" /> تاريخ بداية العقد (يوم التسجيل)
               </label>
               <div className="relative">
                 <input
@@ -9567,7 +9766,7 @@ function RestaurantModal({
 
             <div className="sm:col-span-4">
               <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                🏁 تاريخ نهاية العقد <span className="text-red-500">*</span>
+                <AppIcon name="flag" /> تاريخ نهاية العقد <span className="text-red-500">*</span>
               </label>
               <input
                 type="date"
@@ -9583,7 +9782,7 @@ function RestaurantModal({
 
             <div className="sm:col-span-4">
               <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                ⚡ حالة المنشأة والعرض بالمنصة
+                <AppIcon name="zap" /> حالة المنشأة والعرض بالمنصة
               </label>
               <div className="grid grid-cols-2 gap-1.5 h-10 p-1 bg-slate-200/80 rounded-xl">
                 <button
@@ -9595,7 +9794,7 @@ function RestaurantModal({
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  <span>🟢</span>
+                  <span><AppIcon name="dot" /></span>
                   <span>نشط</span>
                 </button>
                 <button
@@ -9607,7 +9806,7 @@ function RestaurantModal({
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  <span>🔴</span>
+                  <span><AppIcon name="dot" /></span>
                   <span>موقوف</span>
                 </button>
               </div>
@@ -9618,7 +9817,7 @@ function RestaurantModal({
         {/* 1. Category Selection */}
         <div className="space-y-1.5">
           <label className="text-xs font-black text-slate-800 block">
-            🍴 تصنيف ونوع المنشأة (مطعم أو كافيه):
+            <AppIcon name="food" /> تصنيف ونوع المنشأة (مطعم أو كافيه):
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {categoryOptions.map((opt) => {
@@ -9662,7 +9861,7 @@ function RestaurantModal({
           <LibyanPhoneField label="رقم الهاتف للتواصل والواتساب *" allowLandline value={phone} onChange={v => { setPhone(v); setErrorMsg(null); }} />
           <div>
             <label className="text-xs font-bold text-foreground mb-1 block">
-              🏷️ نسبة خصم رواد دلّني (%)
+              <AppIcon name="tag" /> نسبة خصم رواد دلّني (%)
             </label>
             <div className="relative">
               <input
@@ -9687,7 +9886,7 @@ function RestaurantModal({
 
         <div>
           <label className="text-xs font-bold text-foreground mb-1 block">
-            📍 رابط موقع المطعم/المقهى على خرائط Google Maps
+            <AppIcon name="pin" /> رابط موقع المطعم/المقهى على خرائط Google Maps
           </label>
           <div className="flex gap-2">
             <input
@@ -9704,7 +9903,7 @@ function RestaurantModal({
                 rel="noreferrer"
                 className="px-3 h-10 bg-amber-600 text-white rounded-xl text-xs font-black flex items-center shrink-0 hover:bg-amber-700"
               >
-                🗺️ فتح ↗
+                <AppIcon name="map" /> فتح ↗
               </a>
             )}
           </div>
@@ -9713,7 +9912,7 @@ function RestaurantModal({
         {/* Features */}
         <div className="space-y-1.5">
           <label className="text-xs font-bold text-slate-800 block">
-            🌿 الخدمات والمميزات المتاحة:
+            <AppIcon name="leaf" /> الخدمات والمميزات المتاحة:
           </label>
           <div className="flex flex-wrap gap-1.5">
             {availableFeatures.map(f => {
@@ -9741,7 +9940,7 @@ function RestaurantModal({
         {/* Description */}
         <div>
           <label className="text-xs font-bold text-foreground mb-1 block">
-            📝 نبذة تعريفية ووصف لقائمة المأكولات والمشروبات *
+            <AppIcon name="pen" /> نبذة تعريفية ووصف لقائمة المأكولات والمشروبات *
           </label>
           <textarea
             value={description}
@@ -9756,7 +9955,7 @@ function RestaurantModal({
         <div className="pt-3 border-t border-slate-200 space-y-2">
           <div className="flex items-center justify-between">
             <label className="text-xs font-black text-slate-900 block">
-              🖼️ معرض الصور الخمسة للمنشأة (تظهر في الكرت والمعاينة):
+              <AppIcon name="image" /> معرض الصور الخمسة للمنشأة (تظهر في الكرت والمعاينة):
             </label>
             <span className="text-[11px] text-slate-500 font-bold">5 صور مطلوبة *</span>
           </div>
@@ -9839,23 +10038,23 @@ function AttractionModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanMunId = String(municipalityId || "").trim();
-    if (!cleanMunId) return alert("⚠️ يرجى إدخال رمز المعلم.");
+    if (!cleanMunId) return alert("يرجى إدخال رمز المعلم.");
     if (!isEditing && existingAttractions?.some((a) => String(a.place_id || a.id).trim().toLowerCase() === cleanMunId.toLowerCase())) {
-      return alert(`⚠️ رمز المعلم (${cleanMunId}) مستخدم لمعلم آخر، يرجى اختيار رمز مختلف.`);
+      return alert(`رمز المعلم (${cleanMunId}) مستخدم لمعلم آخر، يرجى اختيار رمز مختلف.`);
     }
     // Every field is required; nothing is filled with default text, images or coordinates
     const highlightList = highlights.split(/[،,\n]+/).map((h) => h.trim()).filter(Boolean);
     const latNum = Number(lat);
     const lngNum = Number(lng);
-    if (!cityName.trim()) return alert("⚠️ يرجى إدخال اسم المدينة السياحية.");
-    if (!region) return alert("⚠️ يرجى اختيار المنطقة الجغرافية.");
-    if (!category) return alert("⚠️ يرجى اختيار التصنيف السياحي.");
-    if (highlightList.length === 0) return alert("⚠️ يرجى إدخال أبرز المحطات والمعالم في المدينة (محطة واحدة على الأقل).");
-    if (desc.trim().length < 20) return alert("⚠️ يرجى كتابة وصف للمعلم لا يقل عن 20 حرفاً.");
+    if (!cityName.trim()) return alert("يرجى إدخال اسم المدينة السياحية.");
+    if (!region) return alert("يرجى اختيار المنطقة الجغرافية.");
+    if (!category) return alert("يرجى اختيار التصنيف السياحي.");
+    if (highlightList.length === 0) return alert("يرجى إدخال أبرز المحطات والمعالم في المدينة (محطة واحدة على الأقل).");
+    if (desc.trim().length < 20) return alert("يرجى كتابة وصف للمعلم لا يقل عن 20 حرفاً.");
     if (!lat.trim() || !lng.trim() || isNaN(latNum) || isNaN(lngNum) || Math.abs(latNum) > 90 || Math.abs(lngNum) > 180) {
-      return alert("⚠️ يرجى إدخال خط العرض وخط الطول بأرقام صحيحة.");
+      return alert("يرجى إدخال خط العرض وخط الطول بأرقام صحيحة.");
     }
-    if (!imgMain) return alert("⚠️ يرجى اختيار صورة المعلم السياحي.");
+    if (!imgMain) return alert("يرجى اختيار صورة المعلم السياحي.");
 
     onSave({
       id: cleanMunId,
@@ -9925,11 +10124,11 @@ function AttractionModal({
                 className="w-full h-10 px-3 rounded-xl border border-border bg-white text-xs font-semibold text-right outline-none focus:border-primary"
               >
                 <option value="">اختر التصنيف</option>
-                <option value="آثار تاريخية ورومانية">🏛️ آثار تاريخية ورومانية</option>
-                <option value="واحات صحراوية">🏜️ واحات وكثبان صحراوية</option>
-                <option value="مدن قديمة وقلاع">🏰 مدن قديمة وتراث عريق</option>
-                <option value="طبيعة وجبال">⛰️ طبيعة وجبال وشواطئ</option>
-                <option value="متاحف ومعالم حضارية">🏺 متاحف ومعالم حضارية</option>
+                <option value="آثار تاريخية ورومانية">آثار تاريخية ورومانية</option>
+                <option value="واحات صحراوية">واحات وكثبان صحراوية</option>
+                <option value="مدن قديمة وقلاع">مدن قديمة وتراث عريق</option>
+                <option value="طبيعة وجبال">طبيعة وجبال وشواطئ</option>
+                <option value="متاحف ومعالم حضارية">متاحف ومعالم حضارية</option>
               </select>
             </div>
           </div>
@@ -9966,7 +10165,7 @@ function AttractionModal({
         {/* 3. Coordinates & Google Maps */}
         <div className="pt-3 border-t border-border space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-black text-foreground block">📍 الإحداثيات الجغرافية *</label>
+            <label className="text-xs font-black text-foreground block"><AppIcon name="pin" /> الإحداثيات الجغرافية *</label>
             <span className="text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200">
               ✓ يُولّد رابط الخريطة تلقائياً
             </span>
@@ -9992,15 +10191,15 @@ function AttractionModal({
             />
           </div>
           <p className="text-[11px] text-slate-500">
-            💡 يتم عرض موقع المعلم على الخريطة التفاعلية وتوليد رابط خرائط Google تلقائياً.
+            <AppIcon name="idea" /> يتم عرض موقع المعلم على الخريطة التفاعلية وتوليد رابط خرائط Google تلقائياً.
           </p>
         </div>
 
         {/* 4. Photo */}
         <div className="pt-3 border-t border-border space-y-3">
-          <label className="text-xs font-black text-foreground block">📸 صورة المعلم السياحي *</label>
+          <label className="text-xs font-black text-foreground block"><AppIcon name="camera" /> صورة المعلم السياحي *</label>
           <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-            <ImageFilePicker label="🌟 الصورة الرئيسية للمعلم السياحي" value={imgMain} onChange={setImgMain} />
+            <ImageFilePicker label="الصورة الرئيسية للمعلم السياحي" value={imgMain} onChange={setImgMain} />
           </div>
         </div>
 
@@ -10017,7 +10216,7 @@ function AttractionModal({
             type="submit"
             className="px-6 h-11 rounded-xl bg-gradient-sea hover:opacity-95 text-white font-black text-xs shadow-glow transition cursor-pointer flex items-center gap-2"
           >
-            <span>💾</span>
+            <span><AppIcon name="save" /></span>
             <span>{isEditing ? "حفظ التعديلات" : "إضافة المعلم السياحي"}</span>
           </button>
         </div>
@@ -10082,7 +10281,7 @@ function TouristDetailsModal({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
-              <span>🎟️</span>
+              <span><AppIcon name="ticket" /></span>
               <span>سجل حجوزات الرحلات ({totalBookings})</span>
             </h4>
             <span className="text-xs text-slate-500 font-bold">
@@ -10192,7 +10391,7 @@ function TouristDetailsModal({
         {/* Tourist Reviews Section */}
         <div className="space-y-3 pt-3 border-t border-border">
           <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
-            <span>⭐</span>
+            <span><AppIcon name="star" /></span>
             <span>تقييمات ومراجعات السائح ({reviews.length})</span>
           </h4>
           {reviews.length === 0 ? (
@@ -10230,7 +10429,7 @@ function TouristDetailsModal({
               isRestricted ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
             }`}
           >
-            {isRestricted ? "✅ إلغاء تقييد الحساب" : "⛔ تقييد حساب السائح"}
+            {isRestricted ? "إلغاء تقييد الحساب" : "تقييد حساب السائح"}
           </button>
           <button
             onClick={onClose}
@@ -10328,7 +10527,7 @@ function DailyOfferModal({
         {/* Notice of binding to created daily trip */}
         <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-950 flex items-center justify-between">
           <div className="space-y-0.5">
-            <span className="font-black text-sm block">🏷️ ربط العرض بالرحلات اليومية المنشأة:</span>
+            <span className="font-black text-sm block"><AppIcon name="tag" /> ربط العرض بالرحلات اليومية المنشأة:</span>
             <p className="text-[11px] text-emerald-800">
               يتم تطبيق العرض الترويجي والخصم على الرحلات اليومية المسجلة مسبقاً في المنصة.
             </p>
@@ -10441,7 +10640,7 @@ function DailyOfferModal({
         {/* Validation summary */}
         {Object.values(errors).some(v => v) && (
           <div className="p-3 bg-red-50 rounded-xl border border-red-200 text-xs text-red-700 font-bold">
-            ⚠️ يرجى استكمال جميع الحقول المطلوبة المشار إليها ب☆ قبل حفظ العرض.
+            <AppIcon name="alert" /> يرجى استكمال جميع الحقول المطلوبة المشار إليها ب☆ قبل حفظ العرض.
           </div>
         )}
 
@@ -10539,7 +10738,7 @@ function WeeklyOfferModal({
         {/* Notice of binding to created weekly trip */}
         <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-950 flex items-center justify-between">
           <div className="space-y-0.5">
-            <span className="font-black text-sm block">🗓️ ربط العرض بالرحلات الأسبوعية المنشأة:</span>
+            <span className="font-black text-sm block"><AppIcon name="calendar" /> ربط العرض بالرحلات الأسبوعية المنشأة:</span>
             <p className="text-[11px] text-amber-800">
               يتم تطبيق العرض الترويجي والخصم على الرحلات الأسبوعية المسجلة مسبقاً في المنصة.
             </p>
@@ -10652,7 +10851,7 @@ function WeeklyOfferModal({
         {/* Validation summary */}
         {Object.values(errors).some(v => v) && (
           <div className="p-3 bg-red-50 rounded-xl border border-red-200 text-xs text-red-700 font-bold">
-            ⚠️ يرجى استكمال جميع الحقول المطلوبة المشار إليها ب☆ قبل حفظ العرض.
+            <AppIcon name="alert" /> يرجى استكمال جميع الحقول المطلوبة المشار إليها ب☆ قبل حفظ العرض.
           </div>
         )}
 
@@ -10733,7 +10932,7 @@ function TripImagesFiveManager({
 
   const PRESET_PACKS = [
     {
-      name: "🏛️ لبدة الكبرى",
+      name: "لبدة الكبرى",
       photos: [
         "/assets/dest-leptis-theater.jpg",
         "/assets/dest-leptis-arch.jpg",
@@ -10743,7 +10942,7 @@ function TripImagesFiveManager({
       ],
     },
     {
-      name: "🏛️ آثار صبراتة",
+      name: "آثار صبراتة",
       photos: [
         "/assets/dest-sabratha-theater.jpg",
         "/assets/dest-sabratha-coast.jpg",
@@ -10753,7 +10952,7 @@ function TripImagesFiveManager({
       ],
     },
     {
-      name: "🏜️ أوباري والبحيرات",
+      name: "أوباري والبحيرات",
       photos: [
         "/assets/dest-ubari-gaberoun.jpg",
         "/assets/dest-ubari-ummalmaa.jpg",
@@ -10763,7 +10962,7 @@ function TripImagesFiveManager({
       ],
     },
     {
-      name: "🌴 واحة غدامس",
+      name: "واحة غدامس",
       photos: [
         "/assets/dest-ghadames-oasis.jpg",
         "/assets/dest-ghadames-alleys.jpg",
@@ -10773,7 +10972,7 @@ function TripImagesFiveManager({
       ],
     },
     {
-      name: "⛰️ قورينا وشحات",
+      name: "قورينا وشحات",
       photos: [
         "/assets/dest-cyrene-apollo.jpg",
         "/assets/dest-cyrene.jpg",
@@ -10783,7 +10982,7 @@ function TripImagesFiveManager({
       ],
     },
     {
-      name: "🏰 طرابلس القديمة",
+      name: "طرابلس القديمة",
       photos: [
         "/assets/dest-tripoli.jpg",
         "/assets/dest-tripoli-castle.jpg",
@@ -10799,7 +10998,7 @@ function TripImagesFiveManager({
   };
 
   const slotLabels = [
-    "صورة 1 (⭐ صورة الغلاف الرئيسية البارزة)",
+    "صورة 1 (صورة الغلاف الرئيسية البارزة)",
     "صورة 2 (المعالم الرئيسية للرحلة)",
     "صورة 3 (الطبيعة والاستكشاف)",
     "صورة 4 (الضيافة والاستراحة)",
@@ -10810,7 +11009,7 @@ function TripImagesFiveManager({
     <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/90 space-y-3 text-right">
       <div className="flex items-center justify-between">
         <div className="font-black text-slate-800 text-xs flex items-center gap-1.5">
-          <span>📸</span>
+          <span><AppIcon name="camera" /></span>
           <span>معرض صور الرحلة (5 صور إلزامية للتنقل بينها في كرت وصفحة الرحلة)</span>
         </div>
         <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">
@@ -10821,7 +11020,7 @@ function TripImagesFiveManager({
       {/* Quick Preset Packs */}
       <div>
         <label className="text-[11px] font-bold text-slate-500 mb-1 block">
-          ⚡ تعبئة سريعة بحزم صور ليبية أصلية جاهزة:
+          <AppIcon name="zap" /> تعبئة سريعة بحزم صور ليبية أصلية جاهزة:
         </label>
         <div className="flex flex-wrap gap-1.5">
           {PRESET_PACKS.map((pack) => (
@@ -10853,7 +11052,7 @@ function TripImagesFiveManager({
               <img src={src} alt={`صورة ${i + 1}`} className="w-full h-full object-cover" />
             ) : (
               <div className="flex flex-col items-center justify-center p-1 text-center">
-                <span className="text-sm text-slate-400">📷</span>
+                <span className="text-sm text-slate-400"><AppIcon name="camera" /></span>
                 <span className="text-[11px] text-slate-400 font-bold">صورة {i + 1}</span>
               </div>
             )}
@@ -10901,7 +11100,7 @@ function TripImagesFiveManager({
 
           <div className="flex-1 space-y-1.5">
             <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-sea text-white text-xs font-black cursor-pointer hover:opacity-90 transition shadow-xs">
-              📁 اختيار ملف من الجهاز
+              <AppIcon name="folder" /> اختيار ملف من الجهاز
               <input
                 type="file"
                 accept="image/*"
@@ -10937,10 +11136,10 @@ function ImageFilePicker({ label, value, onChange }: { label: string; value: str
         {value && <span className="text-[11px] text-emerald-600 font-bold">✓ تم التحميل</span>}
       </div>
       <div className="flex items-center gap-2">
-        {value ? <img src={value} alt="" className="w-12 h-12 rounded-lg object-cover border border-primary/40 shadow-xs flex-shrink-0" /> : <div className="w-12 h-12 rounded-lg bg-muted border border-dashed border-border grid place-items-center text-xs text-muted-foreground flex-shrink-0">📷</div>}
+        {value ? <img src={value} alt="" className="w-12 h-12 rounded-lg object-cover border border-primary/40 shadow-xs flex-shrink-0" /> : <div className="w-12 h-12 rounded-lg bg-muted border border-dashed border-border grid place-items-center text-xs text-muted-foreground flex-shrink-0"><AppIcon name="camera" /></div>}
         <div className="flex-1 space-y-1">
           <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-sea text-white text-xs font-black cursor-pointer hover:opacity-90 transition shadow-soft">
-            📁 اختيار من الجهاز
+            <AppIcon name="folder" /> اختيار من الجهاز
             <input type="file" accept="image/*" className="hidden" onChange={handleFile} />
           </label>
           <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder="أو ضع رابط الصورة..." className="w-full h-8 px-2 text-[11px] rounded-lg border border-border bg-white outline-none font-mono text-right" />
@@ -11010,6 +11209,8 @@ function Field({
   min,
   max,
   step,
+  autoComplete,
+  name,
 }: {
   label: string;
   type?: string;
@@ -11021,6 +11222,8 @@ function Field({
   min?: string | number;
   max?: string | number;
   step?: string | number;
+  autoComplete?: string;
+  name?: string;
 }) {
   return (
     <div>
@@ -11035,6 +11238,8 @@ function Field({
         min={min}
         max={max}
         step={step}
+        autoComplete={autoComplete}
+        name={name}
         className="w-full h-10 px-3 rounded-xl border border-border bg-white text-right focus:border-primary outline-none text-xs font-semibold"
       />
     </div>

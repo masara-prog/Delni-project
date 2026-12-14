@@ -12,6 +12,7 @@ import '../auth/auth_widgets.dart';
 import '../auth/login_screen.dart';
 import 'detail_screens.dart';
 import 'tourist_shell.dart';
+import '../../widgets/motion.dart';
 import 'trip_details_screen.dart';
 
 /// The tourist's favourites: everything saved with a heart, with filters, search, one-tap removal (with undo)
@@ -239,8 +240,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               child: EmptyState(
                 icon: Icons.favorite_border_rounded,
                 title: context.tr('مفضلتك فارغة', 'Your favourites are empty'),
-                message: context.tr('اضغط على ❤️ في أي رحلة أو معلم أو فندق أو مطعم لتجده هنا بسرعة.',
-                    'Tap ❤️ on any trip, landmark, hotel or restaurant to find it here quickly.'),
+                message: context.tr('اضغط على رمز القلب في أي رحلة أو معلم أو فندق أو مطعم لتجده هنا بسرعة.',
+                    'Tap the heart on any trip, landmark, hotel or restaurant to find it here quickly.'),
                 actionLabel: context.tr('استكشف الآن', 'Explore now'),
                 onAction: () {
                   Navigator.of(context).popUntil((r) => r.isFirst);
@@ -360,7 +361,7 @@ String _extraLine(BuildContext context, FavoriteItem f) {
   return switch (f.type) {
     'daily_trip' => context.tr('$e د.ل للمقعد', '$e LYD per seat'),
     'weekly_trip' => context.tr('تبدأ $e', 'Starts $e'),
-    'hotel' => (int.tryParse(e) ?? 0) > 0 ? '★' * (int.tryParse(e)!.clamp(1, 5)) : '',
+    'hotel' => (int.tryParse(e) ?? 0) > 0 ? context.tr('فندق ${int.tryParse(e)!.clamp(1, 5)} نجوم', '${int.tryParse(e)!.clamp(1, 5)}-star hotel') : '',
     'vehicle' => context.tr('$e مقعد', '$e seats'),
     _ => e,
   };
@@ -383,7 +384,7 @@ class _FavoriteCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.lg),
       clipBehavior: Clip.antiAlias,
       elevation: 0,
-      child: InkWell(
+      child: Pressable(scale: 0.98, child: InkWell(
         onTap: onOpen,
         child: Container(
           decoration: BoxDecoration(
@@ -475,7 +476,7 @@ class _FavoriteCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

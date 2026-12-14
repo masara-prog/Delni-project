@@ -10,9 +10,10 @@ import '../../widgets/cards.dart';
 import '../../widgets/common.dart';
 import '../../widgets/delni_image.dart';
 import '../../widgets/states.dart';
-import '../shared/support_screens.dart';
+import '../shared/login_prompt.dart';
 import 'detail_screens.dart';
 import 'detail_widgets.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/contact.dart';
 
 class TripDetailsScreen extends StatelessWidget {
@@ -27,6 +28,7 @@ class TripDetailsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: CustomScrollView(
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
           DetailHeader(photos: t.photos, title: t.title, action: FavoriteHeart(type: FavoriteHeart.tripType(t), itemId: t.id, size: 40)),
           SliverToBoxAdapter(
@@ -69,7 +71,7 @@ class TripDetailsScreen extends StatelessWidget {
                         scrollDirection: Axis.horizontal,
                         itemCount: t.openDates.length,
                         separatorBuilder: (_, __) => const SizedBox(width: 10),
-                        itemBuilder: (_, i) => _DateChip(date: t.openDates[i], trip: t),
+                        itemBuilder: (_, i) => Reveal(index: i, axis: Axis.horizontal, child: _DateChip(date: t.openDates[i], trip: t)),
                       ),
                     ),
                   ],
@@ -139,7 +141,7 @@ class OfferCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  context.tr('🏷️ عرض ترويجي على هذه الرحلة', '🏷️ Promotion on this trip'),
+                  context.tr('عرض ترويجي على هذه الرحلة', 'Promotion on this trip'),
                   style: const TextStyle(color: Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 2),
@@ -359,7 +361,7 @@ class _TeamRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return Pressable(scale: 0.98, child: InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Padding(
@@ -386,7 +388,7 @@ class _TeamRow extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -596,7 +598,7 @@ class _TripReviewsState extends State<_TripReviews> {
                 child: Column(
                   children: [
                     for (var i = 0; i < 5; i++)
-                      InkWell(
+                      Pressable(scale: 0.98, child: InkWell(
                         borderRadius: BorderRadius.circular(8),
                         onTap: counts[i] == 0 ? null : () => setState(() => _filter = _filter == 5 - i ? null : 5 - i),
                         child: Padding(
@@ -631,7 +633,7 @@ class _TripReviewsState extends State<_TripReviews> {
                             ],
                           ),
                         ),
-                      ),
+                      )),
                   ],
                 ),
               ),
@@ -881,11 +883,14 @@ class _PartnerCardState extends State<_PartnerCard> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(color: const Color(0xFFD1FAE5), borderRadius: BorderRadius.circular(20)),
-                          child: Text(widget.badge!,
+                          child: IconLabel(
+                              icon: Icons.check_circle_rounded,
+                              iconSize: 12,
+                              label: widget.badge!,
                               style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF047857))),
                         ),
                       if (widget.stars > 0)
-                        Text('★' * widget.stars.clamp(1, 5), style: const TextStyle(fontSize: 11, color: Color(0xFFF59E0B))),
+                        StarRow(count: widget.stars, size: 12),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -992,7 +997,7 @@ class _IncludedPartnersState extends State<_IncludedPartners> {
     return ListenableBuilder(
       listenable: catalog,
       builder: (context, _) {
-        final included = context.tr('مشمول ✓', 'Included ✓');
+        final included = context.tr('مشمول', 'Included');
         final cards = <Widget>[];
         var i = 0;
         // Hotels by id, or by name when the trip only sends names
@@ -1381,8 +1386,8 @@ class _BookingSheetState extends State<_BookingSheet> {
             Text(
               unit.$3 > 0
                   ? context.tr(
-                    '🏷️ عرض ترويجي: خصم ${unit.$3.toStringAsFixed(0)}% على موعد هذه الرحلة. الدفع نقداً بمقر الشركة.',
-                    '🏷️ Promotion: ${unit.$3.toStringAsFixed(0)}% off this date. Payment is in cash at the office.',
+                    'عرض ترويجي: خصم ${unit.$3.toStringAsFixed(0)}% على موعد هذه الرحلة. الدفع نقداً بمقر الشركة.',
+                    'Promotion: ${unit.$3.toStringAsFixed(0)}% off this date. Payment is in cash at the office.',
                   )
                   : context.tr(
                     'السعر النهائي يُحتسب تلقائياً عند الحجز، والدفع نقداً بمقر الشركة.',
@@ -1426,7 +1431,7 @@ class _ScheduleRow extends StatelessWidget {
         child: Material(
           color: full ? AppColors.muted : (selected ? AppColors.orangeSoft : Colors.white),
           borderRadius: BorderRadius.circular(AppRadius.md),
-          child: InkWell(
+          child: Pressable(scale: 0.98, child: InkWell(
             borderRadius: BorderRadius.circular(AppRadius.md),
             onTap: onTap,
             child: AnimatedContainer(
@@ -1513,7 +1518,7 @@ class _ScheduleRow extends StatelessWidget {
                 ],
               ),
             ),
-          ),
+          )),
         ),
       ),
     );

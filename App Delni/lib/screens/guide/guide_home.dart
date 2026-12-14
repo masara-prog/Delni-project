@@ -6,6 +6,7 @@ import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
+import '../../widgets/motion.dart';
 import '../../models.dart';
 import '../../widgets/account_widgets.dart';
 import '../../widgets/cards.dart';
@@ -147,7 +148,7 @@ class _GuideHomeState extends State<GuideHome> {
             )
           : const SafeArea(child: SkeletonList(count: 3, imageHeight: 80));
     } else {
-      body = IndexedStack(index: _tabIndex, children: [_overview(context, data), _trips(context, data), _account(context, data)]);
+      body = FadeIndexedStack(index: _tabIndex, children: [_overview(context, data), _trips(context, data), _account(context, data)]);
     }
     // The phone's Back button returns to «لوحتي» from the other tabs (as in the tourist app) instead of closing the app
     return PopScope(
@@ -157,21 +158,14 @@ class _GuideHomeState extends State<GuideHome> {
       },
       child: Scaffold(
       body: body,
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(color: Colors.white, boxShadow: AppShadows.navBar, border: Border(top: BorderSide(color: AppColors.border)),),
-        child: NavigationBar(
-          selectedIndex: _tabIndex,
-          onDestinationSelected: (i) => setState(() => _tabIndex = i),
-          destinations: [
-            NavigationDestination(icon: const Icon(Icons.dashboard_outlined), selectedIcon: const Icon(Icons.dashboard_rounded), label: context.tr('لوحتي', 'Dashboard')),
-            NavigationDestination(
-              icon: Badge(isLabelVisible: (data?.pendingCount ?? 0) > 0, label: Text('${data?.pendingCount ?? 0}'), child: const Icon(Icons.route_outlined)),
-              selectedIcon: const Icon(Icons.route_rounded),
-              label: context.tr('رحلاتي', 'My trips'),
-            ),
-            NavigationDestination(icon: const Icon(Icons.person_outline_rounded), selectedIcon: const Icon(Icons.person_rounded), label: context.tr('حسابي', 'Account')),
-          ],
-        ),
+      bottomNavigationBar: DelniNavBar(
+        index: _tabIndex,
+        onTap: (i) => setState(() => _tabIndex = i),
+        items: [
+          DelniNavItem(icon: Icons.dashboard_outlined, selectedIcon: Icons.dashboard_rounded, label: context.tr('لوحتي', 'Dashboard')),
+          DelniNavItem(icon: Icons.route_outlined, selectedIcon: Icons.route_rounded, label: context.tr('رحلاتي', 'My trips'), badge: data?.pendingCount ?? 0),
+          DelniNavItem(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: context.tr('حسابي', 'Account')),
+        ],
       ),
       ),
     );
@@ -458,7 +452,7 @@ class _GuideHero extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(context.tr('مرحباً بك 👋', 'Welcome 👋'), style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                            Text(context.tr('مرحباً بك', 'Welcome'), style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
                             Row(
                               children: [
                                 Flexible(
@@ -471,7 +465,7 @@ class _GuideHero extends StatelessWidget {
                             ),
                             Text.rich(
                               TextSpan(children: [
-                                TextSpan(text: context.tr('ترخيص: ', 'Licence: ')),
+                                TextSpan(text: context.tr('ترخيص:', 'Licence:')),
                                 TextSpan(text: '\u2066${g.licenseNumber}\u2069', style: const TextStyle(color: Color(0xFFFDE2B8), fontWeight: FontWeight.w800)),
                                 TextSpan(text: context.tr(' · $tours جولة منفذة', ' · $tours tours done')),
                               ]),
@@ -590,7 +584,7 @@ class _StatCard extends StatelessWidget {
       color: Colors.white,
       borderRadius: BorderRadius.circular(AppRadius.lg),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: Pressable(scale: 0.98, child: InkWell(
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
@@ -630,7 +624,7 @@ class _StatCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -731,7 +725,7 @@ class _GuideTripCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
-        child: InkWell(
+        child: Pressable(scale: 0.98, child: InkWell(
           onTap: onTap,
           child: Column(
             children: [
@@ -809,7 +803,7 @@ class _GuideTripCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
+        )),
       ),
     );
   }

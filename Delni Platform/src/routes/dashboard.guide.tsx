@@ -19,6 +19,7 @@ import {
   apiLogout,
 } from "@/lib/api";
 
+import { AppIcon } from "@/components/AppIcon";
 export const Route = createFileRoute("/dashboard/guide")({
   head: () => ({
     meta: [
@@ -82,18 +83,18 @@ function GuideDashboard() {
     if (getStoredSession().role !== "guide" || (status || "").trim() === "موثق") return false;
     apiLogout();
     alert((status || "").trim() === "مرفوض"
-      ? "⚠️ تم رفض طلب اعتماد حسابك كمرشد سياحي. يرجى التواصل مع إدارة المنصة."
-      : "⚠️ حسابك قيد المراجعة من إدارة المنصة، وسيتم إشعارك فور اعتماده.");
+      ? "تم رفض طلب اعتماد حسابك كمرشد سياحي. يرجى التواصل مع إدارة المنصة."
+      : "حسابك قيد المراجعة من إدارة المنصة، وسيتم إشعارك فور اعتماده.");
     navigate({ to: "/auth/login" });
     return true;
   };
 
   const nav: NavItem[] = [
-    { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: "🏠" },
-    { id: "assigned_trips", label: isAr ? "الرحلات المسندة إليّ" : "Assigned Tours", icon: "🧭" },
-    { id: "calendar", label: isAr ? "تقويم رحلاتي" : "My Trips Calendar", icon: "📅" },
-    { id: "active_tourists", label: isAr ? "كشف سياح الرحلة" : "Active Manifest", icon: "☑️" },
-    { id: "profile", label: isAr ? "الملف الشخصي والشهادات" : "Profile & Credentials", icon: "📄" },
+    { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: <AppIcon name="home" /> },
+    { id: "assigned_trips", label: isAr ? "الرحلات المسندة إليّ" : "Assigned Tours", icon: <AppIcon name="compass" /> },
+    { id: "calendar", label: isAr ? "تقويم رحلاتي" : "My Trips Calendar", icon: <AppIcon name="calendar" /> },
+    { id: "active_tourists", label: isAr ? "كشف سياح الرحلة" : "Active Manifest", icon: <AppIcon name="checkbox" /> },
+    { id: "profile", label: isAr ? "الملف الشخصي والشهادات" : "Profile & Credentials", icon: <AppIcon name="file" /> },
   ];
 
   // Real Guide Profile State (populated purely from DelniDB: tour_guides table)
@@ -332,12 +333,12 @@ function GuideDashboard() {
     const res = await respond(guideInfo.license_number, trip.id, decision, reason);
     setRespondingTripId(null);
     if (!res.success) {
-      alert("❌ " + res.error);
+      alert(" " + res.error);
       return;
     }
     setAssignedTrips((prev) => prev.map((t) => (t.id === trip.id ? { ...t, status: decision === "accept" ? "مقبولة" : "مرفوضة" } : t)));
     alert(decision === "accept"
-      ? (trip.type === "خاصة VIP" ? "✅ تم قبول الرحلة، وأُرسل البرنامج والتسعيرة للسائح." : "✅ تم قبول الرحلة، وأصبحت منشورة للسياح.")
+      ? (trip.type === "خاصة VIP" ? "تم قبول الرحلة، وأُرسل البرنامج والتسعيرة للسائح." : "تم قبول الرحلة، وأصبحت منشورة للسياح.")
       : "تم تسجيل اعتذارك عن الرحلة وإبلاغ الإدارة لتعيين مرشد آخر.");
   };
 
@@ -359,7 +360,7 @@ function GuideDashboard() {
         >
           ✕ اعتذار
         </button>
-        <span className="self-center text-[10px] font-bold text-amber-700">⏳ يرجى الرد خلال 24 ساعة، وإلا تعود الرحلة للإدارة</span>
+        <span className="self-center text-[10px] font-bold text-amber-700"><AppIcon name="hourglass" /> يرجى الرد خلال 24 ساعة، وإلا تعود الرحلة للإدارة</span>
       </div>
     ) : null;
 
@@ -413,7 +414,7 @@ function GuideDashboard() {
     const next = guideInfo.availability_status === "إجازة" ? "متاح" : "إجازة";
     const res = await apiUpdateGuideProfile(guideInfo.license_number, { availability_status: next });
     if (res.status !== "success") {
-      alert("❌ " + res.message);
+      alert(" " + res.message);
       return;
     }
     setGuideInfo({ ...guideInfo, availability_status: next });
@@ -447,7 +448,7 @@ function GuideDashboard() {
     const { operating_regions: _regions, ...profile } = guideInfo;
     const res = await apiUpdateGuideProfile(guideInfo.license_number, { ...profile, place_ids: selectedPlaceIds });
     if (res.status !== "success") {
-      alert("❌ لم يتم حفظ التعديلات.\n" + res.message);
+      alert("لم يتم حفظ التعديلات.\n" + res.message);
       return;
     }
     alert("تم حفظ التعديلات وتحديث ملفك بنجاح ✓");
@@ -485,7 +486,7 @@ function GuideDashboard() {
               </div>
             )}
           <div>
-            <div className="text-xs text-stone-400 font-medium">مرحباً بك 👋</div>
+            <div className="text-xs text-stone-400 font-medium">مرحباً بك <AppIcon name="hand" /></div>
             <h1 className="text-xl md:text-2xl font-black mt-1 text-white tracking-tight">{guideInfo.full_name}</h1>
             <p className="mt-1 text-xs text-stone-300 font-medium">
               ترخيص المزاولة:{" "}
@@ -494,7 +495,7 @@ function GuideDashboard() {
             </p>
             <div className="flex flex-wrap gap-2 mt-3">
               <span className="text-[11px] bg-white/10 text-stone-200 px-2.5 py-0.5 rounded-lg font-medium border border-white/10">
-                🗣️{" "}
+                <AppIcon name="megaphone" />{" "}
                 {[
                   guideInfo.speaks_english && "الإنجليزية",
                   guideInfo.speaks_french && "الفرنسية",
@@ -505,7 +506,7 @@ function GuideDashboard() {
               </span>
               {guideInfo.primaryRegion && (
                 <span className="text-[11px] bg-white/10 text-stone-200 px-2.5 py-0.5 rounded-lg font-medium border border-white/10">
-                  📍 {guideInfo.primaryRegion}
+                  <AppIcon name="pin" /> {guideInfo.primaryRegion}
                 </span>
               )}
             </div>
@@ -529,7 +530,7 @@ function GuideDashboard() {
               </button>
             </label>
             <Badge tone={guideInfo.verification_status === "موثق" ? "green" : "sun"}>{guideInfo.verification_status}</Badge>
-            <span className="text-[11px] font-bold text-white/80">📜 {guideInfo.years_of_experience || 0} سنوات خبرة</span>
+            <span className="text-[11px] font-bold text-white/80"><AppIcon name="file" /> {guideInfo.years_of_experience || 0} سنوات خبرة</span>
           </div>
         </div>
       </div>
@@ -538,7 +539,7 @@ function GuideDashboard() {
       {!isVerified && (
         <div className="mb-6 p-4 rounded-2xl bg-orange-50/90 border border-orange-200/80 text-right flex items-start gap-3.5 text-stone-900 shadow-xs animate-in fade-in">
           <div className="w-9 h-9 rounded-xl bg-[#D96B27]/15 text-[#D96B27] grid place-items-center text-lg shrink-0 mt-0.5 shadow-2xs">
-            ⏳
+            <AppIcon name="hourglass" />
           </div>
           <div>
             <h3 className="font-black text-sm text-[#0F172A]">حسابك قيد المراجعة والتدقيق من قبل إدارة المنصة</h3>
@@ -553,10 +554,10 @@ function GuideDashboard() {
       {active === "overview" && (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
-            <StatCard label="الرحلة النشطة الحالية" value={activeTrip ? activeTrip.trip_name : "لا يوجد رحلة حالياً"} icon="🧭" tone="sea" />
-            <StatCard label="الرحلات بانتظار القبول" value={assignedTrips.filter((t) => t.status === "بانتظار القبول").length} icon="📥" tone="sun" />
-            <StatCard label="أجر اليوم للرحلات الخاصة" value={guideInfo.price_per_day ? `${guideInfo.price_per_day} د.ل / يوم` : "غير محدد"} icon="💰" tone="green" />
-            <StatCard label="إجمالي الجولات المكتملة" value={`${completedTours} جولة`} icon="🏆" tone="clay" />
+            <StatCard label="الرحلة النشطة الحالية" value={activeTrip ? activeTrip.trip_name : "لا يوجد رحلة حالياً"} icon={<AppIcon name="compass" />} tone="sea" />
+            <StatCard label="الرحلات بانتظار القبول" value={assignedTrips.filter((t) => t.status === "بانتظار القبول").length} icon={<AppIcon name="download" />} tone="sun" />
+            <StatCard label="أجر اليوم للرحلات الخاصة" value={guideInfo.price_per_day ? `${guideInfo.price_per_day} د.ل / يوم` : "غير محدد"} icon={<AppIcon name="banknote" />} tone="green" />
+            <StatCard label="إجمالي الجولات المكتملة" value={`${completedTours} جولة`} icon={<AppIcon name="trophy" />} tone="clay" />
           </div>
 
           <div className="grid lg:grid-cols-3 gap-6 text-right">
@@ -568,10 +569,10 @@ function GuideDashboard() {
                       <div>
                         <h3 className="font-bold text-foreground text-sm">{activeTrip.trip_name}</h3>
                         <div className="text-xs text-muted-foreground mt-0.5">
-                          ⏱️ الموعد: {activeTrip.time_or_duration} · 👥 المقاعد المحجوزة: {activeTrip.seats_booked}
+                          <AppIcon name="timer" /> الموعد: {activeTrip.time_or_duration} · <AppIcon name="users" /> المقاعد المحجوزة: {activeTrip.seats_booked}
                         </div>
                       </div>
-                      <Badge tone="green">قيد الإجراء 🟢</Badge>
+                      <Badge tone="green">قيد الإجراء <AppIcon name="dot" /></Badge>
                     </div>
                     <div className="flex justify-between items-center text-xs font-semibold p-2.5 rounded-lg bg-white border border-border">
                       <span>تعداد الحضور الفعلي:</span>
@@ -583,7 +584,7 @@ function GuideDashboard() {
                       onClick={() => setActive("active_tourists")}
                       className="w-full py-2 bg-gradient-sea text-white rounded-lg text-xs font-bold shadow-soft"
                     >
-                      فتح كشف تأكيد الحضور التفصيلي ☑️
+                      فتح كشف تأكيد الحضور التفصيلي <AppIcon name="checkbox" />
                     </button>
                   </div>
                 </SectionCard>
@@ -592,7 +593,7 @@ function GuideDashboard() {
               <SectionCard title="الرحلات المسندة إليك من الإدارة">
                 {assignedTrips.length === 0 ? (
                   <div className="p-8 rounded-xl border border-dashed border-stone-200 text-center space-y-1.5 bg-stone-50/50">
-                    <div className="text-2xl">📭</div>
+                    <div className="text-2xl"><AppIcon name="inbox" /></div>
                     <div className="font-bold text-stone-800 text-xs">لا توجد رحلات مسندة إليك حالياً من الإدارة</div>
                     <p className="text-[11px] text-stone-500 max-w-sm mx-auto">
                       عندما تقوم إدارة المنصة بإسناد رحلة جديدة لك، ستظهر هنا فوراً ويمكنك الاطلاع على تفاصيلها كاملة.
@@ -612,7 +613,7 @@ function GuideDashboard() {
                             <Badge tone={t.status === "مقبولة" ? "green" : t.status === "مرفوضة" ? "red" : "sun"}>{t.status}</Badge>
                           </div>
                           <div className="text-[11px] text-stone-500 mt-1">
-                            🗓️ {t.date} · ⏱️ {t.time_or_duration} · 👥 {t.seats_booked} سياح
+                            <AppIcon name="calendar" /> {t.date} · <AppIcon name="timer" /> {t.time_or_duration} · <AppIcon name="users" /> {t.seats_booked} سياح
                           </div>
                         </div>
                         <div className="flex gap-2 flex-wrap">
@@ -621,7 +622,7 @@ function GuideDashboard() {
                             onClick={() => setDetailsTrip(t)}
                             className="px-3.5 py-1.5 bg-gradient-sea text-white rounded-lg text-xs font-bold shadow-2xs"
                           >
-                            📋 عرض تفاصيل الرحلة
+                            <AppIcon name="clipboard" /> عرض تفاصيل الرحلة
                           </button>
                         </div>
                       </div>
@@ -648,7 +649,7 @@ function GuideDashboard() {
                       onClick={() => setPreviewCertificateModal(true)}
                       className="w-full py-1.5 rounded-lg bg-white border border-stone-200 text-stone-700 hover:text-stone-900 text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs"
                     >
-                      <span>👁️</span>
+                      <span><AppIcon name="eye" /></span>
                       <span>معاينة وثيقة الترخيص المرفقة</span>
                     </button>
                   )}
@@ -671,7 +672,7 @@ function GuideDashboard() {
         <SectionCard title="الرحلات المسندة إليك من الإدارة">
           {assignedTrips.length === 0 ? (
             <div className="p-10 rounded-xl border border-dashed border-stone-200 text-center space-y-2 bg-stone-50/50">
-              <div className="text-3xl">📭</div>
+              <div className="text-3xl"><AppIcon name="inbox" /></div>
               <div className="font-bold text-stone-800 text-sm">لا توجد رحلات مسندة إليك حالياً</div>
               <p className="text-xs text-stone-500 max-w-sm mx-auto">
                 لم يتم إسناد أي رحلات جديدة لك من إدارة المنصة حتى الآن. تابع هنا باستمرار لتلقي الرحلات ومباشرة الإشراف.
@@ -692,9 +693,9 @@ function GuideDashboard() {
                     </div>
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-xs font-medium text-stone-700">
-                    <div>🗓️ الموعد: {t.date}</div>
-                    <div>⏱️ المدة: {t.time_or_duration}</div>
-                    <div>👥 السياح المحجوزون: {t.seats_booked} فرد</div>
+                    <div><AppIcon name="calendar" /> الموعد: {t.date}</div>
+                    <div><AppIcon name="timer" /> المدة: {t.time_or_duration}</div>
+                    <div><AppIcon name="users" /> السياح المحجوزون: {t.seats_booked} فرد</div>
                   </div>
                   <div className="pt-2 border-t border-stone-100 flex justify-between items-center">
                     {t.is_active_now && (
@@ -708,7 +709,7 @@ function GuideDashboard() {
                         onClick={() => setDetailsTrip(t)}
                         className="px-4 py-1.5 bg-gradient-sea text-white rounded-lg text-xs font-bold shadow-2xs"
                       >
-                        📋 عرض تفاصيل الرحلة كاملة
+                        <AppIcon name="clipboard" /> عرض تفاصيل الرحلة كاملة
                       </button>
                     </div>
                   </div>
@@ -734,8 +735,8 @@ function GuideDashboard() {
               <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap justify-between items-center gap-3">
                 <div>
                   <h4 className="font-bold text-emerald-950 text-xs sm:text-sm">الرحلة الحالية: {activeTrip.trip_name}</h4>
-                  <p className="text-[11px] text-emerald-800 mt-0.5">⏱️ الموعد: {activeTrip.time_or_duration} · قائمة السياح المحجوزين في هذه الرحلة (للاطلاع فقط).</p>
-                  <p className="text-[11px] text-emerald-700/80 mt-1">ℹ️ يُسجَّل حضور السائح تلقائياً عندما يُدقَّق رقم تذكرته في مكتب التذاكر يوم الرحلة.</p>
+                  <p className="text-[11px] text-emerald-800 mt-0.5"><AppIcon name="timer" /> الموعد: {activeTrip.time_or_duration} · قائمة السياح المحجوزين في هذه الرحلة (للاطلاع فقط).</p>
+                  <p className="text-[11px] text-emerald-700/80 mt-1"><AppIcon name="info" /> يُسجَّل حضور السائح تلقائياً عندما يُدقَّق رقم تذكرته في مكتب التذاكر يوم الرحلة.</p>
                 </div>
                 <div className="text-left">
                   <div className="text-xl font-bold text-emerald-800">{attendedCount} / {activeTrip.seats_booked}</div>
@@ -745,7 +746,7 @@ function GuideDashboard() {
 
               {activeTripTourists.length === 0 ? (
                 <div className="p-8 rounded-xl border border-dashed border-stone-200 text-center space-y-1.5 bg-stone-50/50">
-                  <div className="text-2xl">👥</div>
+                  <div className="text-2xl"><AppIcon name="users" /></div>
                   <div className="font-bold text-stone-800 text-xs">لا توجد حجوزات أو سياح مسجلون على هذه الرحلة حتى الآن</div>
                   <p className="text-[11px] text-stone-500">عندما يحجز السياح مقاعدهم في هذه الرحلة، ستظهر أسماؤهم وتأكيد حضورهم هنا.</p>
                 </div>
@@ -809,7 +810,7 @@ function GuideDashboard() {
           <div className="mb-5">
             {isVerified ? (
               <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-3 text-right">
-                <span className="text-xl">🛡️</span>
+                <span className="text-xl"><AppIcon name="shield" /></span>
                 <div>
                   <span className="font-bold block">الملف موثق ومعتمد رسمياً في السجل السياحي</span>
                   <span className="text-[11px] text-emerald-700">
@@ -819,7 +820,7 @@ function GuideDashboard() {
               </div>
             ) : (
               <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-3 text-right">
-                <span className="text-xl">⏳</span>
+                <span className="text-xl"><AppIcon name="hourglass" /></span>
                 <div>
                   <span className="font-bold block">الملف قيد المراجعة والتوثيق من إدارة المنصة</span>
                   <span className="text-[11px] text-amber-700">
@@ -843,13 +844,13 @@ function GuideDashboard() {
                   value={guideInfo.full_name}
                   onChange={(v) => setGuideInfo({ ...guideInfo, full_name: v })}
                   disabled={isVerified}
-                  badge={isVerified ? "🔒 معتمد رسمياً" : undefined}
+                  badge={isVerified ? "معتمد رسمياً" : undefined}
                 />
                 <Field
                   label="رقم ترخيص مزاولة الإرشاد"
                   value={guideInfo.license_number}
                   disabled={true}
-                  badge="🔒 معتمد بالسجل"
+                  badge="معتمد بالسجل"
                 />
               </div>
               <Field
@@ -858,7 +859,7 @@ function GuideDashboard() {
                 min={tomorrow}
                 value={guideInfo.license_expiry_date || ""}
                 onChange={(v) => setGuideInfo({ ...guideInfo, license_expiry_date: v })}
-                badge={licenceDaysLeft !== null && licenceDaysLeft <= 30 ? `⏰ ينتهي خلال ${Math.max(licenceDaysLeft, 0)} يوماً` : undefined}
+                badge={licenceDaysLeft !== null && licenceDaysLeft <= 30 ? `ينتهي خلال ${Math.max(licenceDaysLeft, 0)} يوماً` : undefined}
               />
 
               <div className="grid grid-cols-2 gap-3">
@@ -867,14 +868,14 @@ function GuideDashboard() {
                   type="email"
                   value={guideInfo.email}
                   disabled={true}
-                  badge="🔒 معتمد للحساب"
+                  badge="معتمد للحساب"
                 />
                 <div>
                   <label className="text-xs font-semibold text-stone-700 mb-1 block">الجنس:</label>
                   {isVerified ? (
                     <div className="h-10 px-3 rounded-xl border border-stone-200 bg-stone-100/80 flex items-center justify-between text-xs font-semibold text-stone-600">
-                      <span>{guideInfo.gender === "female" ? "👩 أنثى (مرشدة سياحية)" : "👨 ذكر (مرشد سياحي)"}</span>
-                      <span className="text-[11px] text-stone-400">🔒 معتمد</span>
+                      <span>{guideInfo.gender === "female" ? "أنثى (مرشدة سياحية)" : "ذكر (مرشد سياحي)"}</span>
+                      <span className="text-[11px] text-stone-400"><AppIcon name="lock" /> معتمد</span>
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 gap-2">
@@ -887,7 +888,7 @@ function GuideDashboard() {
                             : "border-stone-200 bg-white text-stone-600"
                         }`}
                       >
-                        <span>👨 ذكر</span>
+                        <span><AppIcon name="user" /> ذكر</span>
                       </button>
                       <button
                         type="button"
@@ -898,7 +899,7 @@ function GuideDashboard() {
                             : "border-stone-200 bg-white text-stone-600"
                         }`}
                       >
-                        <span>👩 أنثى</span>
+                        <span><AppIcon name="user" /> أنثى</span>
                       </button>
                     </div>
                   )}
@@ -1038,7 +1039,7 @@ function GuideDashboard() {
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-xs font-bold text-stone-800 flex items-center gap-1.5">
-                    <span>📜</span>
+                    <span><AppIcon name="file" /></span>
                     <span>وثيقة ترخيص الإرشاد الرسمية المرفقة</span>
                   </h4>
                   <p className="text-[11px] text-stone-500 mt-0.5">
@@ -1066,7 +1067,7 @@ function GuideDashboard() {
                       >
                         <img src={guideInfo.digital_certificate_file} alt="وثيقة الترخيص" className="w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs transition">
-                          🔍
+                          <AppIcon name="search" />
                         </div>
                       </div>
                     ) : (
@@ -1075,7 +1076,7 @@ function GuideDashboard() {
                         className="w-14 h-14 rounded-lg border border-red-200 bg-red-50 text-red-700 grid place-items-center shrink-0 cursor-pointer text-xl font-bold"
                         title="انقر لمعاينة ملف PDF"
                       >
-                        📄
+                        <AppIcon name="file" />
                       </div>
                     )}
 
@@ -1123,7 +1124,7 @@ function GuideDashboard() {
                 </div>
               ) : (
                 <div className="p-4 bg-white rounded-xl border border-dashed border-stone-300 text-center space-y-2">
-                  <div className="text-xl">📁</div>
+                  <div className="text-xl"><AppIcon name="folder" /></div>
                   <div className="text-xs font-bold text-stone-700">لم تقم بإرفاق نسخة رقمية من الترخيص بعد</div>
                   <p className="text-[11px] text-stone-500 max-w-sm mx-auto">
                     ارفع صورة واضحة لترخيصك أو ملف PDF من جهازك ليتمكن مدير المنصة من مطابقة بياناتك وتوثيق حسابك رسمياً.
@@ -1174,7 +1175,7 @@ function GuideDashboard() {
               <div className="text-right">
                 <h3 className="text-xs font-bold text-stone-900 flex items-center gap-1.5 justify-end">
                   <span>معاينة وثيقة الترخيص الرسمية</span>
-                  <span>📜</span>
+                  <span><AppIcon name="file" /></span>
                 </h3>
                 <p className="text-[11px] text-stone-500">
                   مرشد: {guideInfo.full_name} · رقم الترخيص: {guideInfo.license_number}
@@ -1544,7 +1545,7 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
             <div className="flex flex-wrap items-center gap-2 mt-1.5">
               {tripDays > 0 && (
                 <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur text-white text-[11px] font-bold">
-                  🗓️ {fmtDate(r.start_date)} ← {fmtDate(r.end_date)} · {tripDays} أيام
+                  <AppIcon name="calendar" /> {fmtDate(r.start_date)} ← {fmtDate(r.end_date)} · {tripDays} أيام
                 </span>
               )}
               <span className="text-[11px] font-mono text-white/70">{trip.id}</span>
@@ -1559,7 +1560,7 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
                 <div className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#FFF7ED] to-white border border-[#D96B27]/20 p-4 pr-5">
                   <span className="absolute right-0 top-0 bottom-0 w-1.5 bg-[#D96B27]" aria-hidden="true" />
                   <div className="flex items-center gap-2 text-[11px] font-black text-[#B4541A] mb-1.5">
-                    <span className="w-6 h-6 rounded-lg bg-[#D96B27]/15 grid place-items-center">💬</span>
+                    <span className="w-6 h-6 rounded-lg bg-[#D96B27]/15 grid place-items-center"><AppIcon name="chat" /></span>
                     متطلبات العميل
                   </div>
                   <ul className="space-y-1">
@@ -1571,7 +1572,7 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
               )}
               {adminNotes.length > 0 && (
                 <div className="rounded-2xl bg-[#F4F8FA] border border-[#0B4F57]/10 p-3.5">
-                  <div className="text-[11px] font-black text-[#0B4F57] mb-1">🛈 ملاحظات الإدارة</div>
+                  <div className="text-[11px] font-black text-[#0B4F57] mb-1"><AppIcon name="info" /> ملاحظات الإدارة</div>
                   {adminNotes.map((x, i) => (
                     <p key={i} className="text-xs text-stone-700 leading-relaxed">{x}</p>
                   ))}
@@ -1633,7 +1634,7 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
           )}
 
           {stations.length > 0 && (
-            <Section title={`🗺️ برنامج الرحلة والمحطات (${stations.length})`}>
+            <Section title={`برنامج الرحلة والمحطات (${stations.length})`}>
               <ol className="relative space-y-2 before:absolute before:top-2 before:bottom-2 before:right-[13px] before:w-0.5 before:bg-gradient-to-b before:from-[#1ABC9C] before:to-[#D96B27]">
                 {shownStations.map((st, i) => (
                   <li key={st.station_id || i} className="relative pr-9">
@@ -1667,7 +1668,7 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
           )}
 
           {list(r.places).length > 0 && (
-            <Section title="🏛️ المعالم السياحية">
+            <Section title="المعالم السياحية">
               <div className="flex flex-wrap gap-1.5">
                 {list(r.places).map((p) => (
                   <span key={p.place_id} className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-[11px] font-bold">
@@ -1690,7 +1691,7 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
         )}
 
         {restaurants.length > 0 && (
-          <Section title="🍽️ المطاعم والمقاهي">
+          <Section title="المطاعم والمقاهي">
             <ul className="text-xs text-stone-700 space-y-1">
               {restaurants.map((f) => (
                 <li key={f.facility_id}>• {f.facility_name} — {f.city}</li>
@@ -1700,7 +1701,7 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
         )}
 
         {list(r.offers).length > 0 && (
-          <Section title="🏷️ العروض">
+          <Section title="العروض">
             <ul className="text-xs text-stone-700 space-y-1">
               {list(r.offers).map((o, i) => (
                 <li key={o.offer_daily_id || o.offer_weekly_id || i}>
@@ -1712,7 +1713,7 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
         )}
 
         {bookings.length > 0 && (
-          <Section title={`👥 السياح المحجوزون (${bookings.length})`}>
+          <Section title={`السياح المحجوزون (${bookings.length})`}>
             <div className="overflow-x-auto rounded-lg border border-stone-100">
               <table className="w-full text-[11px] text-right">
                 <thead className="bg-stone-50 text-stone-600">

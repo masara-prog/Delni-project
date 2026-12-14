@@ -5,6 +5,7 @@ import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
+import '../../widgets/motion.dart';
 import '../../models.dart';
 import '../../widgets/account_widgets.dart';
 import '../../widgets/common.dart';
@@ -106,18 +107,15 @@ class _DriverHomeState extends State<DriverHome> {
                   ),
                 )
               : const SafeArea(child: SkeletonList(count: 3, imageHeight: 80)))
-          : IndexedStack(index: _tab, children: [_overview(context, d), _trips(context, d), _account(context, d)]),
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(color: Colors.white, boxShadow: AppShadows.navBar, border: Border(top: BorderSide(color: AppColors.border)),),
-        child: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
-          destinations: [
-            NavigationDestination(icon: const Icon(Icons.dashboard_outlined), selectedIcon: const Icon(Icons.dashboard_rounded), label: context.tr('لوحتي', 'Dashboard')),
-            NavigationDestination(icon: const Icon(Icons.route_outlined), selectedIcon: const Icon(Icons.route_rounded), label: context.tr('رحلاتي', 'My trips')),
-            NavigationDestination(icon: const Icon(Icons.person_outline_rounded), selectedIcon: const Icon(Icons.person_rounded), label: context.tr('حسابي', 'Account')),
-          ],
-        ),
+          : FadeIndexedStack(index: _tab, children: [_overview(context, d), _trips(context, d), _account(context, d)]),
+      bottomNavigationBar: DelniNavBar(
+        index: _tab,
+        onTap: (i) => setState(() => _tab = i),
+        items: [
+          DelniNavItem(icon: Icons.dashboard_outlined, selectedIcon: Icons.dashboard_rounded, label: context.tr('لوحتي', 'Dashboard')),
+          DelniNavItem(icon: Icons.route_outlined, selectedIcon: Icons.route_rounded, label: context.tr('رحلاتي', 'My trips')),
+          DelniNavItem(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: context.tr('حسابي', 'Account')),
+        ],
       ),
       ),
     );
@@ -303,7 +301,7 @@ class _Hero extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(context.tr('أهلاً بك 👋', 'Welcome 👋'), style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        Text(context.tr('أهلاً بك', 'Welcome'), style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
                         Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
                         if (d.companyName.isNotEmpty)
                           Text(d.companyName, style: const TextStyle(color: Color(0xFFD1FAE5), fontSize: 12, fontWeight: FontWeight.w700)),
@@ -427,7 +425,7 @@ class _VehicleSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(d.vehicleType.isEmpty ? context.tr('المركبة المسندة', 'Assigned vehicle') : d.vehicleType, style: AppText.h2),
-                    Text(context.tr('رقم اللوحة: ', 'Plate: ') + d.vehiclePlate, style: AppText.caption),
+                    Text(context.tr('رقم اللوحة:', 'Plate:') + d.vehiclePlate, style: AppText.caption),
                   ],
                 ),
               ),
@@ -443,7 +441,7 @@ class _VehicleSheet extends StatelessWidget {
                   ? Container(
                       color: AppColors.background,
                       alignment: Alignment.center,
-                      child: Text(context.tr('🚍 لا توجد صورة مسجلة لهذه المركبة', '🚍 No photo of this vehicle'), style: AppText.bodyMuted),
+                      child: Text(context.tr('لا توجد صورة مسجلة لهذه المركبة', 'No photo of this vehicle'), style: AppText.bodyMuted),
                     )
                   : GestureDetector(
                       onTap: () => openPhotoViewer(context, [d.vehicleImage]),
@@ -458,7 +456,7 @@ class _VehicleSheet extends StatelessWidget {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(12)),
-                                child: Text(context.tr('👥 ${d.vehicleSeats} راكب', '👥 ${d.vehicleSeats} passengers'),
+                                child: Text(context.tr('${d.vehicleSeats} راكب', '${d.vehicleSeats} passengers'),
                                     style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
                               ),
                             ),
@@ -578,7 +576,7 @@ class _TodayCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(20)),
-                child: Text(context.tr('🟢 رحلة اليوم • ${context.sv(t.kind)}', '🟢 Today • ${context.sv(t.kind)}'),
+                child: Text(context.tr('رحلة اليوم • ${context.sv(t.kind)}', 'Today • ${context.sv(t.kind)}'),
                     style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
               ),
               const Spacer(),
@@ -1004,7 +1002,7 @@ class _StageRow extends StatelessWidget {
               child: Material(
                 color: current ? AppColors.accentSoft : (isNext ? AppColors.primarySoft : Colors.white),
                 borderRadius: BorderRadius.circular(14),
-                child: InkWell(
+                child: Pressable(scale: 0.98, child: InkWell(
                   borderRadius: BorderRadius.circular(14),
                   onTap: onTap,
                   child: Padding(
@@ -1021,7 +1019,7 @@ class _StageRow extends StatelessWidget {
                       ],
                     ),
                   ),
-                ),
+                )),
               ),
             ),
           ),

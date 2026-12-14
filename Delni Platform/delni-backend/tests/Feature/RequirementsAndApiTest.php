@@ -176,6 +176,10 @@ class RequirementsAndApiTest extends TestCase
             'category' => 'تاريخي',
             'region' => 'الشمال',
         ]);
+        // Both guides know this landmark (a daily or weekly trip takes only a guide expert in all its landmarks)
+        foreach (['G-1', 'G-2'] as $lic) {
+            DB::table('guide_places')->insert(['license_number' => $lic, 'place_id' => 'PL-1']);
+        }
 
         DB::table('hotels')->insert([
             'hotel_id' => 'HT-1',
@@ -352,7 +356,7 @@ class RequirementsAndApiTest extends TestCase
 
         $adminDeclineNotifs = DB::table('notifications')
             ->where('recipient_role', 'admin')
-            ->where('title', 'like', '%اعتذر المرشد%')
+            ->where('title', 'like', '%اعتذر مرشد%')
             ->get();
         $this->assertCount(1, $adminDeclineNotifs);
         $this->assertStringContainsString('ارتباط عائلي طارئ', $adminDeclineNotifs[0]->body);
@@ -388,7 +392,7 @@ class RequirementsAndApiTest extends TestCase
 
         $adminDeclineNotifs2 = DB::table('notifications')
             ->where('recipient_role', 'admin')
-            ->where('title', 'like', '%اعتذر المرشد%')
+            ->where('title', 'like', '%اعتذر مرشد%')
             ->get();
         $this->assertCount(2, $adminDeclineNotifs2);
         $this->assertStringContainsString('وعكة صحية مفاجئة', $adminDeclineNotifs2[1]->body);
@@ -482,14 +486,14 @@ class RequirementsAndApiTest extends TestCase
         $t1Notifs = DB::table('notifications')
             ->where('recipient_role', 'tourist')
             ->where('tourist_id', 'T-1')
-            ->where('title', 'like', '%تم إلغاء الرحلة%')
+            ->where('title', 'like', '%أُلغيت رحلتك%')
             ->get();
         $this->assertCount(1, $t1Notifs);
         $this->assertStringContainsString($future1, $t1Notifs[0]->body);
 
         // TC-07: T-2 (already cancelled) and T-3 (past booking) receive ZERO cancellation notifications
-        $this->assertEquals(0, DB::table('notifications')->where('tourist_id', 'T-2')->where('title', 'like', '%تم إلغاء الرحلة%')->count());
-        $this->assertEquals(0, DB::table('notifications')->where('tourist_id', 'T-3')->where('title', 'like', '%تم إلغاء الرحلة%')->count());
+        $this->assertEquals(0, DB::table('notifications')->where('tourist_id', 'T-2')->where('title', 'like', '%أُلغيت رحلتك%')->count());
+        $this->assertEquals(0, DB::table('notifications')->where('tourist_id', 'T-3')->where('title', 'like', '%أُلغيت رحلتك%')->count());
 
         // Past booking stays untouched; active future booking becomes ملغاة من الإدارة
         $this->assertEquals(BookingController::CANCELLED_BY_ADMIN, DB::table('bookings_daily')->where('booking_daily_id', 'BD-ACTIVE')->value('booking_status'));
@@ -630,12 +634,12 @@ class RequirementsAndApiTest extends TestCase
 
         $t1WeeklyNotif = DB::table('notifications')
             ->where('tourist_id', 'T-1')
-            ->where('title', 'like', '%تم إلغاء الرحلة%')
+            ->where('title', 'like', '%أُلغيت رحلتك%')
             ->first();
         $this->assertNotNull($t1WeeklyNotif);
         $this->assertStringContainsString($start, $t1WeeklyNotif->body);
         $this->assertStringContainsString($end, $t1WeeklyNotif->body);
-        $this->assertEquals(0, DB::table('notifications')->where('tourist_id', 'T-2')->where('title', 'like', '%تم إلغاء الرحلة%')->count());
+        $this->assertEquals(0, DB::table('notifications')->where('tourist_id', 'T-2')->where('title', 'like', '%أُلغيت رحلتك%')->count());
     }
 
     public function test_private_trip_lifecycle_favorites_support_and_public_catalog(): void
@@ -969,5 +973,155 @@ class RequirementsAndApiTest extends TestCase
         $this->assertCount(1, $t1ChatNotifs);
         $this->assertStringContainsString('الرد الثاني من الإدارة', $t1ChatNotifs[0]->body);
         $this->assertEquals(0, (int) $t1ChatNotifs[0]->is_read);
+    }
+
+    public function test_daily_and_weekly_trips_take_only_a_guide_expert_in_all_their_landmarks(): void
+    {
+        DB::table('places_tourist')->insert([
+            'place_id' => 'PL-2', 'description' => 'مدينة لبدة الأثرية', 'city' => 'لبدة', 'longitude' => 14.29, 'latitude' => 32.63,
+            'category' => 'تاريخي', 'region' => 'الشمال',
+        ]);
+
+        // Daily trip with a landmark outside G-1's expertise: refused, and the reason names the landmark
+        $daily = $this->withToken($this->adminToken)->postJson('/api/trips/daily', [
+            'trip_title' => 'جولة لبدة',
+            'price_per_seat' => 80,
+            'max_capacity' => 15,
+            'guide_license_number' => 'G-1',
+            'vehicle_plate' => 'PLT-100',
+            'recurring_days' => ['الأحد'],
+            'place_ids' => ['PL-1', 'PL-2'],
+            'stations' => [['title' => 'نقطة التجمع', 'time' => '09:00 ص']],
+        ]);
+        $daily->assertStatus(422);
+        $this->assertStringContainsString('لبدة', $daily->json('error'));
+        $this->assertSame(0, DB::table('daily_trips')->where('trip_title', 'جولة لبدة')->count());
+
+        // Weekly trip: the same rule
+        $start = now('Africa/Tripoli')->addDays(20)->toDateString();
+        $weekly = $this->withToken($this->adminToken)->postJson('/api/trips/weekly', [
+            'trip_title' => 'أسبوع لبدة',
+            'seat_per_price' => 500,
+            'max_capacity' => 15,
+            'guide_license_number' => 'G-1',
+            'start_date' => $start,
+            'end_date' => now('Africa/Tripoli')->addDays(23)->toDateString(),
+            'place_ids' => ['PL-2'],
+        ]);
+        $weekly->assertStatus(422);
+        $this->assertStringContainsString('لبدة', $weekly->json('error'));
+
+        // Once the landmark is added to the guide's expertise, the daily trip is accepted
+        DB::table('guide_places')->insert(['license_number' => 'G-1', 'place_id' => 'PL-2']);
+        $this->withToken($this->adminToken)->postJson('/api/trips/daily', [
+            'trip_title' => 'جولة لبدة',
+            'price_per_seat' => 80,
+            'max_capacity' => 15,
+            'guide_license_number' => 'G-1',
+            'vehicle_plate' => 'PLT-100',
+            'recurring_days' => ['الأحد'],
+            'place_ids' => ['PL-1', 'PL-2'],
+            'stations' => [['title' => 'نقطة التجمع', 'time' => '09:00 ص']],
+        ])->assertStatus(201);
+
+        // A weekly trip dated in year 2 (a year still being typed) is refused
+        $this->withToken($this->adminToken)->postJson('/api/trips/weekly', [
+            'trip_title' => 'تاريخ خاطئ',
+            'seat_per_price' => 500,
+            'max_capacity' => 15,
+            'guide_license_number' => 'G-1',
+            'start_date' => '0002-01-01',
+            'end_date' => '2027-01-11',
+            'place_ids' => ['PL-1'],
+        ])->assertStatus(422);
+    }
+
+    public function test_data_retention_policy_warns_deactivates_restores_and_anonymises_without_touching_bookings(): void
+    {
+        $at = fn (string $shift) => now('Africa/Tripoli')->modify($shift)->format('Y-m-d H:i:s');
+        // T-2 has not signed in for 19 months and has a past booking that must survive
+        DB::table('tourists')->where('tourist_id', 'T-2')->update(['last_login_at' => $at('-19 months')]);
+        DB::table('tourists')->where('tourist_id', 'T-1')->update(['last_login_at' => $at('-1 day')]);
+        DB::table('weekly_trips')->insert([
+            'weekly_trip_id' => 'WT-OLD', 'trip_title' => 'رحلة قديمة', 'seat_per_price' => 100, 'is_active' => false,
+            'max_capacity' => 10, 'available_seats' => 9, 'guide_license_number' => 'G-1',
+            'start_date' => now()->subYears(2)->toDateString(), 'end_date' => now()->subYears(2)->addDays(3)->toDateString(),
+        ]);
+        DB::table('bookings_weekly')->insert([
+            'booking_weekly_id' => 'BW-OLD', 'tourist_id' => 'T-2', 'weekly_trip_id' => 'WT-OLD', 'booking_date' => $at('-2 years'),
+            'number_of_seats' => 1, 'booking_status' => 'مؤكدة', 'total_price' => 100, 'payment_status' => 'paid', 'attended' => true,
+        ]);
+        // Technical data: an old read notification, a fresh one, an expired reset code, a rejected guide 100 days ago
+        DB::table('notifications')->insert([
+            ['id' => 'n-old', 'type' => 'system', 'title' => 'قديم', 'body' => 'x', 'recipient_role' => 'admin', 'is_read' => true, 'created_at' => $at('-7 months')],
+            ['id' => 'n-new', 'type' => 'system', 'title' => 'جديد', 'body' => 'x', 'recipient_role' => 'admin', 'is_read' => true, 'created_at' => $at('-1 day')],
+        ]);
+        DB::table('password_reset_codes')->insert(['role' => 'tourist', 'email' => 'x@y.z', 'code_hash' => 'h', 'attempts' => 0,
+            'expires_at' => $at('-3 hours'), 'created_at' => $at('-3 hours')]);
+        DB::table('tour_guides')->where('license_number', 'G-2')->update([
+            'verification_status' => 'مرفوض', 'rejected_at' => $at('-100 days'), 'digital_certificate_file' => 'data:application/pdf;base64,AAAA']);
+
+        $retention = new \App\Support\DataRetention();
+
+        // Dry run: counts only
+        $dry = $retention->run(true);
+        $this->assertSame(1, $dry['tourists_warned']);
+        $this->assertSame(1, $dry['old_read_notifications']);
+        $this->assertNull(DB::table('tourists')->where('tourist_id', 'T-2')->value('inactivity_warned_at'));
+        $this->assertTrue(DB::table('notifications')->where('id', 'n-old')->exists());
+
+        // Real run: T-2 warned (notification), technical data purged, the active tourist untouched
+        $report = $retention->run();
+        $this->assertSame(1, $report['tourists_warned']);
+        $this->assertNotNull(DB::table('tourists')->where('tourist_id', 'T-2')->value('inactivity_warned_at'));
+        $this->assertTrue(DB::table('notifications')->where('tourist_id', 'T-2')->where('title', 'like', '%سيُعطَّل%')->exists());
+        $this->assertFalse(DB::table('notifications')->where('id', 'n-old')->exists());
+        $this->assertTrue(DB::table('notifications')->where('id', 'n-new')->exists());
+        $this->assertSame(0, DB::table('password_reset_codes')->count());
+        $this->assertNull(DB::table('tour_guides')->where('license_number', 'G-2')->value('digital_certificate_file'));
+        $this->assertNull(DB::table('tourists')->where('tourist_id', 'T-1')->value('inactivity_warned_at'));
+
+        // 31 days after the warning: deactivated; signing in brings the account back
+        DB::table('tourists')->where('tourist_id', 'T-2')->update(['inactivity_warned_at' => $at('-31 days')]);
+        $this->assertSame(1, $retention->run()['tourists_deactivated']);
+        $this->assertSame('معطّل', DB::table('tourists')->where('tourist_id', 'T-2')->value('account_status'));
+        $this->postJson('/api/auth/login', ['role' => 'tourist', 'login' => 'omar@delni.ly', 'password' => 'Pass1234!'])->assertStatus(200);
+        $this->assertSame('نشط', DB::table('tourists')->where('tourist_id', 'T-2')->value('account_status'));
+
+        // Deactivated for 7 months: anonymised, the booking kept
+        DB::table('tourists')->where('tourist_id', 'T-2')->update(['account_status' => 'معطّل', 'deactivated_at' => $at('-7 months')]);
+        $this->assertSame(1, $retention->run()['tourists_anonymised']);
+        $row = DB::table('tourists')->where('tourist_id', 'T-2')->first();
+        $this->assertSame('مستخدم محذوف', $row->full_name);
+        $this->assertSame('محذوف', $row->account_status);
+        $this->assertStringEndsWith('@deleted.invalid', $row->email);
+        $this->assertLessThanOrEqual(20, strlen($row->phone_number));
+        $this->assertTrue(DB::table('bookings_weekly')->where('booking_weekly_id', 'BW-OLD')->where('tourist_id', 'T-2')->exists());
+        $this->postJson('/api/auth/login', ['role' => 'tourist', 'login' => 'omar@delni.ly', 'password' => 'Pass1234!'])->assertStatus(401);
+    }
+
+    public function test_tourist_deletes_own_account_unless_a_booking_is_still_to_come(): void
+    {
+        // Wrong password
+        $this->asToken($this->tourist1Token)->postJson('/api/auth/delete-account', ['password' => 'wrong'])->assertStatus(422);
+
+        // A weekly trip still to come blocks the deletion
+        DB::table('weekly_trips')->insert([
+            'weekly_trip_id' => 'WT-NEXT', 'trip_title' => 'رحلة قادمة', 'seat_per_price' => 100, 'is_active' => true,
+            'max_capacity' => 10, 'available_seats' => 9, 'guide_license_number' => 'G-1',
+            'start_date' => now()->addDays(20)->toDateString(), 'end_date' => now()->addDays(23)->toDateString(),
+        ]);
+        DB::table('bookings_weekly')->insert([
+            'booking_weekly_id' => 'BW-NEXT', 'tourist_id' => 'T-1', 'weekly_trip_id' => 'WT-NEXT', 'booking_date' => now(),
+            'number_of_seats' => 1, 'booking_status' => 'مؤكدة', 'total_price' => 100, 'payment_status' => 'unpaid', 'attended' => false,
+        ]);
+        $this->asToken($this->tourist1Token)->postJson('/api/auth/delete-account', ['password' => 'Pass1234!'])->assertStatus(409);
+
+        // Once that booking is cancelled the account is deleted: personal data gone, booking kept, token no longer works
+        DB::table('bookings_weekly')->where('booking_weekly_id', 'BW-NEXT')->update(['booking_status' => 'ملغاة من السائح']);
+        $this->asToken($this->tourist1Token)->postJson('/api/auth/delete-account', ['password' => 'Pass1234!'])->assertStatus(200);
+        $this->assertSame('مستخدم محذوف', DB::table('tourists')->where('tourist_id', 'T-1')->value('full_name'));
+        $this->assertTrue(DB::table('bookings_weekly')->where('booking_weekly_id', 'BW-NEXT')->exists());
+        $this->asToken($this->tourist1Token)->getJson('/api/auth/me')->assertStatus(401);
     }
 }

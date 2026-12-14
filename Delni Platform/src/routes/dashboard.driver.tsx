@@ -15,13 +15,14 @@ import {
 } from "@/lib/api";
 import { fetchUserNotifications, markNotificationRead, notificationTarget, type NotificationItem } from "@/lib/notifications";
 
+import { AppIcon } from "@/components/AppIcon";
 // Trip stages the driver reports; saved in drivers.current_trip_stage
 const TRIP_STAGES = [
-  { stage: "في الانتظار", icon: "⏳" },
-  { stage: "تم الانطلاق", icon: "🚌" },
-  { stage: "في الطريق - استراحة", icon: "☕" },
-  { stage: "وصلنا الوجهة", icon: "📍" },
-  { stage: "مكتملة", icon: "🏁" },
+  { stage: "في الانتظار", icon: <AppIcon name="hourglass" /> },
+  { stage: "تم الانطلاق", icon: <AppIcon name="bus" /> },
+  { stage: "في الطريق - استراحة", icon: <AppIcon name="coffee" /> },
+  { stage: "وصلنا الوجهة", icon: <AppIcon name="pin" /> },
+  { stage: "مكتملة", icon: <AppIcon name="flag" /> },
 ];
 // The stages that may follow each stage (same rule as the server's Driver::STAGE_TRANSITIONS)
 const NEXT_STAGES: Record<string, string[]> = {
@@ -177,7 +178,7 @@ function DriverDashboard() {
     const res = await apiUpdateDriverTripStage(driverInfo.driver_license_number, stage);
     setSavingStage(false);
     if (!res.success) {
-      alert("❌ " + res.error);
+      alert(" " + res.error);
       return;
     }
     // The server also moves the operational status ("في رحلة" on the road, "متاح" once completed)
@@ -194,11 +195,11 @@ function DriverDashboard() {
   };
 
   const nav: NavItem[] = [
-    { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: "🏠" },
-    { id: "notifications", label: isAr ? "الإشعارات" : "Notifications", icon: "🔔", badge: unreadCount || undefined },
-    { id: "live_trip", label: isAr ? "الرحلات المسندة لمركبتي" : "Assigned Trips", icon: "📍" },
-    { id: "vehicle", label: isAr ? "مركبتي المسندة" : "Assigned Vehicle", icon: "🚐" },
-    { id: "profile", label: isAr ? "ملف السائق والرخصة" : "Driver License & Profile", icon: "👤" },
+    { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: <AppIcon name="home" /> },
+    { id: "notifications", label: isAr ? "الإشعارات" : "Notifications", icon: <AppIcon name="bell" />, badge: unreadCount || undefined },
+    { id: "live_trip", label: isAr ? "الرحلات المسندة لمركبتي" : "Assigned Trips", icon: <AppIcon name="pin" /> },
+    { id: "vehicle", label: isAr ? "مركبتي المسندة" : "Assigned Vehicle", icon: <AppIcon name="bus" /> },
+    { id: "profile", label: isAr ? "ملف السائق والرخصة" : "Driver License & Profile", icon: <AppIcon name="user" /> },
   ];
 
   const handleToggleOperationalStatus = async () => {
@@ -210,7 +211,7 @@ function DriverDashboard() {
     const nextStatus: "متاح" | "إجازة" = driverInfo.operational_status === "متاح" ? "إجازة" : "متاح";
     const res = await apiUpdateDriver(driverInfo.driver_license_number, { operational_status: nextStatus });
     if (!res.success) {
-      alert("❌ لم يتم تحديث الحالة.\n" + res.error);
+      alert("لم يتم تحديث الحالة.\n" + res.error);
       return;
     }
     setDriverInfo({ ...driverInfo, operational_status: nextStatus });
@@ -240,13 +241,13 @@ function DriverDashboard() {
     }
     const res = await apiChangeDriverPassword(driverInfo.driver_license_number, driverCurrentPassword, driverNewPassword);
     if (!res.success) {
-      alert("❌ " + res.error);
+      alert(" " + res.error);
       return;
     }
     setDriverCurrentPassword("");
     setDriverNewPassword("");
     setDriverConfirmPassword("");
-    alert("✅ تم تغيير كلمة المرور بنجاح");
+    alert("تم تغيير كلمة المرور بنجاح");
   };
 
   const stageControl = trips.length > 0 && (
@@ -277,7 +278,7 @@ function DriverDashboard() {
   const tripsList = (
     trips.length === 0 ? (
       <div className="p-6 text-center bg-slate-50 border border-slate-200 rounded-2xl space-y-1">
-        <div className="text-2xl">🗓️</div>
+        <div className="text-2xl"><AppIcon name="calendar" /></div>
         <div className="font-bold text-sm text-foreground">لا توجد رحلات مسندة لمركبتك حالياً</div>
         <p className="text-xs text-muted-foreground">تظهر هنا الرحلات فقط عندما تسند إدارة المنصة رحلة لمركبتك.</p>
       </div>
@@ -290,8 +291,8 @@ function DriverDashboard() {
               <Badge tone="sea">رحلة {t.kind}</Badge>
             </div>
             <div className="text-xs text-muted-foreground">
-              🗓️ {t.schedule}
-              {t.departure_city ? ` · 📍 الانطلاق من ${t.departure_city}` : ""} · 👥 الركاب: {t.passengers}
+              <AppIcon name="calendar" /> {t.schedule}
+              {t.departure_city ? ` · الانطلاق من ${t.departure_city}` : ""} · <AppIcon name="users" /> الركاب: {t.passengers}
             </div>
           </div>
         ))}
@@ -306,7 +307,7 @@ function DriverDashboard() {
           <div className="rounded-3xl p-6 md:p-8 bg-gradient-sea text-white shadow-glow mb-6 relative overflow-hidden text-right">
             <div className="relative flex flex-wrap items-center gap-4 justify-between">
               <div>
-                <div className="text-sm opacity-80">صباح الخير 👋</div>
+                <div className="text-sm opacity-80">صباح الخير <AppIcon name="hand" /></div>
                 <h1 className="text-2xl md:text-3xl font-black mt-1">{driverInfo.full_name}</h1>
                 <p className="mt-1 text-sm text-white/90 font-semibold">
                   {driverInfo.company_name}{driverInfo.assigned_vehicle_plate ? ` · مركبة ${driverInfo.assigned_vehicle_plate}` : ""}
@@ -332,10 +333,10 @@ function DriverDashboard() {
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <StatCard label="إشعارات غير مقروءة" value={unreadCount} icon="🔔" tone="sea" />
-            <StatCard label="الرحلات المسندة" value={trips.length} icon="🧭" tone="green" />
-            <StatCard label="المركبة المسندة" value={driverInfo.assigned_vehicle_plate || "غير محدد"} icon="🚐" tone="clay" />
-            <StatCard label="حالة الحساب" value={driverInfo.account_status} icon="🛡️" tone="sun" />
+            <StatCard label="إشعارات غير مقروءة" value={unreadCount} icon={<AppIcon name="bell" />} tone="sea" />
+            <StatCard label="الرحلات المسندة" value={trips.length} icon={<AppIcon name="compass" />} tone="green" />
+            <StatCard label="المركبة المسندة" value={driverInfo.assigned_vehicle_plate || "غير محدد"} icon={<AppIcon name="bus" />} tone="clay" />
+            <StatCard label="حالة الحساب" value={driverInfo.account_status} icon={<AppIcon name="shield" />} tone="sun" />
           </div>
 
           <div className="grid lg:grid-cols-3 gap-6 text-right">
@@ -420,7 +421,7 @@ function DriverDashboard() {
                     className="w-full h-56 object-cover transition duration-300 group-hover:scale-105"
                   />
                   <div className="absolute top-3 right-3">
-                    <Badge tone="sea">🚌 الحافلة المخصصة للسائق</Badge>
+                    <Badge tone="sea"><AppIcon name="bus" /> الحافلة المخصصة للسائق</Badge>
                   </div>
                   <div className="p-4 bg-gradient-to-t from-black/80 via-black/40 to-transparent absolute inset-x-0 bottom-0 text-white">
                     <div className="text-xs text-white/80 font-bold">لوحة المركبة المخصصة:</div>
@@ -431,7 +432,7 @@ function DriverDashboard() {
                 {/* Company Affiliation Card on the Left */}
                 <div className="p-4 rounded-2xl border-2 border-[#0B4F57]/25 space-y-2">
                   <div className="text-[11px] font-black text-[#0B4F57] flex items-center gap-1.5">
-                    <span>🏢</span>
+                    <span><AppIcon name="building2" /></span>
                     <span>شركة النقل السياحي المعتمدة التابع لها:</span>
                   </div>
                   <div className="font-black text-foreground text-lg flex items-center justify-between">
@@ -473,7 +474,7 @@ function DriverDashboard() {
 
                 <div className="p-4 rounded-2xl border border-border bg-white space-y-2">
                   <div className="text-xs text-muted-foreground font-bold flex items-center gap-1.5">
-                    <span>🛡️</span>
+                    <span><AppIcon name="shield" /></span>
                     <span>وثيقة التأمين الشامل للمركبة:</span>
                   </div>
                   <div className="text-xs text-slate-700 font-semibold">{assignedVehicle.insurance_details}</div>
@@ -487,7 +488,7 @@ function DriverDashboard() {
             </div>
           ) : (
             <div className="p-8 text-center bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
-              <span className="text-3xl">🚘</span>
+              <span className="text-3xl"><AppIcon name="car" /></span>
               <div className="font-bold text-sm text-foreground">لا توجد مركبة مسندة لهذا السائق حالياً</div>
               <p className="text-xs text-muted-foreground">تقوم شركة النقل بتعيين المركبة وإسناد رقم اللوحة من خلال لوحة تحكم الشركة.</p>
             </div>
@@ -501,7 +502,7 @@ function DriverDashboard() {
           <form className="max-w-xl space-y-4 text-right" onSubmit={handleUpdateProfile}>
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1.5">
               <div className="font-black flex items-center gap-1.5 text-slate-900">
-                <span>🔒</span>
+                <span><AppIcon name="lock" /></span>
                 <span>بيانات السائق ورخصة القيادة (معتمدة ومحمية من التعديل):</span>
               </div>
               <p className="text-[11px] text-slate-600 leading-relaxed">
@@ -512,7 +513,7 @@ function DriverDashboard() {
             {/* Read-only official driver fields */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-bold text-slate-500 mb-1 block">الاسم الكامل للسائق 🔒</label>
+                <label className="text-xs font-bold text-slate-500 mb-1 block">الاسم الكامل للسائق <AppIcon name="lock" /></label>
                 <input
                   type="text"
                   value={driverInfo.full_name}
@@ -522,7 +523,7 @@ function DriverDashboard() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-500 mb-1 block">رقم الهاتف 🔒</label>
+                <label className="text-xs font-bold text-slate-500 mb-1 block">رقم الهاتف <AppIcon name="lock" /></label>
                 <input
                   type="text"
                   value={driverInfo.phone_number}
@@ -535,7 +536,7 @@ function DriverDashboard() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-bold text-slate-500 mb-1 block">رقم رخصة القيادة 🔒</label>
+                <label className="text-xs font-bold text-slate-500 mb-1 block">رقم رخصة القيادة <AppIcon name="lock" /></label>
                 <input
                   type="text"
                   value={driverInfo.driver_license_number}
@@ -545,7 +546,7 @@ function DriverDashboard() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-500 mb-1 block">تاريخ صلاحية انتهاء الرخصة 🔒</label>
+                <label className="text-xs font-bold text-slate-500 mb-1 block">تاريخ صلاحية انتهاء الرخصة <AppIcon name="lock" /></label>
                 <input
                   type="text"
                   value={driverInfo.license_date_valid ? String(driverInfo.license_date_valid).split("T")[0] : ""}
@@ -558,7 +559,7 @@ function DriverDashboard() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-bold text-slate-500 mb-1 block">الرقم الوطني للسائق (12 رقماً) 🔒</label>
+                <label className="text-xs font-bold text-slate-500 mb-1 block">الرقم الوطني للسائق (12 رقماً) <AppIcon name="lock" /></label>
                 <input
                   type="text"
                   value={driverInfo.national_id_or_passport || ""}
@@ -568,7 +569,7 @@ function DriverDashboard() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-500 mb-1 block">البريد الإلكتروني للحساب 🔒</label>
+                <label className="text-xs font-bold text-slate-500 mb-1 block">البريد الإلكتروني للحساب <AppIcon name="lock" /></label>
                 <input
                   type="email"
                   value={driverInfo.email || ""}
@@ -582,7 +583,7 @@ function DriverDashboard() {
             {/* Password change: only the driver, who must enter the current password */}
             <div className="p-4 rounded-2xl border-2 border-primary/20 bg-primary/5 space-y-3 pt-4">
               <div className="text-xs font-black text-primary flex items-center gap-1.5">
-                <span>🔑</span>
+                <span><AppIcon name="key" /></span>
                 <span>تغيير كلمة المرور:</span>
               </div>
               <div>

@@ -40,6 +40,28 @@ class AuthController extends Controller
      * GET /auth/me — the signed-in account (from its token only): role, id and basic profile.
      * Nobody can read another account here: there is no id parameter.
      */
+    /**
+     * POST /auth/delete-account {password} — the tourist deletes their own account. Refused while a booking or a private
+     * trip is still to come; otherwise the personal data is wiped for good and the bookings stay, anonymous.
+     */
+    public function deleteAccount(Request $request)
+    {
+        $data = $this->validateArabic($request, ['password' => 'required|string'], ['password' => 'كلمة المرور']);
+        if ($data instanceof \Illuminate\Http\JsonResponse) {
+            return $data;
+        }
+        $tourist = Actor::user();
+        if (!$tourist instanceof Tourist || !Passwords::matches($data['password'], $tourist->password)) {
+            return $this->error('كلمة المرور غير صحيحة', 422);
+        }
+        if ($reason = \App\Support\DataRetention::deletionBlocker($tourist->tourist_id)) {
+            return $this->error($reason, 409);
+        }
+        \App\Support\DataRetention::anonymiseTourist($tourist->tourist_id);
+        $this->notify('tourist-deleted-' . $tourist->tourist_id, 'admin', null, 'system', 'حذف سائح حسابه', "حذف السائح ({$tourist->tourist_id}) حسابه، وبقيت حجوزاته السابقة دون اسم.", '/dashboard/admin?tab=tourists');
+        return response()->json(['success' => true, 'message' => 'تم حذف حسابك وبياناتك الشخصية نهائياً. شكراً لاستخدامك منصة «دلّني».']);
+    }
+
     public function me(Request $request)
     {
         $user = Actor::user();
@@ -94,6 +116,9 @@ class AuthController extends Controller
                 $user = Tourist::where('email', $login)->first();
 
                 if ($user && Passwords::matches($password, $user->password)) {
+                    // Stamps the sign-in; an account deactivated for inactivity comes back (data retention policy)
+                    \App\Support\DataRetention::touristSignedIn($user->tourist_id);
+                    $user->refresh();
                     $token = $user->createToken('tourist-token', ['role:tourist'], self::tokenExpiresAt())->plainTextToken;
                     return response()->json([
                         'status' => 'success',
@@ -386,9 +411,9 @@ class AuthController extends Controller
             $guide->replacePlaces($validated['place_ids'] ?? []);
 
             $this->notify("guide_reg_{$lic}", 'admin', null, 'system',
-                "🧑‍💼 طلب تسجيل مرشد سياحي جديد ({$guide->full_name})",
-                "قدم المرشد ({$guide->full_name}) برقم ترخيص ({$lic}) طلباً للانضمام إلى منصة دَلّني، وبياناته ووثائقه بانتظار مراجعة وتدقيق الإدارة لاتخاذ قرار الاعتماد أو الرفض.",
-                '/dashboard/admin');
+                "طلب انضمام مرشد جديد",
+                "{$guide->full_name} ينتظر مراجعة رخصته ووثائقه.",
+                '/dashboard/admin?tab=guides');
             return $guide;
         });
 
@@ -430,12 +455,14 @@ class AuthController extends Controller
                 'license_expiry_date' => $data['license_expiry_date'],
                 'verification_status' => 'قيد المراجعة',
             ]);
+            if (\App\Support\DataRetention::ready()) {
+                DB::table('tour_guides')->where('license_number', $guide->license_number)->update(['rejected_at' => null]);
+            }
             $note = trim((string) ($data['note'] ?? ''));
             $this->notify("guide_resubmit_{$guide->license_number}_" . now('Africa/Tripoli')->format('YmdHis'), 'admin', null, 'system',
-                "🔁 أعاد المرشد ({$guide->full_name}) تقديم طلب الاعتماد",
-                "حدّث المرشد ({$guide->full_name}) برقم ترخيص ({$guide->license_number}) وثيقة الترخيص بعد رفض طلبه، والطلب الآن بانتظار المراجعة."
-                    . ($note !== '' ? " ملاحظة المرشد: {$note}" : ''),
-                '/dashboard/admin');
+                "أعاد مرشد تقديم طلبه",
+                "حدّث {$guide->full_name} وثيقة الترخيص، والطلب بانتظار المراجعة." . ($note !== '' ? " ملاحظته: {$note}" : ''),
+                '/dashboard/admin?tab=guides');
         });
 
         return response()->json(['success' => true, 'status' => 'success',
@@ -535,8 +562,8 @@ class AuthController extends Controller
             $account->tokens()->delete();
             DB::table('password_reset_codes')->where('role', $data['role'])->where('email', $email)->delete();
             $this->notify("password-reset-{$notifyRole}-{$account->{$idColumn}}-" . now()->timestamp, $notifyRole, (string) $account->{$idColumn}, 'system',
-                '🔑 تم تغيير كلمة مرور حسابك',
-                'تم تغيير كلمة مرور حسابك برمز التحقق الذي وصل إلى بريدك. إذا لم تكن أنت من غيّرها فتواصل مع إدارة دلّني فوراً.',
+                'تم تغيير كلمة المرور',
+                'إذا لم تكن أنت من غيّرها فتواصل مع إدارة دلّني فوراً.',
                 $link);
         });
         return response()->json(['success' => true, 'status' => 'success', 'message' => 'تم تغيير كلمة المرور بنجاح، يمكنك الآن تسجيل الدخول بها']);

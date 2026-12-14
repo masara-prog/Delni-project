@@ -233,10 +233,12 @@ trait ManagesTrips
 
     /**
      * Whether the guide can take a trip: [error, warning]. The error blocks the assignment (on leave, licence expired before the
-     * trip ends, a trip day outside the guide's working days); the warning only informs the admin (landmarks outside their expertise).
+     * trip ends, a trip day outside the guide's working days, and with $strictPlaces a landmark outside their expertise, as for
+     * daily and weekly trips); otherwise the landmarks outside their expertise are only a warning (a private trip, which the guide
+     * accepts or declines).
      * A range trip gives $start..$end; a daily trip gives its weekdays (it runs every week, so its end is open).
      */
-    private function guideFitness(string $guide, ?string $start, ?string $end, ?array $weekdays, ?array $placeIds, bool $requireOnePlace = false): array
+    private function guideFitness(string $guide, ?string $start, ?string $end, ?array $weekdays, ?array $placeIds, bool $requireOnePlace = false, bool $strictPlaces = false): array
     {
         $isSqlite = DB::getDriverName() === 'sqlite';
         $g = DB::table('tour_guides')->where('license_number', $guide)
@@ -272,11 +274,16 @@ trait ManagesTrips
         }
 
         if ($placeIds) {
-            $known = DB::table('guide_places')->where('license_number', $guide)->pluck('place_id')->all();
-            $unknown = array_values(array_diff($placeIds, $known));
-            if ($known && $unknown) {
-                $names = DB::table('places_tourist')->whereIn('place_id', $unknown)->pluck('city')->all();
-                $warning = $this->joinWarnings($warning, "تنبيه: المعالم (" . implode('، ', $names) . ") ليست ضمن معالم خبرة المرشد ({$g->full_name}).");
+            // Compared by landmark name, as the admin picks them (two landmark rows may share a name)
+            $known = DB::table('guide_places as gp')->join('places_tourist as pt', 'gp.place_id', '=', 'pt.place_id')
+                ->where('gp.license_number', $guide)->pluck('pt.city')->map(fn ($n) => trim((string) $n))->all();
+            $wanted = DB::table('places_tourist')->whereIn('place_id', $placeIds)->pluck('city')->map(fn ($n) => trim((string) $n))->unique()->all();
+            $unknown = array_values(array_diff($wanted, $known));
+            if ($unknown && $strictPlaces) {
+                return ["المرشد ({$g->full_name}) ليس من خبرته " . (count($unknown) > 1 ? 'المعالم' : 'المعلم') . ' (' . implode('، ', $unknown) . '). يرجى اختيار مرشد تشمل خبرته جميع معالم الرحلة.', null];
+            }
+            if ($unknown && $known) {
+                $warning = $this->joinWarnings($warning, "تنبيه: المعالم (" . implode('، ', $unknown) . ") ليست ضمن معالم خبرة المرشد ({$g->full_name}).");
             }
         }
         return [null, $warning];
@@ -371,9 +378,9 @@ trait ManagesTrips
     {
         if ($guide && (!$existing || $existing->guide_license_number !== $guide)) {
             $this->notify("guide-assign-{$tripId}-{$guide}", 'guide', $guide, 'assignment',
-                "🧭 تكليف بمهمة إرشاد {$kind} جديدة",
-                "تم إسنادك كمرشد سياحي معتمد لرحلة ({$title}).",
-                '/dashboard/guide');
+                "تكليف إرشاد جديد",
+                "أُسندت إليك {$kind}: {$title}.",
+                '/dashboard/guide?tab=assigned_trips');
         }
         if (!$plate || ($existing && $existing->vehicle_plate === $plate)) {
             return;
@@ -384,15 +391,15 @@ trait ManagesTrips
             ->first(['d.driver_license_number', 'v.contract_number']);
         if ($vehicle?->driver_license_number) {
             $this->notify("driver-assign-{$tripId}-{$vehicle->driver_license_number}", 'driver', $vehicle->driver_license_number, 'assignment',
-                "🚍 تكليف بـ{$kind} جديدة للسائق",
-                "تم إسناد مهمة قيادة ونقل رحلة ({$title}) على متن المركبة ({$plate}).",
-                '/dashboard/driver');
+                "رحلة جديدة لمركبتك",
+                "{$title} · المركبة {$plate}.",
+                '/dashboard/driver?tab=live_trip');
         }
         if ($vehicle?->contract_number) {
             $this->notify("company-assign-{$tripId}-{$vehicle->contract_number}", 'company', $vehicle->contract_number, 'assignment',
-                "🚐 إسناد {$kind} لأسطول شركتكم",
-                "تم إسناد رحلة ({$title}) للمركبة ({$plate}) التابعة لأسطولكم.",
-                '/dashboard/transport');
+                "رحلة جديدة لأسطولكم",
+                "{$title} · المركبة {$plate}.",
+                '/dashboard/transport?tab=trips');
         }
     }
 
@@ -407,18 +414,21 @@ trait ManagesTrips
         $stamp = now('Africa/Tripoli')->format('YmdHis');
         if ($trip->guide_license_number) {
             $this->notify("trip-cancel-guide-{$tripId}-{$stamp}", 'guide', $trip->guide_license_number, 'trip',
-                "❌ إلغاء تكليف الإرشاد لرحلة ({$title})",
-                "نحيطكم علماً بأنه قد تم إلغاء رحلة ({$title}) وإلغاء مهمة الإرشاد المسندة إليكم.", '/dashboard/guide');
+                "أُلغيت رحلة مسندة إليك",
+                "أُلغيت رحلة {$title}، ولم تعد مكلّفاً بها.",
+                '/dashboard/guide?tab=assigned_trips');
         }
         if ($vehicle?->driver_license_number) {
             $this->notify("trip-cancel-driver-{$tripId}-{$stamp}", 'driver', $vehicle->driver_license_number, 'trip',
-                "❌ إلغاء رحلة مسندة للسائق ({$title})",
-                "تم إلغاء رحلة ({$title}) التي كانت مسندة لمركبتكم ({$trip->vehicle_plate}).", '/dashboard/driver');
+                "أُلغيت رحلة لمركبتك",
+                "أُلغيت رحلة {$title} (المركبة {$trip->vehicle_plate}).",
+                '/dashboard/driver?tab=live_trip');
         }
         if ($vehicle?->contract_number) {
             $this->notify("trip-cancel-company-{$tripId}-{$stamp}", 'company', $vehicle->contract_number, 'trip',
-                "❌ إلغاء رحلة تابعة لأسطول شركتكم ({$title})",
-                "تم إلغاء رحلة ({$title}) المسندة للمركبة ({$trip->vehicle_plate}).", '/dashboard/transport');
+                "أُلغيت رحلة لأسطولكم",
+                "أُلغيت رحلة {$title} (المركبة {$trip->vehicle_plate}).",
+                '/dashboard/transport?tab=trips');
         }
         $byTourist = [];
         foreach ($affectedBookings as $row) {
@@ -447,8 +457,9 @@ trait ManagesTrips
                 $datePhrase = " المقررة {$weeklyRange}";
             }
             $this->notify("trip-cancel-{$tripId}-{$touristId}-{$stamp}", 'tourist', $touristId, 'trip',
-                "❌ تم إلغاء الرحلة ({$title})",
-                "نأسف لإعلامكم بإلغاء رحلة ({$title}){$datePhrase} من قِبل الإدارة. يُرجى مراجعة الإدارة لاسترجاع التكلفة أو تغيير الموعد.", '/dashboard/tourist');
+                "أُلغيت رحلتك",
+                "أُلغيت رحلة {$title}{$datePhrase}. تواصل مع الإدارة لاسترجاع المبلغ أو تغيير الموعد.",
+                '/dashboard/tourist?tab=bookings');
         }
     }
 }

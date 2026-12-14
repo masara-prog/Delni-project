@@ -40,13 +40,13 @@ class _FavoriteHeartState extends State<FavoriteHeart> with SingleTickerProvider
   Future<void> _tap(AppState state, bool saved) async {
     final session = state.session;
     if (session == null || session.isGuest) {
-      showAppSnack(context, context.tr('سجّل دخولك كسائح لحفظ ما يعجبك في المفضلة ❤️', 'Sign in as a tourist to save favourites ❤️'),
+      showAppSnack(context, context.tr('سجّل دخولك كسائح لحفظ ما يعجبك في المفضلة', 'Sign in as a tourist to save favourites'),
           tone: Tone.warning);
       return;
     }
     HapticFeedback.lightImpact();
     if (!saved) _pop.forward(from: 0);
-    final added = context.tr('أُضيف إلى مفضلتك ❤️', 'Added to your favourites ❤️');
+    final added = context.tr('أُضيف إلى مفضلتك', 'Added to your favourites');
     final removed = context.tr('أُزيل من مفضلتك', 'Removed from your favourites');
     final error = await state.favorites.toggle(widget.type, widget.itemId, display: widget.display);
     if (!mounted) return;

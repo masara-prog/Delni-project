@@ -15,6 +15,7 @@ import '../../widgets/states.dart';
 import 'detail_screens.dart';
 import 'private_trip_screen.dart';
 import 'tourist_shell.dart';
+import '../../widgets/motion.dart';
 import 'trip_details_screen.dart';
 
 class HomeTab extends StatefulWidget {
@@ -61,12 +62,12 @@ class _HomeTabState extends State<HomeTab> {
           onRefresh: catalog.load,
           child: CustomScrollView(
             slivers: [
-              SliverToBoxAdapter(child: _Header(session: state.session)),
+              SliverToBoxAdapter(child: Reveal(child: _Header(session: state.session))),
               if (catalog.failed && !catalog.loading)
                 SliverToBoxAdapter(child: OfflineBanner(onRetry: catalog.load, busy: catalog.loading)),
-              SliverToBoxAdapter(child: _SearchCard(controller: _search, onChanged: (v) => setState(() => _query = v))),
+              SliverToBoxAdapter(child: Reveal(index: 1, child: _SearchCard(controller: _search, onChanged: (v) => setState(() => _query = v)))),
               if (_query.trim().isEmpty) ...[
-                SliverToBoxAdapter(child: _Categories(onTap: (section) => openExplore(context, section))),
+                SliverToBoxAdapter(child: Reveal(index: 2, child: _Categories(onTap: (section) => openExplore(context, section)))),
                 if (trips == null)
                   SliverToBoxAdapter(
                     child: catalog.loading || !catalog.failed
@@ -81,7 +82,7 @@ class _HomeTabState extends State<HomeTab> {
                   )
                 else ...[
                   if (trips.isNotEmpty) ..._featured(context, trips),
-                  SliverToBoxAdapter(child: _PrivateTripBanner()),
+                  SliverToBoxAdapter(child: Reveal(index: 4, child: _PrivateTripBanner())),
                   if ((catalog.places ?? []).isNotEmpty) ..._places(context, catalog.places!),
                 ],
               ],
@@ -121,11 +122,11 @@ class _HomeTabState extends State<HomeTab> {
             padding: const EdgeInsets.symmetric(horizontal: Gap.page),
             itemCount: list.length,
             separatorBuilder: (_, __) => const SizedBox(width: 14),
-            itemBuilder: (_, i) => TripHeroCard(
+            itemBuilder: (_, i) => Reveal(index: i, axis: Axis.horizontal, child: TripHeroCard(
               trip: list[i],
               width: MediaQuery.of(context).size.width * 0.78,
               onTap: () => _openTrip(list[i]),
-            ),
+            )),
           ),
         ),
       ),
@@ -151,11 +152,11 @@ class _HomeTabState extends State<HomeTab> {
               padding: const EdgeInsets.symmetric(horizontal: Gap.page),
               itemCount: places.length.clamp(0, 10),
               separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (_, i) => PlaceCard(
+              itemBuilder: (_, i) => Reveal(index: i, axis: Axis.horizontal, child: PlaceCard(
                 place: places[i],
                 width: 150,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlaceDetailsScreen(place: places[i]))),
-              ),
+              )),
             ),
           ),
         ),
@@ -208,7 +209,7 @@ class _HomeTabState extends State<HomeTab> {
           sliver: SliverList.separated(
             itemCount: shown.length,
             separatorBuilder: (_, __) => const SizedBox(height: Gap.lg),
-            itemBuilder: (_, i) => TripCard(trip: shown[i], onTap: () => _openTrip(shown[i])),
+            itemBuilder: (_, i) => Reveal(index: i, child: TripCard(trip: shown[i], onTap: () => _openTrip(shown[i]))),
           ),
         ),
     ];
@@ -235,7 +236,7 @@ class _HomeTabState extends State<HomeTab> {
               separatorBuilder: (_, __) => const SizedBox(width: 10),
               itemBuilder: (_, i) {
                 final g = guides[i];
-                return InkWell(
+                return Pressable(scale: 0.98, child: InkWell(
                   borderRadius: BorderRadius.circular(AppRadius.md),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GuideDetailsScreen(guide: g))),
                   child: Container(
@@ -264,7 +265,7 @@ class _HomeTabState extends State<HomeTab> {
                       ],
                     ),
                   ),
-                );
+                ));
               },
             ),
           ),
@@ -669,7 +670,7 @@ class _PrivateTripBanner extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(Gap.page, Gap.xl, Gap.page, 0),
       child: Material(
         color: Colors.transparent,
-        child: InkWell(
+        child: Pressable(scale: 0.98, child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.xl),
           onTap: () => openPrivateTripRequest(context),
           child: Ink(
@@ -708,13 +709,13 @@ class _PrivateTripBanner extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                    child: Icon(context.isAr ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded, color: AppColors.primary, size: 18),
+                    child: Icon(Icons.arrow_forward_rounded, color: AppColors.primary, size: 18),
                   ),
                 ],
               ),
             ),
           ),
-        ),
+        )),
       ),
     );
   }

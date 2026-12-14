@@ -5,7 +5,7 @@ import { Logo } from "@/components/Logo";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { useLanguage } from "@/lib/i18n";
 import { clearStoredSession } from "@/lib/api";
-import { DashboardSupportChatModal } from "@/components/DashboardSupportChatModal";
+import { openSupport } from "@/lib/floating";
 import { platformConfirm } from "@/components/PlatformAlert";
 import { NotificationBell } from "@/components/NotificationBell";
 import {
@@ -25,7 +25,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   favorites: Heart, company_payment: WalletCards, admins: Shield,
 };
 
-export type NavItem = { id: string; label: string; icon: string; badge?: string | number; group?: string };
+export type NavItem = { id: string; label: string; icon: ReactNode; badge?: string | number; group?: string };
 
 export function DashboardShell({
   role,
@@ -49,7 +49,6 @@ export function DashboardShell({
 }) {
   const [open, setOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
-  const [showSupportChat, setShowSupportChat] = useState(false);
   const { dir, language } = useLanguage();
   const isAr = language === 'ar';
 
@@ -65,19 +64,20 @@ export function DashboardShell({
     if (!ok) window.location.replace("/auth/login");
   }, [role]);
 
-  // All tabs of the site share one stored session: signing in to another account in another tab replaces this
-  // dashboard's token, and its requests would then be refused. Notice it and send this tab to sign in again.
+  // Each tab keeps its own account (lib/session.ts), so other tabs signing in do not touch this one. This tab's own
+  // session can still end (signed out here, or the server refused the token): then it is sent to sign in again.
   useEffect(() => {
     let warned = false;
     const check = () => {
       if (warned) return;
       const stored = sessionGet("dalni_role");
-      if (stored === role) return;
+      // the admin may open the other dashboards
+      if (stored === role || stored === "admin") return;
       warned = true;
       alert(
         stored
-          ? "تم تسجيل الدخول بحساب آخر في نافذة أخرى من نفس المتصفح، فانتهت جلسة هذه اللوحة. يرجى تسجيل الدخول من جديد."
-          : "انتهت جلستك أو تم تسجيل الخروج من نافذة أخرى. يرجى تسجيل الدخول من جديد."
+          ? "هذه النافذة مسجّلة الآن بحساب آخر. سجّل الدخول من جديد لفتح هذه اللوحة."
+          : "انتهت جلستك. يرجى تسجيل الدخول من جديد."
       );
       window.location.href = "/auth/login";
     };
@@ -99,35 +99,12 @@ export function DashboardShell({
       return;
     }
     if (tab === "support") {
-      if (role !== "admin") setShowSupportChat(true);
-    } else if (nav.some((item) => item.id === tab) && tab !== active) {
-      onNavigate(tab);
+      if (role !== "admin") openSupport();
     }
+    else if (nav.some((item) => item.id === tab) && tab !== active) onNavigate(tab);
     window.scrollTo({ top: 0, behavior: "smooth" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchStr]);
-
-  // Also allow opening the support chat directly via custom event (handles repeated clicks on the same support notification)
-  useEffect(() => {
-    const onOpenSupport = () => {
-      if (role !== "admin") setShowSupportChat(true);
-    };
-    window.addEventListener("delni:open-support", onOpenSupport);
-    return () => window.removeEventListener("delni:open-support", onOpenSupport);
-  }, [role]);
-
-  const closeSupportChat = () => {
-    setShowSupportChat(false);
-    try {
-      const url = new URL(window.location.href);
-      if (url.searchParams.get("tab") === "support" || url.searchParams.has("n")) {
-        if (active && active !== nav[0]?.id) url.searchParams.set("tab", active);
-        else url.searchParams.delete("tab");
-        url.searchParams.delete("n");
-        window.history.replaceState(window.history.state, "", url.href);
-      }
-    } catch {}
-  };
 
   // The open section is kept in the address (?tab=<section>): a refresh reopens it, and every section the user opens
   // is a new history entry, so the browser's Back button returns to the previous section instead of leaving the dashboard.
@@ -206,6 +183,16 @@ export function DashboardShell({
               <House className="w-4 h-4" aria-hidden="true" />
               <span className="hidden sm:inline">{isAr ? "الرئيسية" : "Home"}</span>
             </Link>
+            {/* The admin answers support chats; he does not open one himself */}
+            {role !== "admin" && (
+              <button
+                type="button"
+                onClick={openSupport}
+                className="hidden md:inline-flex items-center gap-2 px-3 h-9 rounded-xl border border-border bg-white text-xs font-bold hover:border-primary/40 transition cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden="true" /> {isAr ? "الدعم" : "Support"}
+              </button>
+            )}
             <LanguageToggle variant="light" />
             <NotificationBell />
             <div className="flex items-center gap-2.5 px-3 border-x border-border">
@@ -373,7 +360,7 @@ export function DashboardShell({
                 <button
                   type="button"
                   onClick={() => {
-                    setShowSupportChat(true);
+                    openSupport();
                     setOpen(false);
                   }}
                   className="mt-3 inline-flex items-center gap-1.5 text-xs font-black px-3.5 py-1.5 rounded-lg transition cursor-pointer shadow-xs hover:opacity-95"
@@ -394,35 +381,9 @@ export function DashboardShell({
         </aside>
 
         {/* Main */}
-        <main ref={mainRef} className="flex-1 min-w-0 p-4 md:p-8">{children}</main>
+        <main ref={mainRef} className="flex-1 min-w-0 p-4 pb-28 md:p-8 md:pb-28">{children}</main>
       </div>
 
-      {/* Floating Support Launcher (for all actors except Admin) */}
-      {role !== "admin" && (
-        <button
-          type="button"
-          onClick={() => (showSupportChat ? closeSupportChat() : setShowSupportChat(true))}
-          aria-label={isAr ? "الدعم المباشر" : "Live Support"}
-          title={isAr ? "الدعم المباشر" : "Live Support"}
-          aria-expanded={showSupportChat}
-          className={`fixed bottom-6 ${isAr ? "left-6" : "right-6"} z-[90] grid place-items-center w-[60px] h-[60px] rounded-full text-white bg-gradient-to-l from-[#EE8A45] to-[#D2621F] shadow-[0_12px_30px_-10px_rgba(210,98,31,0.8)] ring-1 ring-white/25 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-10px_rgba(210,98,31,0.9)] active:translate-y-0 active:scale-[0.95] cursor-pointer`}
-        >
-          {showSupportChat ? (
-            <X className="w-6 h-6" strokeWidth={2.5} />
-          ) : (
-            <MessageCircle className="w-7 h-7" strokeWidth={2} />
-          )}
-        </button>
-      )}
-
-      {/* Embedded Live Support Chat Modal */}
-      <DashboardSupportChatModal
-        open={showSupportChat}
-        onClose={closeSupportChat}
-        userName={userName}
-        userRole={roleLabel}
-        role={role}
-      />
     </div>
   );
 }
@@ -438,7 +399,7 @@ export function StatCard({
   label: string;
   value: string | number;
   hint?: string;
-  icon: string;
+  icon: ReactNode;
   tone?: "sea" | "sun" | "clay" | "green";
   onClick?: () => void;
 }) {

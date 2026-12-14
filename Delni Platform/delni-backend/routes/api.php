@@ -119,6 +119,8 @@ Route::middleware('role:tourist')->group(function () {
     Route::post('/reviews', [ReviewController::class, 'store']);
     Route::get('/favorites', [FavoriteController::class, 'index']);
     Route::post('/favorites', [FavoriteController::class, 'toggle']);
+    // The tourist deletes their own account: personal data wiped, bookings kept anonymously (App\Support\DataRetention)
+    Route::post('/auth/delete-account', [AuthController::class, 'deleteAccount']);
 });
 
 // --- Guide ---
@@ -167,6 +169,8 @@ Route::middleware('role:admin')->group(function () {
 
     Route::post('/places', [PlaceController::class, 'save']);
     Route::post('/guides/{licenseNumber}/verify', [GuideController::class, 'verify']);
+    // The guide's licence document itself (lists carry only a marker, since the file is several MB)
+    Route::get('/guides/{licenseNumber}/certificate', [GuideController::class, 'certificate']);
     Route::get('/tourists', [TouristController::class, 'index']);
     Route::put('/tourists/{touristId}/status', [TouristController::class, 'updateStatus']);
     Route::post('/hotels', [FacilityController::class, 'saveHotel']);

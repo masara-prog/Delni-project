@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef } from "react";
-import { ArrowUp, Headphones, X } from "lucide-react";
+import { ArrowUp, Bot, Headphones, Shield, X } from "lucide-react";
 import { getOrCreateUserSession, sendUserMessage, retryUserMessage, pullUserSession, type ChatSession } from "@/lib/supportChat";
 import { useLanguage } from "@/lib/i18n";
+
+// Fired when a floating chat window (support or the Delni assistant) opens
+export const FLOATING_OPEN_EVENT = "dalni:floating-chat-open";
 
 export function DashboardSupportChatModal({
   open,
@@ -9,14 +12,15 @@ export function DashboardSupportChatModal({
   userName,
   userRole,
   role,
-  bottomClass = "bottom-[92px]",
+  sideClass,
 }: {
   open: boolean;
   onClose: () => void;
   userName: string;
   userRole: string;
   role: string;
-  bottomClass?: string;
+  // Tailwind classes placing the window on its side of the screen (the same side as its launcher)
+  sideClass: string;
 }) {
   const { language, dir } = useLanguage();
   const isAr = language === "ar";
@@ -45,7 +49,7 @@ export function DashboardSupportChatModal({
     };
 
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === "dalni_chat_sessions" && e.newValue) {
+      if (e.key?.startsWith("dalni_chat_sessions") && e.newValue) {
         try {
           const all: ChatSession[] = JSON.parse(e.newValue);
           const updated = all.find((s) => s.id === sessionId || s.user_name === userName);
@@ -63,6 +67,20 @@ export function DashboardSupportChatModal({
       window.removeEventListener("storage", handleStorage);
     };
   }, [open, sessionId, userName, userRole]);
+
+  // The support window and the Delni assistant float on opposite sides; on a narrow screen they would cover each
+  // other, so opening one closes the other there
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    window.dispatchEvent(new CustomEvent(FLOATING_OPEN_EVENT, { detail: "support" }));
+    const other = (e: Event) => {
+      if ((e as CustomEvent).detail !== "support" && window.innerWidth < 900) closeRef.current();
+    };
+    window.addEventListener(FLOATING_OPEN_EVENT, other);
+    return () => window.removeEventListener(FLOATING_OPEN_EVENT, other);
+  }, [open]);
 
   // Auto scroll to bottom
   useEffect(() => {
@@ -84,19 +102,21 @@ export function DashboardSupportChatModal({
   };
 
   const quickPrompts = [
-    "🚨 مشكلة عاجلة بحاجة لمساعدة الإدارة",
-    "💳 استفسار بخصوص الدفع أو المستحقات",
-    "📅 تعديل موعد رحلة أو بيانات حسابي",
-    "⭐ اقتراح لتحسين خدمات المنصة",
+    "مشكلة عاجلة بحاجة لمساعدة الإدارة",
+    "استفسار بخصوص الدفع أو المستحقات",
+    "تعديل موعد رحلة أو بيانات حسابي",
+    "اقتراح لتحسين خدمات المنصة",
   ];
 
-  const side = isAr ? "left-6" : "right-6";
-
   return (
+    // A floating window at the screen edge (like the Delni assistant): no backdrop, so the dashboard behind it stays usable
     <div
       dir={dir}
-      style={{ transformOrigin: isAr ? "bottom left" : "bottom right", animation: "delni-support-in 220ms var(--ease-out) both" }}
-      className={`fixed ${bottomClass} ${side} z-[95] w-[92vw] max-w-[390px] h-[72vh] max-h-[560px] flex flex-col overflow-hidden rounded-[28px] bg-white text-[#0B1B2B] ring-1 ring-black/[0.08] shadow-[0_30px_70px_-25px_rgba(11,27,43,0.45)]`}
+      role="dialog"
+      data-floating
+      aria-label={isAr ? "محادثة الدعم مع إدارة دلّني" : "Support chat with Delni admin"}
+      style={{ transformOrigin: isAr ? "bottom right" : "bottom left", animation: "delni-support-in 220ms var(--ease-out) both" }}
+      className={`fixed bottom-[88px] ${sideClass} z-[95] w-[92vw] max-w-[390px] h-[72vh] max-h-[560px] flex flex-col overflow-hidden rounded-[28px] bg-white text-[#0B1B2B] ring-1 ring-black/[0.08] shadow-[0_30px_70px_-25px_rgba(11,27,43,0.45)]`}
     >
       <style>{`@keyframes delni-support-in{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}`}</style>
 
@@ -132,7 +152,7 @@ export function DashboardSupportChatModal({
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           {isAr ? "فريق الإدارة متصل الآن" : "Support team online"}
         </span>
-        <span className="text-[#9A6B4C] font-semibold">{isAr ? "تواصل مباشر وسريع" : "Fast live chat"}</span>
+        <span className="text-[#9A6B4C] font-semibold">{isAr ? "يصلك إشعار عند رد الإدارة" : "You get a notification when we reply"}</span>
       </div>
 
       {/* Messages Body */}
@@ -155,7 +175,7 @@ export function DashboardSupportChatModal({
                   <div className={`text-[10.5px] font-extrabold mb-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full ${
                     isAdmin ? "bg-[#FFF1E6] text-[#C25B1E]" : "bg-blue-100/80 text-blue-700"
                   }`}>
-                    <span>{isAdmin ? "🛡️" : "🤖"}</span>
+                    {isAdmin ? <Shield className="w-3 h-3" aria-hidden="true" /> : <Bot className="w-3 h-3" aria-hidden="true" />}
                     <span>
                       {isAdmin
                         ? (isAr ? "مشرف إدارة دلّني" : "Delni Admin")

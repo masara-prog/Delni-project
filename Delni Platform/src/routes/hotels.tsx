@@ -1550,7 +1550,7 @@ function HotelsPage() {
                           </span>
                           {(h.discountPct ?? 0) > 0 && (
                             <span className="px-3 py-1 rounded-full bg-gradient-to-l from-[#D96B27] to-[#C56A3D] text-white text-[11px] font-black shadow-lg">
-                              {isAr ? `خصم ${h.discountPct}% لعملاء دلّني` : `${h.discountPct}% off with Dalni`}
+                              {isAr ? `خصم ${h.discountPct}% لعملاء دلّني` : `${h.discountPct}% off with Delni`}
                             </span>
                           )}
                         </div>
@@ -1663,6 +1663,10 @@ function HotelsPage() {
         hotel={selectedHotel}
         open={Boolean(selectedHotel)}
         onClose={() => setSelectedHotel(null)}
+        onOpenNearby={(id) => {
+          const found = hotels.find((h) => String(h.id) === id);
+          if (found) setSelectedHotel(found);
+        }}
       />
 
       <Footer />

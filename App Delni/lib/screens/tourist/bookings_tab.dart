@@ -9,11 +9,12 @@ import '../../models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/delni_image.dart';
 import '../../widgets/states.dart';
-import '../shared/support_screens.dart';
+import '../shared/login_prompt.dart';
 import 'detail_widgets.dart';
 import 'private_trip_screen.dart';
 import 'tourist_shell.dart';
 import '../../widgets/contact.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/slideshow.dart';
 
 /// The tourist's tickets (GET /bookings/tourist/{id}) and private-trip requests (GET /private-trips).
@@ -288,7 +289,7 @@ class _TicketCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.xl),
         clipBehavior: Clip.antiAlias,
         elevation: 0,
-        child: InkWell(
+        child: Pressable(scale: 0.98, child: InkWell(
           onTap: () => _showTicket(context, b, onChanged),
           child: Column(
             children: [
@@ -322,7 +323,7 @@ class _TicketCard extends StatelessWidget {
                                   spacing: 6,
                                   runSpacing: 4,
                                   children: [
-                                    _HeaderChip(context.tr('🎫 تذكرة إلكترونية', '🎫 E-ticket')),
+                                    _HeaderChip(context.tr('تذكرة إلكترونية', 'E-ticket')),
                                     _HeaderChip(b.kind == 'weekly' ? context.tr('أسبوعية', 'Weekly') : context.tr('يومية', 'Daily')),
                                   ],
                                 ),
@@ -380,7 +381,7 @@ class _TicketCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
+        )),
       ),
     );
   }
@@ -528,7 +529,7 @@ Future<void> _showTicket(BuildContext context, Booking b, VoidCallback onChanged
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Wrap(spacing: 6, runSpacing: 6, children: [
-                                _BandChip(ctx.tr('🎫 تذكرة إلكترونية', '🎫 E-ticket')),
+                                _BandChip(ctx.tr('تذكرة إلكترونية', 'E-ticket')),
                                 _BandChip(b.kind == 'weekly' ? ctx.tr('رحلة أسبوعية', 'Weekly trip') : ctx.tr('رحلة يومية', 'Day trip')),
                               ]),
                               const SizedBox(height: 8),
@@ -546,8 +547,9 @@ Future<void> _showTicket(BuildContext context, Booking b, VoidCallback onChanged
                             color: b.isCancelled ? AppColors.destructive : const Color(0xFF34D399),
                             borderRadius: BorderRadius.circular(30),
                           ),
-                          child: Text(
-                            b.isCancelled ? '✕ ${ctx.sv(b.status)}' : ctx.tr('✓ مؤكدة', '✓ Confirmed'),
+                          child: IconLabel(
+                            icon: b.isCancelled ? Icons.cancel_rounded : Icons.check_circle_rounded,
+                            label: b.isCancelled ? ctx.sv(b.status) : ctx.tr('مؤكدة', 'Confirmed'),
                             style: TextStyle(color: b.isCancelled ? Colors.white : AppColors.navy, fontSize: 11.5, fontWeight: FontWeight.w900),
                           ),
                         ),
@@ -591,12 +593,12 @@ Future<void> _showTicket(BuildContext context, Booking b, VoidCallback onChanged
                         children: [
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(ctx.tr('👥 المقاعد', '👥 Seats'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF0E8C74))),
+                              Text(ctx.tr('المقاعد', 'Seats'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF0E8C74))),
                               Text(ctx.tr('${b.seats} ${b.seats == 1 ? 'مقعد' : 'مقاعد'}', '${b.seats} seat${b.seats == 1 ? '' : 's'}'), style: AppText.h3),
                             ]),
                           ),
                           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                            Text(ctx.tr('💰 الإجمالي', '💰 Total'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF0E8C74))),
+                            Text(ctx.tr('الإجمالي', 'Total'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF0E8C74))),
                             Text(ctx.money(b.totalPrice), style: AppText.h3),
                             Text(b.isPaid ? ctx.tr('مدفوع', 'Paid') : ctx.tr('يُدفع نقداً بمقر الشركة', 'Pay in cash at the office'),
                                 style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: b.isPaid ? const Color(0xFF047857) : const Color(0xFFB45309))),
@@ -646,7 +648,7 @@ Future<void> _showTicket(BuildContext context, Booking b, VoidCallback onChanged
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     color: const Color(0xFFF8FAFC),
                     child: Text(
-                      ctx.tr('💡 يُرجى التواجد بنقطة الانطلاق قبل 30 دقيقة من الموعد', '💡 Please be at the departure point 30 minutes early'),
+                      ctx.tr('يُرجى التواجد بنقطة الانطلاق قبل 30 دقيقة من الموعد', 'Please be at the departure point 30 minutes early'),
                       style: AppText.caption.copyWith(fontSize: 11.5),
                     ),
                   ),
@@ -921,11 +923,11 @@ List<String> _ticketPhotos(BuildContext context, Booking b) {
 const _starGold = Color(0xFFF59E0B);
 
 String _starsLabel(BuildContext context, int n) => switch (n) {
-      5 => context.tr('ممتازة جداً 🌟', 'Excellent 🌟'),
-      4 => context.tr('جيدة جداً 👍', 'Very good 👍'),
-      3 => context.tr('مقبولة 👌', 'Okay 👌'),
-      2 => context.tr('تحتاج تحسين ⚠️', 'Needs work ⚠️'),
-      _ => context.tr('غير مرضية 👎', 'Disappointing 👎'),
+      5 => context.tr('ممتازة جداً', 'Excellent'),
+      4 => context.tr('جيدة جداً', 'Very good'),
+      3 => context.tr('مقبولة', 'Okay'),
+      2 => context.tr('تحتاج تحسين', 'Needs work'),
+      _ => context.tr('غير مرضية', 'Disappointing'),
     };
 
 /// "History" shortcut under the upcoming tickets.
@@ -940,7 +942,7 @@ class _HistoryLink extends StatelessWidget {
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: InkWell(
+      child: Pressable(scale: 0.98, child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: onTap,
         child: Container(
@@ -957,7 +959,7 @@ class _HistoryLink extends StatelessWidget {
                     Text(context.tr('سجل رحلاتك السابقة', 'Your trip history'), style: AppText.label),
                     Text(
                       awaiting > 0
-                          ? context.tr('$count رحلة · $awaiting تنتظر تقييمك ⭐', '$count trips · $awaiting waiting for your rating ⭐')
+                          ? context.tr('$count رحلة · $awaiting تنتظر تقييمك', '$count trips · $awaiting waiting for your rating')
                           : context.tr('$count رحلة في السجل', '$count trips in history'),
                       style: AppText.caption.copyWith(color: awaiting > 0 ? AppColors.brandOrange : null, fontWeight: FontWeight.w700),
                     ),
@@ -968,7 +970,7 @@ class _HistoryLink extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -1024,8 +1026,8 @@ class _HistorySummary extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
               child: Text(
-                context.tr('⭐ اضغط على النجوم في بطاقة الرحلة لتقييمها، فرأيك يساعد السياح الآخرين.',
-                    '⭐ Tap the stars on a trip to rate it — it helps other travellers.'),
+                context.tr('اضغط على النجوم في بطاقة الرحلة لتقييمها، فرأيك يساعد السياح الآخرين.',
+                    'Tap the stars on a trip to rate it — it helps other travellers.'),
                 style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700, height: 1.5),
               ),
             ),
@@ -1060,7 +1062,7 @@ class _HistoryCard extends StatelessWidget {
     );
     if (result == null || !context.mounted) return;
     onReviewed(result);
-    showAppSnack(context, context.tr('شكراً لك! تم حفظ تقييمك ⭐', 'Thank you! Your rating is saved ⭐'), tone: Tone.success);
+    showAppSnack(context, context.tr('شكراً لك! تم حفظ تقييمك', 'Thank you! Your rating is saved'), tone: Tone.success);
   }
 
   @override
@@ -1070,14 +1072,14 @@ class _HistoryCard extends StatelessWidget {
     final (chipColor, chipText, chipLabel) = cancelled
         ? (AppColors.destructive, Colors.white, context.sv(b.status))
         : b.attended
-            ? (const Color(0xFF34D399), AppColors.navy, context.tr('✓ شاركت فيها', '✓ Attended'))
-            : (const Color(0xFFBAE6FD), AppColors.navy, context.tr('✓ رحلة منتهية', '✓ Completed'));
+            ? (const Color(0xFF34D399), AppColors.navy, context.tr('شاركت فيها', 'Attended'))
+            : (const Color(0xFFBAE6FD), AppColors.navy, context.tr('رحلة منتهية', 'Completed'));
 
     final card = Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(AppRadius.xl),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: Pressable(scale: 0.98, child: InkWell(
         onTap: onOpenTicket,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1114,7 +1116,7 @@ class _HistoryCard extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                               decoration: BoxDecoration(color: chipColor, borderRadius: BorderRadius.circular(30)),
-                              child: Text(chipLabel, style: TextStyle(color: chipText, fontSize: 10.5, fontWeight: FontWeight.w900)),
+                              child: IconLabel(icon: cancelled ? Icons.cancel_rounded : Icons.check_circle_rounded, iconSize: 12, label: chipLabel, style: TextStyle(color: chipText, fontSize: 10.5, fontWeight: FontWeight.w900)),
                             ),
                           ],
                         ),
@@ -1145,18 +1147,18 @@ class _HistoryCard extends StatelessWidget {
                       decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(12)),
                       child: Text(
                         cancelled
-                            ? context.tr('🚫 أُلغي هذا الحجز، لذلك لا يمكن تقييم الرحلة.', '🚫 This booking was cancelled, so it cannot be rated.')
+                            ? context.tr('أُلغي هذا الحجز، لذلك لا يمكن تقييم الرحلة.', 'This booking was cancelled, so it cannot be rated.')
                             : !b.isFinished
-                                ? context.tr('⏳ التقييم يُتاح بعد انتهاء الرحلة.', '⏳ Rating opens once the trip is over.')
-                                : context.tr('ℹ️ التقييم متاح لمن حضر الرحلة فقط (يُسجَّل الحضور عند تأكيد التذكرة بمكتب الشركة).',
-                                    'ℹ️ Only travellers whose attendance was recorded can rate the trip.'),
+                                ? context.tr('التقييم يُتاح بعد انتهاء الرحلة.', 'Rating opens once the trip is over.')
+                                : context.tr('التقييم متاح لمن حضر الرحلة فقط (يُسجَّل الحضور عند تأكيد التذكرة بمكتب الشركة).',
+                                    'Only travellers whose attendance was recorded can rate the trip.'),
                         style: AppText.caption.copyWith(fontSize: 11.5, height: 1.5),
                       ),
                     ),
             ),
           ],
         ),
-      ),
+      )),
     );
 
     return TweenAnimationBuilder<double>(
@@ -1271,7 +1273,7 @@ class _ReviewSheetState extends State<_ReviewSheet> with SingleTickerProviderSta
   // the face pops each time the rating changes
   late final AnimationController _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
 
-  static const _faces = ['😞', '😕', '😐', '😊', '🤩'];
+  static const _faces = [Icons.sentiment_very_dissatisfied_rounded, Icons.sentiment_dissatisfied_rounded, Icons.sentiment_neutral_rounded, Icons.sentiment_satisfied_rounded, Icons.sentiment_very_satisfied_rounded];
     static const _inks = [Color(0xFFB91C1C), Color(0xFFC2410C), Color(0xFFA16207), Color(0xFF15803D), Color(0xFF047857)];
 
   // Quick words: good things for 4–5 stars, things to improve below that
@@ -1359,11 +1361,18 @@ class _ReviewSheetState extends State<_ReviewSheet> with SingleTickerProviderSta
             const SizedBox(height: 6),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
-              child: Text(
-                '${_faces[k]}  ${_starsLabel(context, _stars).replaceAll(RegExp(r'\s*[^\s؀-ۿa-zA-Z]+$'), '')}',
+              child: Row(
                 key: ValueKey(_stars),
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: _inks[k]),
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(_faces[k], size: 20, color: _inks[k]),
+                  const SizedBox(width: 6),
+                  Text(
+                    _starsLabel(context, _stars),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: _inks[k]),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: Gap.lg),
@@ -1453,7 +1462,7 @@ class _ReviewSheetState extends State<_ReviewSheet> with SingleTickerProviderSta
               ),
             ),
             const SizedBox(height: Gap.lg),
-            Text(context.tr('شكراً لك! 🎉', 'Thank you! 🎉'), style: AppText.h2),
+            Text(context.tr('شكراً لك!', 'Thank you!'), style: AppText.h2),
             const SizedBox(height: 4),
             Text(
               context.tr('تم حفظ تقييمك ويساعد السياح الآخرين على الاختيار.', 'Your rating is saved and helps other travellers choose.'),

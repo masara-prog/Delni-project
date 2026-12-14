@@ -6,11 +6,11 @@ import { useLanguage } from "@/lib/i18n";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { RestaurantDetailsModal } from "@/components/RestaurantDetailsModal";
 import { apiGetRestaurants } from "@/lib/api";
-import { Search, MapPin, X, UtensilsCrossed, Clock, Heart, Phone, ChevronLeft, SearchX } from "lucide-react";
+import { Search, MapPin, X, UtensilsCrossed, Clock, Heart, Phone, ChevronLeft, SearchX, ArrowUpDown, LocateFixed, BadgePercent, Star, Loader2 } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { NearbyBar } from "@/components/NearbyBar";
-import { formatDistance, orderByDistance, useNearby } from "@/lib/nearby";
+import { formatDistance, orderByDistance, useNearby, LIBYA_CITIES } from "@/lib/nearby";
 
+import { AppIcon } from "@/components/AppIcon";
 export const Route = createFileRoute("/restaurants")({
   head: () => ({
     meta: [
@@ -134,10 +134,10 @@ function RestaurantDetailsView({
   const photos = uniquePhotos.slice(0, 4);
 
   const photoCaptions = [
-    { title: isAr ? "الأطباق الرئيسية والأجواء" : "Main Dishes & Ambiance", icon: "🍽️" },
-    { title: isAr ? "الجلسات والديكور الداخلي" : "Seating & Interior Décor", icon: "🛋️" },
-    { title: isAr ? "الضيافة والحلويات والمشروبات" : "Beverages & Traditional Tea", icon: "☕" },
-    { title: isAr ? "الواجهة والموقع الخارجي" : "Exterior & Surroundings", icon: "✨" },
+    { title: isAr ? "الأطباق الرئيسية والأجواء" : "Main Dishes & Ambiance", icon: <AppIcon name="food" /> },
+    { title: isAr ? "الجلسات والديكور الداخلي" : "Seating & Interior Décor", icon: <AppIcon name="sofa" /> },
+    { title: isAr ? "الضيافة والحلويات والمشروبات" : "Beverages & Traditional Tea", icon: <AppIcon name="coffee" /> },
+    { title: isAr ? "الواجهة والموقع الخارجي" : "Exterior & Surroundings", icon: <AppIcon name="sparkles" /> },
   ];
 
   const description =
@@ -195,7 +195,7 @@ function RestaurantDetailsView({
               <div className="flex flex-wrap items-center gap-2.5 text-xs font-black">
                 {/* Type Pill */}
                 <span className="px-3 py-1 rounded-xl bg-orange-500/20 border border-orange-400/30 text-orange-300 font-black flex items-center gap-1.5 shadow-xs">
-                  <span>🍽️</span>
+                  <span><AppIcon name="food" /></span>
                   <span>{restaurant.type}</span>
                 </span>
 
@@ -207,12 +207,12 @@ function RestaurantDetailsView({
 
                 {/* City Tag */}
                 <span className="px-3 py-1 rounded-xl bg-white/10 border border-white/15 text-slate-200 font-black">
-                  📍 {restaurant.city}
+                  <AppIcon name="pin" /> {restaurant.city}
                 </span>
 
                 {/* Hours Tag */}
                 <span className="px-3 py-1 rounded-xl bg-white/5 border border-white/10 text-slate-400 font-bold">
-                  🕒 {restaurant.hours}
+                  <AppIcon name="clock" /> {restaurant.hours}
                 </span>
               </div>
 
@@ -222,7 +222,7 @@ function RestaurantDetailsView({
 
               <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-slate-300 font-semibold">
                 <span className="flex items-center gap-1 text-slate-400">
-                  <span>📍</span>
+                  <span><AppIcon name="pin" /></span>
                   <span>{restaurant.address}</span>
                 </span>
                 <span className="text-slate-600">•</span>
@@ -275,7 +275,7 @@ function RestaurantDetailsView({
               <div className="absolute top-4 right-4 left-4 z-20 flex items-center justify-between pointer-events-none">
                 <div className="flex items-center gap-2 pointer-events-auto">
                   <span className="bg-black/70 backdrop-blur-md text-white text-xs font-black px-3.5 py-1.5 rounded-full border border-white/20 shadow-lg flex items-center gap-1.5">
-                    <span>{photoCaptions[activePhoto]?.icon || "🍽️"}</span>
+                    <span>{photoCaptions[activePhoto]?.icon || <AppIcon name="food" />}</span>
                     <span>{photoCaptions[activePhoto]?.title || (isAr ? `صورة ${activePhoto + 1}` : `Photo ${activePhoto + 1}`)}</span>
                   </span>
                   <span className="hidden sm:inline-flex bg-white/20 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 rounded-full border border-white/20">
@@ -291,7 +291,7 @@ function RestaurantDetailsView({
                   }}
                   className="pointer-events-auto bg-white/90 hover:bg-white text-slate-900 text-xs font-black px-3.5 py-1.5 rounded-full shadow-md transition hover:scale-105 active:scale-95 flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>🔍</span>
+                  <span><AppIcon name="search" /></span>
                   <span>{isAr ? "تكبير واستعراض الشاشة الكاملة" : "Expand Fullscreen"}</span>
                 </button>
               </div>
@@ -370,7 +370,7 @@ function RestaurantDetailsView({
                     {/* Badge & Label */}
                     <div className="absolute bottom-2.5 right-3 left-3 z-10 flex items-center justify-between text-white">
                       <div className="text-[11px] sm:text-xs font-black truncate drop-shadow-md flex items-center gap-1">
-                        <span>{photoCaptions[idx]?.icon || "🍽️"}</span>
+                        <span>{photoCaptions[idx]?.icon || <AppIcon name="food" />}</span>
                         <span>{photoCaptions[idx]?.title || `صورة ${idx + 1}`}</span>
                       </div>
                       {isSelected && (
@@ -415,9 +415,9 @@ function RestaurantDetailsView({
             {/* Interactive Tab Navigator */}
             <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xl">
               {[
-                { id: "overview", label: isAr ? "نبذة وتجربة التذوق" : "Culinary Story", icon: "🍽️" },
-                { id: "features", label: isAr ? "الأجواء والجلسات" : "Atmosphere", icon: "🌟" },
-                { id: "location", label: isAr ? "الموقع والمواعيد" : "Hours & Map", icon: "📍" },
+                { id: "overview", label: isAr ? "نبذة وتجربة التذوق" : "Culinary Story", icon: <AppIcon name="food" /> },
+                { id: "features", label: isAr ? "الأجواء والجلسات" : "Atmosphere", icon: <AppIcon name="star" /> },
+                { id: "location", label: isAr ? "الموقع والمواعيد" : "Hours & Map", icon: <AppIcon name="pin" /> },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -439,7 +439,7 @@ function RestaurantDetailsView({
             {activeTab === "overview" && (
               <div className="rounded-3xl bg-slate-800/60 border border-white/10 p-6 sm:p-8 space-y-4 backdrop-blur-xl animate-in fade-in duration-300 shadow-md">
                 <div className="flex items-center gap-2.5 text-amber-400 font-black text-lg sm:text-xl">
-                  <span>🍽️</span>
+                  <span><AppIcon name="food" /></span>
                   <h2>{isAr ? "نبذة عن المطعم وفلسفة الطهي" : "About the Dining Experience"}</h2>
                 </div>
                 <p className="text-slate-300 text-sm sm:text-base leading-relaxed font-normal">
@@ -449,14 +449,14 @@ function RestaurantDetailsView({
                 {/* Real Database Attributes: Order Type & Specialty */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-white/10">
                   <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/10">
-                    <span className="text-2xl">🥩</span>
+                    <span className="text-2xl"><AppIcon name="beef" /></span>
                     <div>
                       <div className="text-[11px] font-bold text-slate-400">{isAr ? "نوع وتصنيف المأكولات:" : "Cuisine / Order Type:"}</div>
                       <div className="text-sm font-black text-amber-300">{restaurant.type}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/10">
-                    <span className="text-2xl">🔥</span>
+                    <span className="text-2xl"><AppIcon name="flame" /></span>
                     <div>
                       <div className="text-[11px] font-bold text-slate-400">{isAr ? "التخصص والطلب الأكثر طلباً:" : "Primary Specialty:"}</div>
                       <div className="text-sm font-black text-[#D96B27]">{restaurant.specialty}</div>
@@ -470,7 +470,7 @@ function RestaurantDetailsView({
             {activeTab === "features" && (
               <div className="rounded-3xl bg-slate-800/60 border border-white/10 p-6 sm:p-8 space-y-5 backdrop-blur-xl animate-in fade-in duration-300 shadow-md">
                 <div className="flex items-center gap-2.5 text-amber-400 font-black text-lg sm:text-xl">
-                  <span>🌟</span>
+                  <span><AppIcon name="star" /></span>
                   <h2>{isAr ? "المميزات وتجهيزات الجلسات" : "Dining Atmosphere & Amenities"}</h2>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -493,21 +493,21 @@ function RestaurantDetailsView({
             {activeTab === "location" && (
               <div className="rounded-3xl bg-slate-800/60 border border-white/10 p-6 sm:p-8 space-y-5 backdrop-blur-xl animate-in fade-in duration-300 shadow-md">
                 <div className="flex items-center gap-2.5 text-amber-400 font-black text-lg sm:text-xl">
-                  <span>📍</span>
+                  <span><AppIcon name="pin" /></span>
                   <h2>{isAr ? "الموقع الجغرافي وساعات العمل" : "Location & Operating Hours"}</h2>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
                   <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
                     <div className="text-slate-400 font-bold flex items-center gap-1.5">
-                      <span>🕒</span>
+                      <span><AppIcon name="clock" /></span>
                       <span>{isAr ? "ساعات العمل اليومية:" : "Daily Hours:"}</span>
                     </div>
                     <div className="font-black text-white text-base">{restaurant.hours}</div>
                   </div>
                   <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
                     <div className="text-slate-400 font-bold flex items-center gap-1.5">
-                      <span>💡</span>
+                      <span><AppIcon name="idea" /></span>
                       <span>{isAr ? "أفضل أوقات الزيارة:" : "Best Visiting Time:"}</span>
                     </div>
                     <div className="font-black text-amber-300">
@@ -522,7 +522,7 @@ function RestaurantDetailsView({
                 <div className="p-5 rounded-2xl bg-amber-950/40 border border-amber-400/30 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="space-y-1 text-right w-full sm:w-auto">
                     <div className="text-sm font-black text-white flex items-center gap-2">
-                      <span>🗺️</span>
+                      <span><AppIcon name="map" /></span>
                       <span>{isAr ? "الوصول عبر خرائط Google" : "Google Maps Navigation"}</span>
                     </div>
                     <div className="text-xs text-slate-400 font-medium">
@@ -554,18 +554,18 @@ function RestaurantDetailsView({
 
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-black border border-amber-400/30">
-                  <span>🏷️</span>
+                  <span><AppIcon name="tag" /></span>
                   <span>{isAr ? "ضيافة خاصة لرواد دلّني" : "Exclusive Dallani Perk"}</span>
                 </div>
                 <div className="text-xl sm:text-2xl font-black text-white">
                   {(restaurant.discountPct ?? 0) > 0
-                    ? (isAr ? `خصم ${restaurant.discountPct}% لرواد دلّني` : `${restaurant.discountPct}% off for Dalni visitors`)
+                    ? (isAr ? `خصم ${restaurant.discountPct}% لرواد دلّني` : `${restaurant.discountPct}% off for Delni visitors`)
                     : (isAr ? "تواصل مباشرة مع المطعم" : "Contact the restaurant directly")}
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed font-medium">
                   {isAr
                     ? "أبلغ المضيف أو أرسل استفسارك لحجز طاولتك موضحاً أنك من رواد (منصة دلّني) للاستفادة من الخصم."
-                    : "Mention Dalni upon arrival or booking to claim the discount."}
+                    : "Mention Delni upon arrival or booking to claim the discount."}
                 </p>
               </div>
 
@@ -575,7 +575,7 @@ function RestaurantDetailsView({
                   href={`tel:${restaurant.phone}`}
                   className="w-full py-3.5 px-4 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs sm:text-sm transition flex items-center justify-center gap-2.5 shadow-md active:scale-98 cursor-pointer"
                 >
-                  <span className="text-base">📞</span>
+                  <span className="text-base"><AppIcon name="phone" /></span>
                   <span>{isAr ? `اتصال مباشر وحجز طاولة (${restaurant.phone})` : `Call Restaurant (${restaurant.phone})`}</span>
                 </a>
 
@@ -587,7 +587,7 @@ function RestaurantDetailsView({
                   rel="noreferrer"
                   className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm transition flex items-center justify-center gap-2.5 shadow-md active:scale-98 cursor-pointer"
                 >
-                  <span className="text-base">💬</span>
+                  <span className="text-base"><AppIcon name="chat" /></span>
                   <span>{isAr ? "مراسلة واستعلام عبر واتساب" : "WhatsApp Table Reservation"}</span>
                 </a>
 
@@ -599,7 +599,7 @@ function RestaurantDetailsView({
                   rel="noreferrer"
                   className="w-full py-3 px-4 rounded-2xl bg-white/10 hover:bg-white/20 text-slate-200 font-black text-xs transition flex items-center justify-center gap-2 border border-white/15"
                 >
-                  <span>📍</span>
+                  <span><AppIcon name="pin" /></span>
                   <span>{isAr ? "عرض الموقع في خرائط Google" : "Open in Google Maps"}</span>
                 </a>
               </div>
@@ -607,15 +607,15 @@ function RestaurantDetailsView({
               {/* Verified Quick Stats */}
               <div className="pt-4 border-t border-white/10 text-xs text-slate-400 space-y-2.5 font-bold">
                 <div className="flex items-center justify-between">
-                  <span>🍽️ {isAr ? "نوع الجلسات:" : "Seating:"}</span>
+                  <span><AppIcon name="food" /> {isAr ? "نوع الجلسات:" : "Seating:"}</span>
                   <span className="text-amber-300 font-black">{isAr ? "عائلية + خاصة + شبابية" : "Family & Private"}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>💳 {isAr ? "طرق الدفع:" : "Payment:"}</span>
+                  <span><AppIcon name="card" /> {isAr ? "طرق الدفع:" : "Payment:"}</span>
                   <span className="text-white font-black">{isAr ? "نقداً، بطاقات، سداد، تداول" : "Cash, Cards, Sadad"}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>🚗 {isAr ? "مواقف السيارات:" : "Parking:"}</span>
+                  <span><AppIcon name="car" /> {isAr ? "مواقف السيارات:" : "Parking:"}</span>
                   <span className="text-emerald-400 font-black">{isAr ? "متوفرة ومجانية" : "Free Onsite"}</span>
                 </div>
               </div>
@@ -786,6 +786,11 @@ function RestaurantsPage() {
   const [city, setCity] = useState("all");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  // Extra ways to narrow and order the list (all combine with the category, city and search)
+  const [sortBy, setSortBy] = useState<"near" | "rating" | "discount" | "name">("near");
+  const [onlyDiscount, setOnlyDiscount] = useState(false);
+  const [onlyRated, setOnlyRated] = useState(false);
+  const [onlyNearMe, setOnlyNearMe] = useState(false);
   const [selectedRest, setSelectedRest] = useState<Restaurant | null>(null);
   const [likedMap, setLikedMap] = useState<Record<string, boolean>>({});
   const [customRestaurants, setCustomRestaurants] = useState<Restaurant[]>([]);
@@ -857,48 +862,90 @@ function RestaurantsPage() {
     }
   }, [restaurants]);
 
-  const cities = useMemo(
-    () => [
-      { key: "all", label: isAr ? "جميع المدن والمناطق" : "All Cities" },
-      { key: isAr ? "طرابلس" : "Tripoli", label: isAr ? "طرابلس" : "Tripoli" },
-      { key: isAr ? "بنغازي" : "Benghazi", label: isAr ? "بنغازي" : "Benghazi" },
-      { key: isAr ? "شحات" : "Shahhat", label: isAr ? "شحات (الجبل الأخضر)" : "Shahhat (Cyrene)" },
-      { key: isAr ? "غدامس" : "Ghadames", label: isAr ? "غدامس" : "Ghadames" },
-      { key: isAr ? "الخمس" : "Al-Khoms", label: isAr ? "الخمس (لبدة الكبرى)" : "Al-Khoms (Leptis)" },
-    ],
-    [isAr],
-  );
+  // The cities that really have restaurants, with how many each has
+  const cities = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of restaurants) {
+      if (r.partnership_status === "موقوف" || !r.city.trim()) continue;
+      const c = r.city.trim();
+      counts.set(c, (counts.get(c) || 0) + 1);
+    }
+    return [...counts.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "ar")).map(([name, count]) => ({ name, count }));
+  }, [restaurants]);
+
+  const anyFilter = !!selectedCategory || !!searchQuery.trim() || city !== "all" || onlyDiscount || onlyRated || onlyNearMe;
+  // Using any filter shows the list (the page stays a category picker until then)
+  useEffect(() => {
+    if (anyFilter && !selectedCategory) setSelectedCategory("all");
+  }, [anyFilter, selectedCategory]);
 
   const matching = useMemo(() => {
-    // Under the requested rules: DO NOT SHOW RESTAURANTS UNTIL A CATEGORY IS CLICKED (or searched)
-    if (!selectedCategory && !searchQuery.trim()) return [];
-
+    if (!selectedCategory) return [];
+    const q = searchQuery.trim().toLowerCase();
     return restaurants.filter((r) => {
-      // Exclude suspended/inactive restaurants from public platform display
+      // Suspended restaurants are not shown on the platform
       if (r.partnership_status === "موقوف") return false;
-      const matchCategory = !selectedCategory || selectedCategory === "all" || r.category === selectedCategory;
-      const matchCity = city === "all" || r.city.toLowerCase().includes(city.toLowerCase());
-      const q = searchQuery.trim().toLowerCase();
-      const matchSearch =
-        !q ||
-        r.name.toLowerCase().includes(q) ||
-        r.city.toLowerCase().includes(q) ||
-        r.address.toLowerCase().includes(q) ||
-        r.specialty.toLowerCase().includes(q);
-      return matchCategory && matchCity && matchSearch;
+      if (selectedCategory !== "all" && r.category !== selectedCategory) return false;
+      if (city !== "all" && r.city.trim() !== city) return false;
+      if (onlyDiscount && !((r.discountPct ?? 0) > 0)) return false;
+      if (onlyRated && !(r.rating >= 4)) return false;
+      if (
+        q &&
+        ![r.name, r.city, r.address, r.specialty, r.type].some((v) => String(v || "").toLowerCase().includes(q))
+      )
+        return false;
+      return true;
     });
-  }, [restaurants, city, selectedCategory, searchQuery]);
+  }, [restaurants, city, selectedCategory, searchQuery, onlyDiscount, onlyRated]);
 
-  // Once a category is chosen the tourist's location is asked for, and the places nearest to them come first
-  // (only those within 50 km while no city or search narrows the list); the filters above still apply
-  const listing = !!selectedCategory || !!searchQuery.trim();
-  const nearby = useNearby(listing);
-  const nearLimited = city === "all" && !searchQuery.trim();
+  // The tourist's position is asked for only when the order or a filter needs it
+  const wantsLocation = !!selectedCategory && (sortBy === "near" || onlyNearMe);
+  const nearby = useNearby(wantsLocation);
+  const origin = wantsLocation && nearby.status === "ready" ? nearby.origin : null;
   const near = useMemo(
-    () => orderByDistance(matching, (r) => String(r.id), (r) => ({ mapsUrl: r.mapsQuery, city: r.city }), nearby.enabled ? nearby.origin : null, nearLimited),
-    [matching, nearby.enabled, nearby.origin, nearLimited],
+    () => orderByDistance(matching, (r) => String(r.id), (r) => ({ mapsUrl: r.mapsQuery, city: r.city }), origin, false),
+    [matching, origin],
   );
-  const filtered = near.items;
+  const NEAR_ME_KM = 50;
+  const filtered = useMemo(() => {
+    let list = near.items;
+    if (onlyNearMe && origin) list = list.filter((r) => (near.distances.get(String(r.id))?.km ?? Infinity) <= NEAR_ME_KM);
+    if (sortBy === "near" && origin) return list; // already nearest first
+    const byRating = (x: Restaurant, y: Restaurant) => y.rating - x.rating || y.reviewsCount - x.reviewsCount;
+    const sorted = [...list];
+    if (sortBy === "discount") sorted.sort((x, y) => (y.discountPct ?? 0) - (x.discountPct ?? 0) || byRating(x, y));
+    else if (sortBy === "name") sorted.sort((x, y) => x.name.localeCompare(y.name, isAr ? "ar" : "en"));
+    else sorted.sort(byRating);
+    return sorted;
+  }, [near, onlyNearMe, origin, sortBy, isAr]);
+
+  const clearFilters = () => {
+    setSearchQuery("");
+    setCity("all");
+    setOnlyDiscount(false);
+    setOnlyRated(false);
+    setOnlyNearMe(false);
+    setSortBy("near");
+    setSelectedCategory("all");
+  };
+  // Back to the category picker: every filter is cleared, or the list would open again at once
+  const backToCategories = () => {
+    setSearchQuery("");
+    setCity("all");
+    setOnlyDiscount(false);
+    setOnlyRated(false);
+    setOnlyNearMe(false);
+    setSelectedCategory(null);
+  };
+  const activeCount = [selectedCategory && selectedCategory !== "all", !!searchQuery.trim(), city !== "all", onlyDiscount, onlyRated, onlyNearMe].filter(Boolean).length;
+  const visible = restaurants.filter((r) => r.partnership_status !== "موقوف");
+  const categoryChips = [
+    { id: "all", ar: "الكل", en: "All", count: visible.length },
+    { id: "traditional", ar: "شعبية وتراثية", en: "Traditional", count: visible.filter((r) => r.category === "traditional").length },
+    { id: "seafood", ar: "مأكولات بحرية", en: "Seafood", count: visible.filter((r) => r.category === "seafood").length },
+    { id: "fastfood", ar: "وجبات سريعة", en: "Fast food", count: visible.filter((r) => r.category === "fastfood").length },
+    { id: "cafe", ar: "مقاهٍ", en: "Cafés", count: visible.filter((r) => r.category === "cafe").length },
+  ];
 
   const toggleLike = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -935,106 +982,160 @@ function RestaurantsPage() {
         </div>
       </div>
 
-      {/* ── 2. UNIFIED FLOATING FILTER PANEL (Matching Hotels & Attractions) ── */}
+      {/* ── 2. FILTER PANEL: search, city and order on top; category chips and quick filters below ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20 mb-8">
-        <div className="bg-white rounded-3xl p-2.5 sm:p-3 shadow-[0_18px_40px_-24px_rgba(11,20,36,0.45)] text-[#0F172A]">
+        <div className="bg-white rounded-3xl p-3 sm:p-4 shadow-[0_18px_40px_-24px_rgba(11,20,36,0.45)] text-[#0F172A] space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
-            {/* Search Input */}
-            <div className="lg:col-span-5 bg-[#F4F6F8] hover:bg-[#EEF3F3] transition-colors p-3 rounded-2xl flex items-center gap-2">
+            {/* Search */}
+            <label className="sm:col-span-2 lg:col-span-6 bg-[#F4F6F8] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#00736F]/30 transition p-3 rounded-2xl flex items-center gap-2.5 cursor-text">
               <span className="w-10 h-10 shrink-0 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><Search className="w-5 h-5" aria-hidden="true" /></span>
-              <div className="relative flex-1">
-                <label className="text-xs font-bold text-slate-600 block mb-0.5">
-                  {isAr ? "ابحث عن مطعم أو طبق" : "Restaurant or dish"}
-                </label>
+              <span className="flex-1 min-w-0">
+                <span className="text-xs font-bold text-slate-600 block mb-0.5">{isAr ? "ابحث عن مطعم أو طبق" : "Restaurant or dish"}</span>
                 <input
-                  type="text"
+                  type="search"
                   value={searchQuery}
                   onChange={(e) => {
-                    const val = e.target.value;
-                    setSearchQuery(val);
-                    if (!selectedCategory && val.trim()) setSelectedCategory("all");
-                    if (val.trim()) scrollToResults();
+                    setSearchQuery(e.target.value);
+                    if (e.target.value.trim()) scrollToResults();
                   }}
-                  placeholder={isAr ? "ابحث باسم المطعم، المدينة، أو نوع الوجبة..." : "Search by name, city, or cuisine..."}
+                  placeholder={isAr ? "اسم المطعم، نوع الأكل، أو العنوان..." : "Name, cuisine or address..."}
                   className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent"
                 />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery("")}
-                    className="absolute left-0 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5A6A85]"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-            </div>
+              </span>
+              {searchQuery && (
+                <button type="button" onClick={() => setSearchQuery("")} aria-label={isAr ? "مسح البحث" : "Clear search"} className="w-8 h-8 shrink-0 grid place-items-center rounded-full text-slate-500 hover:bg-slate-200 cursor-pointer">
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              )}
+            </label>
 
-            {/* City / Destination Select */}
-            <div className="lg:col-span-4 bg-[#F4F6F8] hover:bg-[#EEF3F3] transition-colors p-3 rounded-2xl flex items-center gap-2">
+            {/* City: only the cities that have restaurants, with their counts */}
+            <label className="lg:col-span-3 bg-[#F4F6F8] p-3 rounded-2xl flex items-center gap-2.5 cursor-pointer">
               <span className="w-10 h-10 shrink-0 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><MapPin className="w-5 h-5" aria-hidden="true" /></span>
-              <div className="flex-1">
-                <label className="text-xs font-bold text-slate-600 block mb-0.5">
-                  {isAr ? "المدينة" : "City"}
-                </label>
+              <span className="flex-1 min-w-0">
+                <span className="text-xs font-bold text-slate-600 block mb-0.5">{isAr ? "المدينة" : "City"}</span>
                 <select
                   value={city}
                   onChange={(e) => {
-                    const val = e.target.value;
-                    setCity(val);
-                    if (!selectedCategory) setSelectedCategory("all");
+                    setCity(e.target.value);
                     scrollToResults();
                   }}
                   className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
                 >
+                  <option value="all">{isAr ? "كل المدن" : "All cities"}</option>
                   {cities.map((c) => (
-                    <option key={c.key} value={c.key}>
-                      {c.label}
+                    <option key={c.name} value={c.name}>
+                      {c.name} ({c.count})
                     </option>
                   ))}
                 </select>
-              </div>
-            </div>
+              </span>
+            </label>
 
-            {/* Cuisine Category Dropdown Filter */}
-            <div className="lg:col-span-3 bg-[#F4F6F8] hover:bg-[#EEF3F3] transition-colors p-3 rounded-2xl flex items-center justify-between gap-2">
-              <div className="flex-1">
-                <label className="text-xs font-bold text-slate-600 block mb-0.5">
-                  {isAr ? "التصنيف" : "Category"}
-                </label>
+            {/* Order */}
+            <label className="lg:col-span-3 bg-[#F4F6F8] p-3 rounded-2xl flex items-center gap-2.5 cursor-pointer">
+              <span className="w-10 h-10 shrink-0 rounded-xl bg-[#D96B27]/10 text-[#D96B27] grid place-items-center"><ArrowUpDown className="w-5 h-5" aria-hidden="true" /></span>
+              <span className="flex-1 min-w-0">
+                <span className="text-xs font-bold text-slate-600 block mb-0.5">{isAr ? "الترتيب" : "Sort by"}</span>
                 <select
-                  value={selectedCategory || "none"}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setSelectedCategory(val === "none" ? null : val);
-                    if (val !== "none") scrollToResults();
-                  }}
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
                   className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
                 >
-                  <option value="none">{isAr ? "اختر تصنيفاً..." : "Select category..."}</option>
-                  <option value="all">{isAr ? "جميع الخيارات (الكل)" : "All Categories"}</option>
-                  <option value="seafood">{isAr ? "مأكولات بحرية" : "Fresh Seafood"}</option>
-                  <option value="traditional">{isAr ? "مأكولات شعبية وتراثية" : "Traditional Libyan"}</option>
-                  <option value="fastfood">{isAr ? "الفاست فود (وجبات سريعة)" : "Fast Food"}</option>
-                  <option value="cafe">{isAr ? "مقاهي ومشاريب راقية" : "Cafes & Coffee"}</option>
+                  <option value="near">{isAr ? "الأقرب إليّ" : "Nearest to me"}</option>
+                  <option value="rating">{isAr ? "الأعلى تقييماً" : "Highest rated"}</option>
+                  <option value="discount">{isAr ? "الأكبر خصماً" : "Biggest discount"}</option>
+                  <option value="name">{isAr ? "الاسم (أ - ي)" : "Name (A - Z)"}</option>
                 </select>
-              </div>
-              {filtered.length > 0 && (
-                <span className="text-xs font-black text-[#00736F] bg-white px-2.5 py-1 rounded-lg shrink-0 tabular-nums">
-                  {filtered.length} {isAr ? "أماكن" : "spots"}
+              </span>
+            </label>
+          </div>
+
+          {/* Category chips + quick filters */}
+          <div className="flex flex-wrap items-center gap-2">
+            {categoryChips.map((c) => {
+              const on = (selectedCategory || "") === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    setSelectedCategory(c.id);
+                    scrollToResults();
+                  }}
+                  className={`h-9 px-3.5 rounded-full text-[13px] font-black inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${on ? "bg-[#00736F] border-[#00736F] text-white" : "bg-white border-slate-200 text-slate-700 hover:border-[#00736F]/50"}`}
+                >
+                  {isAr ? c.ar : c.en}
+                  <span className={`text-[11px] tabular-nums px-1.5 rounded-full ${on ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>{c.count}</span>
+                </button>
+              );
+            })}
+            <span className="hidden sm:block w-px h-6 bg-slate-200 mx-1" aria-hidden="true" />
+            {[
+              { on: onlyNearMe, set: setOnlyNearMe, icon: <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />, ar: `ضمن ${NEAR_ME_KM} كم مني`, en: `Within ${NEAR_ME_KM} km` },
+              { on: onlyDiscount, set: setOnlyDiscount, icon: <BadgePercent className="w-3.5 h-3.5" aria-hidden="true" />, ar: "عليها خصم دلّني", en: "Delni discount" },
+              { on: onlyRated, set: setOnlyRated, icon: <Star className="w-3.5 h-3.5" aria-hidden="true" />, ar: "تقييم 4 فأكثر", en: "Rated 4+" },
+            ].map((f) => (
+              <button
+                key={f.en}
+                type="button"
+                aria-pressed={f.on}
+                onClick={() => {
+                  f.set(!f.on);
+                  scrollToResults();
+                }}
+                className={`h-9 px-3.5 rounded-full text-[13px] font-black inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${f.on ? "bg-[#FFF4EC] border-[#D96B27] text-[#B4541A]" : "bg-white border-dashed border-slate-300 text-slate-600 hover:border-[#D96B27]/60"}`}
+              >
+                {f.icon}
+                {isAr ? f.ar : f.en}
+              </button>
+            ))}
+            {selectedCategory && (
+              <span className="ms-auto inline-flex items-center gap-2">
+                <span className="text-xs font-black text-[#00736F] bg-[#00736F]/10 px-2.5 py-1.5 rounded-lg tabular-nums">
+                  {filtered.length} {isAr ? "نتيجة" : "results"}
                 </span>
+                {activeCount > 0 && (
+                  <button type="button" onClick={clearFilters} className="text-xs font-black text-slate-600 hover:text-[#B91C1C] underline underline-offset-2 cursor-pointer">
+                    {isAr ? "مسح الفلاتر" : "Clear filters"}
+                  </button>
+                )}
+              </span>
+            )}
+          </div>
+
+          {/* Where the distances are measured from (shown only when the order or a filter uses the location) */}
+          {wantsLocation && (
+            <div role="status" className={`px-3.5 py-2 rounded-xl text-xs font-bold flex flex-wrap items-center gap-2 ${nearby.status === "denied" || nearby.status === "unsupported" ? "bg-amber-50 text-amber-900" : "bg-teal-50 text-teal-900"}`}>
+              {nearby.status === "idle" || nearby.status === "locating" ? (
+                <span className="inline-flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />{isAr ? "نحدد موقعك لحساب المسافات…" : "Finding your location to measure distances…"}</span>
+              ) : nearby.status === "ready" ? (
+                <>
+                  <span className="inline-flex items-center gap-1.5">
+                    <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+                    {nearby.source?.kind === "city"
+                      ? isAr ? `المسافات محسوبة من مدينة ${nearby.source.name}.` : `Distances are measured from ${nearby.source.name}.`
+                      : isAr ? "المسافات محسوبة من موقعك الحالي." : "Distances are measured from your current location."}
+                  </span>
+                  <button type="button" onClick={nearby.locate} className="underline underline-offset-2 cursor-pointer">{isAr ? "تحديث موقعي" : "Update my location"}</button>
+                </>
+              ) : (
+                <>
+                  <span>{isAr ? "لم نتمكن من معرفة موقعك. أنت الآن في:" : "We could not get your location. You are in:"}</span>
+                  <select
+                    value=""
+                    onChange={(e) => e.target.value && nearby.chooseCity(e.target.value)}
+                    className="h-8 px-2 rounded-lg border border-amber-200 bg-white text-xs font-bold cursor-pointer"
+                  >
+                    <option value="">{isAr ? "اختر مدينتك" : "Choose your city"}</option>
+                    {LIBYA_CITIES.map((c) => (
+                      <option key={c.ar} value={c.ar}>{isAr ? c.ar : c.en}</option>
+                    ))}
+                  </select>
+                </>
               )}
             </div>
-          </div>
-          {listing && (
-            <NearbyBar
-              nearby={nearby}
-              isAr={isAr}
-              shown={filtered.length}
-              widened={near.widened}
-              radiusKm={near.radiusKm}
-              limited={nearLimited}
-              what={{ ar: "المطاعم والمقاهي", en: "Restaurants" }}
-            />
           )}
         </div>
       </div>
@@ -1055,7 +1156,7 @@ function RestaurantsPage() {
             {selectedCategory && (
               <button
                 type="button"
-                onClick={() => setSelectedCategory(null)}
+                onClick={backToCategories}
                 className="press inline-flex items-center gap-1.5 text-[13px] font-black text-slate-700 bg-white hover:bg-slate-100 px-4 h-10 rounded-full transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" /> {isAr ? "إلغاء التحديد" : "Clear"}
@@ -1224,7 +1325,7 @@ function RestaurantsPage() {
 
                 <button
                   type="button"
-                  onClick={() => setSelectedCategory(null)}
+                  onClick={backToCategories}
                   className="press self-start sm:self-auto inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-white hover:bg-slate-100 text-[#00736F] text-[13px] font-black transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" /> {isAr ? "تصنيف آخر" : "Change"}
@@ -1335,10 +1436,10 @@ function RestaurantsPage() {
                   <div className="text-center py-12 px-4 bg-white rounded-3xl">
                     <SearchX className="w-10 h-10 mx-auto mb-3 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
                     <h4 className="font-black text-slate-800 text-lg">
-                      {isAr ? "لا توجد مطاعم مطابقة لبحثك في هذه المدينة" : "No restaurants found for this filter"}
+                      {isAr ? "لا توجد مطاعم تطابق هذه الفلاتر" : "No restaurants match these filters"}
                     </h4>
                     <p className="text-sm text-slate-600 mt-1">
-                      {isAr ? "جرّب مسح البحث أو اختيار «جميع المدن»." : "Try clearing the search or choosing all cities."}
+                      {isAr ? "جرّب إزالة بعض الفلاتر أو اضغط «مسح الفلاتر»." : "Try removing some filters, or press \u201cClear filters\u201d."}
                     </p>
                   </div>
                 )}
@@ -1354,6 +1455,10 @@ function RestaurantsPage() {
         restaurant={selectedRest}
         open={Boolean(selectedRest)}
         onClose={() => setSelectedRest(null)}
+        onOpenNearby={(id) => {
+          const found = restaurants.find((r) => String(r.id) === id);
+          if (found) setSelectedRest(found);
+        }}
       />
 
       <Footer />

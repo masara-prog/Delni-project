@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../widgets/brand.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/delni_image.dart';
 
 /// Account types that sign in from the app.
@@ -62,7 +63,13 @@ class AuthScaffold extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    DelniImage(photo),
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: reduceMotion(context) ? 1.0 : 1.08, end: 1.0),
+                      duration: const Duration(milliseconds: 1400),
+                      curve: Curves.easeOutCubic,
+                      builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+                      child: DelniImage(photo),
+                    ),
                     const DecoratedBox(decoration: BoxDecoration(gradient: AppGradients.hero)),
                     PositionedDirectional(
                       top: top + 6,
@@ -117,11 +124,12 @@ class AuthScaffold extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: AppText.h1),
-                    const SizedBox(height: 4),
-                    Text(subtitle, style: AppText.bodyMuted),
+                    Reveal(child: Text(title, style: AppText.display)),
+                    const SizedBox(height: 6),
+                    Reveal(index: 1, child: Text(subtitle, style: AppText.bodyMuted)),
                     const SizedBox(height: Gap.xl),
-                    ...children,
+                    // The form arrives in order, one block after the other
+                    for (var i = 0; i < children.length; i++) Reveal(index: 2 + i, child: children[i]),
                   ],
                 ),
               ),
@@ -153,7 +161,7 @@ class LanguagePill extends StatelessWidget {
           elevation: light ? 0 : 1,
           shadowColor: AppColors.navy.withValues(alpha: 0.18),
           shape: CircleBorder(side: BorderSide(color: light ? Colors.white.withValues(alpha: 0.35) : AppColors.border)),
-          child: InkWell(
+          child: Pressable(scale: 0.98, child: InkWell(
             customBorder: const CircleBorder(),
             onTap: () => context.appLocale.toggle(),
             child: SizedBox(
@@ -166,7 +174,7 @@ class LanguagePill extends StatelessWidget {
                 child: Icon(Icons.language_rounded, size: 21, color: fg),
               ),
             ),
-          ),
+          )),
         ),
       ),
     );
