@@ -130,8 +130,9 @@ class ApiService {
   }
 
   /// A list endpoint answering {data: [...]} or a bare list. Null on failure.
-  static Future<List<T>?> _getList<T>(String path, T Function(Map<String, dynamic>) parse, {bool auth = false}) async {
-    final decoded = await _getJson(path, auth: auth);
+  static Future<List<T>?> _getList<T>(String path, T Function(Map<String, dynamic>) parse,
+      {bool auth = false, int seconds = 6}) async {
+    final decoded = await _getJson(path, auth: auth, seconds: seconds);
     if (decoded == null) return null;
     final list = decoded is List ? decoded : (decoded is Map ? decoded['data'] : null);
     return jMaps(list).map(parse).toList();
@@ -302,7 +303,8 @@ class ApiService {
 
   // --- Notifications (recipient = the signed-in account) ---
   static Future<List<AppNotification>?> fetchNotifications() =>
-      _getList('/notifications', AppNotification.fromJson, auth: true);
+      // The first load of the day also runs the server's daily checks, and phone networks are slower: allow more time
+      _getList('/notifications', AppNotification.fromJson, auth: true, seconds: 15);
 
   static Future<int> fetchUnreadCount() async {
     final data = await _getJson('/notifications/unread-count', auth: true, seconds: 4);

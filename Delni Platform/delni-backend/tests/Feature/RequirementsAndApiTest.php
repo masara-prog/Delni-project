@@ -356,7 +356,7 @@ class RequirementsAndApiTest extends TestCase
 
         $adminDeclineNotifs = DB::table('notifications')
             ->where('recipient_role', 'admin')
-            ->where('title', 'like', '%اعتذر المرشد%')
+            ->where('title', 'like', '%اعتذر مرشد%')
             ->get();
         $this->assertCount(1, $adminDeclineNotifs);
         $this->assertStringContainsString('ارتباط عائلي طارئ', $adminDeclineNotifs[0]->body);
@@ -392,7 +392,7 @@ class RequirementsAndApiTest extends TestCase
 
         $adminDeclineNotifs2 = DB::table('notifications')
             ->where('recipient_role', 'admin')
-            ->where('title', 'like', '%اعتذر المرشد%')
+            ->where('title', 'like', '%اعتذر مرشد%')
             ->get();
         $this->assertCount(2, $adminDeclineNotifs2);
         $this->assertStringContainsString('وعكة صحية مفاجئة', $adminDeclineNotifs2[1]->body);
@@ -486,14 +486,14 @@ class RequirementsAndApiTest extends TestCase
         $t1Notifs = DB::table('notifications')
             ->where('recipient_role', 'tourist')
             ->where('tourist_id', 'T-1')
-            ->where('title', 'like', '%تم إلغاء الرحلة%')
+            ->where('title', 'like', '%أُلغيت رحلتك%')
             ->get();
         $this->assertCount(1, $t1Notifs);
         $this->assertStringContainsString($future1, $t1Notifs[0]->body);
 
         // TC-07: T-2 (already cancelled) and T-3 (past booking) receive ZERO cancellation notifications
-        $this->assertEquals(0, DB::table('notifications')->where('tourist_id', 'T-2')->where('title', 'like', '%تم إلغاء الرحلة%')->count());
-        $this->assertEquals(0, DB::table('notifications')->where('tourist_id', 'T-3')->where('title', 'like', '%تم إلغاء الرحلة%')->count());
+        $this->assertEquals(0, DB::table('notifications')->where('tourist_id', 'T-2')->where('title', 'like', '%أُلغيت رحلتك%')->count());
+        $this->assertEquals(0, DB::table('notifications')->where('tourist_id', 'T-3')->where('title', 'like', '%أُلغيت رحلتك%')->count());
 
         // Past booking stays untouched; active future booking becomes ملغاة من الإدارة
         $this->assertEquals(BookingController::CANCELLED_BY_ADMIN, DB::table('bookings_daily')->where('booking_daily_id', 'BD-ACTIVE')->value('booking_status'));
@@ -634,12 +634,12 @@ class RequirementsAndApiTest extends TestCase
 
         $t1WeeklyNotif = DB::table('notifications')
             ->where('tourist_id', 'T-1')
-            ->where('title', 'like', '%تم إلغاء الرحلة%')
+            ->where('title', 'like', '%أُلغيت رحلتك%')
             ->first();
         $this->assertNotNull($t1WeeklyNotif);
         $this->assertStringContainsString($start, $t1WeeklyNotif->body);
         $this->assertStringContainsString($end, $t1WeeklyNotif->body);
-        $this->assertEquals(0, DB::table('notifications')->where('tourist_id', 'T-2')->where('title', 'like', '%تم إلغاء الرحلة%')->count());
+        $this->assertEquals(0, DB::table('notifications')->where('tourist_id', 'T-2')->where('title', 'like', '%أُلغيت رحلتك%')->count());
     }
 
     public function test_private_trip_lifecycle_favorites_support_and_public_catalog(): void

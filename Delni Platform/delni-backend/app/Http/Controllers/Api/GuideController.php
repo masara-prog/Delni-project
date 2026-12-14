@@ -43,6 +43,15 @@ class GuideController extends Controller
         return $this->listResponse($this->withDetails($guides));
     }
 
+    // Admin only (route group): the stored licence document of one guide
+    public function certificate(string $licenseNumber): JsonResponse
+    {
+        if (!TourGuide::whereKey($licenseNumber)->exists()) {
+            return $this->error('المرشد غير موجود', 404);
+        }
+        return response()->json(['success' => true, 'data' => ['file' => TourGuide::certificateFile($licenseNumber)]]);
+    }
+
     public function show(string $licenseNumber): JsonResponse
     {
         $guide = TourGuide::find($licenseNumber);
@@ -87,18 +96,18 @@ class GuideController extends Controller
             $stamp = now('Africa/Tripoli')->format('YmdHis');
             if ($status === 'موثق') {
                 $this->notify("guide_approved_{$guide->license_number}_{$stamp}", 'guide', $guide->license_number, 'system',
-                    'تهانينا! تم توثيق واعتماد حسابك كمرشد سياحي',
-                    "أهلاً بك يا ({$guide->full_name})! تمت مراجعة رخصتك ووثائقك واعتماد حسابك رسمياً من قبل إدارة منصة دَلّني. يمكنك الآن تسجيل الدخول وإدارة رحلاتك السياحية.",
-                    '/dashboard/guide');
+                    'تم اعتماد حسابك',
+                    "أهلاً {$guide->full_name}، اعتمدت الإدارة رخصتك وأصبح حسابك فعّالاً.",
+                    '/dashboard/guide?tab=overview');
             } elseif ($status === 'موقوف') {
                 $this->notify("guide_suspended_{$guide->license_number}_{$stamp}", 'guide', $guide->license_number, 'system',
-                    'تم تقييد حسابك كمرشد سياحي',
-                    "تم تقييد حسابك ({$guide->full_name}) من قبل إدارة منصة دَلّني، ولا يمكنك الدخول حتى تعيد الإدارة تفعيله. يرجى التواصل مع الإدارة.",
+                    'تم تقييد حسابك',
+                    "قيّدت الإدارة حسابك، ولا يمكنك الدخول حتى يُعاد تفعيله.",
                     '/auth/login');
             } elseif ($status === 'مرفوض') {
                 $this->notify("guide_rejected_{$guide->license_number}_{$stamp}", 'guide', $guide->license_number, 'system',
-                    'إشعار بخصوص طلب اعتماد حساب المرشد',
-                    "نأسف يا ({$guide->full_name})، تم رفض طلب اعتماد حسابك كمرشد سياحي بعد مراجعة الوثائق المرفوعة. يرجى التأكد من صحة المستندات والتواصل مع إدارة المنصة.",
+                    'لم يُعتمد طلبك',
+                    "راجع وثيقة الترخيص وأعد التقديم من صفحة الدخول.",
                     '/auth/login');
             }
         });

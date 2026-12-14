@@ -256,6 +256,22 @@ const LARAVEL_UNREACHABLE_ERROR =
 // baseUrl: another Laravel server for the same API (the AI assistant's own server)
 export async function laravelRequest<T = any>(method: "GET" | "POST" | "PUT", path: string, payload?: any, timeoutMs = 15000, baseUrl = LARAVEL_API_URL): Promise<LaravelResult<T>> {
   if (typeof window === "undefined") return { ok: false, error: LARAVEL_UNREACHABLE_ERROR };
+  // Reading data: when the server could not be reached (busy for a moment, or restarting), try again twice
+  // before giving up, so a page keeps its data instead of showing empty lists and zeros.
+  // Writes are sent once, so nothing is ever saved twice.
+  if (method === "GET") {
+    let res = await laravelRequestOnce<T>(method, path, payload, timeoutMs, baseUrl);
+    for (const wait of [800, 2000]) {
+      if (res.ok || res.error !== LARAVEL_UNREACHABLE_ERROR) break;
+      await new Promise((r) => setTimeout(r, wait));
+      res = await laravelRequestOnce<T>(method, path, payload, timeoutMs, baseUrl);
+    }
+    return res;
+  }
+  return laravelRequestOnce<T>(method, path, payload, timeoutMs, baseUrl);
+}
+
+async function laravelRequestOnce<T = any>(method: "GET" | "POST" | "PUT", path: string, payload: any, timeoutMs: number, baseUrl: string): Promise<LaravelResult<T>> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -678,13 +694,18 @@ export function apiLogout() {
         headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
       }).catch(() => {});
     }
+    // the copy of the account's support conversations does not stay in the browser after signing out
+    // (each account has its own key, "dalni_chat_sessions:<role>-<id>"; the old shared key is cleared too)
+    try {
+      const { role, user } = getStoredSession();
+      const u = (user || {}) as Record<string, unknown>;
+      const id = { tourist: u.tourist_id, guide: u.license_number, driver: u.driver_license_number, transport: u.contract_number }[String(role)];
+      if (role && id) localStorage.removeItem(`dalni_chat_sessions:${role}-${id}`);
+      localStorage.removeItem("dalni_chat_sessions");
+    } catch {}
     sessionRemove(STORAGE_KEYS.TOKEN);
     sessionRemove(STORAGE_KEYS.ROLE);
     sessionRemove(STORAGE_KEYS.CURRENT_USER);
-    // the copy of the account's support conversations does not stay in the browser after signing out
-    try {
-      localStorage.removeItem("dalni_chat_sessions");
-    } catch {}
     window.dispatchEvent(new Event("storage"));
   }
 }
@@ -988,24 +1009,22 @@ export async function apiGetTouristBookings(touristId: string) {
 }
 
 export async function apiGetAdminDashboard(): Promise<any> {
-  // Everything comes from DelniDB through Laravel
-  const [daily_trips, weekly_trips, private_trips, daily_offers, weekly_offers, bookings] = await Promise.all([
-    apiGetDailyTrips(true),
-    apiGetWeeklyTrips(true),
-    apiGetPrivateTrips(),
-    apiGetDailyOffers(true),
-    apiGetWeeklyOffers(true),
-    Promise.all([laravelRequest<any[]>("GET", "/bookings/daily"), laravelRequest<any[]>("GET", "/bookings/weekly")]),
-  ]);
-  return {
-    daily_trips,
-    weekly_trips,
-    private_trips,
-    daily_offers,
-    weekly_offers,
-    daily_bookings: bookings[0].ok && Array.isArray(bookings[0].data) ? bookings[0].data : [],
-    weekly_bookings: bookings[1].ok && Array.isArray(bookings[1].data) ? bookings[1].data : [],
+  // Everything comes from DelniDB through Laravel. A list the server could not send is left out (undefined),
+  // so the dashboard keeps what it already shows instead of replacing it with an empty list.
+  const list = async (path: string) => {
+    const res = await laravelRequest<any[]>("GET", path);
+    return res.ok && Array.isArray(res.data) ? res.data : undefined;
   };
+  const [daily_trips, weekly_trips, private_trips, daily_offers, weekly_offers, daily_bookings, weekly_bookings] = await Promise.all([
+    list("/trips/daily?all=1"),
+    list("/trips/weekly?all=1"),
+    list("/private-trips"),
+    list("/offers/daily?all=1"),
+    list("/offers/weekly?all=1"),
+    list("/bookings/daily"),
+    list("/bookings/weekly"),
+  ]);
+  return { daily_trips, weekly_trips, private_trips, daily_offers, weekly_offers, daily_bookings, weekly_bookings };
 }
 
 // A trip that blocks suspending a guide or a transport company (the company's entries also name the vehicle)

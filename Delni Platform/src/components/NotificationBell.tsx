@@ -60,22 +60,28 @@ export function NotificationBell() {
   useEffect(() => {
     refreshNotifications();
 
+    // Another tab refreshed the cache: show it only if it is this tab's account (each account has its own key)
     const handleEvent = () => {
-      const local = getUserNotifications();
-      setNotifications(local);
+      setNotifications(getUserNotifications());
     };
 
     window.addEventListener(NOTIF_EVENT, handleEvent);
     window.addEventListener("storage", handleEvent);
 
-    // Periodic check every 10 seconds for real-time responsiveness
+    // Checked every 15 seconds while the tab is in view, and at once when the user comes back to it.
+    // A hidden tab does not poll: several open tabs used to keep the one-request-at-a-time local server busy.
     const timer = setInterval(() => {
-      refreshNotifications();
-    }, 10000);
+      if (document.visibilityState === "visible") refreshNotifications();
+    }, 15000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshNotifications();
+    };
+    document.addEventListener("visibilitychange", onVisible);
 
     return () => {
       window.removeEventListener(NOTIF_EVENT, handleEvent);
       window.removeEventListener("storage", handleEvent);
+      document.removeEventListener("visibilitychange", onVisible);
       clearInterval(timer);
     };
   }, []);

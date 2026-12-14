@@ -96,6 +96,7 @@ class _FacilityPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: CustomScrollView(
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
           DetailHeader(photos: photos, title: name, fallbackIcon: fallbackIcon, action: heart),
           SliverToBoxAdapter(
@@ -405,6 +406,7 @@ class GuideDetailsScreen extends StatelessWidget {
     final top = MediaQuery.of(context).padding.top;
     return Scaffold(
       body: CustomScrollView(
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
           SliverToBoxAdapter(
             child: Container(
@@ -550,6 +552,7 @@ class PlaceDetailsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: CustomScrollView(
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
           DetailHeader(
               photos: [p.image],

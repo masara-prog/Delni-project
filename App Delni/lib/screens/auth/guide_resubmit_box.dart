@@ -10,6 +10,7 @@ import '../../api_service.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/common.dart';
 
 /// Shown on sign-in when the admin rejected the guide's application (as on the platform): the guide sends a new
@@ -145,7 +146,7 @@ class _GuideResubmitBoxState extends State<GuideResubmitBox> {
           const SizedBox(height: 4),
           Text(context.tr('وثيقة الترخيص الجديدة (صورة أو PDF)', 'New licence document (photo or PDF)'), style: AppText.label),
           const SizedBox(height: 6),
-          InkWell(
+          Pressable(scale: 0.98, child: InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: _pickFile,
             child: Container(
@@ -170,7 +171,7 @@ class _GuideResubmitBoxState extends State<GuideResubmitBox> {
                       children: [
                         Text(_fileName == null ? context.tr('اضغط لرفع الوثيقة', 'Tap to upload the document') : context.tr('تغيير الوثيقة', 'Change the document'),
                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.primary)),
-                        Text(_fileName == null ? context.tr('صورة (JPG / PNG) أو ملف PDF', 'Photo (JPG / PNG) or PDF') : '✓ $_fileName',
+                        Text(_fileName == null ? context.tr('صورة (JPG / PNG) أو ملف PDF', 'Photo (JPG / PNG) or PDF') : _fileName!,
                             maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption),
                       ],
                     ),
@@ -178,7 +179,7 @@ class _GuideResubmitBoxState extends State<GuideResubmitBox> {
                 ],
               ),
             ),
-          ),
+          )),
           const SizedBox(height: 12),
           AppTextField(
             label: context.tr('تاريخ انتهاء الترخيص', 'Licence expiry date'),

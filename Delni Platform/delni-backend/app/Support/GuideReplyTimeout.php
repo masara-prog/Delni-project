@@ -66,14 +66,14 @@ class GuideReplyTimeout
                 $count++;
                 $guideName = $row->guide_name ?: $row->guide;
                 self::send("guide-timeout-admin-{$table}-{$row->id}-{$row->guide}-{$row->sent_at}", 'admin', null,
-                    "لم يرد المرشد على {$label} ({$row->title})",
-                    "لم يرد المرشد ({$guideName}) على {$label} ({$row->title}) خلال " . self::HOURS . " ساعة، فسُحبت منه. يرجى اختيار مرشد آخر لها.",
+                    "لم يرد المرشد خلال " . self::HOURS . " ساعة",
+                    "{$guideName} لم يرد على {$row->title}، فسُحبت منه. عيّن مرشداً آخر.",
                     "/dashboard/admin?tab={$tab}");
                 if ($row->guide) {
                     self::send("guide-timeout-guide-{$table}-{$row->id}-{$row->guide}-{$row->sent_at}", 'guide', $row->guide,
-                        "انتهت مهلة الرد على {$label} ({$row->title})",
-                        "مرت " . self::HOURS . " ساعة دون رد على {$label} ({$row->title})، فأعيدت الرحلة إلى الإدارة لتسندها إلى مرشد آخر.",
-                        '/dashboard/guide');
+                        "انتهت مهلة الرد",
+                        "لم ترد على {$row->title} خلال " . self::HOURS . " ساعة، فأُعيدت للإدارة.",
+                        '/dashboard/guide?tab=assigned_trips');
                 }
             }
         }

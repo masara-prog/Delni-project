@@ -154,6 +154,18 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                           ],
                         ),
                       ),
+                      const SizedBox(height: 10),
+                      // The promise under the name, last to arrive
+                      Opacity(
+                        opacity: _part(0.72, 1.0).value,
+                        child: Transform.translate(
+                          offset: Offset(0, 8 * (1 - _part(0.72, 1.0).value)),
+                          child: Text(
+                            context.tr('دليلك لاكتشاف ليبيا', 'Your guide to discovering Libya'),
+                            style: const TextStyle(fontFamily: 'Cairo', fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.mutedText, letterSpacing: 0.2),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),

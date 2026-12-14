@@ -378,9 +378,9 @@ trait ManagesTrips
     {
         if ($guide && (!$existing || $existing->guide_license_number !== $guide)) {
             $this->notify("guide-assign-{$tripId}-{$guide}", 'guide', $guide, 'assignment',
-                "تكليف بمهمة إرشاد {$kind} جديدة",
-                "تم إسنادك كمرشد سياحي معتمد لرحلة ({$title}).",
-                '/dashboard/guide');
+                "تكليف إرشاد جديد",
+                "أُسندت إليك {$kind}: {$title}.",
+                '/dashboard/guide?tab=assigned_trips');
         }
         if (!$plate || ($existing && $existing->vehicle_plate === $plate)) {
             return;
@@ -391,15 +391,15 @@ trait ManagesTrips
             ->first(['d.driver_license_number', 'v.contract_number']);
         if ($vehicle?->driver_license_number) {
             $this->notify("driver-assign-{$tripId}-{$vehicle->driver_license_number}", 'driver', $vehicle->driver_license_number, 'assignment',
-                "تكليف بـ{$kind} جديدة للسائق",
-                "تم إسناد مهمة قيادة ونقل رحلة ({$title}) على متن المركبة ({$plate}).",
-                '/dashboard/driver');
+                "رحلة جديدة لمركبتك",
+                "{$title} · المركبة {$plate}.",
+                '/dashboard/driver?tab=live_trip');
         }
         if ($vehicle?->contract_number) {
             $this->notify("company-assign-{$tripId}-{$vehicle->contract_number}", 'company', $vehicle->contract_number, 'assignment',
-                "إسناد {$kind} لأسطول شركتكم",
-                "تم إسناد رحلة ({$title}) للمركبة ({$plate}) التابعة لأسطولكم.",
-                '/dashboard/transport');
+                "رحلة جديدة لأسطولكم",
+                "{$title} · المركبة {$plate}.",
+                '/dashboard/transport?tab=trips');
         }
     }
 
@@ -414,18 +414,21 @@ trait ManagesTrips
         $stamp = now('Africa/Tripoli')->format('YmdHis');
         if ($trip->guide_license_number) {
             $this->notify("trip-cancel-guide-{$tripId}-{$stamp}", 'guide', $trip->guide_license_number, 'trip',
-                "إلغاء تكليف الإرشاد لرحلة ({$title})",
-                "نحيطكم علماً بأنه قد تم إلغاء رحلة ({$title}) وإلغاء مهمة الإرشاد المسندة إليكم.", '/dashboard/guide');
+                "أُلغيت رحلة مسندة إليك",
+                "أُلغيت رحلة {$title}، ولم تعد مكلّفاً بها.",
+                '/dashboard/guide?tab=assigned_trips');
         }
         if ($vehicle?->driver_license_number) {
             $this->notify("trip-cancel-driver-{$tripId}-{$stamp}", 'driver', $vehicle->driver_license_number, 'trip',
-                "إلغاء رحلة مسندة للسائق ({$title})",
-                "تم إلغاء رحلة ({$title}) التي كانت مسندة لمركبتكم ({$trip->vehicle_plate}).", '/dashboard/driver');
+                "أُلغيت رحلة لمركبتك",
+                "أُلغيت رحلة {$title} (المركبة {$trip->vehicle_plate}).",
+                '/dashboard/driver?tab=live_trip');
         }
         if ($vehicle?->contract_number) {
             $this->notify("trip-cancel-company-{$tripId}-{$stamp}", 'company', $vehicle->contract_number, 'trip',
-                "إلغاء رحلة تابعة لأسطول شركتكم ({$title})",
-                "تم إلغاء رحلة ({$title}) المسندة للمركبة ({$trip->vehicle_plate}).", '/dashboard/transport');
+                "أُلغيت رحلة لأسطولكم",
+                "أُلغيت رحلة {$title} (المركبة {$trip->vehicle_plate}).",
+                '/dashboard/transport?tab=trips');
         }
         $byTourist = [];
         foreach ($affectedBookings as $row) {
@@ -454,8 +457,9 @@ trait ManagesTrips
                 $datePhrase = " المقررة {$weeklyRange}";
             }
             $this->notify("trip-cancel-{$tripId}-{$touristId}-{$stamp}", 'tourist', $touristId, 'trip',
-                "تم إلغاء الرحلة ({$title})",
-                "نأسف لإعلامكم بإلغاء رحلة ({$title}){$datePhrase} من قِبل الإدارة. يُرجى مراجعة الإدارة لاسترجاع التكلفة أو تغيير الموعد.", '/dashboard/tourist');
+                "أُلغيت رحلتك",
+                "أُلغيت رحلة {$title}{$datePhrase}. تواصل مع الإدارة لاسترجاع المبلغ أو تغيير الموعد.",
+                '/dashboard/tourist?tab=bookings');
         }
     }
 }

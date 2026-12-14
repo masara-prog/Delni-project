@@ -740,6 +740,8 @@ class AppNotification {
   final String body;
   final bool read;
   final String time;
+  /// Where the notification leads on the platform, e.g. "/dashboard/tourist?tab=bookings"; the app reads its tab.
+  final String link;
 
   AppNotification({
     required this.id,
@@ -748,10 +750,18 @@ class AppNotification {
     required this.body,
     required this.read,
     required this.time,
+    this.link = '',
   });
 
+  /// The section named by the link's ?tab= (bookings, private_trips, assigned_trips, ...), or null.
+  String? get tab {
+    final q = link.indexOf('?');
+    if (q < 0) return null;
+    return Uri.splitQueryString(link.substring(q + 1))['tab'];
+  }
+
   AppNotification copyWith({bool? read}) =>
-      AppNotification(id: id, type: type, title: title, body: body, read: read ?? this.read, time: time);
+      AppNotification(id: id, type: type, title: title, body: body, read: read ?? this.read, time: time, link: link);
 
   factory AppNotification.fromJson(Map<String, dynamic> j) => AppNotification(
         id: jStr(j['id']),
@@ -760,6 +770,7 @@ class AppNotification {
         body: jStr(j['body']),
         read: jBool(j['read']),
         time: jPick(j, ['time', 'created_at']),
+        link: jStr(j['link']),
       );
 }
 

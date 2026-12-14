@@ -239,7 +239,7 @@ class SupportMessageController extends Controller
                 ->where('from_admin', $direction === 'out')->where('is_read', false)->count();
             $primary->update([
                 'title' => $count > 1 ? $titleForMany($count) : $title,
-                'body' => Str::limit($body, 140),
+                'body' => Str::limit($body, 90),
                 'link' => $link,
                 'is_read' => false,
                 'created_at' => now('Africa/Tripoli'),
@@ -250,7 +250,7 @@ class SupportMessageController extends Controller
             'id' => 'notif-' . (int) (microtime(true) * 1000) . '-' . random_int(1000, 9999),
             'type' => 'chat',
             'title' => $title,
-            'body' => Str::limit($body, 140),
+            'body' => Str::limit($body, 90),
             'link' => $link,
             'is_read' => false,
             'created_at' => now('Africa/Tripoli'),

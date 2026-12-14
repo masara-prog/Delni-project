@@ -5,6 +5,7 @@ import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
+import '../../widgets/motion.dart';
 import '../../models.dart';
 import '../../widgets/account_widgets.dart';
 import '../../widgets/common.dart';
@@ -106,18 +107,15 @@ class _DriverHomeState extends State<DriverHome> {
                   ),
                 )
               : const SafeArea(child: SkeletonList(count: 3, imageHeight: 80)))
-          : IndexedStack(index: _tab, children: [_overview(context, d), _trips(context, d), _account(context, d)]),
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(color: Colors.white, boxShadow: AppShadows.navBar, border: Border(top: BorderSide(color: AppColors.border)),),
-        child: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
-          destinations: [
-            NavigationDestination(icon: const Icon(Icons.dashboard_outlined), selectedIcon: const Icon(Icons.dashboard_rounded), label: context.tr('لوحتي', 'Dashboard')),
-            NavigationDestination(icon: const Icon(Icons.route_outlined), selectedIcon: const Icon(Icons.route_rounded), label: context.tr('رحلاتي', 'My trips')),
-            NavigationDestination(icon: const Icon(Icons.person_outline_rounded), selectedIcon: const Icon(Icons.person_rounded), label: context.tr('حسابي', 'Account')),
-          ],
-        ),
+          : FadeIndexedStack(index: _tab, children: [_overview(context, d), _trips(context, d), _account(context, d)]),
+      bottomNavigationBar: DelniNavBar(
+        index: _tab,
+        onTap: (i) => setState(() => _tab = i),
+        items: [
+          DelniNavItem(icon: Icons.dashboard_outlined, selectedIcon: Icons.dashboard_rounded, label: context.tr('لوحتي', 'Dashboard')),
+          DelniNavItem(icon: Icons.route_outlined, selectedIcon: Icons.route_rounded, label: context.tr('رحلاتي', 'My trips')),
+          DelniNavItem(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: context.tr('حسابي', 'Account')),
+        ],
       ),
       ),
     );
@@ -1004,7 +1002,7 @@ class _StageRow extends StatelessWidget {
               child: Material(
                 color: current ? AppColors.accentSoft : (isNext ? AppColors.primarySoft : Colors.white),
                 borderRadius: BorderRadius.circular(14),
-                child: InkWell(
+                child: Pressable(scale: 0.98, child: InkWell(
                   borderRadius: BorderRadius.circular(14),
                   onTap: onTap,
                   child: Padding(
@@ -1021,7 +1019,7 @@ class _StageRow extends StatelessWidget {
                       ],
                     ),
                   ),
-                ),
+                )),
               ),
             ),
           ),

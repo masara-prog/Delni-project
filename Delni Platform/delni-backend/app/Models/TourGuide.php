@@ -36,6 +36,48 @@ class TourGuide extends Model
         'availability_status',
     ];
 
+    /**
+     * The licence document is stored in the row itself as a data URL (often several MB). Lists, trips and
+     * dashboards never show it, so every query reads a short marker in its place instead: "[db_stored]" when a
+     * document exists, null otherwise. The admin opens the real file through GuideController::certificate().
+     */
+    public const STORED_FILE = '[db_stored]';
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('light', function ($builder) {
+            if ($builder->getQuery()->columns !== null) {
+                return; // an explicit select() keeps its own columns
+            }
+            $table = $builder->getModel()->getTable();
+            $columns = array_values(array_diff(self::tableColumns(), ['digital_certificate_file']));
+            $builder->select(array_map(fn ($c) => "{$table}.{$c}", $columns))
+                ->selectRaw("CASE WHEN {$table}.digital_certificate_file IS NULL THEN NULL ELSE '" . self::STORED_FILE . "' END AS digital_certificate_file");
+        });
+
+        // The marker is never written back over the real document
+        static::saving(function (self $guide) {
+            if (($guide->getAttributes()['digital_certificate_file'] ?? null) === self::STORED_FILE) {
+                $guide->offsetUnset('digital_certificate_file');
+            }
+        });
+    }
+
+    private static ?array $columnCache = null;
+
+    public static function tableColumns(): array
+    {
+        // Reading the column list costs a query on SQL Server, so it is kept for a day (a migration clears it)
+        return self::$columnCache ??= \Illuminate\Support\Facades\Cache::remember('tour_guides_columns', 86400,
+            fn () => \Illuminate\Support\Facades\Schema::getColumnListing('tour_guides'));
+    }
+
+    /** The stored licence document itself (data URL or file path). */
+    public static function certificateFile(string $licenseNumber): ?string
+    {
+        return \Illuminate\Support\Facades\DB::table('tour_guides')->where('license_number', $licenseNumber)->value('digital_certificate_file');
+    }
+
     public const AVAILABLE = 'متاح';
     public const ON_LEAVE = 'إجازة';
     public const AVAILABILITY = [self::AVAILABLE, self::ON_LEAVE];

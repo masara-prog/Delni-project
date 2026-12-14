@@ -58,8 +58,7 @@ class AuthController extends Controller
             return $this->error($reason, 409);
         }
         \App\Support\DataRetention::anonymiseTourist($tourist->tourist_id);
-        $this->notify('tourist-deleted-' . $tourist->tourist_id, 'admin', null, 'system', 'حذف سائح حسابه',
-            "حذف السائح صاحب الحساب ({$tourist->tourist_id}) حسابه بنفسه. حُذفت بياناته الشخصية وبقيت حجوزاته السابقة دون اسم.", '/dashboard/admin');
+        $this->notify('tourist-deleted-' . $tourist->tourist_id, 'admin', null, 'system', 'حذف سائح حسابه', "حذف السائح ({$tourist->tourist_id}) حسابه، وبقيت حجوزاته السابقة دون اسم.", '/dashboard/admin?tab=tourists');
         return response()->json(['success' => true, 'message' => 'تم حذف حسابك وبياناتك الشخصية نهائياً. شكراً لاستخدامك منصة «دلّني».']);
     }
 
@@ -412,9 +411,9 @@ class AuthController extends Controller
             $guide->replacePlaces($validated['place_ids'] ?? []);
 
             $this->notify("guide_reg_{$lic}", 'admin', null, 'system',
-                "‍طلب تسجيل مرشد سياحي جديد ({$guide->full_name})",
-                "قدم المرشد ({$guide->full_name}) برقم ترخيص ({$lic}) طلباً للانضمام إلى منصة دَلّني، وبياناته ووثائقه بانتظار مراجعة وتدقيق الإدارة لاتخاذ قرار الاعتماد أو الرفض.",
-                '/dashboard/admin');
+                "طلب انضمام مرشد جديد",
+                "{$guide->full_name} ينتظر مراجعة رخصته ووثائقه.",
+                '/dashboard/admin?tab=guides');
             return $guide;
         });
 
@@ -461,10 +460,9 @@ class AuthController extends Controller
             }
             $note = trim((string) ($data['note'] ?? ''));
             $this->notify("guide_resubmit_{$guide->license_number}_" . now('Africa/Tripoli')->format('YmdHis'), 'admin', null, 'system',
-                "أعاد المرشد ({$guide->full_name}) تقديم طلب الاعتماد",
-                "حدّث المرشد ({$guide->full_name}) برقم ترخيص ({$guide->license_number}) وثيقة الترخيص بعد رفض طلبه، والطلب الآن بانتظار المراجعة."
-                    . ($note !== '' ? " ملاحظة المرشد: {$note}" : ''),
-                '/dashboard/admin');
+                "أعاد مرشد تقديم طلبه",
+                "حدّث {$guide->full_name} وثيقة الترخيص، والطلب بانتظار المراجعة." . ($note !== '' ? " ملاحظته: {$note}" : ''),
+                '/dashboard/admin?tab=guides');
         });
 
         return response()->json(['success' => true, 'status' => 'success',
@@ -564,8 +562,8 @@ class AuthController extends Controller
             $account->tokens()->delete();
             DB::table('password_reset_codes')->where('role', $data['role'])->where('email', $email)->delete();
             $this->notify("password-reset-{$notifyRole}-{$account->{$idColumn}}-" . now()->timestamp, $notifyRole, (string) $account->{$idColumn}, 'system',
-                'تم تغيير كلمة مرور حسابك',
-                'تم تغيير كلمة مرور حسابك برمز التحقق الذي وصل إلى بريدك. إذا لم تكن أنت من غيّرها فتواصل مع إدارة دلّني فوراً.',
+                'تم تغيير كلمة المرور',
+                'إذا لم تكن أنت من غيّرها فتواصل مع إدارة دلّني فوراً.',
                 $link);
         });
         return response()->json(['success' => true, 'status' => 'success', 'message' => 'تم تغيير كلمة المرور بنجاح، يمكنك الآن تسجيل الدخول بها']);

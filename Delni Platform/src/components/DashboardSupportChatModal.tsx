@@ -50,7 +50,7 @@ export function DashboardSupportChatModal({
     };
 
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === "dalni_chat_sessions" && e.newValue) {
+      if (e.key?.startsWith("dalni_chat_sessions") && e.newValue) {
         try {
           const all: ChatSession[] = JSON.parse(e.newValue);
           const updated = all.find((s) => s.id === sessionId || s.user_name === userName);

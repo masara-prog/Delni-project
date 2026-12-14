@@ -103,15 +103,22 @@ class BookingController extends Controller
                 DB::table($tripTable)->where($tripKey, $trip->{$tripKey})->decrement('available_seats', $seats);
             }
 
-            $when = $tripDate ? " بتاريخ ({$tripDate})" : '';
+            $when = $tripDate ? " يوم {$tripDate}" : '';
             $this->notify("booking-created-{$id}", 'tourist', $tourist->tourist_id, 'booking',
-                "تم استلام وتسجيل حجزك بنجاح ({$id})",
-                "تم تسجيل حجزك في رحلة ({$trip->trip_title}){$when} لعدد ({$seats}) مقاعد برقم التذكرة ({$id}). يُرجى سداد التكلفة ({$total} د.ل) نقداً بمقر الشركة قبل موعد الرحلة.",
-                '/dashboard/tourist');
+                "تم تسجيل حجزك",
+                "{$trip->trip_title}{$when} · {$seats} " . ($seats == 1 ? 'مقعد' : 'مقاعد') . ". الدفع {$total} د.ل عند الانطلاق.",
+                '/dashboard/tourist?tab=bookings');
             $this->notify("admin-booking-{$id}", 'admin', null, 'booking',
-                "حجز مقاعد جديد في رحلة {$label} ({$id})",
-                "سجّل السائح ({$tourist->full_name}) حجزاً برقم التذكرة ({$id}) لعدد ({$seats}) مقاعد في رحلة ({$trip->trip_title}){$when}.",
-                '/dashboard/admin');
+                "حجز جديد",
+                "{$tourist->full_name} حجز {$seats} " . ($seats == 1 ? 'مقعد' : 'مقاعد') . " في {$trip->trip_title}{$when}.",
+                '/dashboard/admin?tab=bookings');
+            // The trip's guide sees each new passenger as it comes in
+            if ($trip->guide_license_number) {
+                $this->notify("guide-booking-{$id}", 'guide', $trip->guide_license_number, 'booking',
+                    "مسافر جديد في رحلتك",
+                    "{$tourist->full_name} · {$seats} " . ($seats == 1 ? 'مقعد' : 'مقاعد') . " في {$trip->trip_title}{$when}.",
+                    '/dashboard/guide?tab=active_tourists');
+            }
             return null;
         });
         if ($result instanceof JsonResponse) {
@@ -244,9 +251,16 @@ class BookingController extends Controller
                 DB::table($tripTable)->where($tripKey, $booking->{$tripKey})->increment('available_seats', (int) $booking->number_of_seats);
             }
             $this->notify("admin-booking-cancel-{$bookingId}", 'admin', null, 'booking',
-                "إلغاء حجز في رحلة {$label} ({$bookingId})",
-                "ألغى السائح حجزه رقم ({$bookingId}) لعدد ({$booking->number_of_seats}) مقاعد في رحلة (" . ($trip?->trip_title ?? '') . ').',
-                '/dashboard/admin');
+                "إلغاء حجز",
+                "ألغى سائح حجزه ({$booking->number_of_seats} " . ($booking->number_of_seats == 1 ? 'مقعد' : 'مقاعد') . ") في " . ($trip?->trip_title ?? 'رحلة') . '.',
+                '/dashboard/admin?tab=bookings');
+            if ($trip?->guide_license_number) {
+                $when = !empty($booking->trip_date) ? ' يوم ' . substr((string) $booking->trip_date, 0, 10) : '';
+                $this->notify("guide-booking-cancel-{$bookingId}", 'guide', $trip->guide_license_number, 'booking',
+                    "إلغاء حجز في رحلتك",
+                    "ألغى سائح {$booking->number_of_seats} " . ($booking->number_of_seats == 1 ? 'مقعد' : 'مقاعد') . " في {$trip->trip_title}{$when}.",
+                    '/dashboard/guide?tab=active_tourists');
+            }
         });
 
         return response()->json(['success' => true, 'message' => 'تم إلغاء الحجز وإتاحة المقاعد للحجز من جديد',
@@ -270,9 +284,9 @@ class BookingController extends Controller
             $booking = $response->getData(true)['data'];
             [, $key, , , , , , , , $label] = self::KINDS[$kind];
             $this->notify("booking-checkin-{$bookingId}", 'tourist', $booking['tourist_id'], 'booking',
-                "تم تأكيد حجز تذكرتك رسمياً ({$bookingId})",
-                "تم استلام المبلغ وتأكيد حضورك في الرحلة {$label} ({$booking['trip_title']}) برقم التذكرة ({$bookingId}). نتمنى لك رحلة ممتعة وآمنة!",
-                '/dashboard/tourist');
+                "تم تأكيد حضورك",
+                "استلمنا المبلغ وسجّلنا حضورك في {$booking['trip_title']}. رحلة سعيدة.",
+                '/dashboard/tourist?tab=bookings');
         }
         return $response;
     }

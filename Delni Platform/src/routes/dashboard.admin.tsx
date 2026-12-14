@@ -1,7 +1,7 @@
 import { platformConfirm } from "@/components/PlatformAlert";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useState, useMemo, useEffect, type ReactNode } from "react";
-import { Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
+import { useState, useMemo, useEffect, useRef, type ReactNode } from "react";
+import { Printer, Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
 import { useLanguage } from "@/lib/i18n";
 import { 
@@ -49,6 +49,7 @@ import { TOUR_GUIDES_DATA, formatWorkingDays, REGIONS_MAP, formatOperatingRegion
 import { getChatSessions as getAllChatSessions, saveChatSessions, sendAdminReply, pullAdminSessions, markAdminSessionRead } from "@/lib/supportChat";
 
 import { AppIcon } from "@/components/AppIcon";
+import { ETicket, printTicket } from "@/components/ETicket";
 // Conversations opened by platform users (the admin's own test conversations are not shown)
 const getChatSessions = () => getAllChatSessions().filter((s) => !s.id.startsWith("session-admin-") && s.recipient_role !== "admin");
 import type {
@@ -817,6 +818,27 @@ function AdminDashboard() {
 
   /* The trips that block suspending a guide or a company, shown in the trips section so the admin can reassign them */
   const [tripsFocus, setTripsFocus] = useState<TripsFocus | null>(null);
+  // Finding a trip in the trips section: by its name (or landmark, guide, plate), its city and its state
+  const [tripSearch, setTripSearch] = useState("");
+  const [tripCity, setTripCity] = useState("all");
+  const [tripState, setTripState] = useState<"all" | "active" | "waiting" | "declined" | "stopped">("all");
+  const tripCities = (t: any): string[] =>
+    [t.departure_city, t.destination, t.destination_city, t.destination_region, ...(Array.isArray(t.destinations) ? t.destinations : [])]
+      .map((x) => String(x || "").trim())
+      .filter(Boolean);
+  const tripMatches = (t: any): boolean => {
+    const q = tripSearch.trim().toLowerCase();
+    if (q) {
+      const hay = [t.title, t.description, t.guide_license, ...(t.vehicle_plates || []), ...tripCities(t)].map((x) => String(x || "").toLowerCase());
+      if (!hay.some((x) => x.includes(q))) return false;
+    }
+    if (tripCity !== "all" && !tripCities(t).some((c) => c.includes(tripCity))) return false;
+    if (tripState === "active" && !(t.is_active !== false && t.guide_approval_status === "وافق المرشد")) return false;
+    if (tripState === "waiting" && t.guide_approval_status !== "بانتظار رد المرشد") return false;
+    if (tripState === "declined" && t.guide_approval_status !== "اعتذر المرشد") return false;
+    if (tripState === "stopped" && t.is_active !== false) return false;
+    return true;
+  };
 
   /* ---- CHATBOT STATE ---- */
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
@@ -955,25 +977,31 @@ function AdminDashboard() {
     if (comp.ok && Array.isArray(comp.data)) setCompanies(comp.data.map(mapCompanyRow));
     if (veh.ok && Array.isArray(veh.data)) setVehicles(veh.data.map(mapVehicleRow));
     if (drv.ok && Array.isArray(drv.data)) setDrivers(drv.data.map(mapDriverRow));
-    setHotels(hotelRows.map(mapHotelRow));
-    setRestaurants(restaurantRows.map(mapRestaurantRow));
+    // these helpers answer [] when the server could not be reached: an empty answer does not wipe what is shown
+    if (hotelRows.length) setHotels(hotelRows.map(mapHotelRow));
+    if (restaurantRows.length) setRestaurants(restaurantRows.map(mapRestaurantRow));
     if (guideRows.ok && Array.isArray(guideRows.data)) setGuides(guideRows.data.map(mapGuideRow));
     if (touristRows.ok && Array.isArray(touristRows.data)) setTourists(touristRows.data);
-    setAttractions(placeRows.map(mapPlaceRow));
+    if (placeRows.length) setAttractions(placeRows.map(mapPlaceRow));
   };
 
   // Re-reads all trips (active and cancelled) from DelniDB after a confirmed change
   const reloadTrips = async () => {
     const [daily, weekly] = await Promise.all([apiGetDailyTrips(true), apiGetWeeklyTrips(true)]);
-    setDailyTrips(daily.map(mapDailyTripRow));
-    setWeeklyTrips(weekly.map(mapWeeklyTripRow));
+    if (daily.length) setDailyTrips(daily.map(mapDailyTripRow));
+    if (weekly.length) setWeeklyTrips(weekly.map(mapWeeklyTripRow));
   };
 
   // Fetch live guides and admin data from DelniDB
   useEffect(() => {
     async function fetchAdminData() {
       reloadDirectory();
-      const res = await apiGetAdminDashboard();
+      let res = await apiGetAdminDashboard();
+      // The server did not answer at all (restarting, or still starting): try once more a few seconds later
+      if (res && Object.values(res).every((v) => v === undefined)) {
+        await new Promise((r) => setTimeout(r, 4000));
+        res = await apiGetAdminDashboard();
+      }
       if (!res) return;
 
       if (Array.isArray(res.daily_trips)) setDailyTrips(res.daily_trips.map(mapDailyTripRow));
@@ -1006,11 +1034,12 @@ function AdminDashboard() {
       if (busy || document.visibilityState !== "visible") return;
       busy = true;
       try {
-        const [privateRows, bookings] = await Promise.all([
-          apiGetPrivateTrips(),
+        const [privateRes, bookings] = await Promise.all([
+          laravelRequest<any[]>("GET", "/private-trips"),
           Promise.all([laravelRequest<any[]>("GET", "/bookings/daily"), laravelRequest<any[]>("GET", "/bookings/weekly")]),
         ]);
-        if (Array.isArray(privateRows)) setPrivateTrips(privateRows);
+        // only answers that arrived replace what is shown (a failed request never empties a list)
+        if (privateRes.ok && Array.isArray(privateRes.data)) setPrivateTrips(privateRes.data);
         if (bookings[0].ok && Array.isArray(bookings[0].data)) setDailyBookings(bookings[0].data);
         if (bookings[1].ok && Array.isArray(bookings[1].data)) setWeeklyBookings(bookings[1].data);
       } finally {
@@ -1482,6 +1511,7 @@ function AdminDashboard() {
   /* ---- TICKET SCANNER & VERIFICATION (DelniDB e-ticket validation) ---- */
   const [scanCode, setScanCode] = useState("");
   const [scannedTicket, setScannedTicket] = useState<any | null>(null);
+  const scanTicketRef = useRef<HTMLDivElement>(null);
   const [scanStatusMsg, setScanStatusMsg] = useState<{ type: "success" | "error" | "info"; msg: string } | null>(null);
 
   const handleVerifyTicketCode = async (codeToSearch: string) => {
@@ -1514,7 +1544,7 @@ function AdminDashboard() {
       guideName: b.guide_name || "—",
       rawBooking: b,
     });
-    setScanStatusMsg({ type: "success", msg: "تم العثور على التذكرة ومطابقتها بنجاح في قاعدة بيانات منصة دلّني!" });
+    setScanStatusMsg({ type: "success", msg: "وُجدت التذكرة. راجع بياناتها قبل التأكيد." });
   };
 
   // Cash received and tourist checked in, saved in DelniDB (the server notifies the tourist)
@@ -1530,7 +1560,7 @@ function AdminDashboard() {
     setScannedTicket((prev: any) => ({ ...prev, paymentStatus: "paid", attended: true, bookingStatus: res.data.booking_status }));
     setScanStatusMsg({
       type: "success",
-      msg: `ممتاز! تم تأكيد تسجيل السائح (${scannedTicket.touristName}) وسداد التذكرة (${scannedTicket.code}) لعدد (${scannedTicket.seats}) مقاعد بنجاح، وتم إرسال إشعار فوري للسائح!`
+      msg: `سُجّل استلام المبلغ وحضور ${scannedTicket.touristName}، ووصله إشعار بذلك.`
     });
   };
 
@@ -1659,174 +1689,165 @@ function AdminDashboard() {
         </div>
       )}
 
-      {/* SCANNER & VERIFICATION TAB */}
-      {active === "scanner" && (
+      {/* SCANNER & VERIFICATION TAB: look up a ticket by its number, check it, then confirm payment and attendance */}
+      {active === "scanner" && (() => {
+        const allBookings = [...dailyBookings, ...weeklyBookings];
+        const paidCount = allBookings.filter((b: any) => b.payment_status === "paid").length;
+        const attendedCount = allBookings.filter((b: any) => b.attended === true || b.attended === 1 || b.attended === "1").length;
+        const t = scannedTicket;
+        const tCancelled = !!t && /ملغ/.test(String(t.bookingStatus || ""));
+        const tDone = !!t && t.paymentStatus === "paid" && t.attended;
+        return (
         <div className="space-y-6 text-right animate-in fade-in duration-200">
-          {/* Header Explanation Banner */}
-          <div className="p-5 rounded-2xl bg-teal-900 text-white shadow-md relative overflow-hidden">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-lg"><AppIcon name="ticket" /></span>
-                  <h2 className="text-xl font-black">مكتب تأكيد التذاكر الإلكترونية</h2>
+          {/* Search hero */}
+          <div className="relative overflow-hidden rounded-[28px] bg-[#0B3B4A] text-white px-5 py-7 sm:px-9 sm:py-9">
+            <div aria-hidden="true" className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#00736F] opacity-60 blur-3xl" />
+            <div aria-hidden="true" className="absolute -bottom-32 right-1/4 h-64 w-64 rounded-full bg-[#2DBFB3] opacity-20 blur-3xl" />
+            <div className="relative grid gap-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-[#B7E8E2] ring-1 ring-white/15">
+                  <AppIcon name="ticket" /> مكتب تأكيد التذاكر
                 </div>
-                <p className="text-xs sm:text-sm text-teal-100 max-w-2xl font-medium leading-relaxed">
-                  عند حضور السائح لمقر الشركة أو نقطة الانطلاق، أدخل رقم التذكرة الظاهر في تذكرته لمطابقة بيانات الحجز وتأكيد الدفع والتسجيل فورياً.
+                <h2 className="mt-3 text-2xl sm:text-[30px] font-black leading-tight tracking-tight">تحقّق من التذكرة وأكّد الحضور</h2>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/75">
+                  اكتب رقم التذكرة كما يظهر عند السائح. تظهر لك تذكرته كاملة، ثم تؤكد استلام المبلغ وحضوره بضغطة واحدة.
                 </p>
+                <form
+                  onSubmit={(e) => { e.preventDefault(); handleVerifyTicketCode(scanCode); }}
+                  className="mt-6 flex max-w-2xl flex-col gap-2 rounded-[20px] bg-white p-2 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] sm:flex-row"
+                >
+                  <label className="relative flex-1">
+                    <span className="sr-only">رقم التذكرة</span>
+                    <span className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-lg text-[#00736F]"><AppIcon name="ticket" /></span>
+                    <input
+                      type="text"
+                      value={scanCode}
+                      onChange={(e) => setScanCode(e.target.value)}
+                      placeholder="مثال: BKW-261107183218-4814"
+                      dir="ltr"
+                      className="h-12 w-full rounded-2xl bg-transparent pr-12 pl-4 text-right font-mono text-base font-black text-[#0F172A] outline-none placeholder:font-sans placeholder:font-semibold placeholder:text-slate-400"
+                      autoFocus
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#00736F] px-7 text-sm font-black text-white transition hover:bg-[#0F172A] active:scale-[0.98]"
+                  >
+                    <AppIcon name="search" /> تحقّق
+                  </button>
+                </form>
               </div>
-              <div className="shrink-0 bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-xl border border-white/20 text-center">
-                <div className="text-[11px] text-teal-200 font-bold">الحجوزات النشطة</div>
-                <div className="text-xl font-black text-white">{dailyBookings.length + weeklyBookings.length}</div>
+              <div className="grid grid-cols-3 gap-2 lg:w-[340px]">
+                {[
+                  { label: "حجوزات نشطة", value: allBookings.length },
+                  { label: "مدفوعة", value: paidCount },
+                  { label: "حضرت", value: attendedCount },
+                ].map((k) => (
+                  <div key={k.label} className="rounded-2xl bg-white/[0.07] px-3 py-3 text-center ring-1 ring-white/10">
+                    <div className="text-2xl font-black tabular-nums">{k.value}</div>
+                    <div className="mt-0.5 text-[11px] font-bold text-[#B7E8E2]">{k.label}</div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
 
-          {/* Scanner Input Station */}
-          <SectionCard title="إدخال رقم التذكرة">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleVerifyTicketCode(scanCode);
-              }}
-              className="space-y-4"
+          {/* Result message */}
+          {scanStatusMsg && (
+            <div
+              role="status"
+              className={`flex items-start gap-3 rounded-2xl px-4 py-3.5 text-sm font-bold ring-1 animate-in fade-in duration-200 ${
+                scanStatusMsg.type === "success"
+                  ? "bg-emerald-50 text-emerald-900 ring-emerald-200"
+                  : scanStatusMsg.type === "error"
+                  ? "bg-red-50 text-red-900 ring-red-200"
+                  : "bg-teal-50 text-teal-900 ring-teal-200"
+              }`}
             >
-              <div className="flex flex-col sm:flex-row gap-3 items-stretch">
-                <div className="relative flex-1">
-                  <input
-                    type="text"
-                    value={scanCode}
-                    onChange={(e) => setScanCode(e.target.value)}
-                    placeholder="اكتب رقم التذكرة (مثال: BKW-261107183218-4814)..."
-                    className="w-full h-13 px-4 rounded-2xl border-2 border-slate-200 focus:border-[#00736F] focus:ring-4 focus:ring-teal-100 font-mono text-base font-black text-slate-800 outline-none transition bg-white"
-                    autoFocus
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="px-8 h-13 rounded-2xl bg-[#00736F] hover:bg-[#00224f] text-white font-black text-sm transition shadow-md flex items-center justify-center gap-2 cursor-pointer shrink-0"
-                >
-                  <span>تحقق من التذكرة <AppIcon name="search" /></span>
-                </button>
-              </div>
+              <span className="mt-0.5 text-base">
+                {scanStatusMsg.type === "success" ? <AppIcon name="check" /> : scanStatusMsg.type === "error" ? <AppIcon name="alert" /> : <AppIcon name="info" />}
+              </span>
+              <span className="leading-relaxed">{scanStatusMsg.msg}</span>
+            </div>
+          )}
 
-              {/* Status Message */}
-              {scanStatusMsg && (
-                <div
-                  className={`p-4 rounded-2xl border-2 text-xs sm:text-sm font-bold flex items-center gap-2.5 animate-in fade-in duration-200 ${
-                    scanStatusMsg.type === "success"
-                      ? "bg-emerald-50 border-emerald-300 text-emerald-900"
-                      : scanStatusMsg.type === "error"
-                      ? "bg-red-50 border-red-300 text-red-900"
-                      : "bg-teal-50 border-teal-300 text-teal-900"
-                  }`}
-                >
-                  <span className="text-lg">
-                    {scanStatusMsg.type === "success" ? <AppIcon name="check" /> : scanStatusMsg.type === "error" ? <AppIcon name="alert" /> : <AppIcon name="info" />}
-                  </span>
-                  <span>{scanStatusMsg.msg}</span>
-                </div>
-              )}
-            </form>
-          </SectionCard>
-
-          {/* Verified Scanned Ticket Card */}
-          {scannedTicket && (
-            <SectionCard title="بيانات التذكرة المفحوصة والمطابقة">
-              <div className="p-6 rounded-2xl bg-white border-2 border-slate-200 shadow-sm space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-[#00736F] text-white flex items-center justify-center text-2xl font-black shadow-sm">
-                      <AppIcon name="ticket" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-lg font-black text-slate-900 font-mono">{scannedTicket.code}</h3>
-                        <Badge tone={scannedTicket.isDaily ? "sea" : "sun"}>
-                          {scannedTicket.isDaily ? "رحلة يومية" : "رحلة أسبوعية"}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-slate-500 font-medium">{scannedTicket.tripTitle}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`px-3 py-1 rounded-xl font-black text-xs border ${
-                        scannedTicket.paymentStatus === "paid"
-                          ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                          : "bg-amber-50 text-amber-800 border-amber-200"
-                      }`}
+          {/* The ticket found, or how the desk works when nothing is searched yet */}
+          {t ? (
+            <div className="rounded-[28px] bg-[#F3ECE1] p-3 sm:p-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <ETicket
+                ref={scanTicketRef}
+                code={t.code}
+                tripName={t.tripTitle}
+                kindLabel={t.isDaily ? "رحلة يومية" : "رحلة أسبوعية"}
+                status={tCancelled ? "cancelled" : tDone ? "completed" : t.paymentStatus === "paid" ? "confirmed" : "pending"}
+                statusLabel={tCancelled ? "ملغاة" : tDone ? "تم الحضور" : t.paymentStatus === "paid" ? "مدفوعة" : "بانتظار السداد"}
+                passenger={t.touristName}
+                facts={[
+                  { icon: "calendar", label: t.isDaily ? "تاريخ الرحلة" : "تاريخ الحجز", value: t.date || "—" },
+                  { icon: "compass", label: "المرشد السياحي", value: t.guideName },
+                  { icon: "id", label: "رقم السائح", value: String(t.touristId || "—") },
+                  { icon: "clipboard", label: "حالة الحجز", value: t.bookingStatus || "—" },
+                ]}
+                seats={t.seats}
+                total={`${t.totalPrice} د.ل`}
+                chips={[
+                  { label: t.paymentStatus === "paid" ? "المبلغ مستلم" : "المبلغ لم يُستلم بعد", on: t.paymentStatus === "paid" },
+                  { label: t.attended ? "الحضور مسجّل" : "الحضور لم يُسجّل بعد", on: !!t.attended },
+                ]}
+                actions={
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => { setScannedTicket(null); setScanStatusMsg(null); setScanCode(""); }}
+                      className="h-11 cursor-pointer rounded-full px-5 text-sm font-black text-[#0F172A] transition hover:bg-white/70"
                     >
-                      {scannedTicket.paymentStatus === "paid" ? "✓ مسدد ومؤكد" : "بانتظار السداد الميداني"}
-                    </span>
-                    <span
-                      className={`px-3 py-1 rounded-xl font-black text-xs border ${
-                        scannedTicket.attended
-                          ? "bg-teal-50 text-teal-800 border-teal-200"
-                          : "bg-stone-50 text-stone-600 border-stone-200"
-                      }`}
+                      تذكرة أخرى
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => printTicket(scanTicketRef.current, `تذكرة ${t.code}`)}
+                      className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-white px-5 text-sm font-black text-[#0F172A] ring-1 ring-[#E8E2D6] transition hover:bg-[#FAF8F5]"
                     >
-                      {scannedTicket.attended ? "✓ تم الحضور" : "لم يسجل الحضور"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Details Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <div className="text-[11px] text-slate-400 font-bold mb-1"><AppIcon name="user" /> السائح / المسافر</div>
-                    <div className="font-black text-slate-800 text-sm truncate">{scannedTicket.touristName}</div>
-                    <div className="text-[11px] text-slate-500 font-mono mt-0.5">{scannedTicket.touristId}</div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <div className="text-[11px] text-slate-400 font-bold mb-1"><AppIcon name="users" /> المقاعد المحجوزة</div>
-                    <div className="font-black text-[#00736F] text-sm">{scannedTicket.seats} مقاعد معتمدة</div>
-                    <div className="text-[11px] text-emerald-700 font-bold mt-0.5">شاملة التأمين المعتمد</div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <div className="text-[11px] text-slate-400 font-bold mb-1"><AppIcon name="banknote" /> إجمالي المبلغ</div>
-                    <div className="font-black text-emerald-600 text-base">{scannedTicket.totalPrice} د.ل</div>
-                    <div className="text-[11px] text-slate-500 font-medium mt-0.5">الدفع نقداً أو إلكترونياً</div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <div className="text-[11px] text-slate-400 font-bold mb-1"><AppIcon name="compass" /> المرشد المرافق</div>
-                    <div className="font-black text-slate-800 text-sm truncate">{scannedTicket.guideName}</div>
-                    <div className="text-[11px] text-slate-500 font-medium mt-0.5">مرشد سياحي معتمد</div>
-                  </div>
-                </div>
-
-                {/* Confirm & Settle Action */}
-                <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                  <div className="text-xs text-slate-600 font-medium">
-                    {scannedTicket.paymentStatus === "paid" && scannedTicket.attended ? (
-                      <span className="text-emerald-700 font-bold flex items-center gap-1.5">
-                        <span><AppIcon name="check" /></span>
-                        <span>هذه التذكرة مؤكدة ومسددة ومسجلة بالفعل.</span>
+                      <Printer className="w-4 h-4" /> طباعة التذكرة
+                    </button>
+                    {!tCancelled && (tDone ? (
+                      <span className="flex h-11 items-center gap-2 rounded-full bg-emerald-50 px-5 text-sm font-black text-emerald-800 ring-1 ring-emerald-200">
+                        <AppIcon name="check" /> مؤكدة ومسجّلة
                       </span>
                     ) : (
-                      <span className="text-slate-700 font-bold flex items-center gap-1.5">
-                        <span><AppIcon name="idea" /></span>
-                        <span>انقر على الزر لتأكيد استلام الدفع وتثبيت مقاعد السائح رسمياً في النظام.</span>
-                      </span>
-                    )}
+                      <button
+                        type="button"
+                        onClick={handleConfirmAndPayTicket}
+                        className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#00736F] px-6 text-sm font-black text-white shadow-[0_10px_24px_-12px_rgba(0,115,111,0.9)] transition hover:bg-[#0B3B4A] active:scale-[0.98]"
+                      >
+                        <AppIcon name="check" /> تأكيد استلام المبلغ والحضور
+                      </button>
+                    ))}
+                  </>
+                }
+              />
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[
+                { icon: "ticket" as const, title: "اكتب رقم التذكرة", text: "الرقم مكتوب في تذكرة السائح على الهاتف أو الورق." },
+                { icon: "eye" as const, title: "راجع البيانات", text: "تأكد من اسم السائح والرحلة وعدد المقاعد والمبلغ." },
+                { icon: "check" as const, title: "أكّد الحضور", text: "يُسجّل المبلغ والحضور في النظام، ويصل للسائح إشعار." },
+              ].map((s, i) => (
+                <div key={s.title} className="rounded-2xl bg-white p-5 ring-1 ring-[#E8E2D6]">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#00736F]/10 text-lg text-[#00736F]"><AppIcon name={s.icon} /></span>
+                    <span className="text-xs font-black text-slate-400 tabular-nums">0{i + 1}</span>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={handleConfirmAndPayTicket}
-                    className="w-full sm:w-auto px-8 h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer shrink-0"
-                  >
-                    <span><AppIcon name="check" /> تأكيد سداد الحجز وتثبيت الحضور في النظام</span>
-                  </button>
+                  <div className="mt-3 text-[15px] font-black text-[#0F172A]">{s.title}</div>
+                  <p className="mt-1 text-[13px] leading-relaxed text-slate-500">{s.text}</p>
                 </div>
-              </div>
-            </SectionCard>
+              ))}
+            </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
       {/* COMPANIES TAB */}
       {active === "companies" && (
@@ -2278,12 +2299,52 @@ function AdminDashboard() {
         />
       )}
 
-      {active === "trips" && !tripsFocus && (
+      {active === "trips" && !tripsFocus && (() => {
+        const allTrips = [...dailyTrips, ...weeklyTrips];
+        const cityOptions = [...new Set(allTrips.map((t: any) => String(t.departure_city || "").trim()).concat(allTrips.map((t: any) => String(t.destination || t.destination_city || "").trim())).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
+        const shownDaily = dailyTrips.filter(tripMatches);
+        const shownWeekly = weeklyTrips.filter(tripMatches);
+        const filtering = !!tripSearch.trim() || tripCity !== "all" || tripState !== "all";
+        const emptyNote = (n: number) => n === 0 && (
+          <p className="text-center text-sm font-bold text-muted-foreground py-6">{filtering ? "لا توجد رحلات تطابق البحث أو الفلاتر." : "لا توجد رحلات بعد."}</p>
+        );
+        return (
         <div className="space-y-6 text-right">
+          {/* Find a trip */}
+          <div className="bg-white rounded-2xl border border-border p-3 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center sticky top-16 z-10 shadow-soft">
+            <label className="md:col-span-6 flex items-center gap-2 h-11 px-3 rounded-xl bg-muted/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-primary/30">
+              <AppIcon name="search" />
+              <input
+                type="search"
+                value={tripSearch}
+                onChange={(e) => setTripSearch(e.target.value)}
+                placeholder="ابحث باسم الرحلة، أو معلم، أو رقم ترخيص المرشد، أو لوحة الحافلة..."
+                className="flex-1 bg-transparent outline-none text-sm font-bold"
+              />
+            </label>
+            <select value={tripCity} onChange={(e) => setTripCity(e.target.value)} className="md:col-span-3 h-11 px-3 rounded-xl bg-muted/60 text-sm font-bold cursor-pointer" aria-label="المدينة">
+              <option value="all">كل المدن</option>
+              {cityOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <select value={tripState} onChange={(e) => setTripState(e.target.value as typeof tripState)} className="md:col-span-3 h-11 px-3 rounded-xl bg-muted/60 text-sm font-bold cursor-pointer" aria-label="حالة الرحلة">
+              <option value="all">كل الحالات</option>
+              <option value="active">منشورة (وافق المرشد)</option>
+              <option value="waiting">بانتظار رد المرشد</option>
+              <option value="declined">اعتذر المرشد</option>
+              <option value="stopped">موقوفة أو ملغاة</option>
+            </select>
+            {filtering && (
+              <div className="md:col-span-12 flex items-center justify-between text-xs font-bold text-muted-foreground">
+                <span>النتائج: {shownDaily.length} رحلة يومية و{shownWeekly.length} رحلة أسبوعية</span>
+                <button type="button" onClick={() => { setTripSearch(""); setTripCity("all"); setTripState("all"); }} className="text-primary underline cursor-pointer">مسح الفلاتر</button>
+              </div>
+            )}
+          </div>
           {/* Daily Trips */}
           <SectionCard title="إدارة الرحلات اليومية" action={<button onClick={() => setShowAddTrip("daily")} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ رحلة يومية جديدة</button>}>
             <div className="space-y-4">
-              {dailyTrips.map((d) => (
+              {emptyNote(shownDaily.length)}
+              {shownDaily.map((d) => (
                 <div key={d.id} className="p-4 rounded-2xl border border-border bg-white flex flex-wrap gap-4 hover:shadow-soft transition-shadow text-right">
                   {d.photo && <img src={d.photo} alt={d.title} className="w-24 h-20 rounded-xl object-cover border flex-shrink-0" />}
                   <div className="flex-1 min-w-0">
@@ -2328,7 +2389,7 @@ function AdminDashboard() {
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    <button onClick={() => setEditingDailyTrip(d)} className="px-3 py-1.5 bg-primary/10 text-primary rounded-xl text-xs font-black">تعديل وتعيين الحافلة</button>
+                    <button onClick={() => setEditingDailyTrip(d)} className="px-3 py-1.5 bg-primary/10 text-primary rounded-xl text-xs font-black">تعديل الرحلة</button>
                     {d.is_active !== false ? <button onClick={() => handleCancelDailyTrip(d.daily_trip_id || d.id || "")} className="px-3 py-1.5 bg-red-50 text-red-600 rounded-xl text-xs font-black">إلغاء الرحلة</button> : <span className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-xl text-xs font-black">ملغاة</span>}
                   </div>
                 </div>
@@ -2339,7 +2400,8 @@ function AdminDashboard() {
           {/* Weekly Trips */}
           <SectionCard title="إدارة الرحلات الأسبوعية (رحلات متعددة الأيام)" action={<button onClick={() => setShowAddTrip("weekly")} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ رحلة أسبوعية جديدة</button>}>
             <div className="space-y-4">
-              {weeklyTrips.map((w) => (
+              {emptyNote(shownWeekly.length)}
+              {shownWeekly.map((w) => (
                 <div key={w.id} className="p-4 rounded-2xl border border-border bg-white flex flex-wrap gap-4 hover:shadow-soft transition-shadow text-right">
                   {w.photo && <img src={w.photo} alt={w.title} className="w-28 h-20 rounded-xl object-cover border flex-shrink-0" />}
                   <div className="flex-1 min-w-0">
@@ -2379,7 +2441,7 @@ function AdminDashboard() {
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    <button onClick={() => setEditingWeeklyTrip(w)} className="px-3 py-1.5 bg-primary/10 text-primary rounded-xl text-xs font-black">تعديل وتعيين الحافلة</button>
+                    <button onClick={() => setEditingWeeklyTrip(w)} className="px-3 py-1.5 bg-primary/10 text-primary rounded-xl text-xs font-black">تعديل الرحلة</button>
                     {w.is_active !== false ? <button onClick={() => handleCancelWeeklyTrip(w.weekly_trip_id || w.id || "")} className="px-3 py-1.5 bg-red-50 text-red-600 rounded-xl text-xs font-black">إلغاء الرحلة</button> : <span className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-xl text-xs font-black">ملغاة</span>}
                   </div>
                 </div>
@@ -2388,7 +2450,8 @@ function AdminDashboard() {
           </SectionCard>
 
         </div>
-      )}
+        );
+      })()}
 
       {/* VEHICLES (own section) */}
       {active === "vehicles" && (
@@ -5011,18 +5074,31 @@ function GuideVerificationModal({
     if (err) setProblem(err);
   };
   const working = (status: "موثق" | "مرفوض" | "موقوف", label: string, doing: string) => (busy === status ? `${doing}` : label);
+  // Lists carry only a marker for the licence document (the file is several MB): the real file is loaded here
+  const [certFile, setCertFile] = useState<string | undefined>(
+    guide.digital_certificate_file === "[db_stored]" ? undefined : guide.digital_certificate_file,
+  );
+  const [certLoading, setCertLoading] = useState(guide.digital_certificate_file === "[db_stored]");
+  useEffect(() => {
+    if (guide.digital_certificate_file !== "[db_stored]") return;
+    let alive = true;
+    laravelRequest<{ file: string | null }>("GET", `/guides/${encodeURIComponent(guide.license_number)}/certificate`, undefined, 30000)
+      .then((r) => { if (alive) setCertFile(r.ok ? r.data?.file || undefined : undefined); })
+      .finally(() => { if (alive) setCertLoading(false); });
+    return () => { alive = false; };
+  }, [guide.license_number, guide.digital_certificate_file]);
   const isImage =
-    guide.digital_certificate_file?.startsWith("data:image/") ||
-    /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(guide.digital_certificate_file || "");
+    certFile?.startsWith("data:image/") ||
+    /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(certFile || "");
   const isPdf =
-    guide.digital_certificate_file?.startsWith("data:application/pdf") ||
-    /\.pdf$/i.test(guide.digital_certificate_file || "");
+    certFile?.startsWith("data:application/pdf") ||
+    /\.pdf$/i.test(certFile || "");
 
   const handleOpenInNewTab = () => {
-    if (!guide.digital_certificate_file) return;
+    if (!certFile) return;
     try {
-      if (guide.digital_certificate_file.startsWith("data:")) {
-        const parts = guide.digital_certificate_file.split(",");
+      if (certFile.startsWith("data:")) {
+        const parts = certFile.split(",");
         const mime = parts[0].match(/:(.*?);/)?.[1] || (isPdf ? "application/pdf" : "image/jpeg");
         const byteCharacters = atob(parts[1]);
         const byteNumbers = new Array(byteCharacters.length);
@@ -5034,10 +5110,10 @@ function GuideVerificationModal({
         const blobUrl = URL.createObjectURL(blob);
         window.open(blobUrl, "_blank");
       } else {
-        window.open(guide.digital_certificate_file, "_blank");
+        window.open(certFile, "_blank");
       }
     } catch {
-      window.open(guide.digital_certificate_file, "_blank");
+      window.open(certFile, "_blank");
     }
   };
 
@@ -5145,10 +5221,14 @@ function GuideVerificationModal({
         </div>
 
         {/* Uploaded licence document: a small row; the file opens full size on demand */}
-        {guide.digital_certificate_file ? (
+        {certLoading ? (
+          <div className="p-3 rounded-2xl border border-border bg-white flex items-center gap-3 text-xs font-bold text-muted-foreground">
+            <span className="w-12 h-12 rounded-xl bg-muted animate-pulse" /> جارٍ تحميل وثيقة الترخيص
+          </div>
+        ) : certFile ? (
           <div className="p-3 rounded-2xl border border-border bg-white flex items-center gap-3">
             {isImage ? (
-              <img src={guide.digital_certificate_file} alt="" className="w-12 h-12 rounded-xl object-cover border border-slate-200" />
+              <img src={certFile} alt="" className="w-12 h-12 rounded-xl object-cover border border-slate-200" />
             ) : (
               <span className="w-12 h-12 rounded-xl bg-red-50 border border-red-100 text-red-600 flex items-center justify-center text-[11px] font-black">
                 {isPdf ? "PDF" : <AppIcon name="clip" />}

@@ -64,19 +64,20 @@ export function DashboardShell({
     if (!ok) window.location.replace("/auth/login");
   }, [role]);
 
-  // All tabs of the site share one stored session: signing in to another account in another tab replaces this
-  // dashboard's token, and its requests would then be refused. Notice it and send this tab to sign in again.
+  // Each tab keeps its own account (lib/session.ts), so other tabs signing in do not touch this one. This tab's own
+  // session can still end (signed out here, or the server refused the token): then it is sent to sign in again.
   useEffect(() => {
     let warned = false;
     const check = () => {
       if (warned) return;
       const stored = sessionGet("dalni_role");
-      if (stored === role) return;
+      // the admin may open the other dashboards
+      if (stored === role || stored === "admin") return;
       warned = true;
       alert(
         stored
-          ? "تم تسجيل الدخول بحساب آخر في نافذة أخرى من نفس المتصفح، فانتهت جلسة هذه اللوحة. يرجى تسجيل الدخول من جديد."
-          : "انتهت جلستك أو تم تسجيل الخروج من نافذة أخرى. يرجى تسجيل الدخول من جديد."
+          ? "هذه النافذة مسجّلة الآن بحساب آخر. سجّل الدخول من جديد لفتح هذه اللوحة."
+          : "انتهت جلستك. يرجى تسجيل الدخول من جديد."
       );
       window.location.href = "/auth/login";
     };

@@ -168,6 +168,8 @@ Route::middleware('role:admin')->group(function () {
 
     Route::post('/places', [PlaceController::class, 'save']);
     Route::post('/guides/{licenseNumber}/verify', [GuideController::class, 'verify']);
+    // The guide's licence document itself (lists carry only a marker, since the file is several MB)
+    Route::get('/guides/{licenseNumber}/certificate', [GuideController::class, 'certificate']);
     Route::get('/tourists', [TouristController::class, 'index']);
     Route::put('/tourists/{touristId}/status', [TouristController::class, 'updateStatus']);
     Route::post('/hotels', [FacilityController::class, 'saveHotel']);

@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../models.dart';
 import '../../widgets/common.dart';
 import 'auth_widgets.dart';
+import '../../widgets/motion.dart';
 import 'login_screen.dart';
 
 /// First screen: pick how to use Delni (tourist, guide, driver) or browse as a visitor.
@@ -67,12 +68,19 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
           children: [
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 1200),
-              child: Image.asset(
-                _photos[_index],
+              // Each photo drifts slowly closer while it is shown (a gentle Ken Burns), unless motion is reduced
+              child: TweenAnimationBuilder<double>(
                 key: ValueKey(_index),
-                fit: BoxFit.cover,
-                width: double.infinity,
-                height: double.infinity,
+                tween: Tween(begin: 1.0, end: reduceMotion(context) ? 1.0 : 1.09),
+                duration: const Duration(seconds: 7),
+                curve: Curves.easeOut,
+                builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+                child: Image.asset(
+                  _photos[_index],
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                ),
               ),
             ),
             const DecoratedBox(decoration: BoxDecoration(gradient: AppGradients.hero)),
@@ -96,9 +104,12 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          context.tr('اكتشف ليبيا\nكما لم تعرفها من قبل', 'Discover Libya\nlike never before'),
-                          style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, height: 1.3),
+                        Reveal(
+                          offset: 22,
+                          child: Text(
+                            context.tr('اكتشف ليبيا\nكما لم تعرفها من قبل', 'Discover Libya\nlike never before'),
+                            style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900, height: 1.22, letterSpacing: -0.6),
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -128,7 +139,7 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
                     ),
                   ),
                   SizedBox(height: top > 0 ? 20 : 24),
-                  Container(
+                  Reveal(index: 2, offset: 48, child: Container(
                     width: double.infinity,
                     decoration: const BoxDecoration(
                       color: Colors.white,
@@ -152,35 +163,40 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        _RoleTile(
+                        Reveal(index: 3, child: _RoleTile(
                           role: AuthRole.tourist,
                           subtitle: context.tr('احجز الرحلات وتابع تذاكرك', 'Book trips and follow your tickets'),
                           tone: Tone.primary,
                           onTap: () => _openLogin(AuthRole.tourist),
-                        ),
+                        )),
                         const SizedBox(height: 10),
-                        _RoleTile(
+                        Reveal(index: 4, child: _RoleTile(
                           role: AuthRole.guide,
                           subtitle: context.tr('رحلاتك المسندة وقوائم المسافرين', 'Your assigned trips and passengers'),
                           tone: Tone.orange,
                           onTap: () => _openLogin(AuthRole.guide),
-                        ),
+                        )),
                         const SizedBox(height: 10),
-                        _RoleTile(
+                        Reveal(index: 5, child: _RoleTile(
                           role: AuthRole.driver,
                           subtitle: context.tr('مركبتك ورحلاتك ومرحلة الرحلة', 'Your vehicle, trips and trip stage'),
                           tone: Tone.success,
                           onTap: () => _openLogin(AuthRole.driver),
-                        ),
+                        )),
                         const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed: _enterAsGuest,
-                          icon: const Icon(Icons.explore_outlined, size: 20),
-                          label: Text(context.tr('تصفح التطبيق كزائر', 'Browse as a visitor')),
+                        Reveal(
+                          index: 6,
+                          child: Pressable(
+                            child: OutlinedButton.icon(
+                              onPressed: _enterAsGuest,
+                              icon: const Icon(Icons.explore_outlined, size: 20),
+                              label: Text(context.tr('تصفح التطبيق كزائر', 'Browse as a visitor')),
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                  ),
+                  )),
                 ],
                       ),
                     ),
@@ -215,7 +231,7 @@ class _RoleTile extends StatelessWidget {
       child: Material(
         color: Colors.white,
         borderRadius: radius,
-        child: InkWell(
+        child: Pressable(scale: 0.98, child: InkWell(
           borderRadius: radius,
           onTap: onTap,
           child: Padding(
@@ -235,15 +251,15 @@ class _RoleTile extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(color: AppColors.muted, shape: BoxShape.circle),
-                  child: Icon(context.isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: AppColors.navy, size: 20),
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(color: toneColors(tone).$1, shape: BoxShape.circle),
+                  child: Icon(Icons.arrow_forward_rounded, color: toneColors(tone).$2, size: 18), // mirrors itself in Arabic
                 ),
               ],
             ),
           ),
-        ),
+        )),
       ),
     );
   }

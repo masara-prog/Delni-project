@@ -8,6 +8,7 @@ import '../../models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/delni_image.dart';
 import '../../widgets/states.dart';
+import '../../widgets/motion.dart';
 import '../shared/login_prompt.dart';
 
 /// Opens the private-trip request (tourist accounts only), optionally with a landmark or guide already chosen.
@@ -376,7 +377,7 @@ class _GuideOption extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 10),
-      child: InkWell(
+      child: Pressable(scale: 0.98, child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: onTap,
         child: AnimatedContainer(
@@ -398,7 +399,7 @@ class _GuideOption extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

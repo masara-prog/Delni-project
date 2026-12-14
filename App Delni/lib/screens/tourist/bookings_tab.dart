@@ -14,6 +14,7 @@ import 'detail_widgets.dart';
 import 'private_trip_screen.dart';
 import 'tourist_shell.dart';
 import '../../widgets/contact.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/slideshow.dart';
 
 /// The tourist's tickets (GET /bookings/tourist/{id}) and private-trip requests (GET /private-trips).
@@ -288,7 +289,7 @@ class _TicketCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.xl),
         clipBehavior: Clip.antiAlias,
         elevation: 0,
-        child: InkWell(
+        child: Pressable(scale: 0.98, child: InkWell(
           onTap: () => _showTicket(context, b, onChanged),
           child: Column(
             children: [
@@ -380,7 +381,7 @@ class _TicketCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
+        )),
       ),
     );
   }
@@ -546,8 +547,9 @@ Future<void> _showTicket(BuildContext context, Booking b, VoidCallback onChanged
                             color: b.isCancelled ? AppColors.destructive : const Color(0xFF34D399),
                             borderRadius: BorderRadius.circular(30),
                           ),
-                          child: Text(
-                            b.isCancelled ? '✕ ${ctx.sv(b.status)}' : ctx.tr('✓ مؤكدة', '✓ Confirmed'),
+                          child: IconLabel(
+                            icon: b.isCancelled ? Icons.cancel_rounded : Icons.check_circle_rounded,
+                            label: b.isCancelled ? ctx.sv(b.status) : ctx.tr('مؤكدة', 'Confirmed'),
                             style: TextStyle(color: b.isCancelled ? Colors.white : AppColors.navy, fontSize: 11.5, fontWeight: FontWeight.w900),
                           ),
                         ),
@@ -940,7 +942,7 @@ class _HistoryLink extends StatelessWidget {
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: InkWell(
+      child: Pressable(scale: 0.98, child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: onTap,
         child: Container(
@@ -968,7 +970,7 @@ class _HistoryLink extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -1070,14 +1072,14 @@ class _HistoryCard extends StatelessWidget {
     final (chipColor, chipText, chipLabel) = cancelled
         ? (AppColors.destructive, Colors.white, context.sv(b.status))
         : b.attended
-            ? (const Color(0xFF34D399), AppColors.navy, context.tr('✓ شاركت فيها', '✓ Attended'))
-            : (const Color(0xFFBAE6FD), AppColors.navy, context.tr('✓ رحلة منتهية', '✓ Completed'));
+            ? (const Color(0xFF34D399), AppColors.navy, context.tr('شاركت فيها', 'Attended'))
+            : (const Color(0xFFBAE6FD), AppColors.navy, context.tr('رحلة منتهية', 'Completed'));
 
     final card = Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(AppRadius.xl),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: Pressable(scale: 0.98, child: InkWell(
         onTap: onOpenTicket,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1114,7 +1116,7 @@ class _HistoryCard extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                               decoration: BoxDecoration(color: chipColor, borderRadius: BorderRadius.circular(30)),
-                              child: Text(chipLabel, style: TextStyle(color: chipText, fontSize: 10.5, fontWeight: FontWeight.w900)),
+                              child: IconLabel(icon: cancelled ? Icons.cancel_rounded : Icons.check_circle_rounded, iconSize: 12, label: chipLabel, style: TextStyle(color: chipText, fontSize: 10.5, fontWeight: FontWeight.w900)),
                             ),
                           ],
                         ),
@@ -1156,7 +1158,7 @@ class _HistoryCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
+      )),
     );
 
     return TweenAnimationBuilder<double>(

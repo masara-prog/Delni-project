@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../models.dart';
 import '../../widgets/delni_image.dart';
 import 'detail_screens.dart';
+import '../../widgets/motion.dart';
 import 'detail_widgets.dart';
 
 const double _radiusKm = 20;
@@ -117,7 +118,7 @@ class _Group extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               itemCount: items.length,
               separatorBuilder: (_, __) => const SizedBox(width: 10),
-              itemBuilder: (context, i) => _NearCard(item: items[i], fallbackIcon: icon),
+              itemBuilder: (context, i) => Reveal(index: i, axis: Axis.horizontal, child: _NearCard(item: items[i], fallbackIcon: icon)),
             ),
           ),
         ],
@@ -139,7 +140,7 @@ class _NearCard extends StatelessWidget {
       color: Colors.white,
       borderRadius: BorderRadius.circular(AppRadius.md),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: Pressable(scale: 0.98, child: InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => item.page())),
         child: SizedBox(
           width: 150,
@@ -179,7 +180,7 @@ class _NearCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

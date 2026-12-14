@@ -339,7 +339,7 @@ class DataRetention
         $lines = collect($done)->map(fn ($n, $k) => "{$n} " . ($labels[$k] ?? $k))->implode('، ');
         Notification::create([
             'id' => 'notif-' . (int) (microtime(true) * 1000) . '-' . random_int(1000, 9999),
-            'type' => 'system', 'title' => 'تقرير تنظيف البيانات اليومي', 'body' => "تم تنفيذ سياسة الاحتفاظ بالبيانات: {$lines}.",
+            'type' => 'system', 'title' => 'تنظيف البيانات اليومي', 'body' => "حُذف: {$lines}.",
             'link' => '/dashboard/admin', 'is_read' => false, 'created_at' => now('Africa/Tripoli'),
             'dedupe_key' => 'data-retention-' . now('Africa/Tripoli')->format('YmdHis'),
         ] + (Notification::recipientColumns('admin', null) ?? ['recipient_role' => 'admin']));

@@ -39,7 +39,9 @@ export const CHAT_STORAGE_KEYS = [USER_KEY, ADMIN_KEY];
 const SYNC_EVENT = "dalni_chat_sync";
 
 const isAdmin = () => getStoredSession().role === "admin";
-const storageKey = () => (isAdmin() ? ADMIN_KEY : USER_KEY);
+// The admin has its own cache; every other account (and a visitor) has one keyed by its conversation id,
+// so two accounts signed in on the same browser (in two tabs) never share or overwrite each other's copy
+const storageKey = () => (isAdmin() ? ADMIN_KEY : `${USER_KEY}:${serverSessionId() || "guest"}`);
 const nowClock = () => new Date().toLocaleTimeString("ar-LY", { hour: "2-digit", minute: "2-digit" });
 
 // The signed-in account writing to support; visitors without an account cannot receive replies as notifications

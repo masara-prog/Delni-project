@@ -12,6 +12,7 @@ import '../../models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/states.dart';
 import 'auth_widgets.dart';
+import '../../widgets/motion.dart';
 import 'login_screen.dart';
 
 /// Guide application in three steps. The account stays under review until the administration approves it.
@@ -549,7 +550,7 @@ class _GuideSignupScreenState extends State<GuideSignupScreen> {
         const SizedBox(height: Gap.lg),
         Text(context.tr('وثيقة الترخيص الرسمية', 'Official licence document'), style: AppText.label),
         const SizedBox(height: 8),
-        InkWell(
+        Pressable(scale: 0.98, child: InkWell(
           onTap: _pickCertificate,
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: Container(
@@ -588,7 +589,7 @@ class _GuideSignupScreenState extends State<GuideSignupScreen> {
               ],
             ),
           ),
-        ),
+        )),
       ],
     );
   }
@@ -640,7 +641,7 @@ class _GuideSignupScreenState extends State<GuideSignupScreen> {
           ],
         ),
         const SizedBox(height: Gap.lg),
-        InkWell(
+        Pressable(scale: 0.98, child: InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: () => setState(() => _agree = !_agree),
           child: Row(
@@ -654,7 +655,7 @@ class _GuideSignupScreenState extends State<GuideSignupScreen> {
               ),
             ],
           ),
-        ),
+        )),
       ],
     );
   }

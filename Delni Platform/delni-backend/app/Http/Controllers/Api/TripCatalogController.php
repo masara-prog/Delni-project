@@ -268,8 +268,8 @@ class TripCatalogController extends Controller
                 $round = preg_replace('/\D+/', '', (string) ($values['guide_requested_at'] ?? '')) ?: now('Africa/Tripoli')->format('YmdHis');
                 // The driver and the company are told once the guide accepts (dailyGuideResponse)
                 $this->notify("guide-daily-request-{$id}-{$guide}-{$round}", 'guide', $guide, 'trip',
-                    "رحلة يومية بانتظار موافقتك ({$title})",
-                    "أسندت إليك الإدارة الرحلة اليومية ({$title}). يرجى مراجعة أيامها وتفاصيلها وقبولها أو الاعتذار عنها من لوحتك؛ لن تُنشر للسياح قبل موافقتك.",
+                    "رحلة يومية بانتظار موافقتك",
+                    "{$title}. لن تُنشر للسياح قبل موافقتك.",
                     '/dashboard/guide?tab=assigned_trips');
             } elseif (($existing->guide_approval_status ?? DailyTrip::GUIDE_APPROVED) === DailyTrip::GUIDE_APPROVED) {
                 $this->notifyAssignment($id, $title, 'رحلة يومية', null, $plate, $existing);
@@ -339,8 +339,9 @@ class TripCatalogController extends Controller
 
             if ($trip->guide_license_number) {
                 $this->notify("trip-cancel-date-guide-{$tripId}-{$date}-{$stamp}", 'guide', $trip->guide_license_number, 'trip',
-                    "إلغاء انطلاق رحلة ليوم محدد ({$title})",
-                    "نحيطكم علماً بإلغاء انطلاق الرحلة اليومية ({$title}) ليوم ({$date}){$reasonSuffix}.", '/dashboard/guide');
+                    "أُلغي موعد رحلة",
+                    "{$title} يوم {$date}{$reasonSuffix}.",
+                    '/dashboard/guide?tab=assigned_trips');
             }
             $vehicle = $trip->vehicle_plate
                 ? DB::table('vehicles as v')->leftJoin('drivers as d', 'd.assigned_vehicle_plate', '=', 'v.plate_number')
@@ -348,13 +349,15 @@ class TripCatalogController extends Controller
                 : null;
             if ($vehicle?->driver_license_number) {
                 $this->notify("trip-cancel-date-driver-{$tripId}-{$date}-{$stamp}", 'driver', $vehicle->driver_license_number, 'trip',
-                    "إلغاء رحلة ليوم محدد ({$title})",
-                    "تم إلغاء انطلاق رحلة ({$title}) المسندة لمركبتكم ليوم ({$date}){$reasonSuffix}.", '/dashboard/driver');
+                    "أُلغي موعد رحلة",
+                    "{$title} يوم {$date}{$reasonSuffix}.",
+                    '/dashboard/driver?tab=live_trip');
             }
             foreach ($touristIds as $touristId) {
                 $this->notify("trip-cancel-date-{$tripId}-{$date}-{$touristId}-{$stamp}", 'tourist', $touristId, 'trip',
-                    "تم إلغاء رحلة يوم ({$date})",
-                    "نأسف لإعلامكم بإلغاء رحلة ({$title}) ليوم ({$date}) من قِبل الإدارة{$reasonSuffix}. يُرجى مراجعة الإدارة لاسترجاع التكلفة أو تغيير الموعد.", '/dashboard/tourist');
+                    "أُلغيت رحلتك يوم {$date}",
+                    "{$title}{$reasonSuffix}. تواصل مع الإدارة لاسترجاع المبلغ أو تغيير الموعد.",
+                    '/dashboard/tourist?tab=bookings');
             }
         });
 
@@ -586,8 +589,8 @@ class TripCatalogController extends Controller
                 $round = preg_replace('/\D+/', '', (string) ($values['guide_requested_at'] ?? '')) ?: now('Africa/Tripoli')->format('YmdHis');
                 // The driver and the company are told once the guide accepts (weeklyGuideResponse)
                 $this->notify("guide-weekly-request-{$id}-{$guide}-{$round}", 'guide', $guide, 'trip',
-                    "رحلة أسبوعية بانتظار موافقتك ({$title})",
-                    "أسندت إليك الإدارة الرحلة الأسبوعية ({$title}). يرجى مراجعة تفاصيلها وقبولها أو الاعتذار عنها من لوحتك؛ لن تُنشر للسياح قبل موافقتك.",
+                    "رحلة أسبوعية بانتظار موافقتك",
+                    "{$title}. لن تُنشر للسياح قبل موافقتك.",
                     '/dashboard/guide?tab=assigned_trips');
             } elseif (($existing->guide_approval_status ?? WeeklyTrip::GUIDE_APPROVED) === WeeklyTrip::GUIDE_APPROVED) {
                 $this->notifyAssignment($id, $title, 'رحلة أسبوعية', null, $plate, $existing);
@@ -648,16 +651,16 @@ class TripCatalogController extends Controller
             $guideName = $trip->guide_name ?: $trip->guide_license_number;
             if ($accepted) {
                 $this->notify("admin-{$kind}-guide-ok-{$tripId}-{$trip->guide_license_number}-{$round}", 'admin', null, 'trip',
-                    "وافق المرشد على الرحلة {$label} ({$trip->trip_title})",
-                    "وافق المرشد ({$guideName}) على الرحلة {$label} ({$trip->trip_title})، وأصبحت منشورة ومتاحة للحجز.",
+                    "وافق المرشد على رحلة",
+                    "{$guideName} وافق على {$trip->trip_title}، وأصبحت متاحة للحجز.",
                     '/dashboard/admin?tab=trips');
                 // Same wording as when the admin assigns the trip ("رحلة يومية" / "رحلة أسبوعية")
                 $this->notifyAssignment($tripId, $trip->trip_title, $kind === 'daily' ? 'رحلة يومية' : 'رحلة أسبوعية', null, $trip->vehicle_plate, null);
             } else {
                 $reason = trim((string) ($data['reason'] ?? ''));
                 $this->notify("admin-{$kind}-guide-no-{$tripId}-{$trip->guide_license_number}-{$round}", 'admin', null, 'trip',
-                    "اعتذر المرشد عن الرحلة {$label} ({$trip->trip_title})",
-                    "اعتذر المرشد ({$guideName}) عن الرحلة {$label} ({$trip->trip_title})" . ($reason !== '' ? " — السبب: {$reason}" : '') . '. يرجى تعيين مرشد آخر.',
+                    "اعتذر مرشد عن رحلة",
+                    "{$guideName} اعتذر عن {$trip->trip_title}" . ($reason !== '' ? ": {$reason}" : '') . ". عيّن مرشداً آخر.",
                     '/dashboard/admin?tab=trips');
             }
         });

@@ -5,6 +5,7 @@ import '../../core/app_state.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
 import 'auth_widgets.dart';
 
 class TouristSignupScreen extends StatefulWidget {
@@ -135,7 +136,7 @@ class _TouristSignupScreenState extends State<TouristSignupScreen> {
           helper: context.tr('8 خانات على الأقل', 'At least 8 characters'),
         ),
         const SizedBox(height: Gap.md),
-        InkWell(
+        Pressable(scale: 0.98, child: InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: () => setState(() => _agree = !_agree),
           child: Row(
@@ -149,7 +150,7 @@ class _TouristSignupScreenState extends State<TouristSignupScreen> {
               ),
             ],
           ),
-        ),
+        )),
         const SizedBox(height: Gap.md),
         if (_error != null) ...[InlineMessage(text: _error!), const SizedBox(height: Gap.lg)],
         AppButton(

@@ -28,6 +28,7 @@ class _DetailHeaderState extends State<DetailHeader> {
     final photos = widget.photos.isEmpty ? [''] : widget.photos;
     return SliverAppBar(
       pinned: true,
+      stretch: true, // pulling down past the top enlarges the photo
       expandedHeight: 300,
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
@@ -44,6 +45,7 @@ class _DetailHeaderState extends State<DetailHeader> {
         if (widget.action != null) Padding(padding: const EdgeInsetsDirectional.only(end: 10), child: Center(child: widget.action)),
       ],
       flexibleSpace: FlexibleSpaceBar(
+        stretchModes: const [StretchMode.zoomBackground, StretchMode.blurBackground],
         collapseMode: CollapseMode.parallax,
         background: Stack(
           fit: StackFit.expand,

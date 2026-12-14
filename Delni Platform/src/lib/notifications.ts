@@ -49,7 +49,7 @@ function storageKeyFor(): string {
 function notifHeaders(extra?: Record<string, string>): Record<string, string> {
   const headers: Record<string, string> = { Accept: "application/json", ...extra };
   if (typeof window !== "undefined") {
-    const token = sessionGet("dalni_auth_token") || localStorage.getItem("dalni_auth_token");
+    const token = sessionGet("dalni_token");
     if (token) headers.Authorization = `Bearer ${token}`;
   }
   return headers;
@@ -145,7 +145,7 @@ export async function fetchUserNotifications(): Promise<NotificationItem[]> {
 
   try {
     const url = `${API_BASE}/notifications?role=${encodeURIComponent(currentRole)}&user_id=${encodeURIComponent(currentUserId)}`;
-    const res = await fetch(url, { headers: notifHeaders(), signal: AbortSignal.timeout(4000) });
+    const res = await fetch(url, { headers: notifHeaders(), signal: AbortSignal.timeout(12000) });
     if (!res.ok) throw new Error("Failed to fetch notifications from the server");
     const json = await res.json();
 
@@ -184,7 +184,7 @@ export async function fetchUnreadCount(): Promise<number> {
 
   try {
     const url = `${API_BASE}/notifications/unread-count?role=${encodeURIComponent(currentRole)}&user_id=${encodeURIComponent(currentUserId)}`;
-    const res = await fetch(url, { headers: notifHeaders(), signal: AbortSignal.timeout(3000) });
+    const res = await fetch(url, { headers: notifHeaders(), signal: AbortSignal.timeout(8000) });
     if (res.ok) {
       const json = await res.json();
       if (typeof json.count === "number") return json.count;

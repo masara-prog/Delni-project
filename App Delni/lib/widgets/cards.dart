@@ -4,6 +4,7 @@ import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../models.dart';
 import 'common.dart';
+import 'motion.dart';
 import 'delni_image.dart';
 import 'favorite_heart.dart';
 
@@ -117,7 +118,7 @@ class TripHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = trip;
-    return GestureDetector(
+    return Pressable(child: GestureDetector(
       onTap: onTap,
       child: Container(
         width: width,
@@ -185,7 +186,7 @@ class TripHeroCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -306,7 +307,7 @@ class HotelCard extends StatelessWidget {
                 PositionedDirectional(
                   top: 12,
                   start: 12,
-                  child: PhotoBadge(label: '★' * h.starRating.clamp(1, 5)),
+                  child: PhotoBadge(label: context.tr('${h.starRating.clamp(1, 5)} نجوم', '${h.starRating.clamp(1, 5)}-star'), icon: Icons.star_rounded),
                 ),
               if (h.discountPercentage > 0)
                 PositionedDirectional(
@@ -506,7 +507,7 @@ class PlaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    return Pressable(child: Semantics(
       button: true,
       label: place.name,
       child: Material(
@@ -566,7 +567,7 @@ class PlaceCard extends StatelessWidget {
                         width: 28,
                         height: 28,
                         decoration: const BoxDecoration(color: AppColors.brandOrange, shape: BoxShape.circle),
-                        child: Icon(context.isAr ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded, color: Colors.white, size: 16),
+                        child: Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 16),
                       ),
                     ],
                   ),
@@ -576,6 +577,6 @@ class PlaceCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }

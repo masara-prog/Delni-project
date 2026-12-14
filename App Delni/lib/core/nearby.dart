@@ -130,3 +130,9 @@ String formatDistance(double km, bool approx, bool isAr) {
   }
   return '${approx ? '≈ ' : ''}$value';
 }
+
+/// City names (Arabic) for the "where are you" picker when the device location is not available.
+List<String> get libyaCityNames => _cities.map((c) => c.ar).toList();
+
+/// The centre of a known city, or null.
+LatLng? cityCenter(String name) => _findCity(name)?.at;

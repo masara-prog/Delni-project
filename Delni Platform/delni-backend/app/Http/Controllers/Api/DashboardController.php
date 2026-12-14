@@ -57,7 +57,8 @@ class DashboardController extends Controller
             ->orderByDesc('created_at')->get();
 
         return response()->json([
-            'guide' => $guide->toArray() + [
+            // The guide sees their own licence document in their profile (lists carry only a marker)
+            'guide' => ['digital_certificate_file' => TourGuide::certificateFile($lic)] + $guide->toArray() + [
                 'place_ids' => DB::table('guide_places')->where('license_number', $lic)->pluck('place_id')->all(),
                 'working_days' => ListInput::dayCodes(DB::table('guide_working_days')->where('license_number', $lic)->pluck('day_of_week')->all()),
             ],

@@ -6,6 +6,7 @@ import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
+import '../../widgets/motion.dart';
 import '../../models.dart';
 import '../../widgets/account_widgets.dart';
 import '../../widgets/cards.dart';
@@ -147,7 +148,7 @@ class _GuideHomeState extends State<GuideHome> {
             )
           : const SafeArea(child: SkeletonList(count: 3, imageHeight: 80));
     } else {
-      body = IndexedStack(index: _tabIndex, children: [_overview(context, data), _trips(context, data), _account(context, data)]);
+      body = FadeIndexedStack(index: _tabIndex, children: [_overview(context, data), _trips(context, data), _account(context, data)]);
     }
     // The phone's Back button returns to «لوحتي» from the other tabs (as in the tourist app) instead of closing the app
     return PopScope(
@@ -157,21 +158,14 @@ class _GuideHomeState extends State<GuideHome> {
       },
       child: Scaffold(
       body: body,
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(color: Colors.white, boxShadow: AppShadows.navBar, border: Border(top: BorderSide(color: AppColors.border)),),
-        child: NavigationBar(
-          selectedIndex: _tabIndex,
-          onDestinationSelected: (i) => setState(() => _tabIndex = i),
-          destinations: [
-            NavigationDestination(icon: const Icon(Icons.dashboard_outlined), selectedIcon: const Icon(Icons.dashboard_rounded), label: context.tr('لوحتي', 'Dashboard')),
-            NavigationDestination(
-              icon: Badge(isLabelVisible: (data?.pendingCount ?? 0) > 0, label: Text('${data?.pendingCount ?? 0}'), child: const Icon(Icons.route_outlined)),
-              selectedIcon: const Icon(Icons.route_rounded),
-              label: context.tr('رحلاتي', 'My trips'),
-            ),
-            NavigationDestination(icon: const Icon(Icons.person_outline_rounded), selectedIcon: const Icon(Icons.person_rounded), label: context.tr('حسابي', 'Account')),
-          ],
-        ),
+      bottomNavigationBar: DelniNavBar(
+        index: _tabIndex,
+        onTap: (i) => setState(() => _tabIndex = i),
+        items: [
+          DelniNavItem(icon: Icons.dashboard_outlined, selectedIcon: Icons.dashboard_rounded, label: context.tr('لوحتي', 'Dashboard')),
+          DelniNavItem(icon: Icons.route_outlined, selectedIcon: Icons.route_rounded, label: context.tr('رحلاتي', 'My trips'), badge: data?.pendingCount ?? 0),
+          DelniNavItem(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: context.tr('حسابي', 'Account')),
+        ],
       ),
       ),
     );
@@ -590,7 +584,7 @@ class _StatCard extends StatelessWidget {
       color: Colors.white,
       borderRadius: BorderRadius.circular(AppRadius.lg),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: Pressable(scale: 0.98, child: InkWell(
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
@@ -630,7 +624,7 @@ class _StatCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -731,7 +725,7 @@ class _GuideTripCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
-        child: InkWell(
+        child: Pressable(scale: 0.98, child: InkWell(
           onTap: onTap,
           child: Column(
             children: [
@@ -809,7 +803,7 @@ class _GuideTripCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
+        )),
       ),
     );
   }
@@ -1116,7 +1110,7 @@ class _DeclineReasonDialogState extends State<_DeclineReasonDialog> {
     return AlertDialog(
       title: Row(
         children: [
-          const Icon(Icons.event_busy_rounded, color: AppColors.danger),
+          const Icon(Icons.event_busy_rounded, color: AppColors.destructive),
           const SizedBox(width: 8),
           Expanded(child: Text(context.tr('الاعتذار عن الرحلة', 'Decline the trip'))),
         ],
@@ -1150,7 +1144,7 @@ class _DeclineReasonDialogState extends State<_DeclineReasonDialog> {
           child: Text(context.tr('تراجع', 'Cancel')),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.destructive),
           onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
           child: Text(context.tr('اعتذار', 'Decline')),
         ),

@@ -183,13 +183,13 @@ class PrivateTripController extends Controller
                 DB::table('places_trip_private')->insert(['private_trip_id' => $id, 'place_id' => $placeId, 'visit_order' => $i + 1]);
             }
             $this->notify("priv-new-{$id}", 'tourist', $tourist->tourist_id, 'private_trip',
-                "تم استلام طلب رحلتك الخاصة ({$id})",
-                "تم استلام وتسجيل طلب رحلتك الخاصة بنجاح (#{$id}). تقوم إدارة المنصة بدراسة المسار وإعداد البرنامج المقترح.",
-                '/dashboard/tourist');
+                "وصل طلب رحلتك الخاصة",
+                "نجهّز البرنامج والسعر، وسيصلك العرض قريباً.",
+                '/dashboard/tourist?tab=private_trips');
             $this->notify("admin-priv-new-{$id}", 'admin', null, 'private_trip',
-                "طلب رحلة خاصة VIP جديد (#{$id})",
-                "طلب السائح ({$tourist->full_name}) رحلة خاصة (#{$id}) لمدة ({$data['duration_days']}) أيام. بانتظار إعداد البرنامج والتسعير.",
-                '/dashboard/admin');
+                "طلب رحلة خاصة جديد",
+                "{$tourist->full_name} · {$data['duration_days']} " . ($data['duration_days'] == 1 ? 'يوم' : 'أيام') . ". بانتظار البرنامج والسعر.",
+                '/dashboard/admin?tab=private_trips');
         });
 
         return response()->json(['success' => true, 'message' => 'تم إرسال طلب الرحلة الخاصة بنجاح للإدارة لدراسته وتسعيره',
@@ -400,9 +400,9 @@ class PrivateTripController extends Controller
             $previousGuide = $trip->status_order === self::GUIDE_PENDING ? $trip->guide_license_number : null;
             if ($previousGuide && ($status === self::REJECTED || ($values['guide_license_number'] ?? $previousGuide) !== $previousGuide)) {
                 $this->notify("guide-priv-withdrawn-{$tripId}-{$previousGuide}-" . now()->timestamp, 'guide', $previousGuide, 'trip',
-                    "سحب طلب الرحلة الخاصة (#{$tripId})",
-                    "لم تعد الرحلة الخاصة (#{$tripId}) بانتظار ردك؛ " . ($status === self::REJECTED ? 'رفضت الإدارة الطلب.' : 'أسندتها الإدارة لمرشد آخر.'),
-                    '/dashboard/guide');
+                    "سُحب طلب رحلة خاصة",
+                    ($status === self::REJECTED ? 'رفضت الإدارة الطلب' : 'أسندته الإدارة لمرشد آخر') . "، ولم يعد بانتظار ردك.",
+                    '/dashboard/guide?tab=assigned_trips');
             }
             if ($status === self::GUIDE_PENDING) {
                 $guide = $values['guide_license_number'];
@@ -411,14 +411,14 @@ class PrivateTripController extends Controller
                     DB::table('private_trips')->where('private_trip_id', $tripId)->update(\App\Support\GuideReplyTimeout::stamp());
                 }
                 $this->notify("guide-priv-request-{$tripId}-{$guide}-" . now()->timestamp, 'guide', $guide, 'trip',
-                    "رحلة خاصة بانتظار موافقتك (#{$tripId})",
-                    "أسندت إليك الإدارة رحلة خاصة (#{$tripId}) تبدأ بتاريخ ({$trip->preferred_start_date}) لمدة ({$trip->duration_days}) أيام. يرجى مراجعة البرنامج وقبول الرحلة أو الاعتذار عنها من لوحتك.",
-                    '/dashboard/guide');
+                    "رحلة خاصة بانتظار موافقتك",
+                    "تبدأ {$trip->preferred_start_date} لمدة {$trip->duration_days} " . ($trip->duration_days == 1 ? 'يوم' : 'أيام') . ". راجعها واقبلها أو اعتذر.",
+                    '/dashboard/guide?tab=assigned_trips');
             } elseif ($status === self::REJECTED && $trip->tourist_id) {
                 $this->notify("priv-rejected-{$tripId}", 'tourist', $trip->tourist_id, 'private_trip',
-                    "تعذر اعتماد طلب رحلتك الخاصة (#{$tripId})",
-                    "نأسف، لم تتمكن إدارة المنصة من اعتماد طلب رحلتك الخاصة (#{$tripId}). يمكنك إرسال طلب جديد بتواريخ أو معالم أخرى.",
-                    '/dashboard/tourist');
+                    "لم يُعتمد طلب رحلتك الخاصة",
+                    "يمكنك إرسال طلب جديد بموعد أو معالم أخرى.",
+                    '/dashboard/tourist?tab=private_trips');
             }
         });
 
@@ -469,8 +469,9 @@ class PrivateTripController extends Controller
             $end = date('Y-m-d', strtotime($start . ' +' . max(0, (int) $trip->duration_days - 1) . ' days'));
             if ($conflict = $this->scheduleConflict($trip->guide_license_number, null, $start, $end, null, ['private', $tripId])) {
                 $this->notify("admin-priv-guide-conflict-{$tripId}-" . now('Africa/Tripoli')->format('YmdHi'), 'admin', null, 'private_trip',
-                    "تعذر قبول المرشد للرحلة الخاصة (#{$tripId})",
-                    "حاول المرشد ({$trip->guide_name}) قبول الرحلة الخاصة (#{$tripId}) لكن: {$conflict}", '/dashboard/admin');
+                    "تعذّر قبول المرشد للرحلة الخاصة",
+                    "{$trip->guide_name}: {$conflict}",
+                    '/dashboard/admin?tab=private_trips');
                 return $this->error($conflict . ' تم إبلاغ الإدارة.', 409);
             }
         }
@@ -482,19 +483,19 @@ class PrivateTripController extends Controller
             if ($accepted) {
                 $price = $trip->quoted_price;
                 $this->notify("priv-quote-{$tripId}-{$price}-{$trip->guide_license_number}-{$round}", 'tourist', $trip->tourist_id, 'private_trip',
-                    "تم إعداد البرنامج المقترح لرحلتك الخاصة ({$tripId})",
-                    "أعدت الإدارة برنامجاً مقترحاً وتكلفة تقديرية ({$price} د.ل) لرحلتك الخاصة (#{$tripId}). تنبيه: هذا برنامج مقترح يتطلب مراجعتك واعتمادك ولا يعني تأكيد الحجز بعد.",
-                    '/dashboard/tourist');
+                    "عرض رحلتك الخاصة جاهز",
+                    "السعر {$price} د.ل. راجع البرنامج ثم أكّده أو ألغه.",
+                    '/dashboard/tourist?tab=private_trips');
                 $this->notify("admin-priv-guide-ok-{$tripId}-{$trip->guide_license_number}-{$round}", 'admin', null, 'private_trip',
-                    "وافق المرشد على الرحلة الخاصة (#{$tripId})",
-                    "وافق المرشد ({$guideName}) على الرحلة الخاصة (#{$tripId})، وأُرسل البرنامج والتسعيرة للسائح.",
-                    '/dashboard/admin');
+                    "وافق المرشد على رحلة خاصة",
+                    "{$guideName} وافق، وأُرسل العرض للسائح.",
+                    '/dashboard/admin?tab=private_trips');
             } else {
                 $reason = trim((string) ($data['reason'] ?? ''));
                 $this->notify("admin-priv-guide-no-{$tripId}-{$trip->guide_license_number}-{$round}", 'admin', null, 'private_trip',
-                    "اعتذر المرشد عن الرحلة الخاصة (#{$tripId})",
-                    "اعتذر المرشد ({$guideName}) عن الرحلة الخاصة (#{$tripId})" . ($reason !== '' ? " — السبب: {$reason}" : '') . '. يرجى تعيين مرشد آخر.',
-                    '/dashboard/admin');
+                    "اعتذر مرشد عن رحلة خاصة",
+                    "{$guideName} اعتذر" . ($reason !== '' ? ": {$reason}" : '') . ". عيّن مرشداً آخر.",
+                    '/dashboard/admin?tab=private_trips');
             }
         });
 
@@ -544,25 +545,30 @@ class PrivateTripController extends Controller
             $name = $trip->full_name ?: 'سائح دلني';
             if ($decision === self::CONFIRMED) {
                 $this->notify("priv-confirmed-t-{$tripId}", 'tourist', $trip->tourist_id, 'private_trip',
-                    "اعتماد وتأكيد حجز الرحلة الخاصة (#{$tripId})",
-                    "تم تأكيد حجز رحلتك الخاصة (#{$tripId}) بنجاح واعتماد جدول المحطات والتسعيرة. نتمنى لكم رحلة VIP ممتعة!", '/dashboard/tourist');
+                    "تأكدت رحلتك الخاصة",
+                    "اعتمدنا البرنامج والسعر. رحلة سعيدة.",
+                    '/dashboard/tourist?tab=private_trips');
                 $this->notify("admin-priv-confirmed-{$tripId}", 'admin', null, 'private_trip',
-                    "موافقة السائح على الرحلة الخاصة (#{$tripId})",
-                    "وافق السائح ({$name}) على برنامج وتسعيرة الرحلة الخاصة (#{$tripId}). تم اعتماد الحجز بنجاح.", '/dashboard/admin');
+                    "أكّد سائح رحلته الخاصة",
+                    "{$name} وافق على البرنامج والسعر.",
+                    '/dashboard/admin?tab=private_trips');
                 if ($trip->guide_license_number) {
                     $this->notify("guide-priv-assign-{$tripId}-{$trip->guide_license_number}", 'guide', $trip->guide_license_number, 'trip',
-                        'تكليف بمهمة إرشاد رحلة خاصة VIP',
-                        "تم تكليفك كمرشد سياحي للرحلة الخاصة (#{$tripId}) مع السائح ({$name}) لمدة ({$trip->duration_days}) أيام.", '/dashboard/guide');
+                        "تكليف برحلة خاصة",
+                        "مع {$name} لمدة {$trip->duration_days} " . ($trip->duration_days == 1 ? 'يوم' : 'أيام') . ".",
+                        '/dashboard/guide?tab=assigned_trips');
                 }
             } else {
                 $this->notify("admin-priv-cancel-{$tripId}", 'admin', null, 'private_trip',
-                    "إلغاء طلب الرحلة الخاصة (#{$tripId})",
-                    "ألغى السائح ({$name}) طلب الرحلة الخاصة (#{$tripId}).", '/dashboard/admin');
+                    "ألغى سائح رحلته الخاصة",
+                    "{$name} ألغى طلب الرحلة الخاصة.",
+                    '/dashboard/admin?tab=private_trips');
                 // The guide already accepted (offer sent) or the trip was confirmed: the guide is freed
                 if ($trip->guide_license_number && in_array($trip->status_order, [self::QUOTED, self::CONFIRMED], true)) {
                     $this->notify("guide-priv-cancel-{$tripId}-{$trip->guide_license_number}", 'guide', $trip->guide_license_number, 'trip',
-                        "إلغاء الرحلة الخاصة (#{$tripId})",
-                        "ألغى السائح الرحلة الخاصة (#{$tripId}) التي كانت مسندة إليك بتاريخ ({$trip->preferred_start_date}).", '/dashboard/guide');
+                        "أُلغيت رحلة خاصة مسندة إليك",
+                        "ألغى السائح رحلة {$trip->preferred_start_date}.",
+                        '/dashboard/guide?tab=assigned_trips');
                 }
             }
         });
