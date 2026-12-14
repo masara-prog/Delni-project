@@ -56,12 +56,12 @@ export function FloatingChat() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, typing, open, pendingImage]);
 
-  // Support window and assistant float on opposite sides; on a narrow screen opening one closes the other
+  // In a dashboard the support button sits just above the assistant: opening one window closes the other
   useEffect(() => {
     if (!open) return;
     window.dispatchEvent(new CustomEvent(FLOATING_OPEN_EVENT, { detail: "ai" }));
     const other = (e: Event) => {
-      if ((e as CustomEvent).detail !== "ai" && window.innerWidth < 900) setOpen(false);
+      if ((e as CustomEvent).detail !== "ai") setOpen(false);
     };
     window.addEventListener(FLOATING_OPEN_EVENT, other);
     return () => window.removeEventListener(FLOATING_OPEN_EVENT, other);

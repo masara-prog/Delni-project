@@ -19,7 +19,7 @@ export function DashboardSupportChatModal({
   userName: string;
   userRole: string;
   role: string;
-  // Tailwind classes placing the window on its side of the screen (the same side as its launcher)
+  // Tailwind classes placing the window: its side of the screen and its height above the bottom (over its launcher)
   sideClass: string;
 }) {
   const { language, dir } = useLanguage();
@@ -68,15 +68,14 @@ export function DashboardSupportChatModal({
     };
   }, [open, sessionId, userName, userRole]);
 
-  // The support window and the Delni assistant float on opposite sides; on a narrow screen they would cover each
-  // other, so opening one closes the other there
+  // The support window and the Delni assistant open in the same corner, so opening one closes the other
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     window.dispatchEvent(new CustomEvent(FLOATING_OPEN_EVENT, { detail: "support" }));
     const other = (e: Event) => {
-      if ((e as CustomEvent).detail !== "support" && window.innerWidth < 900) closeRef.current();
+      if ((e as CustomEvent).detail !== "support") closeRef.current();
     };
     window.addEventListener(FLOATING_OPEN_EVENT, other);
     return () => window.removeEventListener(FLOATING_OPEN_EVENT, other);
@@ -115,8 +114,8 @@ export function DashboardSupportChatModal({
       role="dialog"
       data-floating
       aria-label={isAr ? "محادثة الدعم مع إدارة دلّني" : "Support chat with Delni admin"}
-      style={{ transformOrigin: isAr ? "bottom right" : "bottom left", animation: "delni-support-in 220ms var(--ease-out) both" }}
-      className={`fixed bottom-[88px] ${sideClass} z-[95] w-[92vw] max-w-[390px] h-[72vh] max-h-[560px] flex flex-col overflow-hidden rounded-[28px] bg-white text-[#0B1B2B] ring-1 ring-black/[0.08] shadow-[0_30px_70px_-25px_rgba(11,27,43,0.45)]`}
+      style={{ transformOrigin: isAr ? "bottom left" : "bottom right", animation: "delni-support-in 220ms var(--ease-out) both" }}
+      className={`fixed ${sideClass} z-[95] w-[92vw] max-w-[390px] h-[72vh] flex flex-col overflow-hidden rounded-[28px] bg-white text-[#0B1B2B] ring-1 ring-black/[0.08] shadow-[0_30px_70px_-25px_rgba(11,27,43,0.45)]`}
     >
       <style>{`@keyframes delni-support-in{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}`}</style>
 

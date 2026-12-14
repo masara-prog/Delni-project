@@ -1,235 +1,87 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState, useMemo } from "react";
-import logoAsset from "@/assets/dalni-logo.png.asset.json";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { LogIn, MessageCircle, UserPlus } from "lucide-react";
 import { Header } from "@/components/Header";
 import { useLanguage } from "@/lib/i18n";
-import { sendUserMessage } from "@/lib/supportChat";
-import { AlertTriangle, Building2, Bus, CreditCard, Map as MapIcon } from "lucide-react";
+import { getStoredSession } from "@/lib/api";
 
-import { AppIcon } from "@/components/AppIcon";
 export const Route = createFileRoute("/support")({
   head: () => ({
     meta: [
-      { title: "الدعم والمحادثة الفورية | دلّني" },
-      { name: "description", content: "تواصل مع فريق دعم دلّني، أرسل بلاغاتك واستفساراتك مباشرة." },
+      { title: "الدعم المباشر | دلّني" },
+      { name: "description", content: "تواصل مع إدارة دلّني من لوحة حسابك بعد تسجيل الدخول." },
     ],
   }),
-  component: SupportChatPage,
+  component: SupportPage,
 });
 
-type Msg = {
-  id: number;
-  from: "user" | "admin";
-  text: string;
-  time: string;
-  attachment?: string;
+// Where each signed-in account talks to the administration: its own dashboard (the floating support window opens
+// with ?tab=support); the admin lands on the conversations he answers
+const SUPPORT_TARGET: Record<string, { to: string; tab: string }> = {
+  tourist: { to: "/dashboard/tourist", tab: "support" },
+  guide: { to: "/dashboard/guide", tab: "support" },
+  driver: { to: "/dashboard/driver", tab: "support" },
+  transport: { to: "/dashboard/transport", tab: "support" },
+  admin: { to: "/dashboard/admin", tab: "inquiries_chat" },
 };
 
-function SupportChatPage() {
-  const { language } = useLanguage();
-  const quickReplies = useMemo(() => language === 'ar' ? [
-    "إرسال بلاغ",
-    "تعديل حجز",
-    "مشكلة في الدفع",
-    "استفسار عن رحلة",
-    "مشكلة مع سائق",
-    "تقديم اقتراح",
-  ] : [
-    "Submit Report",
-    "Edit Booking",
-    "Payment Issue",
-    "Trip Inquiry",
-    "Driver Issue",
-    "Suggestion",
-  ], [language]);
-
-  const [messages, setMessages] = useState<Msg[]>([
-    { 
-      id: 1, 
-      from: "admin", 
-      time: "9:12", 
-      text: language === 'ar' ? "أهلاً بك في دعم دلّني كيف يمكننا مساعدتك اليوم؟" : "Welcome to Dallani Support How can we help you today?" 
-    },
-  ]);
-  const [input, setInput] = useState("");
-  const [typing, setTyping] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
+/**
+ * Support is only for signed-in accounts: a visitor cannot write to the administration. This page sends a signed-in
+ * account to the support window in its dashboard, and asks a visitor to sign in first.
+ */
+function SupportPage() {
+  const { language, dir } = useLanguage();
+  const isAr = language === "ar";
+  const navigate = useNavigate();
+  // The session lives in the browser: until it is read (and on the server) nothing is shown
+  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, typing]);
-
-  const send = (text: string) => {
-    if (!text.trim()) return;
-    const now = new Date();
-    const time = now.toLocaleTimeString("ar-LY", { hour: "2-digit", minute: "2-digit" });
-    setMessages((m) => [...m, { id: Date.now(), from: "user", text, time }]);
-    setInput("");
-    setTyping(true);
-
-    // Save to shared live chat sessions for Admin Dashboard
-    try {
-      sendUserMessage("public-visitor-support", "زائر عبر مركز الدعم", "سائح", text);
-    } catch {}
-
-    setTimeout(() => {
-      setTyping(false);
-      setMessages((m) => [
-        ...m,
-        {
-          id: Date.now() + 1,
-          from: "admin",
-          text: language === 'ar' ? "شكراً لتواصلك، تم استلام رسالتك وإرسالها فوراً للوحة الإدارة " : "Thank you for contacting us. Your message has been received and forwarded to Admin ",
-          time: new Date().toLocaleTimeString("ar-LY", { hour: "2-digit", minute: "2-digit" }),
-        },
-      ]);
-    }, 1200);
-  };
+    const { token, role } = getStoredSession();
+    const target = token && role ? SUPPORT_TARGET[role] : undefined;
+    if (target) {
+      navigate({ to: target.to as any, search: { tab: target.tab } as any, replace: true });
+      return;
+    }
+    setChecked(true);
+  }, [navigate]);
 
   return (
-    <div className="min-h-screen bg-gradient-sand">
+    <div className="min-h-screen bg-gradient-sand" dir={dir}>
       <Header active="support" />
-
-      <div className="max-w-6xl mx-auto grid lg:grid-cols-[300px_1fr] gap-6 p-4 md:p-6">
-        {/* Sidebar - report categories */}
-        <aside className="space-y-4">
-          <div className="bg-white rounded-2xl border border-border p-4 shadow-soft">
-            <div className="text-xs font-black text-muted-foreground tracking-widest mb-3">
-              {language === 'ar' ? "أرسل بلاغاً" : "Submit a Report"}
+      {checked && (
+        <div className="max-w-lg mx-auto px-4 py-16">
+          <div className="bg-white rounded-[28px] border border-border shadow-card p-8 text-center space-y-5">
+            <div className="w-16 h-16 mx-auto rounded-full bg-gradient-to-l from-[#EE8A45] to-[#D2621F] text-white grid place-items-center shadow-md">
+              <MessageCircle className="w-8 h-8" strokeWidth={2} aria-hidden="true" />
             </div>
             <div className="space-y-2">
-              {[
-                { icon: AlertTriangle, t: language === 'ar' ? "بلاغ عاجل" : "Urgent Report", d: language === 'ar' ? "مشكلة تحتاج تدخل فوري" : "Issue requiring immediate help" },
-                { icon: Bus, t: language === 'ar' ? "مشكلة مع السائق" : "Driver Issue", d: language === 'ar' ? "سلوك أو تأخير" : "Behavior or delay" },
-                { icon: MapIcon, t: language === 'ar' ? "مشكلة مع المرشد" : "Guide Issue", d: language === 'ar' ? "الخبرة والتنظيم" : "Experience and organization" },
-                { icon: CreditCard, t: language === 'ar' ? "خلاف مالي" : "Payment Dispute", d: language === 'ar' ? "دفعات أو استرداد" : "Payments or refunds" },
-                { icon: Building2, t: language === 'ar' ? "معلومات غير دقيقة" : "Inaccurate Info", d: language === 'ar' ? "فندق أو مطعم" : "Hotel or restaurant" },
-              ].map((c) => (
-                <button key={c.t} onClick={() => send(c.t)} className="w-full text-right p-3 rounded-xl hover:bg-muted transition group">
-                  <div className="flex items-center gap-3">
-                    <span className="w-9 h-9 rounded-lg bg-[#00736F]/10 text-[#00736F] grid place-items-center shrink-0"><c.icon className="w-4 h-4" aria-hidden="true" /></span>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-black text-sm text-foreground">{c.t}</div>
-                      <div className="text-[11px] text-muted-foreground truncate">{c.d}</div>
-                    </div>
-                  </div>
-                </button>
-              ))}
+              <h1 className="text-xl font-black text-foreground">
+                {isAr ? "سجّل الدخول للتواصل مع إدارة دلّني" : "Sign in to contact the Delni team"}
+              </h1>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {isAr
+                  ? "الدعم المباشر متاح لأصحاب الحسابات فقط. بعد تسجيل الدخول تجد زر الدعم في لوحة حسابك، ويصلك إشعار عند رد الإدارة."
+                  : "Live support is for account holders only. After signing in, the support button is in your dashboard, and you get a notification when the team replies."}
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Link
+                to="/auth/login"
+                className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-xl bg-gradient-to-l from-[#EE8A45] to-[#D2621F] text-white font-black text-sm shadow-sm hover:brightness-110 transition"
+              >
+                <LogIn className="w-4 h-4" aria-hidden="true" /> {isAr ? "تسجيل الدخول" : "Sign in"}
+              </Link>
+              <Link
+                to="/auth/signup"
+                className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-xl border border-border bg-white text-foreground font-black text-sm hover:border-primary/40 transition"
+              >
+                <UserPlus className="w-4 h-4" aria-hidden="true" /> {isAr ? "إنشاء حساب" : "Create account"}
+              </Link>
             </div>
           </div>
-
-          <div className="bg-white rounded-2xl border border-border p-4 shadow-soft">
-            <div className="text-xs font-black text-muted-foreground tracking-widest mb-3">
-              {language === 'ar' ? "مواعيد الدعم" : "Support Hours"}
-            </div>
-            <div className="text-sm text-foreground font-bold">
-              {language === 'ar' ? "يومياً · 8:00 ص - 12:00 م" : "Daily · 8:00 AM - 12:00 PM"}
-            </div>
-            <div className="mt-2 text-xs text-muted-foreground">
-              {language === 'ar' ? "متوسط زمن الرد: أقل من 5 دقائق" : "Avg response time: Under 5 mins"}
-            </div>
-            <div className="mt-3 flex items-center gap-2 text-xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-emerald-700 font-black">
-                {language === 'ar' ? "الدعم متصل الآن" : "Support is Online"}
-              </span>
-            </div>
-          </div>
-        </aside>
-
-        {/* Chat */}
-        <section className="bg-white rounded-2xl border border-border shadow-card overflow-hidden flex flex-col h-[calc(100vh-8rem)]">
-          {/* Chat header */}
-          <div className="bg-gradient-sea text-white p-4 flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-white/20 backdrop-blur grid place-items-center p-2">
-              <img src={logoAsset.url} alt="دلّني" className="w-full h-full object-contain" />
-            </div>
-            <div className="flex-1">
-              <div className="font-black">{language === 'ar' ? "دعم دلّني" : "Dallani Support"}</div>
-              <div className="text-xs opacity-80 flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse" /> 
-                {language === 'ar' ? "متصل الآن · يرد عادةً خلال دقائق" : "Online now · Replies in minutes"}
-              </div>
-            </div>
-            <button className="w-9 h-9 rounded-full bg-white/20 grid place-items-center">⋯</button>
-          </div>
-
-          {/* Messages */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4 bg-[linear-gradient(to_bottom,rgba(255,255,255,0),rgba(0,0,0,0.02))]">
-            <div className="text-center">
-              <span className="text-[11px] px-3 py-1 rounded-full bg-muted text-muted-foreground">اليوم</span>
-            </div>
-            {messages.map((m) => (
-              <MessageBubble key={m.id} msg={m} />
-            ))}
-            {typing && (
-              <div className="flex items-end gap-2">
-                <div className="w-8 h-8 rounded-full bg-gradient-sea p-1.5 grid place-items-center">
-                  <img src={logoAsset.url} alt="" className="w-full h-full object-contain" />
-                </div>
-                <div className="bg-muted px-4 py-3 rounded-2xl rounded-br-sm">
-                  <div className="flex gap-1">
-                    <span className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce" style={{ animationDelay: "0s" }} />
-                    <span className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce" style={{ animationDelay: "0.15s" }} />
-                    <span className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce" style={{ animationDelay: "0.3s" }} />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Quick replies */}
-          <div className="border-t border-border p-3 overflow-x-auto">
-            <div className="flex gap-2 min-w-max">
-              {quickReplies.map((q) => (
-                <button key={q} onClick={() => send(q)} className="px-3 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-black whitespace-nowrap hover:bg-primary/20">
-                  {q}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Composer */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              send(input);
-            }}
-            className="border-t border-border p-3 flex items-center gap-2 bg-white"
-          >
-            <button type="button" className="w-11 h-11 rounded-xl hover:bg-muted grid place-items-center text-lg" aria-label="attach"><AppIcon name="clip" /></button>
-            <button type="button" className="w-11 h-11 rounded-xl hover:bg-muted grid place-items-center text-lg" aria-label="emoji"><AppIcon name="smile" /></button>
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={language === 'ar' ? "اكتب رسالتك للدعم..." : "Type your message to support..."}
-              className="flex-1 h-11 px-4 rounded-xl border border-border bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm font-semibold"
-            />
-            <button className="h-11 px-4 rounded-xl bg-gradient-sea text-white font-black text-sm shadow-glow hover:-translate-y-0.5 transition">
-              {language === 'ar' ? "إرسال ↩" : "Send ↩"}
-            </button>
-          </form>
-        </section>
-      </div>
-    </div>
-  );
-}
-
-function MessageBubble({ msg }: { msg: Msg }) {
-  const isAdmin = msg.from === "admin";
-  return (
-    <div className={`flex items-end gap-2 ${isAdmin ? "" : "flex-row-reverse"}`}>
-      {isAdmin ? (
-        <div className="w-8 h-8 rounded-full bg-gradient-sea p-1.5 grid place-items-center flex-shrink-0">
-          <img src={logoAsset.url} alt="" className="w-full h-full object-contain" />
         </div>
-      ) : (
-        <div className="w-8 h-8 rounded-full bg-[#D96B27] text-white grid place-items-center text-xs font-black flex-shrink-0">أ</div>
       )}
-      <div className={`max-w-[75%] px-4 py-2.5 text-sm ${isAdmin ? "bg-muted text-foreground rounded-2xl rounded-br-sm" : "bg-gradient-sea text-white rounded-2xl rounded-bl-sm shadow-soft"}`}>
-        <div>{msg.text}</div>
-        <div className={`text-[11px] mt-1 ${isAdmin ? "text-muted-foreground" : "text-white/70"}`}>{msg.time}</div>
-      </div>
     </div>
   );
 }

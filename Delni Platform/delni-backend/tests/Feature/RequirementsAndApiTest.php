@@ -719,6 +719,14 @@ class RequirementsAndApiTest extends TestCase
         $this->assertFalse((bool) DB::table('notifications')->where('id', 'notif-public-1')->value('is_read'));
     }
 
+    public function test_a_visitor_cannot_write_to_support(): void
+    {
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/support/messages', ['session_id' => 'visitor-1', 'body' => 'مرحباً'])->assertStatus(401);
+        $this->getJson('/api/support/messages?session_id=visitor-1')->assertStatus(401);
+        $this->assertSame(0, DB::table('support_messages')->count());
+    }
+
     public function test_suspending_a_company_lists_the_trips_of_its_vehicles(): void
     {
         DB::table('weekly_trips')->insert([

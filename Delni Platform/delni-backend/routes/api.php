@@ -95,9 +95,11 @@ Route::get('/notifications/unread-count', [NotificationController::class, 'unrea
 Route::post('/notifications', [NotificationController::class, 'store'])->middleware('throttle:30,1,notifications');
 Route::post('/notifications/read', [NotificationController::class, 'markRead']);
 
-// --- Support chat (support_messages): an account or a visitor writes to the administration; the admin answers ---
-Route::get('/support/messages', [SupportMessageController::class, 'index']);
-Route::post('/support/messages', [SupportMessageController::class, 'store'])->middleware('throttle:20,1,support');
+// --- Support chat (support_messages): only a signed-in account writes to the administration; the admin answers ---
+Route::middleware('role:tourist,guide,transport,driver')->group(function () {
+    Route::get('/support/messages', [SupportMessageController::class, 'index']);
+    Route::post('/support/messages', [SupportMessageController::class, 'store'])->middleware('throttle:20,1,support');
+});
 Route::middleware('role:admin')->group(function () {
     Route::get('/support/sessions', [SupportMessageController::class, 'sessions']);
     Route::post('/support/sessions/{sessionId}/reply', [SupportMessageController::class, 'reply']);
