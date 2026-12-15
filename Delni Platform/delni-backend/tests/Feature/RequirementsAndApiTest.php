@@ -581,7 +581,7 @@ class RequirementsAndApiTest extends TestCase
         $start = now('Africa/Tripoli')->addDays(5)->toDateString();
         $end = now('Africa/Tripoli')->addDays(7)->toDateString();
 
-        DB::table('weekly_trips')->insert([
+        DB::table('multi_day_trips')->insert([
             'weekly_trip_id' => 'WT-1',
             'trip_title' => 'رحلة غدامس الأسبوعية',
             'start_date' => $start,
@@ -621,7 +621,7 @@ class RequirementsAndApiTest extends TestCase
         $b2Id = $b2->json('data.booking_weekly_id');
 
         $this->asToken($this->tourist2Token)->postJson("/api/bookings/weekly/{$b2Id}/cancel")->assertStatus(200);
-        $this->assertEquals(1, DB::table('weekly_trips')->where('weekly_trip_id', 'WT-1')->value('available_seats'));
+        $this->assertEquals(1, DB::table('multi_day_trips')->where('weekly_trip_id', 'WT-1')->value('available_seats'));
 
         // Admin marks T-1 paid -> T-1 cannot self-cancel paid booking (409)
         $this->asToken($this->adminToken)->postJson("/api/bookings/weekly/{$b1Id}/payment", [
@@ -729,7 +729,7 @@ class RequirementsAndApiTest extends TestCase
 
     public function test_suspending_a_company_lists_the_trips_of_its_vehicles(): void
     {
-        DB::table('weekly_trips')->insert([
+        DB::table('multi_day_trips')->insert([
             'weekly_trip_id' => 'WT-FLEET', 'trip_title' => 'رحلة غدامس الأسبوعية',
             'start_date' => now('Africa/Tripoli')->addDays(5)->toDateString(), 'end_date' => now('Africa/Tripoli')->addDays(7)->toDateString(),
             'max_capacity' => 15, 'available_seats' => 15, 'seat_per_price' => 500, 'guide_license_number' => 'G-1',
@@ -788,7 +788,7 @@ class RequirementsAndApiTest extends TestCase
     {
         // Seed an active weekly trip running today assigned to PLT-100 so driver can update stages
         $today = now('Africa/Tripoli')->toDateString();
-        DB::table('weekly_trips')->insert([
+        DB::table('multi_day_trips')->insert([
             'weekly_trip_id' => 'WT-TODAY',
             'trip_title' => 'رحلة اليوم',
             'start_date' => $today,
@@ -1050,12 +1050,12 @@ class RequirementsAndApiTest extends TestCase
         // T-2 has not signed in for 19 months and has a past booking that must survive
         DB::table('tourists')->where('tourist_id', 'T-2')->update(['last_login_at' => $at('-19 months')]);
         DB::table('tourists')->where('tourist_id', 'T-1')->update(['last_login_at' => $at('-1 day')]);
-        DB::table('weekly_trips')->insert([
+        DB::table('multi_day_trips')->insert([
             'weekly_trip_id' => 'WT-OLD', 'trip_title' => 'رحلة قديمة', 'seat_per_price' => 100, 'is_active' => false,
             'max_capacity' => 10, 'available_seats' => 9, 'guide_license_number' => 'G-1',
             'start_date' => now()->subYears(2)->toDateString(), 'end_date' => now()->subYears(2)->addDays(3)->toDateString(),
         ]);
-        DB::table('bookings_weekly')->insert([
+        DB::table('bookings_multi_day')->insert([
             'booking_weekly_id' => 'BW-OLD', 'tourist_id' => 'T-2', 'weekly_trip_id' => 'WT-OLD', 'booking_date' => $at('-2 years'),
             'number_of_seats' => 1, 'booking_status' => 'مؤكدة', 'total_price' => 100, 'payment_status' => 'paid', 'attended' => true,
         ]);
@@ -1104,7 +1104,7 @@ class RequirementsAndApiTest extends TestCase
         $this->assertSame('محذوف', $row->account_status);
         $this->assertStringEndsWith('@deleted.invalid', $row->email);
         $this->assertLessThanOrEqual(20, strlen($row->phone_number));
-        $this->assertTrue(DB::table('bookings_weekly')->where('booking_weekly_id', 'BW-OLD')->where('tourist_id', 'T-2')->exists());
+        $this->assertTrue(DB::table('bookings_multi_day')->where('booking_weekly_id', 'BW-OLD')->where('tourist_id', 'T-2')->exists());
         $this->postJson('/api/auth/login', ['role' => 'tourist', 'login' => 'omar@delni.ly', 'password' => 'Pass1234!'])->assertStatus(401);
     }
 
@@ -1114,22 +1114,22 @@ class RequirementsAndApiTest extends TestCase
         $this->asToken($this->tourist1Token)->postJson('/api/auth/delete-account', ['password' => 'wrong'])->assertStatus(422);
 
         // A weekly trip still to come blocks the deletion
-        DB::table('weekly_trips')->insert([
+        DB::table('multi_day_trips')->insert([
             'weekly_trip_id' => 'WT-NEXT', 'trip_title' => 'رحلة قادمة', 'seat_per_price' => 100, 'is_active' => true,
             'max_capacity' => 10, 'available_seats' => 9, 'guide_license_number' => 'G-1',
             'start_date' => now()->addDays(20)->toDateString(), 'end_date' => now()->addDays(23)->toDateString(),
         ]);
-        DB::table('bookings_weekly')->insert([
+        DB::table('bookings_multi_day')->insert([
             'booking_weekly_id' => 'BW-NEXT', 'tourist_id' => 'T-1', 'weekly_trip_id' => 'WT-NEXT', 'booking_date' => now(),
             'number_of_seats' => 1, 'booking_status' => 'مؤكدة', 'total_price' => 100, 'payment_status' => 'unpaid', 'attended' => false,
         ]);
         $this->asToken($this->tourist1Token)->postJson('/api/auth/delete-account', ['password' => 'Pass1234!'])->assertStatus(409);
 
         // Once that booking is cancelled the account is deleted: personal data gone, booking kept, token no longer works
-        DB::table('bookings_weekly')->where('booking_weekly_id', 'BW-NEXT')->update(['booking_status' => 'ملغاة من السائح']);
+        DB::table('bookings_multi_day')->where('booking_weekly_id', 'BW-NEXT')->update(['booking_status' => 'ملغاة من السائح']);
         $this->asToken($this->tourist1Token)->postJson('/api/auth/delete-account', ['password' => 'Pass1234!'])->assertStatus(200);
         $this->assertSame('مستخدم محذوف', DB::table('tourists')->where('tourist_id', 'T-1')->value('full_name'));
-        $this->assertTrue(DB::table('bookings_weekly')->where('booking_weekly_id', 'BW-NEXT')->exists());
+        $this->assertTrue(DB::table('bookings_multi_day')->where('booking_weekly_id', 'BW-NEXT')->exists());
         $this->asToken($this->tourist1Token)->getJson('/api/auth/me')->assertStatus(401);
     }
 
@@ -1293,14 +1293,14 @@ class RequirementsAndApiTest extends TestCase
     public function test_live_bus_tracking_only_while_on_the_road_and_only_for_the_trip_people(): void
     {
         $today = now('Africa/Tripoli')->toDateString();
-        DB::table('weekly_trips')->insert([
+        DB::table('multi_day_trips')->insert([
             'weekly_trip_id' => 'WT-LIVE', 'trip_title' => 'رحلة التتبع', 'start_date' => $today,
             'end_date' => now('Africa/Tripoli')->addDays(2)->toDateString(), 'max_capacity' => 10, 'available_seats' => 9,
             'seat_per_price' => 200, 'guide_license_number' => 'G-1', 'is_active' => true, 'vehicle_plate' => 'PLT-100',
             'guide_approval_status' => WeeklyTrip::GUIDE_APPROVED, 'departure_city' => 'طرابلس',
         ]);
         $touristId = DB::table('tourists')->where('email', 'sara@delni.ly')->value('tourist_id');
-        DB::table('bookings_weekly')->insert([
+        DB::table('bookings_multi_day')->insert([
             'booking_weekly_id' => 'BW-LIVE', 'tourist_id' => $touristId, 'weekly_trip_id' => 'WT-LIVE', 'booking_date' => now(),
             'number_of_seats' => 1, 'total_price' => 200, 'booking_status' => 'مؤكدة', 'payment_status' => 'unpaid', 'attended' => false,
         ]);

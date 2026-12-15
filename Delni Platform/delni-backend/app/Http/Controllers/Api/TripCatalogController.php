@@ -378,7 +378,7 @@ class TripCatalogController extends Controller
 
     public function weeklyIndex(Request $request): JsonResponse
     {
-        $query = DB::table('weekly_trips as wt')
+        $query = DB::table('multi_day_trips as wt')
             ->leftJoin('tour_guides as g', 'wt.guide_license_number', '=', 'g.license_number')
             ->leftJoin('vehicles as v', 'wt.vehicle_plate', '=', 'v.plate_number')
             ->leftJoin('transportation_companies as tc', 'v.contract_number', '=', 'tc.contract_number')
@@ -400,18 +400,18 @@ class TripCatalogController extends Controller
         $trips = $query->get();
         $ids = $trips->pluck('weekly_trip_id')->all();
 
-        $stations = DB::table('weekly_trip_stations')->whereIn('weekly_trip_id', $ids)
+        $stations = DB::table('multi_day_trip_stations')->whereIn('weekly_trip_id', $ids)
             ->orderBy('day_number')->orderBy('station_order')->get()->groupBy('weekly_trip_id');
-        $places = $this->linkedPlaces('places_trip_weekly', 'weekly_trip_id', $ids);
-        $hotels = DB::table('hotels_trip_weekly as j')->join('hotels as h', 'j.hotel_id', '=', 'h.hotel_id')
+        $places = $this->linkedPlaces('places_trip_multi_day', 'weekly_trip_id', $ids);
+        $hotels = DB::table('hotels_trip_multi_day as j')->join('hotels as h', 'j.hotel_id', '=', 'h.hotel_id')
             ->whereIn('j.weekly_trip_id', $ids)
             ->get(['j.weekly_trip_id', 'h.hotel_id', 'h.hotel_name', 'h.city', 'h.star_rating', PhotoSlots::column('hotel', 'h.hotel_id')])->groupBy('weekly_trip_id');
-        $restaurants = DB::table('restaurants_trip_weekly as j')->join('restaurants_cafes as r', 'j.facility_id', '=', 'r.facility_id')
+        $restaurants = DB::table('restaurants_trip_multi_day as j')->join('restaurants_cafes as r', 'j.facility_id', '=', 'r.facility_id')
             ->whereIn('j.weekly_trip_id', $ids)
             ->get(['j.weekly_trip_id', 'r.facility_id', 'r.facility_name', 'r.city', 'r.facility_type', PhotoSlots::column('restaurant', 'r.facility_id')])->groupBy('weekly_trip_id');
-        $stats = $this->tripStats('reviews_weekly_trips', 'bookings_weekly', 'weekly_trip_id', $ids);
+        $stats = $this->tripStats('reviews_multi_day_trips', 'bookings_multi_day', 'weekly_trip_id', $ids);
 
-        $offers = $this->runningOffers('offers_weekly_trips', 'weekly_trip_id', 'discount_percentage', $ids);
+        $offers = $this->runningOffers('offers_multi_day_trips', 'weekly_trip_id', 'discount_percentage', $ids);
         $data = $trips->map(function ($wt) use ($stations, $places, $hotels, $restaurants, $stats, $offers) {
             $tripStations = ($stations[$wt->weekly_trip_id] ?? collect())->values();
             $itinerary = $tripStations->map(fn ($s) => [
@@ -445,7 +445,7 @@ class TripCatalogController extends Controller
     public function saveWeekly(Request $request): JsonResponse
     {
         $id = trim((string) ($request->input('weekly_trip_id') ?: $request->input('id')));
-        $existing = $id !== '' ? DB::table('weekly_trips')->where('weekly_trip_id', $id)->first() : null;
+        $existing = $id !== '' ? DB::table('multi_day_trips')->where('weekly_trip_id', $id)->first() : null;
         if ($id !== '' && !$existing && !$request->boolean('isNew', true)) {
             return $this->error('الرحلة متعددة الأيام المحددة غير موجودة', 404);
         }
@@ -502,7 +502,7 @@ class TripCatalogController extends Controller
         $datesChanged = isset($data['start_date']) || isset($data['end_date']);
         $newPlaces = $this->placeIds($request);
         if ($guide && (!$existing || $guide !== $existing->guide_license_number || $datesChanged || $newPlaces !== null)) {
-            $tripPlaces = $newPlaces ?? DB::table('places_trip_weekly')->where('weekly_trip_id', $existing?->weekly_trip_id)->pluck('place_id')->all();
+            $tripPlaces = $newPlaces ?? DB::table('places_trip_multi_day')->where('weekly_trip_id', $existing?->weekly_trip_id)->pluck('place_id')->all();
             [$error, $warning] = $this->guideFitness($guide, substr($start, 0, 10), substr($end, 0, 10), null, $tripPlaces, false, true);
             if ($error) {
                 return $this->error($error, 422);
@@ -569,17 +569,17 @@ class TripCatalogController extends Controller
         DB::transaction(function () use ($id, $values, $photoRows, $existing, $stations, $placeIds, $hotelIds, $restaurantIds, $plate, $guide, $sentToGuide) {
             if (!$existing || $values) {
                 $existing
-                    ? DB::table('weekly_trips')->where('weekly_trip_id', $id)->update($values)
-                    : DB::table('weekly_trips')->insert($values + ['weekly_trip_id' => $id]);
+                    ? DB::table('multi_day_trips')->where('weekly_trip_id', $id)->update($values)
+                    : DB::table('multi_day_trips')->insert($values + ['weekly_trip_id' => $id]);
             }
             PhotoSlots::replace('weekly', $id, $photoRows);
 
             if ($stations !== null) {
-                DB::table('weekly_trip_stations')->where('weekly_trip_id', $id)->delete();
+                DB::table('multi_day_trip_stations')->where('weekly_trip_id', $id)->delete();
                 foreach ($stations as $i => $s) {
                     $time = (string) ($s['time'] ?? $s['arrival_time'] ?? '');
                     $day = (int) ($s['day_number'] ?? (preg_match('/\d+/', $time, $m) ? $m[0] : 1)) ?: 1;
-                    DB::table('weekly_trip_stations')->insert([
+                    DB::table('multi_day_trip_stations')->insert([
                         'station_id' => "{$id}-WST-" . ($i + 1),
                         'weekly_trip_id' => $id,
                         'station_order' => $i + 1,
@@ -589,7 +589,7 @@ class TripCatalogController extends Controller
                     ]);
                 }
             }
-            foreach ([['places_trip_weekly', 'place_id', $placeIds], ['hotels_trip_weekly', 'hotel_id', $hotelIds], ['restaurants_trip_weekly', 'facility_id', $restaurantIds]] as [$table, $column, $list]) {
+            foreach ([['places_trip_multi_day', 'place_id', $placeIds], ['hotels_trip_multi_day', 'hotel_id', $hotelIds], ['restaurants_trip_multi_day', 'facility_id', $restaurantIds]] as [$table, $column, $list]) {
                 if ($list !== null) {
                     DB::table($table)->where('weekly_trip_id', $id)->delete();
                     DB::table($table)->insert(array_map(fn ($v) => ['weekly_trip_id' => $id, $column => $v], array_values(array_unique($list))));
@@ -628,7 +628,7 @@ class TripCatalogController extends Controller
 
     private function guideResponse(Request $request, string $kind, string $tripId): JsonResponse
     {
-        [$table, $key, $label] = $kind === 'daily' ? ['daily_trips', 'daily_trip_id', 'اليومية'] : ['weekly_trips', 'weekly_trip_id', 'متعددة الأيام'];
+        [$table, $key, $label] = $kind === 'daily' ? ['daily_trips', 'daily_trip_id', 'اليومية'] : ['multi_day_trips', 'weekly_trip_id', 'متعددة الأيام'];
         $data = $this->validateArabic($request, [
             'license_number' => 'required|string|max:50',
             'decision' => 'required|string|in:accept,decline',
@@ -683,7 +683,7 @@ class TripCatalogController extends Controller
 
     public function cancelWeekly(string $tripId): JsonResponse
     {
-        return $this->cancel('weekly_trips', 'weekly_trip_id', 'bookings_weekly', $tripId, 'الرحلة متعددة الأيام');
+        return $this->cancel('multi_day_trips', 'weekly_trip_id', 'bookings_multi_day', $tripId, 'الرحلة متعددة الأيام');
     }
 
     /* ===================== Helpers ===================== */

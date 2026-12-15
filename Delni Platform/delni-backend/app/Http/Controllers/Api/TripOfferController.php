@@ -25,7 +25,7 @@ class TripOfferController extends Controller
     // kind => [offers table, offer id, trip table, trip id, discount column, trip price column, id prefix, label]
     private const KINDS = [
         'daily' => ['offers_daily_trips', 'offer_daily_id', 'daily_trips', 'daily_trip_id', 'percent_discount', 'price_per_seat', 'DO', 'اليومية'],
-        'weekly' => ['offers_weekly_trips', 'offer_weekly_id', 'weekly_trips', 'weekly_trip_id', 'discount_percentage', 'seat_per_price', 'WO', 'متعددة الأيام'],
+        'weekly' => ['offers_multi_day_trips', 'offer_weekly_id', 'multi_day_trips', 'weekly_trip_id', 'discount_percentage', 'seat_per_price', 'WO', 'متعددة الأيام'],
     ];
 
     // Public pages get offers that have not ended; the admin dashboard asks for ?all=1

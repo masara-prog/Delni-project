@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class OfferWeeklyTrip extends Model
 {
-    protected $table = 'offers_weekly_trips';
+    protected $table = 'offers_multi_day_trips';
     protected $primaryKey = 'offer_weekly_id';
     public $incrementing = false;
     protected $keyType = 'string';

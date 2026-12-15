@@ -60,7 +60,7 @@ class RestaurantCafe extends Model
 
     public function weeklyTrips()
     {
-        return $this->belongsToMany(WeeklyTrip::class, 'restaurants_trip_weekly', 'facility_id', 'weekly_trip_id');
+        return $this->belongsToMany(WeeklyTrip::class, 'restaurants_trip_multi_day', 'facility_id', 'weekly_trip_id');
     }
 
     // Replaces the facility's rows in restaurant_features

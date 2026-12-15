@@ -48,7 +48,7 @@ class PlaceTourist extends Model
 
     public function weeklyTrips()
     {
-        return $this->belongsToMany(WeeklyTrip::class, 'places_trip_weekly', 'place_id', 'weekly_trip_id');
+        return $this->belongsToMany(WeeklyTrip::class, 'places_trip_multi_day', 'place_id', 'weekly_trip_id');
     }
 
     public function dailyTrips()

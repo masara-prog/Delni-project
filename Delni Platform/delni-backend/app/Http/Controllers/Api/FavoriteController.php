@@ -21,7 +21,7 @@ class FavoriteController extends Controller
     // item_type => [favourites table, its item column, the item's own table, that table's key]
     public const TABLES = [
         'daily_trip' => ['favorite_daily_trips', 'daily_trip_id', 'daily_trips', 'daily_trip_id'],
-        'weekly_trip' => ['favorite_weekly_trips', 'weekly_trip_id', 'weekly_trips', 'weekly_trip_id'],
+        'weekly_trip' => ['favorite_multi_day_trips', 'weekly_trip_id', 'multi_day_trips', 'weekly_trip_id'],
         'hotel' => ['favorite_hotels', 'hotel_id', 'hotels', 'hotel_id'],
         'restaurant' => ['favorite_restaurants', 'facility_id', 'restaurants_cafes', 'facility_id'],
         'vehicle' => ['favorite_vehicles', 'plate_number', 'vehicles', 'plate_number'],

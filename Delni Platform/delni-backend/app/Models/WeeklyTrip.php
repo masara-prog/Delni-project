@@ -20,7 +20,7 @@ class WeeklyTrip extends Model
     public const GUIDE_APPROVED = 'وافق المرشد';
     public const GUIDE_DECLINED = 'اعتذر المرشد';
 
-    protected $table = 'weekly_trips';
+    protected $table = 'multi_day_trips';
     protected $primaryKey = 'weekly_trip_id';
     public $incrementing = false;
     protected $keyType = 'string';
@@ -72,7 +72,7 @@ class WeeklyTrip extends Model
 
     public function restaurants()
     {
-        return $this->belongsToMany(RestaurantCafe::class, 'restaurants_trip_weekly', 'weekly_trip_id', 'facility_id');
+        return $this->belongsToMany(RestaurantCafe::class, 'restaurants_trip_multi_day', 'weekly_trip_id', 'facility_id');
     }
 
     public function stations()
@@ -88,12 +88,12 @@ class WeeklyTrip extends Model
 
     public function hotels()
     {
-        return $this->belongsToMany(Hotel::class, 'hotels_trip_weekly', 'weekly_trip_id', 'hotel_id');
+        return $this->belongsToMany(Hotel::class, 'hotels_trip_multi_day', 'weekly_trip_id', 'hotel_id');
     }
 
     public function places()
     {
-        return $this->belongsToMany(PlaceTourist::class, 'places_trip_weekly', 'weekly_trip_id', 'place_id');
+        return $this->belongsToMany(PlaceTourist::class, 'places_trip_multi_day', 'weekly_trip_id', 'place_id');
     }
 
     public function offers()

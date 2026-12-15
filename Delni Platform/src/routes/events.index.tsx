@@ -34,8 +34,12 @@ function EventsPage() {
   useEffect(() => {
     apiGetEvents().then((list) => setEvents(list ?? []));
     // ?q= from the home page search bar
-    const q = new URLSearchParams(window.location.search).get("q");
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q");
     if (q) setQuery(q);
+    // ?type= from the home page section «ليبيا بعيون ليبية»
+    const t = params.get("type");
+    if (t && EVENT_TYPES.some((x) => x.ar === t)) setType(t);
   }, []);
 
   // ?open=<id> from the home row
@@ -53,7 +57,7 @@ function EventsPage() {
 
   const all = events ?? [];
   const cities = useMemo(() => [...new Set(all.map((e) => e.city))].sort((a, b) => a.localeCompare(b, "ar")), [all]);
-  const types = useMemo(() => EVENT_TYPES.map((t) => ({ ...t, count: all.filter((e) => e.event_type === t.ar).length })).filter((t) => t.count > 0), [all]);
+  const types = useMemo(() => EVENT_TYPES.map((t) => ({ ...t, count: all.filter((e) => e.event_type === t.ar).length })).filter((t) => t.count > 0 || t.ar === type), [all, type]);
   // Date filter: running today, or starting within the next 7 / 30 days (or already running)
   const inWhen = (e: DelniEvent) => {
     if (when === "all") return true;

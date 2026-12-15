@@ -29,7 +29,7 @@ class TrackingController extends Controller
     // kind => [trips table, trip id, bookings table]
     private const KINDS = [
         'daily' => ['daily_trips', 'daily_trip_id', 'bookings_daily'],
-        'weekly' => ['weekly_trips', 'weekly_trip_id', 'bookings_weekly'],
+        'weekly' => ['multi_day_trips', 'weekly_trip_id', 'bookings_multi_day'],
         'private' => ['private_trips', 'private_trip_id', null],
     ];
 
@@ -160,7 +160,7 @@ class TrackingController extends Controller
     // The trip's landmarks with their coordinates (the page orders them from the departure city)
     private function stops(string $kind, string $tripId): array
     {
-        $link = ['daily' => ['places_trip_daily', 'daily_trip_id'], 'weekly' => ['places_trip_weekly', 'weekly_trip_id'], 'private' => ['places_trip_private', 'private_trip_id']][$kind];
+        $link = ['daily' => ['places_trip_daily', 'daily_trip_id'], 'weekly' => ['places_trip_multi_day', 'weekly_trip_id'], 'private' => ['places_trip_private', 'private_trip_id']][$kind];
         return DB::table($link[0] . ' as j')->join('places_tourist as p', 'j.place_id', '=', 'p.place_id')
             ->where("j.{$link[1]}", $tripId)
             ->get(['p.place_id', 'p.city', 'p.region', 'p.latitude', 'p.longitude'])

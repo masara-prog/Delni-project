@@ -132,7 +132,7 @@ php artisan migrate
 | الجدول الجديد | يرتبط بـ | حلّ محل الأعمدة |
 |---|---|---|
 | `daily_trip_photos` | `daily_trips` | `photo_1`…`photo_5` |
-| `weekly_trip_photos` | `weekly_trips` | `photo_1`…`photo_5` |
+| `multi_day_trip_photos` (كان `weekly_trip_photos`) | `multi_day_trips` | `photo_1`…`photo_5` |
 | `hotel_photos` | `hotels` | `hotel_photo_1`…`hotel_photo_5` |
 | `restaurant_photos` | `restaurants_cafes` | `facility_image_1`…`facility_image_5` |
 | `mall_photos` | `malls` | `mall_image_1`…`mall_image_5` |
@@ -186,3 +186,32 @@ php artisan migrate
 - لوحة الأدمن تطلب القائمة كاملة بـ `?all=1`.
 - عندما يجدد الأدمن العقد بتاريخ جديد بعد اليوم، يعود المكان `نشط` تلقائياً.
 - شركات النقل لا تُوقف تلقائياً، لأن مركباتها قد تكون مسندة لرحلات قادمة، فيبقى قرارها للأدمن.
+
+## 7. تغيير أسماء جداول الرحلات الأسبوعية إلى «متعددة الأيام»
+
+صار اسم «الرحلات الأسبوعية» في الواجهات «رحلات متعددة الأيام»، فغيّرنا أسماء جداولها في قاعدة البيانات لتطابق ذلك. الملف المسؤول هو `2026_12_17_000000_rename_weekly_trip_tables_to_multi_day.php`، ويستخدم `sp_rename`، فتبقى البيانات والمفاتيح والعلاقات كما هي.
+
+| الاسم القديم | الاسم الجديد |
+|---|---|
+| `weekly_trips` | `multi_day_trips` |
+| `bookings_weekly` | `bookings_multi_day` |
+| `offers_weekly_trips` | `offers_multi_day_trips` |
+| `reviews_weekly_trips` | `reviews_multi_day_trips` |
+| `favorite_weekly_trips` | `favorite_multi_day_trips` |
+| `places_trip_weekly` | `places_trip_multi_day` |
+| `hotels_trip_weekly` | `hotels_trip_multi_day` |
+| `restaurants_trip_weekly` | `restaurants_trip_multi_day` |
+| `weekly_trip_stations` | `multi_day_trip_stations` |
+| `weekly_trip_photos` | `multi_day_trip_photos` |
+
+ما لم يتغير:
+- **أسماء الأعمدة** مثل `weekly_trip_id` و`booking_weekly_id` و`offer_weekly_id`، وأسماء الموديلات مثل `WeeklyTrip`.
+- **روابط الـ API ومفاتيح JSON** مثل `/trips/weekly` و`weekly_trip_id`، فلا تحتاج المنصة ولا التطبيق أي تعديل.
+
+إذا كتبتِ استعلاماً بـ `DB::table(...)`، فاستخدمي الأسماء الجديدة. الأسماء القديمة لم تعد موجودة.
+
+إذا كانت قاعدتك لا تسجّل الـ migrations القديمة (فيفشل `php artisan migrate` بخطأ «There is already an object named 'users'»)، فشغّلي هذا الملف وحده:
+
+```
+php artisan migrate --path=database/migrations/2026_12_17_000000_rename_weekly_trip_tables_to_multi_day.php
+```

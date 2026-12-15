@@ -20,7 +20,7 @@ class ReviewController extends Controller
     // type => [reviews table, review id, item column, item table, item name column, id prefix, item label]
     private const TYPES = [
         'daily' => ['reviews_daily_trips', 'review_daily_id', 'daily_trip_id', 'daily_trips', 'trip_title', 'REV-D', 'الرحلة'],
-        'weekly' => ['reviews_weekly_trips', 'review_weekly_id', 'weekly_trip_id', 'weekly_trips', 'trip_title', 'REV-W', 'الرحلة'],
+        'weekly' => ['reviews_multi_day_trips', 'review_weekly_id', 'weekly_trip_id', 'multi_day_trips', 'trip_title', 'REV-W', 'الرحلة'],
     ];
 
     // ?type=daily|weekly|hotel|facility and the item id (trip_id / hotel_id / facility_id); no type = all reviews
@@ -104,7 +104,7 @@ class ReviewController extends Controller
         if (!in_array($type, ['daily', 'weekly'], true)) {
             return null;
         }
-        $bookings = $type === 'daily' ? 'bookings_daily' : 'bookings_weekly';
+        $bookings = $type === 'daily' ? 'bookings_daily' : 'bookings_multi_day';
         $tripKey = $type === 'daily' ? 'daily_trip_id' : 'weekly_trip_id';
         $booked = DB::table($bookings)->where('tourist_id', $touristId)->where($tripKey, $tripId)
             ->where('booking_status', 'not like', 'ملغ%')->exists();
@@ -124,7 +124,7 @@ class ReviewController extends Controller
             }
         }
         if ($type === 'weekly') {
-            $end = (string) DB::table('weekly_trips')->where('weekly_trip_id', $tripId)->value('end_date');
+            $end = (string) DB::table('multi_day_trips')->where('weekly_trip_id', $tripId)->value('end_date');
             if (substr($end, 0, 10) >= now('Africa/Tripoli')->toDateString()) {
                 return 'عذراً، لا يمكنك تقييم الرحلة إلا بعد موعد انتهائها الفعلي.';
             }

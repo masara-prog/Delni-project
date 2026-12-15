@@ -258,7 +258,7 @@ class TransportController extends Controller
                 return true;
             }
         }
-        if (DB::table('weekly_trips')->where('vehicle_plate', $plate)->where('is_active', true)->where($approved)
+        if (DB::table('multi_day_trips')->where('vehicle_plate', $plate)->where('is_active', true)->where($approved)
             ->where('start_date', '<=', $date)->where('end_date', '>=', $date)->exists()) {
             return true;
         }
@@ -540,7 +540,7 @@ class TransportController extends Controller
             ->map(fn ($t) => ['id' => (string) $t->daily_trip_id, 'kind' => 'daily', 'title' => (string) $t->trip_title,
                 'schedule' => 'رحلة يومية متكررة', 'status' => (string) ($t->guide_approval_status ?? 'وافق المرشد'),
                 'vehicle_plate' => (string) $t->vehicle_plate]);
-        $weekly = DB::table('weekly_trips')->whereIn('vehicle_plate', $plates)->where('is_active', true)
+        $weekly = DB::table('multi_day_trips')->whereIn('vehicle_plate', $plates)->where('is_active', true)
             ->where('end_date', '>=', $today)->where($notDeclined)
             ->get(['weekly_trip_id', 'trip_title', 'start_date', 'end_date', 'vehicle_plate', 'guide_approval_status'])
             ->map(fn ($t) => ['id' => (string) $t->weekly_trip_id, 'kind' => 'weekly', 'title' => (string) $t->trip_title,

@@ -137,7 +137,7 @@ class GuideController extends Controller
                 'schedule' => 'رحلة يومية متكررة',
                 'status' => (string) ($t->guide_approval_status ?? 'وافق المرشد'),
             ]);
-        $weekly = DB::table('weekly_trips')->where('guide_license_number', $license)->where('is_active', true)
+        $weekly = DB::table('multi_day_trips')->where('guide_license_number', $license)->where('is_active', true)
             ->where('end_date', '>=', $today)
             ->where(fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', '<>', WeeklyTrip::GUIDE_DECLINED))
             ->get(['weekly_trip_id', 'trip_title', 'start_date', 'end_date', 'guide_approval_status'])
@@ -181,7 +181,7 @@ class GuideController extends Controller
         $notDeclined = fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', '<>', 'اعتذر المرشد');
         $daily = DB::table('daily_trips')->whereIn('guide_license_number', $licenses)->where('is_active', true)->where($notDeclined)
             ->groupBy('guide_license_number')->selectRaw('guide_license_number, COUNT(*) as total')->pluck('total', 'guide_license_number');
-        $weekly = DB::table('weekly_trips')->whereIn('guide_license_number', $licenses)->where('is_active', true)
+        $weekly = DB::table('multi_day_trips')->whereIn('guide_license_number', $licenses)->where('is_active', true)
             ->where('end_date', '>=', $today)->where($notDeclined)
             ->groupBy('guide_license_number')->selectRaw('guide_license_number, COUNT(*) as total')->pluck('total', 'guide_license_number');
         $counts = [];
@@ -209,7 +209,7 @@ class GuideController extends Controller
             DB::table('reviews_daily_trips as r')->join('daily_trips as t', 'r.daily_trip_id', '=', 't.daily_trip_id')
                 ->select('t.guide_license_number as license_number', 'r.stars_rating')
                 ->unionAll(
-                    DB::table('reviews_weekly_trips as r')->join('weekly_trips as t', 'r.weekly_trip_id', '=', 't.weekly_trip_id')
+                    DB::table('reviews_multi_day_trips as r')->join('multi_day_trips as t', 'r.weekly_trip_id', '=', 't.weekly_trip_id')
                         ->select('t.guide_license_number as license_number', 'r.stars_rating')
                 ),
             'all_reviews'
@@ -224,7 +224,7 @@ class GuideController extends Controller
             ? "date(preferred_start_date, '+' || (duration_days - 1) || ' days') < ?"
             : 'DATEADD(day, duration_days - 1, preferred_start_date) < ?';
         $completed = DB::query()->fromSub(
-            DB::table('weekly_trips')->whereIn('guide_license_number', $licenses)->where('end_date', '<', $today)
+            DB::table('multi_day_trips')->whereIn('guide_license_number', $licenses)->where('end_date', '<', $today)
                 ->where(fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', WeeklyTrip::GUIDE_APPROVED))
                 ->select('guide_license_number')
                 ->unionAll(DB::table('private_trips')->whereIn('guide_license_number', $licenses)->where('status_order', PrivateTripController::CONFIRMED)

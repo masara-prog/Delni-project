@@ -28,7 +28,7 @@ class BookingController extends Controller
     // kind => [bookings table, booking id, trip table, trip id, trip model, price column, offers table, offer discount column, id prefix, label]
     private const KINDS = [
         'daily' => ['bookings_daily', 'booking_daily_id', 'daily_trips', 'daily_trip_id', DailyTrip::class, 'price_per_seat', 'offers_daily_trips', 'percent_discount', 'BKD', 'اليومية'],
-        'weekly' => ['bookings_weekly', 'booking_weekly_id', 'weekly_trips', 'weekly_trip_id', WeeklyTrip::class, 'seat_per_price', 'offers_weekly_trips', 'discount_percentage', 'BKW', 'الأسبوعية'],
+        'weekly' => ['bookings_multi_day', 'booking_weekly_id', 'multi_day_trips', 'weekly_trip_id', WeeklyTrip::class, 'seat_per_price', 'offers_multi_day_trips', 'discount_percentage', 'BKW', 'الأسبوعية'],
     ];
 
     public function bookDaily(Request $request): JsonResponse
@@ -154,7 +154,7 @@ class BookingController extends Controller
     public function touristBookings(string $touristId): JsonResponse
     {
         $daily = DB::table('bookings_daily')->where('tourist_id', $touristId)->orderByDesc('booking_date')->get();
-        $weekly = DB::table('bookings_weekly')->where('tourist_id', $touristId)->orderByDesc('booking_date')->get();
+        $weekly = DB::table('bookings_multi_day')->where('tourist_id', $touristId)->orderByDesc('booking_date')->get();
 
         $with = ['guide', 'vehicle.company', 'vehicle.driver'];
         $dailyTrips = DailyTrip::with([...$with, 'stations'])->whereIn('daily_trip_id', $daily->pluck('daily_trip_id'))->get()->keyBy('daily_trip_id');

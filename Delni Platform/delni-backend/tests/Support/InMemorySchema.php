@@ -282,7 +282,7 @@ class InMemorySchema
         });
 
         // Normalised: pictures, guide languages and event organisers are rows of their own tables
-        foreach ([['daily_trip_photos', 'daily_trip_id'], ['weekly_trip_photos', 'weekly_trip_id'], ['hotel_photos', 'hotel_id'],
+        foreach ([['daily_trip_photos', 'daily_trip_id'], ['multi_day_trip_photos', 'weekly_trip_id'], ['hotel_photos', 'hotel_id'],
             ['restaurant_photos', 'facility_id'], ['mall_photos', 'mall_id'], ['event_photos', 'event_id']] as [$table, $owner]) {
             Schema::create($table, function (Blueprint $t) use ($owner) {
                 $t->string($owner, 50);
@@ -364,7 +364,7 @@ class InMemorySchema
             $t->primary(['daily_trip_id', 'cancelled_date']);
         });
 
-        Schema::create('weekly_trips', function (Blueprint $t) {
+        Schema::create('multi_day_trips', function (Blueprint $t) {
             $t->string('weekly_trip_id', 50)->primary();
             $t->string('trip_title', 200);
             $t->date('start_date');
@@ -381,7 +381,7 @@ class InMemorySchema
             $t->boolean('guide_reply_expired')->default(false);
         });
 
-        Schema::create('weekly_trip_stations', function (Blueprint $t) {
+        Schema::create('multi_day_trip_stations', function (Blueprint $t) {
             $t->string('station_id', 80)->primary();
             $t->string('weekly_trip_id', 50);
             $t->integer('station_order');
@@ -390,17 +390,17 @@ class InMemorySchema
             $t->text('station_desc')->nullable();
         });
 
-        Schema::create('places_trip_weekly', function (Blueprint $t) {
+        Schema::create('places_trip_multi_day', function (Blueprint $t) {
             $t->string('place_id', 50);
             $t->string('weekly_trip_id', 50);
         });
 
-        Schema::create('hotels_trip_weekly', function (Blueprint $t) {
+        Schema::create('hotels_trip_multi_day', function (Blueprint $t) {
             $t->string('hotel_id', 50);
             $t->string('weekly_trip_id', 50);
         });
 
-        Schema::create('restaurants_trip_weekly', function (Blueprint $t) {
+        Schema::create('restaurants_trip_multi_day', function (Blueprint $t) {
             $t->string('weekly_trip_id', 50);
             $t->string('facility_id', 50);
         });
@@ -418,7 +418,7 @@ class InMemorySchema
             $t->date('trip_date')->nullable();
         });
 
-        Schema::create('bookings_weekly', function (Blueprint $t) {
+        Schema::create('bookings_multi_day', function (Blueprint $t) {
             $t->string('booking_weekly_id', 50)->primary();
             $t->string('tourist_id', 50);
             $t->string('weekly_trip_id', 50);
@@ -481,7 +481,7 @@ class InMemorySchema
             $t->string('badge', 50)->nullable();
         });
 
-        Schema::create('offers_weekly_trips', function (Blueprint $t) {
+        Schema::create('offers_multi_day_trips', function (Blueprint $t) {
             $t->string('offer_weekly_id', 50)->primary();
             $t->string('weekly_trip_id', 50);
             $t->string('offer_title', 200)->nullable();
@@ -502,7 +502,7 @@ class InMemorySchema
             $t->timestamp('created_at')->nullable();
         });
 
-        Schema::create('reviews_weekly_trips', function (Blueprint $t) {
+        Schema::create('reviews_multi_day_trips', function (Blueprint $t) {
             $t->string('review_weekly_id', 50)->primary();
             $t->string('tourist_id', 50);
             $t->string('weekly_trip_id', 50);
@@ -513,7 +513,7 @@ class InMemorySchema
 
         foreach ([
             ['favorite_daily_trips', 'daily_trip_id'],
-            ['favorite_weekly_trips', 'weekly_trip_id'],
+            ['favorite_multi_day_trips', 'weekly_trip_id'],
             ['favorite_places', 'place_id'],
             ['favorite_hotels', 'hotel_id'],
             ['favorite_restaurants', 'facility_id'],

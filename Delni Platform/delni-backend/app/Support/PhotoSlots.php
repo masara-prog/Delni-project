@@ -17,7 +17,7 @@ class PhotoSlots
     // kind => [photos table, owner column, response key of picture n (null = event keys), number of slots]
     public const KINDS = [
         'daily' => ['daily_trip_photos', 'daily_trip_id', 'photo_', 5],
-        'weekly' => ['weekly_trip_photos', 'weekly_trip_id', 'photo_', 5],
+        'weekly' => ['multi_day_trip_photos', 'weekly_trip_id', 'photo_', 5],
         'hotel' => ['hotel_photos', 'hotel_id', 'hotel_photo_', 5],
         'restaurant' => ['restaurant_photos', 'facility_id', 'facility_image_', 5],
         'mall' => ['mall_photos', 'mall_id', 'mall_image_', 5],

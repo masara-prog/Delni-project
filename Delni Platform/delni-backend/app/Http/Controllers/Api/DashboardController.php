@@ -121,7 +121,7 @@ class DashboardController extends Controller
         if (($validated['availability_status'] ?? null) === TourGuide::ON_LEAVE && $guide->availability_status !== TourGuide::ON_LEAVE) {
             $ahead = DB::table('daily_trips')->where('guide_license_number', $guide->license_number)->where('is_active', true)
                 ->where(fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', WeeklyTrip::GUIDE_APPROVED))->count()
-                + DB::table('weekly_trips')->where('guide_license_number', $guide->license_number)->where('is_active', true)
+                + DB::table('multi_day_trips')->where('guide_license_number', $guide->license_number)->where('is_active', true)
                 ->where('end_date', '>=', now('Africa/Tripoli')->toDateString())
                 ->where(fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', WeeklyTrip::GUIDE_APPROVED))->count()
                 + DB::table('private_trips')->where('guide_license_number', $guide->license_number)
@@ -149,7 +149,7 @@ class DashboardController extends Controller
                 $needed[$norm($row->day_of_week)][] = $row->trip_title;
             }
             $names = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-            $weekly = DB::table('weekly_trips')->where('guide_license_number', $guide->license_number)->where('is_active', true)
+            $weekly = DB::table('multi_day_trips')->where('guide_license_number', $guide->license_number)->where('is_active', true)
                 ->where('end_date', '>=', $today)->where($notDeclined)->get(['trip_title', 'start_date', 'end_date']);
             foreach ($weekly as $row) {
                 for ($d = strtotime(substr($row->start_date, 0, 10)), $i = 0; $d <= strtotime(substr($row->end_date, 0, 10)) && $i < 7; $d = strtotime('+1 day', $d), $i++) {

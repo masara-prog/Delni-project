@@ -154,7 +154,7 @@ trait ManagesTrips
         $days = $weekdays !== null ? array_map([$this, 'normalizeDayName'], $weekdays) : $this->weekdaysBetween($start, $end);
 
         // Multi-day trips (not ended, not declined by their guide)
-        $weekly = DB::table('weekly_trips')->where('is_active', true)->where('end_date', '>=', $today)
+        $weekly = DB::table('multi_day_trips')->where('is_active', true)->where('end_date', '>=', $today)
             ->where(fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', '<>', 'اعتذر المرشد'))
             ->where(fn ($q) => $sameResources($q));
         if ($exclude[0] === 'weekly') {
@@ -443,7 +443,7 @@ trait ManagesTrips
             }
         }
         $weeklyRange = null;
-        if ($bookingsTable === 'bookings_weekly' && !empty($trip->start_date)) {
+        if ($bookingsTable === 'bookings_multi_day' && !empty($trip->start_date)) {
             $start = substr((string) $trip->start_date, 0, 10);
             $end = !empty($trip->end_date) ? substr((string) $trip->end_date, 0, 10) : $start;
             $weeklyRange = $start === $end ? "بتاريخ ({$start})" : "من ({$start}) إلى ({$end})";

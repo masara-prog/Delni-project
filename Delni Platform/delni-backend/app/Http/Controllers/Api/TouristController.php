@@ -44,15 +44,15 @@ class TouristController extends Controller
             ->where('b.tourist_id', $id)
             ->select('b.*', 't.trip_title', 't.departure_city', PhotoSlots::column('daily', 't.daily_trip_id', 1, 'trip_photo'))
             ->orderByDesc('b.booking_date')->get();
-        $weekly = DB::table('bookings_weekly as b')
-            ->leftJoin('weekly_trips as t', 'b.weekly_trip_id', '=', 't.weekly_trip_id')
+        $weekly = DB::table('bookings_multi_day as b')
+            ->leftJoin('multi_day_trips as t', 'b.weekly_trip_id', '=', 't.weekly_trip_id')
             ->where('b.tourist_id', $id)
             ->select('b.*', 't.trip_title', 't.departure_city', PhotoSlots::column('weekly', 't.weekly_trip_id', 1, 'trip_photo'))
             ->orderByDesc('b.booking_date')->get();
 
         $reviews = collect([
             ['reviews_daily_trips', 'daily_trips', 'daily_trip_id', 'trip_title', 'رحلة يومية'],
-            ['reviews_weekly_trips', 'weekly_trips', 'weekly_trip_id', 'trip_title', 'رحلة متعددة الأيام'],
+            ['reviews_multi_day_trips', 'multi_day_trips', 'weekly_trip_id', 'trip_title', 'رحلة متعددة الأيام'],
         ])->flatMap(fn ($r) => DB::table("{$r[0]} as r")
             ->leftJoin("{$r[1]} as x", "r.{$r[2]}", '=', "x.{$r[2]}")
             ->where('r.tourist_id', $id)

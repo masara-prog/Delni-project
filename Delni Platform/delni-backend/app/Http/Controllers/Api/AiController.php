@@ -326,7 +326,7 @@ class AiController extends Controller
         // A landmark is named by its tourist city (places_tourist has no name column)
         $places = PlaceTourist::query()->limit(40)->get(['city', 'category'])
             ->map(fn ($p) => $p->category ? "{$p->city} ({$p->category})" : $p->city)->implode('، ');
-        $weekly = \DB::table('weekly_trips')->where('is_active', true)->where('end_date', '>=', $today->toDateString())
+        $weekly = \DB::table('multi_day_trips')->where('is_active', true)->where('end_date', '>=', $today->toDateString())
             ->where(fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', 'وافق المرشد'))
             ->limit(15)->get(['trip_title', 'start_date', 'seat_per_price', 'departure_city'])
             ->map(fn ($t) => "رحلة متعددة الأيام «{$t->trip_title}» من {$t->departure_city} تبدأ " . substr((string) $t->start_date, 0, 10) . " بسعر {$t->seat_per_price} د.ل للمقعد");

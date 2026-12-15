@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { BadgePercent, CalendarDays, ChevronLeft, ChevronRight, MapPin, Megaphone, Sparkles, Ticket, X } from "lucide-react";
-import { HeroSlideshow } from "@/components/HeroSlideshow";
+import { BadgePercent, CalendarDays, ChevronLeft, ChevronRight, MapPin, Megaphone, X } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { apiGetEvents, eventDates, eventTypeInfo, libyaToday, money, type DelniEvent } from "@/lib/events";
 
@@ -91,12 +90,10 @@ export function EventCard({ event, onOpen, className = "" }: { event: DelniEvent
   );
 }
 
-const HIDDEN_KEY = "dalni_events_strip_hidden";
-
 /**
- * Home page row «عروض وفعاليات»: approved events on the home page, sliding one card at a time.
+ * Home page row «ليبيا بعيون ليبية»: approved events on the home page, sliding one card at a time.
  * It pauses while the pointer or focus is on it, and does not move when the system asks for reduced motion.
- * The close button hides it for this visit.
+ * The close button hides it for this page view only; it is back on the next visit.
  */
 export function EventsStrip() {
   const { language, dir } = useLanguage();
@@ -108,7 +105,7 @@ export function EventsStrip() {
 
   useEffect(() => {
     try {
-      if (sessionStorage.getItem(HIDDEN_KEY)) setHidden(true);
+      sessionStorage.removeItem("dalni_events_strip_hidden"); // an older version kept it hidden for the whole visit
     } catch {}
     apiGetEvents().then((list) => setEvents((list ?? []).filter((e) => e.show_on_home)));
   }, []);
@@ -137,156 +134,83 @@ export function EventsStrip() {
   }, [events, step]);
 
   if (hidden || events === null) return null;
+  const close = () => setHidden(true);
 
-  const close = () => {
-    setHidden(true);
-    try {
-      sessionStorage.setItem(HIDDEN_KEY, "1");
-    } catch {}
-  };
-
-  const maxDiscount = events.reduce((m, e) => Math.max(m, e.discount_percentage ?? 0), 0);
-  const cities = new Set(events.map((e) => e.city).filter(Boolean)).size;
-  const hasEvents = events.length > 0;
+  // No approved events yet: only a slim invitation for organisers
+  if (events.length === 0) {
+    return (
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" dir={dir}>
+        <div className="rounded-3xl bg-[#0B1424] text-white p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <span className="w-12 h-12 shrink-0 rounded-2xl bg-white/10 grid place-items-center"><Megaphone className="w-6 h-6" aria-hidden="true" /></span>
+          <div className="flex-1">
+            <h2 className="text-lg font-black">{isAr ? "لديك معرض أو مهرجان أو حفل؟" : "Organising an exhibition, festival or concert?"}</h2>
+            <p className="text-sm text-white/75 mt-0.5">{isAr ? "اعرضه لزوار دلّني وبِع تذاكره عبر المنصة، مقابل خصم بسيط لرواد دلّني. الطلب متاح للجميع، بحساب أو بدون حساب." : "Show it to Delni visitors and sell tickets, in return for a small discount for Delni users. Anyone can apply, with or without an account."}</p>
+          </div>
+          <Link to="/events/request" className="press h-11 px-5 rounded-full bg-[#D96B27] hover:bg-[#C45C1C] text-white text-sm font-black inline-flex items-center transition-colors">
+            {isAr ? "اطلب عرضاً ترويجياً" : "Request a promotion"}
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
       className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14"
       dir={dir}
-      aria-label={isAr ? "فعاليات وسياحة في ليبيا" : "Events and tourism in Libya"}
+      aria-label={isAr ? "ليبيا بعيون ليبية" : "Libya through Libyan eyes"}
       onMouseEnter={() => (paused.current = true)}
       onMouseLeave={() => (paused.current = false)}
       onFocus={() => (paused.current = true)}
       onBlur={() => (paused.current = false)}
       onTouchStart={() => (paused.current = true)}
     >
-      <div className="relative overflow-hidden rounded-[36px] bg-[#0B1424] text-white shadow-[0_40px_80px_-40px_rgba(11,20,36,0.7)]">
-        {/* Real Libyan places, slowly cross-fading behind the banner */}
-        <div className="absolute inset-0" aria-hidden="true">
-          <HeroSlideshow images={PROMO_IMAGES} intervalMs={5000} brightness="brightness-75" />
-          <div className="absolute inset-0 z-[2] bg-gradient-to-r from-[#0B1424]/95 via-[#0B1424]/75 to-[#0B1424]/35 rtl:bg-gradient-to-l" />
-          <div className="absolute inset-0 z-[2] bg-gradient-to-t from-[#0B1424] via-transparent to-transparent" />
-        </div>
-
-        <button
-          type="button"
-          onClick={close}
-          aria-label={isAr ? "إخفاء القسم" : "Hide section"}
-          title={isAr ? "إخفاء" : "Hide"}
-          className="absolute top-4 end-4 z-20 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md grid place-items-center cursor-pointer transition-colors"
-        >
-          <X className="w-4 h-4" aria-hidden="true" />
-        </button>
-
-        <div className="relative z-10 px-6 sm:px-10 pt-10 sm:pt-14 pb-8">
-          <span className="inline-flex items-center gap-2 text-xs font-black text-[#FFD9BF] bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-full">
-            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            {isAr ? "دلّني يروّج للسياحة في ليبيا" : "Delni promotes tourism in Libya"}
+      <div className="flex items-end justify-between gap-4 mb-5">
+        <div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-black text-[#B4541A] bg-[#FFF4EC] px-3 py-1 rounded-full">
+            <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
+            {isAr ? "عروض وفعاليات" : "Offers & events"}
           </span>
-          <h2 className="mt-4 max-w-3xl text-3xl sm:text-5xl font-black leading-[1.15] tracking-tight">
-            {isAr ? (
-              <>ليبيا تستحق أن <span className="text-[#F59E5B]">تُعاش</span>، لا أن تُرى فقط</>
-            ) : (
-              <>Libya is meant to be <span className="text-[#F59E5B]">lived</span>, not just seen</>
-            )}
+          <h2 className="mt-2 text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
+            {isAr ? "ليبيا بعيون ليبية" : "Libya through Libyan eyes"}
           </h2>
-          <p className="mt-4 max-w-xl text-[15px] sm:text-base text-white/80 leading-relaxed">
-            {isAr
-              ? "معارض ومهرجانات وحفلات مالوف ومتاحف وحدائق في مدن ليبيا. احجز تذكرتك من دلّني، واستفد من خصم خاص لرواد المنصة."
-              : "Exhibitions, festivals, Malouf concerts, museums and parks across Libya. Book through Delni and get a discount for Delni users."}
+          <p className="text-sm text-slate-600 mt-1">
+            {isAr ? "معارض ومهرجانات وحفلات وعروض أزياء وأماكن للزيارة، مع خصم لرواد دلّني." : "Exhibitions, festivals, concerts, fashion shows and places to visit, with a Delni discount."}
           </p>
-
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link to="/events" className="press h-12 px-6 rounded-full bg-[#D96B27] hover:bg-[#C45C1C] text-white text-sm font-black inline-flex items-center gap-2 transition-colors">
-              <Ticket className="w-4 h-4" aria-hidden="true" />
-              {isAr ? "استكشف الفعاليات" : "Explore events"}
-            </Link>
-            <Link to="/events/request" className="press h-12 px-6 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white text-sm font-black inline-flex items-center gap-2 transition-colors">
-              <Megaphone className="w-4 h-4" aria-hidden="true" />
-              {isAr ? "اطلب عرضاً لجهتك" : "Submit your event"}
-            </Link>
-          </div>
-
-          {hasEvents && (
-            <dl className="mt-7 flex flex-wrap gap-x-8 gap-y-3 text-white">
-              <div>
-                <dt className="text-[11px] font-bold text-white/60">{isAr ? "فعاليات معروضة" : "Events listed"}</dt>
-                <dd className="text-2xl font-black tabular-nums">{events.length}</dd>
-              </div>
-              {cities > 0 && (
-                <div>
-                  <dt className="text-[11px] font-bold text-white/60">{isAr ? "مدن" : "Cities"}</dt>
-                  <dd className="text-2xl font-black tabular-nums">{cities}</dd>
-                </div>
-              )}
-              {maxDiscount > 0 && (
-                <div>
-                  <dt className="text-[11px] font-bold text-white/60">{isAr ? "خصم رواد دلّني" : "Delni discount"}</dt>
-                  <dd className="text-2xl font-black tabular-nums text-[#F59E5B]">{isAr ? `حتى ${maxDiscount}%` : `up to ${maxDiscount}%`}</dd>
-                </div>
-              )}
-            </dl>
-          )}
         </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <Link to="/events" className="hidden sm:inline-flex h-10 px-4 rounded-full bg-white hover:bg-slate-100 text-[13px] font-black text-[#00736F] items-center transition-colors">
+            {isAr ? "عرض الكل" : "See all"}
+          </Link>
+          <button type="button" onClick={() => step(-1)} aria-label={isAr ? "السابق" : "Previous"} className="hidden md:grid w-10 h-10 rounded-full bg-white hover:bg-slate-100 place-items-center cursor-pointer">
+            {isAr ? <ChevronRight className="w-5 h-5" aria-hidden="true" /> : <ChevronLeft className="w-5 h-5" aria-hidden="true" />}
+          </button>
+          <button type="button" onClick={() => step(1)} aria-label={isAr ? "التالي" : "Next"} className="hidden md:grid w-10 h-10 rounded-full bg-white hover:bg-slate-100 place-items-center cursor-pointer">
+            {isAr ? <ChevronLeft className="w-5 h-5" aria-hidden="true" /> : <ChevronRight className="w-5 h-5" aria-hidden="true" />}
+          </button>
+          <button type="button" onClick={close} aria-label={isAr ? "إخفاء العروض" : "Hide offers"} title={isAr ? "إخفاء العروض" : "Hide"} className="w-10 h-10 rounded-full bg-white hover:bg-rose-50 hover:text-rose-600 text-slate-500 grid place-items-center cursor-pointer transition-colors">
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
 
-        {hasEvents ? (
-          <div className="relative z-10 pb-8">
-            <div className="px-6 sm:px-10 mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-base font-black text-white/90">{isAr ? "ماذا يحدث في ليبيا؟" : "What's on in Libya"}</h3>
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={() => step(-1)} aria-label={isAr ? "السابق" : "Previous"} className="hidden md:grid w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 place-items-center cursor-pointer">
-                  {isAr ? <ChevronRight className="w-5 h-5" aria-hidden="true" /> : <ChevronLeft className="w-5 h-5" aria-hidden="true" />}
-                </button>
-                <button type="button" onClick={() => step(1)} aria-label={isAr ? "التالي" : "Next"} className="hidden md:grid w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 place-items-center cursor-pointer">
-                  {isAr ? <ChevronLeft className="w-5 h-5" aria-hidden="true" /> : <ChevronRight className="w-5 h-5" aria-hidden="true" />}
-                </button>
-              </div>
-            </div>
-            <div ref={rowRef} className="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-6 sm:px-10 pb-2 no-scrollbar">
-              {events.map((e, i) => (
-                <div key={e.event_id} data-card className="snap-start shrink-0 w-[82%] sm:w-[300px] animate-fade-up" style={{ animationDelay: `${Math.min(i, 5) * 70}ms` }}>
-                  <EventCard event={e} className="h-full" onOpen={() => (window.location.href = `/events?open=${encodeURIComponent(e.event_id)}`)} />
-                </div>
-              ))}
-            </div>
+      <div ref={rowRef} className="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 no-scrollbar">
+        {events.map((e, i) => (
+          <div key={e.event_id} data-card className="snap-start shrink-0 w-[82%] sm:w-[320px] animate-fade-up" style={{ animationDelay: `${Math.min(i, 5) * 70}ms` }}>
+            <EventCard event={e} className="h-full" onOpen={() => (window.location.href = `/events?open=${encodeURIComponent(e.event_id)}`)} />
           </div>
-        ) : (
-          /* No approved events yet: places where Libya's events happen */
-          <div className="relative z-10 px-6 sm:px-10 pb-8 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {VENUES.map((v) => (
-              <Link
-                key={v.ar}
-                to="/events"
-                className="group relative h-36 rounded-3xl overflow-hidden ring-1 ring-white/15"
-              >
-                <img src={v.img} alt={isAr ? v.ar : v.en} loading="lazy" className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-                <div className="absolute bottom-3 inset-x-4">
-                  <p className="text-[15px] font-black">{isAr ? v.ar : v.en}</p>
-                  <p className="text-[12px] text-white/75 inline-flex items-center gap-1">
-                    <MapPin className="w-3 h-3" aria-hidden="true" />
-                    {isAr ? v.cityAr : v.cityEn}
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
+        ))}
+        <Link
+          to="/events/request"
+          data-card
+          className="snap-start shrink-0 w-[82%] sm:w-[260px] rounded-3xl border-2 border-dashed border-slate-300 hover:border-[#D96B27] bg-white/60 p-6 flex flex-col justify-center gap-3 text-center transition-colors"
+        >
+          <span className="mx-auto w-12 h-12 rounded-2xl bg-[#FFF4EC] text-[#D96B27] grid place-items-center"><Megaphone className="w-6 h-6" aria-hidden="true" /></span>
+          <span className="text-base font-black text-[#0F172A]">{isAr ? "لديك فعالية؟" : "Have an event?"}</span>
+          <span className="text-[13px] text-slate-600">{isAr ? "اطلب عرضها في دلّني وبِع تذاكرها عبر المنصة. متاح للجميع، بحساب أو بدون حساب." : "Ask to list it on Delni and sell its tickets. Open to everyone, with or without an account."}</span>
+          <span className="text-[13px] font-black text-[#D96B27]">{isAr ? "اطلب عرضاً ترويجياً" : "Request a promotion"}</span>
+        </Link>
       </div>
     </section>
   );
 }
-
-const PROMO_IMAGES = [
-  "/assets/libya/sabratha-theatre.jpg",
-  "/assets/libya/event-martyrs-square-tripoli.jpg",
-  "/assets/libya/ghadames-palms.jpg",
-  "/assets/libya/leptis-severus-arch.jpg",
-  "/assets/libya/ubari-lake-dunes.jpg",
-];
-
-const VENUES = [
-  { ar: "مسرح صبراتة الأثري", en: "Sabratha Roman Theatre", cityAr: "صبراتة", cityEn: "Sabratha", img: "/assets/libya/sabratha-theatre.jpg" },
-  { ar: "ميدان الشهداء", en: "Martyrs' Square", cityAr: "طرابلس", cityEn: "Tripoli", img: "/assets/libya/event-martyrs-square-tripoli.jpg" },
-  { ar: "حديقة الحيوان", en: "Tripoli Zoo", cityAr: "طرابلس", cityEn: "Tripoli", img: "/assets/libya/event-tripoli-zoo-gazelles.jpg" },
-];

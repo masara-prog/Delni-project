@@ -52,7 +52,7 @@ class Hotel extends Model
 
     public function weeklyTrips()
     {
-        return $this->belongsToMany(WeeklyTrip::class, 'hotels_trip_weekly', 'hotel_id', 'weekly_trip_id');
+        return $this->belongsToMany(WeeklyTrip::class, 'hotels_trip_multi_day', 'hotel_id', 'weekly_trip_id');
     }
 
     public function amenities()

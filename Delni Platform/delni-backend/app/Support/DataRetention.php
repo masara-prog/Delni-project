@@ -71,7 +71,7 @@ class DataRetention
     public static function deletionBlocker(string $touristId): ?string
     {
         $today = now('Africa/Tripoli')->toDateString();
-        $weekly = DB::table('bookings_weekly as b')->join('weekly_trips as t', 't.weekly_trip_id', '=', 'b.weekly_trip_id')
+        $weekly = DB::table('bookings_multi_day as b')->join('multi_day_trips as t', 't.weekly_trip_id', '=', 'b.weekly_trip_id')
             ->where('b.tourist_id', $touristId)->where('b.booking_status', 'not like', 'ملغ%')->where('t.end_date', '>=', $today)->exists();
         $daily = DB::table('bookings_daily')->where('tourist_id', $touristId)->where('booking_status', 'not like', 'ملغ%')
             ->where('trip_date', '>=', $today)->exists();
@@ -112,7 +112,7 @@ class DataRetention
             DB::table('tourists')->where('tourist_id', $touristId)->update($values);
             DB::table('personal_access_tokens')->where('tourist_id', $touristId)->delete();
             DB::table('personal_access_tokens')->where('tokenable_type', 'like', '%Tourist')->where('tokenable_id', $touristId)->delete();
-            foreach (['favorite_daily_trips', 'favorite_weekly_trips', 'favorite_hotels', 'favorite_restaurants', 'favorite_vehicles', 'favorite_places'] as $table) {
+            foreach (['favorite_daily_trips', 'favorite_multi_day_trips', 'favorite_hotels', 'favorite_restaurants', 'favorite_vehicles', 'favorite_places'] as $table) {
                 if (Schema::hasTable($table)) {
                     DB::table($table)->where('tourist_id', $touristId)->delete();
                 }

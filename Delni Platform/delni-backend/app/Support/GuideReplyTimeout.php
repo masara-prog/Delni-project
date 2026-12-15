@@ -22,7 +22,7 @@ class GuideReplyTimeout
     // table => [id column, status column, label, admin tab]
     private const TRIPS = [
         'daily_trips' => ['daily_trip_id', 'guide_approval_status', 'الرحلة اليومية', 'trips'],
-        'weekly_trips' => ['weekly_trip_id', 'guide_approval_status', 'الرحلة متعددة الأيام', 'trips'],
+        'multi_day_trips' => ['weekly_trip_id', 'guide_approval_status', 'الرحلة متعددة الأيام', 'trips'],
         'private_trips' => ['private_trip_id', 'status_order', 'الرحلة الخاصة', 'private_trips'],
     ];
 
