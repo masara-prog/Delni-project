@@ -1,4 +1,6 @@
 import { sessionGet, sessionSet, sessionRemove } from "@/lib/session";
+import { TimeGreeting } from "@/components/TimeGreeting";
+import { LicenceNotice } from "@/components/LicenceNotice";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { splitTripNotes } from "@/lib/privateTripNotes";
 import { useState, useEffect } from "react";
@@ -20,6 +22,7 @@ import {
 } from "@/lib/api";
 
 import { AppIcon } from "@/components/AppIcon";
+import { registrationRank, newestFirst } from "@/lib/registrationRank";
 export const Route = createFileRoute("/dashboard/guide")({
   head: () => ({
     meta: [
@@ -468,6 +471,7 @@ function GuideDashboard() {
       active={active}
       onNavigate={setActive}
     >
+      {isVerified && <LicenceNotice who="guide" date={guideInfo.license_expiry_date} onOpenProfile={() => setActive("profile")} />}
       {/* Calm, Eye-Friendly Executive Welcome Banner */}
       <div className="rounded-3xl p-5 md:p-6 bg-[#0B1727] text-white border border-[#162942] shadow-sm mb-6 relative overflow-hidden text-right">
         <div className="absolute top-0 right-0 w-80 h-80 bg-[#D96B27]/15 rounded-full blur-3xl pointer-events-none" />
@@ -486,7 +490,7 @@ function GuideDashboard() {
               </div>
             )}
           <div>
-            <div className="text-xs text-stone-400 font-medium">مرحباً بك <AppIcon name="hand" /></div>
+            <div className="text-xs text-stone-400 font-medium"><TimeGreeting /></div>
             <h1 className="text-xl md:text-2xl font-black mt-1 text-white tracking-tight">{guideInfo.full_name}</h1>
             <p className="mt-1 text-xs text-stone-300 font-medium">
               ترخيص المزاولة:{" "}
@@ -1725,14 +1729,14 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
-                  {bookings.map((b, i) => (
-                    <tr key={b.booking_daily_id || b.booking_weekly_id || i}>
+                  {(() => { const bookingNo = registrationRank(bookings, (b: any) => b.booking_date || b.created_at, (b: any) => String(b.booking_daily_id || b.booking_weekly_id)); return newestFirst(bookings, bookingNo, (b: any) => String(b.booking_daily_id || b.booking_weekly_id)).map((b, i) => (
+                    <tr key={b.booking_daily_id || b.booking_weekly_id || i} data-row-no={bookingNo.get(String(b.booking_daily_id || b.booking_weekly_id))}>
                       <td className="p-2 font-bold text-stone-900">{b.tourist?.full_name || b.tourist_id}</td>
                       <td className="p-2 font-mono" dir="ltr">{b.tourist?.phone_number || "—"}</td>
                       <td className="p-2">{b.number_of_seats}</td>
                       <td className="p-2">{b.payment_status || "—"}</td>
                     </tr>
-                  ))}
+                  )); })()}
                 </tbody>
               </table>
             </div>

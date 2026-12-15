@@ -1,4 +1,10 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
+import { searchParam } from "@/lib/searchParam";
+import { registrationRank, dateFromId, newestFirst } from "@/lib/registrationRank";
+import { RowNo } from "@/components/RowNo";
+import { licenceState, licenceBadgeClass } from "@/lib/licence";
+import { DriverListToolbar, filterDrivers, useScrollToRow } from "@/components/DriverListTools";
+import { TimeGreeting } from "@/components/TimeGreeting";
 import { useState, useEffect, useRef } from "react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
 import destUbari from "@/assets/dest-ubari.jpg";
@@ -49,6 +55,10 @@ function TransportDashboard() {
     }
   }, [navigate]);
   const [showAddDriver, setShowAddDriver] = useState(false);
+  // Drivers tab: search, and the driver a clicked notification points at (?driver=<licence number>)
+  const [driverSearch, setDriverSearch] = useState("");
+  const searchStr = useRouterState({ select: (s) => s.location.searchStr });
+  const focusDriverId = searchParam(searchStr, "driver");
   const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
 
   const [showAddVehicle, setShowAddVehicle] = useState(false);
@@ -96,6 +106,7 @@ function TransportDashboard() {
   const [drivers, setDrivers] = useState<Driver[]>(() => {
     return getDrivers(companyInfo.contract_number) as Driver[];
   });
+  useScrollToRow(focusDriverId ? `driver-row-${focusDriverId}` : "", active === "drivers", drivers);
 
   // Vehicles state according to DelniDB: vehicles table
   const [vehicles, setVehicles] = useState<Vehicle[]>(() => {
@@ -273,6 +284,7 @@ function TransportDashboard() {
         <>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 text-right">
             <div>
+              <div className="text-sm font-bold text-primary mb-1"><TimeGreeting /></div>
               <h1 className="text-2xl md:text-3xl font-black text-foreground">{companyInfo.company_name}</h1>
               <p className="text-muted-foreground text-sm mt-1">
                 عقد رقم: <span className="font-mono font-bold text-primary">{companyInfo.contract_number}</span> · المدينة: <b>{companyInfo.city}</b> · أدر أسطولك وسائقيك برعايتنا.
@@ -415,6 +427,11 @@ function TransportDashboard() {
             </button>
           }
         >
+          <DriverListToolbar
+            drivers={drivers}
+            search={driverSearch}
+            onSearch={setDriverSearch}
+          />
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -422,14 +439,29 @@ function TransportDashboard() {
                   <th className="py-3.5 px-3 font-black text-foreground">السائق</th>
                   <th className="py-3.5 px-3 font-black text-foreground">رقم الهاتف</th>
                   <th className="py-3.5 px-3 font-black text-foreground">رقم رخصة القيادة</th>
+                  <th className="py-3.5 px-3 font-black text-foreground">صلاحية الرخصة</th>
                   <th className="py-3.5 px-3 font-black text-foreground">الحافلة المخصصة</th>
                   <th className="py-3.5 px-3 font-black text-foreground">الحالة التشغيلية</th>
                   <th className="py-3.5 px-3 font-black text-foreground text-center">إجراءات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {drivers.map((d) => (
-                  <tr key={d.driver_license_number} className="hover:bg-slate-50/80 transition">
+                {filterDrivers(drivers, driverSearch).length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="py-8 text-center text-xs font-bold text-slate-400">
+                      {driverSearch ? "لا يوجد سائق يطابق البحث." : "لا يوجد سائقون مسجلون بعد."}
+                    </td>
+                  </tr>
+                )}
+                {filterDrivers(drivers, driverSearch).map((d) => {
+                  const lic = licenceState(d.license_date_valid);
+                  const focused = focusDriverId !== "" && String(d.driver_license_number) === focusDriverId;
+                  return (
+                  <tr
+                    key={d.driver_license_number}
+                    id={`driver-row-${d.driver_license_number}`}
+                    className={`transition ${lic.kind === "expired" ? "bg-red-50/60 hover:bg-red-50" : lic.kind === "soon" ? "bg-amber-50/50 hover:bg-amber-50" : "hover:bg-slate-50/80"} ${focused ? "driver-row-focus" : ""}`}
+                  >
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-full bg-gradient-sea text-white grid place-items-center text-xs font-black shadow-xs flex-shrink-0">
@@ -447,6 +479,11 @@ function TransportDashboard() {
                     <td className="py-3 px-3">
                       <span className="font-mono font-bold text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded-md border border-slate-200">
                         {d.driver_license_number}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3">
+                      <span className={`inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-1 rounded-xl border whitespace-nowrap ${licenceBadgeClass(lic.kind)}`}>
+                        <AppIcon name={lic.kind === "expired" || lic.kind === "soon" ? "alert" : "check"} /> {lic.labelAr}
                       </span>
                     </td>
                     <td className="py-3 px-3">
@@ -481,7 +518,8 @@ function TransportDashboard() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -565,10 +603,11 @@ function TransportDashboard() {
             </div>
           ) : (
             <div className="space-y-4 text-right">
-              {fleetTrips.map((t) => (
+              {(() => { const tripNo = registrationRank(fleetTrips, (t) => dateFromId(t.id), (t) => `${t.kind}-${t.id}`); return newestFirst(fleetTrips, tripNo, (t) => `${t.kind}-${t.id}`).map((t) => (
                 <div key={`${t.kind}-${t.id}`} className="p-4 rounded-xl border border-border space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
+                      <RowNo n={tripNo.get(`${t.kind}-${t.id}`)} />
                       <Badge tone="sea">رحلة {t.kind}</Badge>
                       <h4 className="font-black text-foreground text-base">{t.title}</h4>
                       <span className="text-[11px] font-mono text-muted-foreground">{t.id}</span>
@@ -585,7 +624,7 @@ function TransportDashboard() {
                     <div><span className="text-muted-foreground">مدينة الانطلاق: </span><b>{t.departure_city || "—"}</b></div>
                   </div>
                 </div>
-              ))}
+              )); })()}
             </div>
           )}
         </SectionCard>
@@ -976,10 +1015,11 @@ function DriverModal({
 
   return (
     <ModalShell title={title} onClose={onClose}>
-      <form className="space-y-3 text-right" onSubmit={handleSubmit}>
+      {/* autoComplete off: this creates another person's account, so the browser must not fill in the company's own saved login */}
+      <form className="space-y-3 text-right" onSubmit={handleSubmit} onKeyDown={moveToNextFieldOnEnter} autoComplete="off">
         <div className="grid grid-cols-2 gap-2">
-          <Field label={isAr ? "الاسم الكامل للسائق *" : "Driver Full Name *"} value={name} onChange={setName} placeholder={isAr ? "مثال: صالح الورفلي" : "e.g., Saleh Al-Warfali"} required />
-          <LibyanPhoneField label={isAr ? "رقم الهاتف *" : "Phone Number *"} value={phone} onChange={setPhone} />
+          <Field label={isAr ? "الاسم الكامل للسائق *" : "Driver Full Name *"} value={name} onChange={setName} placeholder={isAr ? "مثال: صالح الورفلي" : "e.g., Saleh Al-Warfali"} required autoComplete="off" />
+          <LibyanPhoneField label={isAr ? "رقم الهاتف *" : "Phone Number *"} value={phone} onChange={setPhone} required />
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div>
@@ -993,6 +1033,7 @@ function DriverModal({
               value={lic}
               onChange={(e) => setLic(e.target.value.replace(/\D/g, ""))}
               placeholder="مثال: 77452"
+              autoComplete="off"
               required
               disabled={Boolean(driver)}
               title={driver ? "رقم الرخصة هو معرّف السائق ولا يمكن تغييره" : undefined}
@@ -1013,6 +1054,7 @@ function DriverModal({
             value={nid}
             onChange={(e) => setNid(e.target.value.replace(/\D/g, ""))}
             placeholder="12 رقماً (مثال: 119900123456)"
+            autoComplete="off"
             required
             className="w-full h-10 px-3 rounded-xl border border-border bg-white text-right focus:border-primary outline-none text-xs font-semibold"
           />
@@ -1049,9 +1091,9 @@ function DriverModal({
         )}
 
         <div className={`grid gap-2 ${driver ? "grid-cols-1" : "grid-cols-2"}`}>
-          <Field label={isAr ? "البريد الإلكتروني *" : "Email Address *"} type="email" value={email} onChange={setEmail} placeholder="driver@dalni.ly" required />
+          <Field label={isAr ? "البريد الإلكتروني *" : "Email Address *"} type="email" value={email} onChange={setEmail} placeholder="driver@dalni.ly" required name="driver-email" autoComplete="off" />
           {!driver && (
-            <Field label={isAr ? "كلمة المرور (تُحدد مرة واحدة عند الإنشاء) *" : "Password (set once) *"} type="password" value={pass} onChange={setPass} required />
+            <Field label={isAr ? "كلمة المرور (تُحدد مرة واحدة عند الإنشاء) *" : "Password (set once) *"} type="password" value={pass} onChange={setPass} required name="driver-new-password" autoComplete="new-password" />
           )}
         </div>
         {driver && (
@@ -1479,7 +1521,7 @@ function ModalShell({ title, children, onClose }: { title: string; children: Rea
   );
 }
 
-function LibyanPhoneField({ label, value, onChange, onKeyDown, inputRef }: { label: string; value: string; onChange: (v: string) => void; onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void; inputRef?: React.Ref<HTMLInputElement> }) {
+function LibyanPhoneField({ label, value, onChange, onKeyDown, inputRef, required }: { label: string; value: string; onChange: (v: string) => void; onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void; inputRef?: React.Ref<HTMLInputElement>; required?: boolean }) {
   const [error, setError] = useState("");
   const handleChange = (val: string) => {
     onChange(val);
@@ -1494,6 +1536,8 @@ function LibyanPhoneField({ label, value, onChange, onKeyDown, inputRef }: { lab
         value={value}
         onChange={e => handleChange(e.target.value)}
         onKeyDown={onKeyDown}
+        required={required}
+        autoComplete="off"
         placeholder="09..."
         className={`w-full h-10 px-3 rounded-xl border bg-white text-right focus:outline-none text-xs font-semibold ${error ? "border-red-500" : "border-border focus:border-primary"}`}
       />
@@ -1502,7 +1546,27 @@ function LibyanPhoneField({ label, value, onChange, onKeyDown, inputRef }: { lab
   );
 }
 
-function Field({ label, type = "text", value, onChange, placeholder, required, onKeyDown, inputRef, min }: { label: string; type?: string; value: string; onChange: (v: string) => void; placeholder?: string; required?: boolean; onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void; inputRef?: React.Ref<HTMLInputElement>; min?: string }) {
+/**
+ * Enter in a form field moves to the next field on screen (in the order they are shown) instead of submitting
+ * the form; Enter in the last field saves. Without it the browser submits on the first Enter and jumps to
+ * whichever required field is still empty, skipping the ones in between.
+ */
+function moveToNextFieldOnEnter(e: React.KeyboardEvent<HTMLFormElement>) {
+  if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+  const target = e.target as HTMLElement;
+  const isField = target instanceof HTMLInputElement || target instanceof HTMLSelectElement;
+  if (!isField) return;
+  if (target instanceof HTMLInputElement && ["submit", "button", "checkbox", "radio", "file"].includes(target.type)) return;
+  e.preventDefault();
+  const fields = Array.from(e.currentTarget.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea")).filter(
+    (el) => !el.disabled && el.offsetParent !== null && !["hidden", "file", "submit", "button"].includes((el as HTMLInputElement).type),
+  );
+  const next = fields[fields.indexOf(target as HTMLInputElement) + 1];
+  if (next) next.focus();
+  else e.currentTarget.requestSubmit();
+}
+
+function Field({ label, type = "text", value, onChange, placeholder, required, onKeyDown, inputRef, min, autoComplete, name }: { label: string; type?: string; value: string; onChange: (v: string) => void; placeholder?: string; required?: boolean; onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void; inputRef?: React.Ref<HTMLInputElement>; min?: string; autoComplete?: string; name?: string }) {
   return (
     <div>
       <label className="text-xs font-bold text-foreground mb-1 block">{label}</label>
@@ -1515,6 +1579,8 @@ function Field({ label, type = "text", value, onChange, placeholder, required, o
         min={min}
         placeholder={placeholder}
         required={required}
+        name={name}
+        autoComplete={autoComplete}
         className="w-full h-10 px-3 rounded-xl border border-border bg-white text-right focus:border-primary outline-none text-xs font-semibold"
       />
     </div>

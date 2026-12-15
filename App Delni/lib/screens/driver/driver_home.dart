@@ -138,6 +138,7 @@ class _DriverHomeState extends State<DriverHome> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                LicenceNotice(validUntil: d.licenseValidUntil),
                 _VehicleCard(data: d, onDetails: () => showAppSheet<void>(context, builder: (_) => _VehicleSheet(data: d))),
                 const SizedBox(height: Gap.xl),
                 if (today.isNotEmpty) ...[
@@ -301,7 +302,7 @@ class _Hero extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(context.tr('أهلاً بك', 'Welcome'), style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        Text(context.timeGreeting, style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
                         Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
                         if (d.companyName.isNotEmpty)
                           Text(d.companyName, style: const TextStyle(color: Color(0xFFD1FAE5), fontSize: 12, fontWeight: FontWeight.w700)),
@@ -1154,3 +1155,4 @@ class _DriverPasswordScreenState extends State<_DriverPasswordScreen> {
     );
   }
 }
+

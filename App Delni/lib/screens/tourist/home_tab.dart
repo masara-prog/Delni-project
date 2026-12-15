@@ -281,8 +281,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final guest = session?.isGuest ?? true;
     final firstName = guest ? '' : (session?.name.trim().split(RegExp(r'\s+')).first ?? '');
-    final hour = DateTime.now().hour;
-    final greeting = hour < 12 ? context.tr('صباح الخير', 'Good morning') : context.tr('مساء الخير', 'Good evening');
+    final greeting = context.timeGreeting;
     return SafeArea(
       bottom: false,
       child: Padding(

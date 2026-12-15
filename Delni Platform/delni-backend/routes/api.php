@@ -56,7 +56,7 @@ Route::prefix('auth')->group(function () {
     Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1,reset');
     Route::post('/register/tourist', [AuthController::class, 'registerTourist'])->middleware('throttle:10,1,register-tourist');
     Route::post('/register/guide', [AuthController::class, 'registerGuide'])->middleware('throttle:10,1,register-guide');
-    Route::post('/guide/resubmit', [AuthController::class, 'resubmitGuide'])->middleware('throttle:10,1,guide-resubmit');
+    Route::post('/guide/resubmit', [AuthController::class, 'resubmitGuide'])->middleware(['expiry.recheck', 'throttle:10,1,guide-resubmit']);
     Route::post('/tourist/update-profile', [AuthController::class, 'updateTouristProfile'])->middleware('role:tourist');
 });
 
@@ -128,7 +128,7 @@ Route::middleware('role:tourist')->group(function () {
 // --- Guide ---
 Route::middleware('role:guide,admin')->group(function () {
     Route::get('/dashboard/guide/{licenseNumber}', [DashboardController::class, 'guideDashboard']);
-    Route::put('/dashboard/guide/{licenseNumber}', [DashboardController::class, 'updateGuideProfile']);
+    Route::put('/dashboard/guide/{licenseNumber}', [DashboardController::class, 'updateGuideProfile'])->middleware('expiry.recheck');
 });
 Route::middleware('role:guide')->group(function () {
     Route::post('/trips/weekly/{tripId}/guide-response', [TripCatalogController::class, 'weeklyGuideResponse']);
@@ -151,7 +151,7 @@ Route::middleware('role:transport,admin')->group(function () {
     Route::get('/dashboard/transport/{contractNumber}', [DashboardController::class, 'transportDashboard']);
     Route::post('/transport/vehicles', [TransportController::class, 'saveVehicle']);
 });
-Route::post('/transport/drivers', [TransportController::class, 'saveDriver'])->middleware('role:transport,driver,admin');
+Route::post('/transport/drivers', [TransportController::class, 'saveDriver'])->middleware(['expiry.recheck', 'role:transport,driver,admin']);
 Route::post('/transport/companies/{contractNumber}/password', [TransportController::class, 'changeCompanyPassword'])->middleware('role:transport');
 
 // --- Admin ---
@@ -170,14 +170,14 @@ Route::middleware('role:admin')->group(function () {
     Route::get('/private-trips/{tripId}/vehicle-options', [PrivateTripController::class, 'vehicleOptions']);
 
     Route::post('/places', [PlaceController::class, 'save']);
-    Route::post('/guides/{licenseNumber}/verify', [GuideController::class, 'verify']);
+    Route::post('/guides/{licenseNumber}/verify', [GuideController::class, 'verify'])->middleware('expiry.recheck');
     // The guide's licence document itself (lists carry only a marker, since the file is several MB)
     Route::get('/guides/{licenseNumber}/certificate', [GuideController::class, 'certificate']);
     Route::get('/tourists', [TouristController::class, 'index']);
     Route::put('/tourists/{touristId}/status', [TouristController::class, 'updateStatus']);
-    Route::post('/hotels', [FacilityController::class, 'saveHotel']);
-    Route::post('/restaurants', [FacilityController::class, 'saveRestaurant']);
-    Route::post('/transport/companies', [TransportController::class, 'saveCompany']);
+    Route::post('/hotels', [FacilityController::class, 'saveHotel'])->middleware('expiry.recheck');
+    Route::post('/restaurants', [FacilityController::class, 'saveRestaurant'])->middleware('expiry.recheck');
+    Route::post('/transport/companies', [TransportController::class, 'saveCompany'])->middleware('expiry.recheck');
 
     Route::get('/bookings/ticket/{code}', [BookingController::class, 'findTicket']);
     Route::get('/bookings/{kind}', [BookingController::class, 'index'])->whereIn('kind', ['daily', 'weekly']);

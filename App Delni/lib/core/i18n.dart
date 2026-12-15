@@ -43,6 +43,14 @@ extension L10nX on BuildContext {
   /// The text in the current language (UI copy lives next to the widget that shows it).
   String tr(String ar, String en) => isAr ? ar : en;
 
+  /// Greeting for the hour on the phone's clock: 04:00–11:59 صباح الخير / Good morning,
+  /// otherwise مساء الخير (Good afternoon until 17:00, then Good evening). Same rule as the platform.
+  String get timeGreeting {
+    final h = DateTime.now().hour;
+    if (h >= 4 && h < 12) return tr('صباح الخير', 'Good morning');
+    return tr('مساء الخير', h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening');
+  }
+
   AppLocale get appLocale => LocaleScope.of(this);
 }
 

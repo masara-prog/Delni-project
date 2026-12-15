@@ -197,6 +197,7 @@ class _GuideHomeState extends State<GuideHome> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (g.isVerified) LicenceNotice(validUntil: d.licenseExpiry, guide: true),
                 _StatRow(children: [
                   _StatCard(
                     label: context.tr('الرحلة النشطة الحالية', 'Current active trip'),
@@ -452,7 +453,7 @@ class _GuideHero extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(context.tr('مرحباً بك', 'Welcome'), style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                            Text(context.timeGreeting, style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
                             Row(
                               children: [
                                 Flexible(

@@ -5,7 +5,7 @@ import {
   Hotel, Hourglass, House, IdCard, Image, Inbox, Info, KeyRound, Landmark, Leaf, Lightbulb, Link, Lock, Luggage, Mail,
   Map as MapIcon, MapPin, Megaphone, Meh, MessageCircle, Mountain, Paperclip, PartyPopper, PenLine, Phone, Pin, Plus,
   Receipt, RefreshCw, Sandwich, Save, Search, Settings, ShieldCheck, Shirt, ShoppingBag, Signal, Siren, Smartphone, Smile,
-  SmilePlus, Sofa, Soup, Sparkles, SquareCheck, Star, Sun, Sunrise, Tag, Target, Tent, ThumbsDown, ThumbsUp, Ticket, Timer,
+  SmilePlus, Sofa, Soup, Sparkles, SquareCheck, Star, Sun, Sunrise, Moon, Tag, Target, Tent, ThumbsDown, ThumbsUp, Ticket, Timer,
   Trash2, TreePalm, TriangleAlert, Trophy, Upload, User, Users, UtensilsCrossed, Wrench, Zap, type LucideIcon,
 } from "lucide-react";
 
@@ -27,7 +27,7 @@ const ICONS = {
   "pushpin": Pin, "plus": Plus, "receipt": Receipt, "refresh": RefreshCw, "sandwich": Sandwich, "save": Save,
   "search": Search, "settings": Settings, "shield": ShieldCheck, "shirt": Shirt, "bag": ShoppingBag, "signal": Signal,
   "siren": Siren, "mobile": Smartphone, "smile": Smile, "smile-plus": SmilePlus, "sofa": Sofa, "soup": Soup,
-  "sparkles": Sparkles, "checkbox": SquareCheck, "star": Star, "sun": Sun, "sunrise": Sunrise, "tag": Tag, "target": Target,
+  "sparkles": Sparkles, "checkbox": SquareCheck, "star": Star, "sun": Sun, "sunrise": Sunrise, "moon": Moon, "tag": Tag, "target": Target,
   "tent": Tent, "thumbs-down": ThumbsDown, "thumbs-up": ThumbsUp, "ticket": Ticket, "timer": Timer, "trash": Trash2,
   "palm": TreePalm, "alert": TriangleAlert, "trophy": Trophy, "upload": Upload, "user": User, "users": Users,
   "food": UtensilsCrossed, "wrench": Wrench, "zap": Zap,

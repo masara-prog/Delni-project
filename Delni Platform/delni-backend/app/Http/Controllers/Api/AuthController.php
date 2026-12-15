@@ -413,7 +413,8 @@ class AuthController extends Controller
             $this->notify("guide_reg_{$lic}", 'admin', null, 'system',
                 "طلب انضمام مرشد جديد",
                 "{$guide->full_name} ينتظر مراجعة رخصته ووثائقه.",
-                '/dashboard/admin?tab=guides');
+                // Opens the guides list on this guide and its review window (documents, approve / reject)
+                "/dashboard/admin?tab=guides&focus={$lic}&review=1");
             return $guide;
         });
 
@@ -462,7 +463,7 @@ class AuthController extends Controller
             $this->notify("guide_resubmit_{$guide->license_number}_" . now('Africa/Tripoli')->format('YmdHis'), 'admin', null, 'system',
                 "أعاد مرشد تقديم طلبه",
                 "حدّث {$guide->full_name} وثيقة الترخيص، والطلب بانتظار المراجعة." . ($note !== '' ? " ملاحظته: {$note}" : ''),
-                '/dashboard/admin?tab=guides');
+                "/dashboard/admin?tab=guides&focus={$guide->license_number}&review=1");
         });
 
         return response()->json(['success' => true, 'status' => 'success',

@@ -1,4 +1,5 @@
 import { platformConfirm } from "@/components/PlatformAlert";
+import { TimeGreeting } from "@/components/TimeGreeting";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
@@ -343,7 +344,7 @@ function TouristDashboard() {
         <div className="pointer-events-none absolute -bottom-28 right-1/3 w-72 h-72 rounded-full bg-[#F2C46D]/10 blur-3xl" aria-hidden="true" />
         <div className="relative flex flex-wrap items-center gap-5 justify-between">
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-[#F2C46D]/90 tracking-wide">{isAr ? "مرحباً بك من جديد" : "Welcome back"}</div>
+            <div className="text-xs font-semibold text-[#F2C46D]/90 tracking-wide"><TimeGreeting /></div>
             <h1 className="text-2xl md:text-[28px] font-black mt-1 leading-tight tracking-tight">{touristInfo.full_name || (isAr ? "سائح دَلِّني" : "Delni traveller")}</h1>
             <p className="mt-1.5 text-[13px] text-white/70 font-medium">
               {isAr ? "لديك" : "You have"} <span className="text-[#F2C46D] font-black tabular-nums">{bookings.length}</span>{" "}

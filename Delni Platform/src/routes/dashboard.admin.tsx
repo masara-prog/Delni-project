@@ -1,4 +1,10 @@
 import { platformConfirm, platformNotify } from "@/components/PlatformAlert";
+import { searchParam } from "@/lib/searchParam";
+import { registrationRank, dateFromId, newestFirst } from "@/lib/registrationRank";
+import { RowNo } from "@/components/RowNo";
+import { DriverListToolbar, EntityListToolbar, LicenceBadge, filterBy, filterDrivers, licenceRowClass, useScrollToRow } from "@/components/DriverListTools";
+import { licenceState } from "@/lib/licence";
+import { TimeGreeting } from "@/components/TimeGreeting";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useRef, type ReactNode } from "react";
 import { Printer, Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
@@ -754,6 +760,14 @@ function AdminDashboard() {
   /* ---- STATE DATA (1:1 with DelniDB schema) ---- */
   const [companies, setCompanies] = useState<Company[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
+  // Drivers tab: search, and the driver a clicked notification points at (?driver=<licence number>)
+  const [driverSearch, setDriverSearch] = useState("");
+  const driverSearchStr = useRouterState({ select: (s) => s.location.searchStr });
+  const focusDriverId = searchParam(driverSearchStr, "driver");
+  // ?focus=<id>: the hotel, restaurant, company or guide a clicked notification is about (opened, scrolled to and outlined)
+  const focusId = searchParam(driverSearchStr, "focus");
+  const [guideSearch, setGuideSearch] = useState("");
+  useScrollToRow(focusDriverId ? `admin-driver-row-${focusDriverId}` : "", active === "drivers", drivers);
   const [guides, setGuides] = useState<Guide[]>([]);
   // Guide verification table: newest applications first; each click on the status header brings the next group
   // to the top (verified → under review → rejected → restricted), a fifth click goes back to newest; 20 per page
@@ -778,12 +792,21 @@ function AdminDashboard() {
     };
     const order = guideSort === "newest" ? null : GUIDE_STATUS_ORDERS[guideSort].order;
     const rank = (g: Guide) => (order ? order.indexOf(group(g)) : 0);
-    return [...guides].sort((a, b) => rank(a) - rank(b) || newest(a, b));
-  }, [guides, guideSort]);
+    const found = filterBy(guides, guideSearch, (g) => [g.full_name, g.license_number, g.phone_number, g.email]);
+    return [...found].sort((a, b) => rank(a) - rank(b) || newest(a, b));
+  }, [guides, guideSort, guideSearch]);
   const guidePages = Math.max(1, Math.ceil(sortedGuides.length / GUIDES_PER_PAGE));
   useEffect(() => { if (guidePage > guidePages) setGuidePage(guidePages); }, [guidePage, guidePages]);
   const guidesFrom = (Math.min(guidePage, guidePages) - 1) * GUIDES_PER_PAGE;
   const guidesPage = sortedGuides.slice(guidesFrom, guidesFrom + GUIDES_PER_PAGE);
+  // A notification about one guide opens the page of the table that holds that guide
+  useEffect(() => {
+    if (!focusId || active !== "guides") return;
+    const idx = sortedGuides.findIndex((g) => String(g.license_number) === focusId);
+    if (idx >= 0) setGuidePage(Math.floor(idx / GUIDES_PER_PAGE) + 1);
+  }, [focusId, active, sortedGuides]);
+  useScrollToRow(focusId && active === "guides" ? `admin-guide-row-${focusId}` : "", active === "guides", guidesPage);
+  useScrollToRow(focusId && active === "companies" ? `admin-company-row-${focusId}` : "", active === "companies", companies);
 
   /* ALL PLATFORM VEHICLES ACROSS ALL TRANSPORT COMPANIES (DelniDB vehicles) */
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -920,6 +943,19 @@ function AdminDashboard() {
   const [showAddCompany, setShowAddCompany] = useState(false);
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
   const [viewingGuide, setViewingGuide] = useState<Guide | null>(null);
+  // ?review=1 with ?focus=<licence> (new guide registered / documents resubmitted): open that guide's review window once
+  // per clicked notification (?n=<notification id>), as soon as the guides are loaded
+  const reviewOpenedFor = useRef("");
+  useEffect(() => {
+    if (searchParam(driverSearchStr, "review") !== "1" || !focusId || active !== "guides") return;
+    const key = `${focusId}:${searchParam(driverSearchStr, "n")}`;
+    if (reviewOpenedFor.current === key) return;
+    const g = guides.find((x) => String(x.license_number) === focusId);
+    if (!g) return;
+    reviewOpenedFor.current = key;
+    const t = window.setTimeout(() => setViewingGuide(g), 700); // after the row is scrolled into view
+    return () => window.clearTimeout(t);
+  }, [driverSearchStr, focusId, active, guides]);
   const [showAddTrip, setShowAddTrip] = useState<"daily" | "weekly" | null>(null);
   const [editingDailyTrip, setEditingDailyTrip] = useState<DailyTrip | null>(null);
   const [editingWeeklyTrip, setEditingWeeklyTrip] = useState<WeeklyTrip | null>(null);
@@ -1411,7 +1447,7 @@ function AdminDashboard() {
   }, []);
 
   // A support notification's link names its conversation (?chat=<session>): open it and mark it read
-  const chatParam = useRouterState({ select: (s) => new URLSearchParams(s.location.searchStr).get("chat") });
+  const chatParam = useRouterState({ select: (s) => searchParam(s.location.searchStr, "chat") || null });
   useEffect(() => {
     if (!chatParam) return;
     setActiveChatId(chatParam);
@@ -1574,6 +1610,19 @@ function AdminDashboard() {
   };
   const filteredDaily = dailyBookings.filter((b) => bookingMatches(b, "daily"));
   const filteredWeekly = weeklyBookings.filter((b) => bookingMatches(b, "weekly"));
+
+  // "#" column = registration order (first registered = 1), fixed per record whatever the search, filter or sort
+  // Same order as the guides table's default "newest first" (undated guides last, by licence number), so the numbers run neatly
+  const guideNo = useMemo(() => registrationRank(guides, (g) => (g as any).created_at, (g) => String(g.license_number), (a, b) => String(a.license_number).localeCompare(String(b.license_number))), [guides]);
+  const dailyTripNo = useMemo(() => registrationRank(dailyTrips, (d) => dateFromId(d.id), (d) => String(d.id)), [dailyTrips]);
+  const weeklyTripNo = useMemo(() => registrationRank(weeklyTrips, (w) => dateFromId(w.id), (w) => String(w.id)), [weeklyTrips]);
+  const privateTripNo = useMemo(() => registrationRank(privateTrips, (pt) => (pt as any).created_at, (pt) => String(pt.private_trip_id)), [privateTrips]);
+  const reviewNo = useMemo(() => registrationRank(reviews, (r) => r.created_at, (r) => String(r.id)), [reviews]);
+  const vehicleNo = useMemo(() => registrationRank(vehicles, (v) => dateFromId((v as any).vehicle_image || (v as any).photo || ""), (v) => String(v.plate_number)), [vehicles]);
+  const touristNo = useMemo(() => registrationRank(tourists, (t) => t.created_at, (t) => String(t.tourist_id)), [tourists]);
+  const companyNo = useMemo(() => registrationRank(companies, (c) => (c as any).contract_start_date, (c) => String(c.contract_number)), [companies]);
+  const dailyNo = useMemo(() => registrationRank(dailyBookings, (b) => b.booking_date, (b) => String(b.booking_daily_id)), [dailyBookings]);
+  const weeklyNo = useMemo(() => registrationRank(weeklyBookings, (b) => b.booking_date, (b) => String(b.booking_weekly_id)), [weeklyBookings]);
   const bkFiltersOn = !!bkTrip || bkPay !== "all" || bkAttend !== "all" || bkStatus !== "all" || !!bkQuery.trim();
   const handleTogglePaymentWeekly = (id: string) => updateBooking("weekly", id, "payment");
   const handleToggleAttendedWeekly = (id: string) => updateBooking("weekly", id, "attendance");
@@ -1735,7 +1784,7 @@ function AdminDashboard() {
         <>
           <div className="mb-6">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold mb-2">
-              <span>{isAr ? `مرحباً، ${adminName}` : `Welcome, ${adminName}`}</span>
+              <TimeGreeting name={adminName} />
               <span>·</span>
               <span>{isAr ? "مدير النظام النشط حالياً" : "Currently active admin"}</span>
             </div>
@@ -2042,8 +2091,13 @@ function AdminDashboard() {
                 <th className="pb-3 font-bold">إجراءات</th>
               </tr></thead>
               <tbody className="divide-y divide-border">
-                {companies.map((c) => (
-                  <tr key={c.id || c.contract_number}>
+                {newestFirst(companies, companyNo, (c) => String(c.contract_number)).map((c) => (
+                  <tr
+                    key={c.id || c.contract_number}
+                    data-row-no={companyNo.get(String(c.contract_number))}
+                    id={`admin-company-row-${c.contract_number}`}
+                    className={licenceRowClass((c as any).contract_end_date, focusId !== "" && String(c.contract_number) === focusId)}
+                  >
                     <td className="py-3 font-mono text-xs font-bold">{c.contract_number}</td>
                     <td className="py-3 font-bold text-foreground">{c.name || c.company_name}</td>
                     <td className="py-3">
@@ -2083,16 +2137,25 @@ function AdminDashboard() {
       {active === "drivers" && (
         <SectionCard title="السائقون المسجلون في المنصة عبر الشركات">
           <div className="mb-4 p-3 rounded-xl bg-primary/5 border border-primary/20 text-xs text-muted-foreground font-semibold text-right"><AppIcon name="pushpin" /> إضافة السائق وتعيين المركبات من صلاحيات شركات النقل. هنا يطلع الأدمن على الجميع.</div>
+          <DriverListToolbar drivers={drivers} search={driverSearch} onSearch={setDriverSearch} />
           <div className="overflow-x-auto text-right">
             <table className="w-full text-sm">
               <thead><tr className="text-right text-xs text-muted-foreground border-b border-border">
-                <th className="pb-3 font-bold">اسم السائق</th><th className="pb-3 font-bold">رقم الرخصة</th><th className="pb-3 font-bold">الهاتف</th><th className="pb-3 font-bold">شركة النقل</th><th className="pb-3 font-bold">المركبة</th><th className="pb-3 font-bold">الحالة</th>
+                <th className="pb-3 font-bold">اسم السائق</th><th className="pb-3 font-bold">رقم الرخصة</th><th className="pb-3 font-bold">صلاحية الرخصة</th><th className="pb-3 font-bold">الهاتف</th><th className="pb-3 font-bold">شركة النقل</th><th className="pb-3 font-bold">المركبة</th><th className="pb-3 font-bold">الحالة</th>
               </tr></thead>
               <tbody className="divide-y divide-border">
-                {drivers.map((d) => (
-                  <tr key={d.driver_license_number}>
-                    <td className="py-3 font-bold text-foreground">{d.full_name}</td>
+                {filterDrivers(drivers, driverSearch).length === 0 && (
+                  <tr><td colSpan={7} className="py-8 text-center text-xs font-bold text-slate-400">{driverSearch ? "لا يوجد سائق يطابق البحث." : "لا يوجد سائقون مسجلون."}</td></tr>
+                )}
+                {filterDrivers(drivers, driverSearch).map((d) => (
+                  <tr
+                    key={d.driver_license_number}
+                    id={`admin-driver-row-${d.driver_license_number}`}
+                    className={licenceRowClass(d.license_date_valid, focusDriverId !== "" && String(d.driver_license_number) === focusDriverId)}
+                  >
+                    <td className="py-3 px-1 font-bold text-foreground">{d.full_name}</td>
                     <td className="py-3 font-mono text-xs font-bold">{d.driver_license_number}</td>
+                    <td className="py-3"><LicenceBadge date={d.license_date_valid} /></td>
                     <td className="py-3 text-muted-foreground">{d.phone_number}</td>
                     <td className="py-3 font-bold text-primary text-xs">{d.contract_number}</td>
                     <td className="py-3 text-muted-foreground font-bold">
@@ -2127,9 +2190,17 @@ function AdminDashboard() {
             <span><AppIcon name="pushpin" /> جدول تفصيلي شامل لكافة المرشدين السياحيين المسجلين في قاعدة بيانات دِلني (سواء تم اعتمادهم وتوثيقهم أو بانتظار موافقة الإدارة).</span>
           </div>
 
-          {guides.length === 0 ? (
+          <EntityListToolbar
+            search={guideSearch}
+            onSearch={(v) => { setGuideSearch(v); setGuidePage(1); }}
+            placeholder="ابحث باسم المرشد أو رقم الترخيص أو الهاتف أو البريد..."
+            dates={guides.filter((g) => g.verification_status === "موثق").map((g) => g.license_expiry_date)}
+            expiredLabel="ترخيص منتهٍ"
+            soonLabel="ينتهي خلال شهر"
+          />
+          {sortedGuides.length === 0 ? (
             <div className="p-10 text-center bg-white rounded-2xl border border-border text-muted-foreground text-xs font-bold">
-              لا يوجد مرشدين مسجلين حالياً.
+              {guideSearch ? "لا يوجد مرشد يطابق البحث." : "لا يوجد مرشدين مسجلين حالياً."}
             </div>
           ) : (
             <div className="text-right">
@@ -2138,6 +2209,7 @@ function AdminDashboard() {
                   <tr className="text-right text-xs text-muted-foreground border-b border-border bg-slate-50/60">
                     <th className="py-3 px-3 font-bold">المرشد السياحي</th>
                     <th className="py-3 px-3 font-bold">رقم الرخصة</th>
+                    <th className="py-3 px-3 font-bold">صلاحية الترخيص</th>
                     <th className="py-3 px-3 font-bold">المعالم المعتمدة والأيام</th>
                     <th className="py-3 px-3 font-bold">الهاتف والبريد</th>
                     <th className="py-3 px-3 font-bold">الخبرة والأجر</th>
@@ -2158,7 +2230,12 @@ function AdminDashboard() {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {guidesPage.map((g) => (
-                    <tr key={g.license_number} className="hover:bg-slate-50/70 transition">
+                    <tr
+                      key={g.license_number}
+                      data-row-no={guideNo.get(String(g.license_number))}
+                      id={`admin-guide-row-${g.license_number}`}
+                      className={licenceRowClass(g.verification_status === "موثق" ? g.license_expiry_date : null, focusId !== "" && String(g.license_number) === focusId)}
+                    >
                       {/* Name & Avatar */}
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2.5">
@@ -2170,18 +2247,26 @@ function AdminDashboard() {
                             </div>
                           )}
                           <div className="min-w-0">
-                            <div className="font-black text-foreground text-sm">{g.full_name}</div>
+                            <div className="font-black text-foreground text-sm flex items-center gap-1.5 flex-wrap">
+                              {g.full_name}
+                              {isRecentlyRegistered((g as any).created_at) && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#F2C46D]/25 text-[#8A5A00] border border-[#F2C46D]/60">جديد</span>
+                              )}
+                            </div>
                             {g.title && <div className="text-[11px] text-primary font-bold">{g.title}</div>}
                           </div>
                         </div>
                       </td>
 
                       {/* License Number */}
-                      <td className="py-3 px-3 font-mono text-xs font-bold text-slate-800">
-                        <span className="bg-slate-100 px-2 py-1 rounded border border-slate-200">
+                      <td className="py-3 px-3 font-mono text-xs font-bold text-slate-800 whitespace-nowrap">
+                        <span className="bg-slate-100 px-2 py-1 rounded border border-slate-200" dir="ltr">
                           {g.license_number}
                         </span>
                       </td>
+
+                      {/* Licence validity (red once expired, amber within 30 days) */}
+                      <td className="py-3 px-3"><LicenceBadge date={g.license_expiry_date} /></td>
 
                       {/* Normalized Landmarks & Days */}
                       <td className="py-3 px-3 max-w-[220px]">
@@ -2204,13 +2289,13 @@ function AdminDashboard() {
                       </td>
 
                       {/* Contact Info */}
-                      <td className="py-3 px-3">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <div className="text-xs font-semibold text-slate-700">{g.phone_number || "—"}</div>
                         {g.email && <div className="text-[11px] text-muted-foreground">{g.email}</div>}
                       </td>
 
                       {/* Experience & Daily Rate */}
-                      <td className="py-3 px-3">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <div className="text-xs font-bold text-foreground">
                           {g.years_of_experience ? `${g.years_of_experience} سنوات خبرة` : "—"}
                         </div>
@@ -2388,7 +2473,7 @@ function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {tourists
+                    {newestFirst(tourists, touristNo, (t) => String(t.tourist_id))
                       .filter(t => {
                         const q = touristSearch.trim().toLowerCase();
                         return !q ||
@@ -2400,7 +2485,7 @@ function AdminDashboard() {
                       .map((t) => {
                         const totalBookings = (Number(t.daily_bookings_count) || 0) + (Number(t.weekly_bookings_count) || 0);
                         return (
-                          <tr key={t.tourist_id} className="hover:bg-slate-50/80 transition-colors">
+                          <tr key={t.tourist_id} data-row-no={touristNo.get(String(t.tourist_id))} className="hover:bg-slate-50/80 transition-colors">
                             <td className="p-3 font-bold text-foreground">
                               <div className="flex items-center gap-2">
                                 <div className="w-8 h-8 rounded-full bg-primary/10 text-primary font-black flex items-center justify-center text-xs">
@@ -2521,11 +2606,12 @@ function AdminDashboard() {
           <SectionCard title="إدارة الرحلات اليومية" action={<button onClick={() => setShowAddTrip("daily")} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ رحلة يومية جديدة</button>}>
             <div className="space-y-4">
               {emptyNote(shownDaily.length)}
-              {shownDaily.map((d) => (
+              {newestFirst(shownDaily, dailyTripNo, (d) => String(d.id)).map((d) => (
                 <div key={d.id} className="p-4 rounded-2xl border border-border bg-white flex flex-wrap gap-4 hover:shadow-soft transition-shadow text-right">
                   {d.photo && <img src={d.photo} alt={d.title} className="w-24 h-20 rounded-xl object-cover border flex-shrink-0" />}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
+                      <RowNo n={dailyTripNo.get(String(d.id))} />
                       <h4 className="font-black text-foreground text-sm">{d.title}</h4>
                       <Badge tone={d.is_active ? "green" : "muted"}>{d.is_active ? "نشطة" : "موقوفة"}</Badge>
                       {d.guide_approval_status === "بانتظار رد المرشد" && <Badge tone="sun"><AppIcon name="hourglass" /> بانتظار موافقة المرشد (غير منشورة)</Badge>}
@@ -2578,11 +2664,12 @@ function AdminDashboard() {
           <SectionCard title="إدارة الرحلات الأسبوعية (رحلات متعددة الأيام)" action={<button onClick={() => setShowAddTrip("weekly")} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ رحلة أسبوعية جديدة</button>}>
             <div className="space-y-4">
               {emptyNote(shownWeekly.length)}
-              {shownWeekly.map((w) => (
+              {newestFirst(shownWeekly, weeklyTripNo, (w) => String(w.id)).map((w) => (
                 <div key={w.id} className="p-4 rounded-2xl border border-border bg-white flex flex-wrap gap-4 hover:shadow-soft transition-shadow text-right">
                   {w.photo && <img src={w.photo} alt={w.title} className="w-28 h-20 rounded-xl object-cover border flex-shrink-0" />}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
+                      <RowNo n={weeklyTripNo.get(String(w.id))} />
                       <h4 className="font-black text-foreground text-sm">{w.title}</h4>
                       <Badge tone={w.is_active ? "green" : "muted"}>{w.is_active ? "نشطة" : "موقوفة"}</Badge>
                       {w.guide_approval_status === "بانتظار رد المرشد" && <Badge tone="sun"><AppIcon name="hourglass" /> بانتظار موافقة المرشد (غير منشورة)</Badge>}
@@ -2636,12 +2723,15 @@ function AdminDashboard() {
           {/* All Platform Vehicles Overview */}
           <SectionCard title="أسطول المركبات المتاحة بالمنصة (من كل الشركات المشتركة)">
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-right">
-              {vehicles.map((v) => (
+              {newestFirst(vehicles, vehicleNo, (v) => String(v.plate_number)).map((v) => (
                 <div key={v.plate_number} className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-2">
                   <div className="flex justify-between items-start">
-                    <div>
+                    <div className="flex items-start gap-2">
+                      <RowNo n={vehicleNo.get(String(v.plate_number))} />
+                      <div>
                       <div className="font-black text-foreground text-sm">{v.plate_number}</div>
                       <div className="text-xs text-muted-foreground mt-0.5">{v.vehicle_type}</div>
+                      </div>
                     </div>
                     <Badge tone={v.status === "جاهزة" ? "green" : v.status === "في رحلة" ? "sun" : "red"}>{v.status}</Badge>
                   </div>
@@ -2789,13 +2879,14 @@ function AdminDashboard() {
                   {filteredDaily.length === 0 && (
                     <tr><td colSpan={8} className="px-4 py-8 text-center text-xs font-bold text-slate-400">لا توجد حجوزات مطابقة للفلاتر</td></tr>
                   )}
-                  {filteredDaily.map((b) => {
+                  {newestFirst(filteredDaily, dailyNo, (b) => String(b.booking_daily_id)).map((b) => {
                     const trip = dailyTrips.find((t) => (t.daily_trip_id || t.id) === b.daily_trip_id);
                     // A cancelled booking stays listed, crossed out and faded, so it is never mistaken for a live one
                     const cancelled = String(b.booking_status || "").startsWith("ملغ");
                     return (
                       <tr
                         key={b.booking_daily_id}
+                        data-row-no={dailyNo.get(String(b.booking_daily_id))}
                         className={cancelled
                           ? "bg-red-50/60 text-slate-400 line-through decoration-red-400/80 opacity-70"
                           : "odd:bg-white even:bg-slate-50/60 hover:bg-teal-50/50 transition-colors"}
@@ -2880,13 +2971,14 @@ function AdminDashboard() {
                   {filteredWeekly.length === 0 && (
                     <tr><td colSpan={8} className="px-4 py-8 text-center text-xs font-bold text-slate-400">لا توجد حجوزات مطابقة للفلاتر</td></tr>
                   )}
-                  {filteredWeekly.map((b) => {
+                  {newestFirst(filteredWeekly, weeklyNo, (b) => String(b.booking_weekly_id)).map((b) => {
                     const trip = weeklyTrips.find((t) => (t.weekly_trip_id || t.id) === b.weekly_trip_id);
                     // A cancelled booking stays listed, crossed out and faded, so it is never mistaken for a live one
                     const cancelled = String(b.booking_status || "").startsWith("ملغ");
                     return (
                       <tr
                         key={b.booking_weekly_id}
+                        data-row-no={weeklyNo.get(String(b.booking_weekly_id))}
                         className={cancelled
                           ? "bg-red-50/60 text-slate-400 line-through decoration-red-400/80 opacity-70"
                           : "odd:bg-white even:bg-slate-50/60 hover:bg-teal-50/50 transition-colors"}
@@ -2968,6 +3060,7 @@ function AdminDashboard() {
                 const discount = Number(o.percent_discount || (o as any).discount_percentage || 0);
                 return {
                   key: String(o.offer_daily_id || o.id),
+                  registeredAt: (o as any).created_at || dateFromId(o.offer_daily_id || o.id) || (o as any).start_date || (o as any).date_start,
                   name: o.offer_title || o.title_offer || "عرض",
                   sub: [discount ? `خصم ${discount}%` : "", trip?.title || (o as any).trip_title || "", (o.end_date || o.date_end) ? `حتى ${o.end_date || o.date_end}` : ""].filter(Boolean).join(" · "),
                   image: trip?.photo || o.offer_image_url || (o as any).url_image_offer,
@@ -3022,6 +3115,7 @@ function AdminDashboard() {
                 const discount = Number(o.discount_percentage || o.percent_discount || 0);
                 return {
                   key: String(o.offer_weekly_id || o.id),
+                  registeredAt: (o as any).created_at || dateFromId(o.offer_weekly_id || o.id) || (o as any).start_date || (o as any).date_start,
                   name: o.offer_title || "عرض",
                   sub: [discount ? `خصم ${discount}%` : "", trip?.title || (o as any).trip_title || "", (o.end_date || o.date_end) ? `حتى ${o.end_date || o.date_end}` : ""].filter(Boolean).join(" · "),
                   image: trip?.photo || o.offer_image_url || (o as any).url_image_offer,
@@ -3077,7 +3171,7 @@ function AdminDashboard() {
                 لا توجد طلبات رحلات خاصة VIP حالياً. الطلبات المقدمة من السياح ستظهر هنا لمراجعتها وجدولتها.
               </div>
             ) : (
-              privateTrips.map((pt) => {
+              newestFirst(privateTrips, privateTripNo, (pt) => String(pt.private_trip_id)).map((pt) => {
                 let parsedSteps: ItineraryStepItem[] | null = null;
                 if (pt.admin_itinerary_plan) {
                   try {
@@ -3097,6 +3191,7 @@ function AdminDashboard() {
                     <div className="flex justify-between items-start flex-wrap gap-2">
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
+                          <RowNo n={privateTripNo.get(String(pt.private_trip_id))} />
                           <h3 className="font-black text-foreground text-base">{pt.customer_name || "سائح دلّني"}</h3>
                           {pt.customer_phone && (
                             <span className="font-mono text-xs font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
@@ -3357,6 +3452,7 @@ function AdminDashboard() {
           >
             <CompactEntityList
               items={hotels}
+              focusKey={focusId}
               emptyText="لا توجد أماكن إقامة مسجلة بعد"
               summary={(h) => ({
                 key: h.id,
@@ -3365,6 +3461,8 @@ function AdminDashboard() {
                 image: h.hotel_photo_1,
                 icon: <Building2 className="w-5 h-5 text-[#00736F]" aria-hidden="true" />,
                 suspended: h.partnership_status === "موقوف",
+                contractEnd: h.contract_end_date,
+                registeredAt: h.contract_start_date,
               })}
               details={(h) => (
                 <FacilityDetails
@@ -3392,6 +3490,7 @@ function AdminDashboard() {
           <SectionCard title="دليل المطاعم والمقاهي (دليل تعريفي — نبذة وساعات عمل وخرائط و5 صور)" action={<button onClick={() => setShowAddRestaurant(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة مطعم/مقهى بالدليل</button>}>
             <CompactEntityList
               items={restaurants}
+              focusKey={focusId}
               emptyText="لا توجد مطاعم أو مقاهٍ مسجلة بعد"
               summary={(r) => ({
                 key: r.id,
@@ -3400,6 +3499,8 @@ function AdminDashboard() {
                 image: r.facility_image_1,
                 icon: <AppIcon name="food" />,
                 suspended: r.partnership_status === "موقوف",
+                contractEnd: r.contract_end_date,
+                registeredAt: r.contract_start_date,
               })}
               details={(r) => (
                 <FacilityDetails
@@ -3433,6 +3534,7 @@ function AdminDashboard() {
                 sub: [a.city, a.category].filter(Boolean).join(" · "),
                 image: a.place_image || (a as any).photo,
                 icon: <AppIcon name="landmark" />,
+                registeredAt: (a as any).created_at || dateFromId(a.id),
               })}
               details={(a) => {
                 const munId = a.place_id || a.municipality_code || a.id;
@@ -3502,10 +3604,11 @@ function AdminDashboard() {
       {active === "reviews" && (
         <SectionCard title="إدارة تقييمات السياح (الرحلات، الفنادق، المطاعم، المرشدون، الشركات)">
           <div className="space-y-4 text-right">
-            {reviews.map((rev) => (
+            {newestFirst(reviews, reviewNo, (r) => String(r.id)).map((rev) => (
               <div key={rev.id} className="p-4 rounded-2xl border border-border bg-white space-y-2">
                 <div className="flex flex-wrap justify-between items-center gap-2">
                   <div className="flex items-center gap-2">
+                    <RowNo n={reviewNo.get(String(rev.id))} />
                     <Badge tone="sea">{rev.target_type}</Badge>
                     <span className="font-black text-foreground text-sm">{rev.target_name}</span>
                   </div>
@@ -4275,21 +4378,42 @@ function FacilityDetails({
 
 /* Compact admin list (hotels, restaurants, landmarks): one short row per item; the full card opens on click.
    Only the first rows show until "show more" is pressed. */
+// Registered within the last 3 days (created_at "yyyy-mm-dd hh:mm:ss"): shown with a "جديد" badge
+function isRecentlyRegistered(createdAt?: string | null): boolean {
+  if (!createdAt) return false;
+  const t = new Date(String(createdAt).replace(" ", "T")).getTime();
+  return Number.isFinite(t) && Date.now() - t < 3 * 86_400_000;
+}
+
 function CompactEntityList<T>({
-  items,
+  items: rawItems,
   summary,
   details,
   emptyText,
   limit = 2,
+  focusKey = "",
 }: {
   items: T[];
-  summary: (item: T) => { key: string; name: string; sub: string; image?: string; icon: ReactNode; suspended?: boolean };
+  summary: (item: T) => { key: string; name: string; sub: string; image?: string; icon: ReactNode; suspended?: boolean; contractEnd?: string | null; registeredAt?: string | null };
   details: (item: T) => ReactNode;
   emptyText: string;
   limit?: number;
+  /** Key of the item a clicked notification is about: it is shown, opened, scrolled to and outlined */
+  focusKey?: string;
 }) {
   const [showAll, setShowAll] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  // "#" of each item in registration order (first registered = 1), like the tables
+  const rowNo = registrationRank(rawItems, (item) => summary(item).registeredAt, (item) => String(summary(item).key));
+  const items = newestFirst(rawItems, rowNo, (item) => String(summary(item).key));
+  const focusIndex = focusKey ? items.findIndex((item) => String(summary(item).key) === focusKey) : -1;
+  useEffect(() => {
+    if (focusIndex < 0) return;
+    setOpenKey(focusKey);
+    if (focusIndex >= limit) setShowAll(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey, focusIndex >= 0]);
+  useScrollToRow(focusIndex >= 0 ? `entity-row-${focusKey}` : "", focusIndex >= 0, items.length);
 
   if (items.length === 0) {
     return <div className="p-6 text-center text-xs font-bold text-muted-foreground rounded-2xl border border-dashed border-border">{emptyText}</div>;
@@ -4300,14 +4424,21 @@ function CompactEntityList<T>({
       {visible.map((item) => {
         const s = summary(item);
         const open = openKey === s.key;
+        const contract = s.contractEnd !== undefined ? licenceState(s.contractEnd) : null;
+        const warn = contract && (contract.kind === "expired" || contract.kind === "soon") ? contract : null;
         return (
-          <div key={s.key} className={`rounded-2xl border bg-white transition ${open ? "border-[#00736F]/40 shadow-sm" : "border-border hover:border-[#00736F]/30 hover:shadow-2xs"}`}>
+          <div
+            key={s.key}
+            id={`entity-row-${s.key}`}
+            className={`rounded-2xl border transition ${warn?.kind === "expired" ? "bg-red-50/50" : warn ? "bg-amber-50/40" : "bg-white"} ${open ? "border-[#00736F]/40 shadow-sm" : "border-border hover:border-[#00736F]/30 hover:shadow-2xs"} ${focusKey && String(s.key) === focusKey ? "driver-row-focus" : ""}`}
+          >
             <button
               type="button"
               onClick={() => setOpenKey(open ? null : s.key)}
               aria-expanded={open}
               className="w-full flex items-center gap-3 p-3 text-right cursor-pointer"
             >
+              <RowNo n={rowNo.get(String(s.key))} />
               {s.image ? (
                 <img src={s.image} alt="" loading="lazy" className="w-12 h-12 rounded-xl object-cover border border-slate-200 flex-shrink-0" />
               ) : (
@@ -4317,6 +4448,11 @@ function CompactEntityList<T>({
                 <span className="block font-black text-sm text-[#0F172A] truncate">{s.name}</span>
                 <span className="block text-[11px] text-muted-foreground font-semibold truncate mt-0.5">{s.sub}</span>
               </span>
+              {warn && (
+                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black border flex-shrink-0 ${warn.kind === "expired" ? "bg-red-50 text-red-700 border-red-200" : "bg-amber-50 text-amber-800 border-amber-200"}`}>
+                  <AppIcon name="alert" /> {warn.kind === "expired" ? "العقد منتهٍ" : `العقد ${warn.labelAr}`}
+                </span>
+              )}
               {s.suspended !== undefined && (
                 <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black border flex-shrink-0 ${s.suspended ? "bg-red-50 text-red-700 border-red-200" : "bg-emerald-50 text-emerald-700 border-emerald-200"}`}>
                   {s.suspended ? "موقوف" : "نشط"}

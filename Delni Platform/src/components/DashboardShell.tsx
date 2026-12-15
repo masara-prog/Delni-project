@@ -1,4 +1,5 @@
 import { sessionGet, sessionSet, sessionRemove } from "@/lib/session";
+import { searchParam } from "@/lib/searchParam";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
@@ -49,6 +50,34 @@ export function DashboardShell({
 }) {
   const [open, setOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
+  // Table row numbers count down: the last row is 1 and the top (newest) row has the highest number.
+  // Each <tbody> starts from its own row count (or from data-count-from, for a table split into pages);
+  // recounted whenever rows are added, removed or filtered. The numbers are drawn by CSS (styles.css, "dash-row").
+  useEffect(() => {
+    // Watches the whole page: the dashboard (and its <main>) is drawn only after the session check, after this effect runs
+    const main = document.body;
+    let frame = 0;
+    const renumber = () => {
+      frame = 0;
+      main.querySelectorAll(".dash-content table > tbody").forEach((tb) => {
+        const body = tb as HTMLElement;
+        const rows = Array.from(body.children).filter((tr) => tr.tagName === "TR" && !tr.querySelector(":scope > td[colspan]")).length;
+        const from = Number(body.dataset.countFrom) || rows;
+        const reset = `dash-row ${from + 1}`;
+        if (body.style.counterReset !== reset) body.style.counterReset = reset;
+      });
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(renumber);
+    };
+    renumber();
+    const observer = new MutationObserver(schedule);
+    observer.observe(main, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
   const { dir, language } = useLanguage();
   const isAr = language === 'ar';
 
@@ -93,7 +122,7 @@ export function DashboardShell({
   // no ?tab means the first section (the overview); "support" opens the support chat
   const searchStr = useRouterState({ select: (s) => s.location.searchStr });
   useEffect(() => {
-    const tab = new URLSearchParams(searchStr).get("tab");
+    const tab = searchParam(searchStr, "tab") || null;
     if (!tab) {
       if (restored && nav[0] && active !== nav[0].id) onNavigate(nav[0].id);
       return;
@@ -381,7 +410,7 @@ export function DashboardShell({
         </aside>
 
         {/* Main */}
-        <main ref={mainRef} className="flex-1 min-w-0 p-4 pb-28 md:p-8 md:pb-28">{children}</main>
+        <main ref={mainRef} className="dash-content flex-1 min-w-0 p-4 pb-28 md:p-8 md:pb-28">{children}</main>
       </div>
 
     </div>

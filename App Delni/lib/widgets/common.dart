@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../core/format.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
 import 'motion.dart';
@@ -740,6 +741,90 @@ class SheetHeader extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Licence warning at the top of a driver's or guide's home: red once the driving licence has expired (the end date itself
+/// counts as expired, like the server's alerts), amber within 30 days of it. Nothing while it is valid for longer.
+class LicenceNotice extends StatelessWidget {
+  const LicenceNotice({super.key, required this.validUntil, this.guide = false});
+
+  final String validUntil;
+
+  /// A guide's tour-guiding licence instead of a driving licence
+  final bool guide;
+
+  @override
+  Widget build(BuildContext context) {
+    final end = DateTime.tryParse(validUntil.length >= 10 ? validUntil.substring(0, 10) : validUntil);
+    if (end == null) return const SizedBox.shrink();
+    final now = DateTime.now();
+    final days = DateTime(end.year, end.month, end.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+    if (days > 30) return const SizedBox.shrink();
+    final expired = days <= 0;
+    final date = context.date(validUntil);
+    final daysText = switch (days) {
+      1 => context.tr('يوم واحد', '1 day'),
+      2 => context.tr('يومين', '2 days'),
+      >= 3 && <= 10 => context.tr('$days أيام', '$days days'),
+      _ => context.tr('$days يوماً', '$days days'),
+    };
+    final color = expired ? const Color(0xFFB91C1C) : const Color(0xFFB45309);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Gap.xl),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: expired ? const Color(0xFFFEF2F2) : const Color(0xFFFFFBEB),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: expired ? const Color(0xFFFECACA) : const Color(0xFFFDE68A)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
+              child: const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    guide
+                        ? (expired
+                            ? context.tr('انتهت صلاحية ترخيص الإرشاد الخاص بك', 'Your guiding licence has expired')
+                            : context.tr('ترخيص الإرشاد الخاص بك ينتهي بعد $daysText', 'Your guiding licence ends in $daysText'))
+                        : (expired
+                            ? context.tr('انتهت صلاحية رخصة القيادة الخاصة بك', 'Your driving licence has expired')
+                            : context.tr('رخصة القيادة الخاصة بك تنتهي بعد $daysText', 'Your driving licence ends in $daysText')),
+                    style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    guide
+                        ? (expired
+                            ? context.tr('انتهى بتاريخ $date. لن تُسند إليك رحلات حتى تجدده وترفع الوثيقة الجديدة وتاريخ انتهائها من تعديل الملف.',
+                                'It ended on $date. No trips are assigned to you until you renew it and upload the new document and date in your profile.')
+                            : context.tr('ينتهي بتاريخ $date. جدّده وحدّث الوثيقة وتاريخ الانتهاء من تعديل الملف قبل هذا التاريخ.',
+                                'It ends on $date. Renew it and update the document and date in your profile before then.'))
+                        : (expired
+                            ? context.tr('انتهت بتاريخ $date. لا يمكنك بدء رحلات المنصة حتى تجددها وتسلّم نسخة منها لشركة النقل.',
+                                'It ended on $date. You cannot start trips until you renew it and give a copy to your company.')
+                            : context.tr('تنتهي بتاريخ $date. جدّدها وسلّم نسخة منها لشركة النقل قبل هذا التاريخ.',
+                                'It ends on $date. Renew it and give a copy to your company before then.')),
+                    style: TextStyle(color: color.withValues(alpha: 0.9), fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.45),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

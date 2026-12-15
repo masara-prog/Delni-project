@@ -12,7 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['role' => \App\Http\Middleware\RequireRole::class]);
+        $middleware->alias(['role' => \App\Http\Middleware\RequireRole::class, 'expiry.recheck' => \App\Http\Middleware\RecheckExpiryAlerts::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // A database error is written to the log only: the user gets an Arabic message, never the SQL text,

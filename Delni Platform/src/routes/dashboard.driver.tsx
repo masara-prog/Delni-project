@@ -1,4 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { TimeGreeting } from "@/components/TimeGreeting";
+import { LicenceNotice } from "@/components/LicenceNotice";
 import { useState, useEffect } from "react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
 import { useLanguage } from "@/lib/i18n";
@@ -304,10 +306,11 @@ function DriverDashboard() {
     <DashboardShell role="driver" roleLabel="سائق معتمد" userName={driverInfo.full_name} nav={nav} active={active} onNavigate={setActive}>
       {active === "overview" && (
         <>
+          <LicenceNotice who="driver" date={driverInfo.license_date_valid} onOpenProfile={() => setActive("profile")} />
           <div className="rounded-3xl p-6 md:p-8 bg-gradient-sea text-white shadow-glow mb-6 relative overflow-hidden text-right">
             <div className="relative flex flex-wrap items-center gap-4 justify-between">
               <div>
-                <div className="text-sm opacity-80">صباح الخير <AppIcon name="hand" /></div>
+                <div className="text-sm opacity-80"><TimeGreeting /></div>
                 <h1 className="text-2xl md:text-3xl font-black mt-1">{driverInfo.full_name}</h1>
                 <p className="mt-1 text-sm text-white/90 font-semibold">
                   {driverInfo.company_name}{driverInfo.assigned_vehicle_plate ? ` · مركبة ${driverInfo.assigned_vehicle_plate}` : ""}
@@ -655,3 +658,4 @@ function Field({ label, type = "text", value, onChange, placeholder, pattern, er
     </div>
   );
 }
+

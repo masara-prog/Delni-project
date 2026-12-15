@@ -122,8 +122,8 @@ export function PlatformAlert() {
     };
     pushToast = (t) => {
       const id = ++toastSeq;
-      setToasts((list) => [...list.filter((x) => x.message !== t.message).slice(-3), { ...t, id }]);
-      window.setTimeout(() => setToasts((list) => list.filter((x) => x.id !== id)), t.kind === "error" ? 7000 : 4500);
+      // Each toast times itself (its progress bar); at most 3 on screen, a repeated text replaces the old one
+      setToasts((list) => [...list.filter((x) => x.message !== t.message).slice(-2), { ...t, id }]);
     };
     return () => {
       window.alert = original;
@@ -172,30 +172,15 @@ export function PlatformAlert() {
   }, [current]);
 
   const toastStack = toasts.length > 0 && (
-    <div className="fixed top-4 inset-x-0 z-[450] flex flex-col items-center gap-2 px-4 pointer-events-none" dir={dir} aria-live="polite" role="status">
-      {toasts.map((t) => {
-        const ToastIcon = t.kind === "success" ? CheckCircle2 : t.kind === "error" ? AlertTriangle : Info;
-        const tone =
-          t.kind === "success" ? "bg-emerald-600 text-white" : t.kind === "error" ? "bg-[#0E1B30] text-white" : "bg-white text-slate-800 border border-slate-200";
-        return (
-          <div
-            key={t.id}
-            className={`pointer-events-auto flex items-center gap-3 max-w-[560px] w-fit rounded-2xl px-4 py-3 shadow-[0_18px_40px_-18px_rgba(11,20,36,0.6)] text-sm font-bold animate-in fade-in slide-in-from-top-2 duration-200 ${tone}`}
-          >
-            <ToastIcon className="w-5 h-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-            <span className="leading-relaxed">{t.message.replace(/^\s*(❌|⚠️|✅|🎉)\s*/, "").replace(/\s*✓\s*$/, "")}</span>
-            <button
-              type="button"
-              onClick={() => setToasts((list) => list.filter((x) => x.id !== t.id))}
-              className="ms-1 opacity-70 hover:opacity-100 cursor-pointer text-base leading-none"
-              aria-label={isAr ? "إغلاق" : "Close"}
-              data-no-translate
-            >
-              ✕
-            </button>
-          </div>
-        );
-      })}
+    <div
+      className="fixed top-4 inset-x-0 z-[450] flex flex-col items-center gap-2.5 px-4 pointer-events-none"
+      dir={dir}
+      aria-live="polite"
+      role="status"
+    >
+      {toasts.map((t) => (
+        <ToastCard key={t.id} toast={t} isAr={isAr} onDone={() => setToasts((list) => list.filter((x) => x.id !== t.id))} />
+      ))}
     </div>
   );
 
@@ -285,5 +270,106 @@ export function PlatformAlert() {
       </div>
     </div>
     </>
+  );
+}
+
+const TOAST_LOOKS: Record<ToastKind, { icon: LucideIcon; badge: string; bar: string; glow: string; titleAr: string; titleEn: string; ms: number }> = {
+  success: {
+    icon: CheckCircle2,
+    badge: "bg-gradient-to-br from-[#009A94] to-[#00736F] text-white shadow-[0_8px_18px_-8px_rgba(0,115,111,0.9)]",
+    bar: "from-[#009A94] via-[#2BB8A8] to-[#F2C46D]",
+    glow: "bg-[#009A94]/15",
+    titleAr: "تمت العملية بنجاح",
+    titleEn: "Done",
+    ms: 4800,
+  },
+  info: {
+    icon: Info,
+    badge: "bg-gradient-to-br from-[#1E2B45] to-[#0E1B30] text-[#F2C46D] shadow-[0_8px_18px_-8px_rgba(14,27,48,0.9)]",
+    bar: "from-[#0E1B30] to-[#F2C46D]",
+    glow: "bg-[#F2C46D]/20",
+    titleAr: "للعلم",
+    titleEn: "Notice",
+    ms: 4800,
+  },
+  error: {
+    icon: AlertTriangle,
+    badge: "bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-[0_8px_18px_-8px_rgba(217,119,6,0.9)]",
+    bar: "from-amber-500 to-red-500",
+    glow: "bg-amber-400/20",
+    titleAr: "تعذّر إتمام العملية",
+    titleEn: "Something went wrong",
+    ms: 7000,
+  },
+};
+
+/**
+ * One toast: slides in, draws its check mark, and counts down with a thin bar.
+ * Pointer over it (or keyboard focus inside) pauses the countdown; a swipe/click on ✕ closes it.
+ */
+function ToastCard({ toast, isAr, onDone }: { toast: Toast; isAr: boolean; onDone: () => void }) {
+  const look = TOAST_LOOKS[toast.kind];
+  const Icon = look.icon;
+  const [paused, setPaused] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const text = toast.message.replace(/^\s*(❌|⚠️|✅|🎉)\s*/, "").replace(/\s*✓\s*$/, "");
+
+  const leave = () => {
+    if (leaving) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setLeaving(true);
+    window.setTimeout(onDone, reduce ? 0 : 220);
+  };
+
+  return (
+    <div
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      className={`toast-card pointer-events-auto relative w-full max-w-[440px] overflow-hidden rounded-[22px] bg-white/95 backdrop-blur-xl border border-white shadow-[0_24px_50px_-20px_rgba(11,20,36,0.45),0_0_0_1px_rgba(14,27,48,0.06)] ${leaving ? "toast-out" : "toast-in"}`}
+    >
+      <div className={`pointer-events-none absolute -top-10 -start-10 w-32 h-32 rounded-full blur-2xl ${look.glow}`} aria-hidden="true" />
+
+      <div className="relative flex items-start gap-3.5 ps-4 pe-3 pt-3.5 pb-4">
+        <span className={`toast-badge mt-0.5 w-10 h-10 shrink-0 rounded-2xl grid place-items-center ${look.badge}`}>
+          {toast.kind === "success" ? (
+            <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path className="toast-check" d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          ) : (
+            <Icon className="w-5 h-5" strokeWidth={2.4} aria-hidden="true" />
+          )}
+        </span>
+
+        <div className="min-w-0 flex-1 text-start">
+          <div className="text-[13.5px] font-black text-[#0E1B30] leading-snug" data-no-translate>
+            {isAr ? look.titleAr : look.titleEn}
+          </div>
+          <p className="mt-0.5 text-[12.5px] font-semibold text-slate-500 leading-relaxed whitespace-pre-line break-words">{text}</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={leave}
+          className="press -mt-0.5 w-8 h-8 shrink-0 rounded-xl grid place-items-center text-slate-400 hover:text-[#0E1B30] hover:bg-slate-100 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          aria-label={isAr ? "إغلاق" : "Close"}
+          data-no-translate
+        >
+          <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+
+      {/* Countdown: when the bar runs out the toast leaves; hovering pauses it */}
+      <div className="absolute inset-x-0 bottom-0 h-[3px] bg-slate-100" aria-hidden="true">
+        <div
+          className={`toast-progress h-full bg-gradient-to-l ${look.bar}`}
+          style={{ animationDuration: `${look.ms}ms`, animationPlayState: paused || leaving ? "paused" : "running" }}
+          onAnimationEnd={leave}
+        />
+      </div>
+    </div>
   );
 }
