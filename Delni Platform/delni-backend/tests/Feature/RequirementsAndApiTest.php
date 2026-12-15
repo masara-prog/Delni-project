@@ -1133,6 +1133,38 @@ class RequirementsAndApiTest extends TestCase
         $this->asToken($this->tourist1Token)->getJson('/api/auth/me')->assertStatus(401);
     }
 
+    public function test_an_expired_partner_contract_stops_the_partner_and_hides_it_until_renewed(): void
+    {
+        $today = now('Africa/Tripoli');
+        DB::table('hotels')->where('hotel_id', 'HT-1')->update(['contract_end_date' => $today->copy()->subDays(2)->toDateString()]);
+        DB::table('restaurants_cafes')->where('facility_id', 'RS-1')->update(['contract_end_date' => $today->copy()->addMonths(3)->toDateString()]);
+
+        // Before the daily check runs, the public lists already leave out the expired hotel
+        $this->app['auth']->forgetGuards();
+        $this->assertSame([], $this->getJson('/api/hotels')->assertStatus(200)->json('data'));
+        $this->assertCount(1, $this->getJson('/api/restaurants')->json('data'));
+
+        // The check stops it and tells the admin once
+        \App\Support\ContractExpiryAlerts::run();
+        \App\Support\ContractExpiryAlerts::run();
+        $this->assertSame('موقوف', DB::table('hotels')->where('hotel_id', 'HT-1')->value('partnership_status'));
+        $this->assertSame('نشط', DB::table('restaurants_cafes')->where('facility_id', 'RS-1')->value('partnership_status'));
+        $this->assertSame(1, DB::table('notifications')->where('dedupe_key', 'like', 'contract-expired-h-HT-1-%')->count());
+
+        // The admin still sees it (?all=1); a visitor asking for all does not
+        $this->assertSame([], $this->getJson('/api/hotels?all=1')->json('data'));
+        $this->assertCount(1, $this->asToken($this->adminToken)->getJson('/api/hotels?all=1')->json('data'));
+
+        // Renewing the contract brings it back
+        $this->asToken($this->adminToken)->postJson('/api/hotels', [
+            'hotel_id' => 'HT-1', 'partnership_status' => 'موقوف',
+            'contract_end_date' => $today->copy()->addYear()->toDateString(),
+        ])->assertStatus(201);
+        $this->assertSame('نشط', DB::table('hotels')->where('hotel_id', 'HT-1')->value('partnership_status'));
+        $this->app['auth']->forgetGuards();
+        $this->assertCount(1, $this->getJson('/api/hotels')->json('data'));
+    }
+
     public function test_malls_are_saved_by_the_admin_with_services_and_listed_publicly(): void
     {
         $png = 'data:image/png;base64,' . base64_encode(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));

@@ -1182,13 +1182,15 @@ export async function apiDecidePrivateTrip(id: string, touristId: string, decisi
   return saved.ok ? { success: true, data: saved.data } : { success: false, error: saved.error };
 }
 
-export async function apiGetHotels(): Promise<any[]> {
-  const res = await laravelRequest<any[]>("GET", "/hotels");
+export async function apiGetHotels(all = false): Promise<any[]> {
+  // Public pages get active partners with a running contract; the admin dashboard passes all = true
+  const res = await laravelRequest<any[]>("GET", all ? "/hotels?all=1" : "/hotels");
   return res.ok && Array.isArray(res.data) ? res.data : [];
 }
 
-export async function apiGetRestaurants(): Promise<any[]> {
-  const res = await laravelRequest<any[]>("GET", "/restaurants");
+export async function apiGetRestaurants(all = false): Promise<any[]> {
+  // Public pages get active partners with a running contract; the admin dashboard passes all = true
+  const res = await laravelRequest<any[]>("GET", all ? "/restaurants?all=1" : "/restaurants");
   return res.ok && Array.isArray(res.data) ? res.data : [];
 }
 
@@ -1209,8 +1211,9 @@ export async function apiSaveRestaurant(restaurant: Record<string, any>, isNew: 
 }
 
 /** Malls and shopping centres (public list; the admin sees suspended ones too and hides them in the UI). */
-export async function apiGetMalls(): Promise<any[]> {
-  const res = await laravelRequest<any[]>("GET", "/malls");
+export async function apiGetMalls(all = false): Promise<any[]> {
+  // Public pages get active partners with a running contract; the admin dashboard passes all = true
+  const res = await laravelRequest<any[]>("GET", all ? "/malls?all=1" : "/malls");
   return res.ok && Array.isArray(res.data) ? res.data : [];
 }
 

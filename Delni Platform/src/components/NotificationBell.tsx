@@ -159,7 +159,7 @@ export function NotificationBell() {
 
         {unreadCount > 0 ? (
           <span className="absolute -top-1 -right-1 min-w-[19px] h-[19px] px-1 rounded-full bg-red-500 text-white text-[11px] font-black flex items-center justify-center ring-2 ring-white shadow-xs animate-pulse">
-            {unreadCount > 9 ? "9+" : unreadCount}
+            {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         ) : (
           <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white" />
@@ -169,7 +169,7 @@ export function NotificationBell() {
       {/* Notifications Dropdown Drawer */}
       {isOpen && (
         <div
-          className="absolute left-0 mt-2 w-80 sm:w-[390px] max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-md border border-slate-200 z-[120] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 font-['Cairo',sans-serif]"
+          className={`absolute ${isAr ? "left-0" : "right-0"} mt-2 w-80 sm:w-[390px] max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-md border border-slate-200 z-[120] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 font-['Cairo',sans-serif]`}
           dir={isAr ? "rtl" : "ltr"}
         >
           {/* Header */}
@@ -219,7 +219,7 @@ export function NotificationBell() {
                   key={item.id}
                   onClick={() => handleItemClick(item)}
                   className={`p-3.5 flex items-start gap-3 transition cursor-pointer hover:bg-slate-50 ${
-                    !item.read ? "bg-amber-50/50 border-r-3 border-r-[#D96B27]" : "bg-white"
+                    !item.read ? "bg-amber-50/50 border-s-3 border-s-[#D96B27]" : "bg-white"
                   }`}
                 >
                   <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center shrink-0 mt-0.5 border border-slate-200/70 shadow-2xs">

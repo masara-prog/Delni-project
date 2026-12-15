@@ -44,7 +44,7 @@ export function AdminMallsSection({
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = () =>
-    apiGetMalls()
+    apiGetMalls(true)
       .then((rows) => setMalls(rows.map(mapMall)))
       .catch(() => setMalls([]));
   useEffect(() => {

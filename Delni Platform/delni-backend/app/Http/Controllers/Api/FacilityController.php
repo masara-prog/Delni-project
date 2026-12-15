@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Hotel;
 use App\Models\Mall;
 use App\Models\RestaurantCafe;
+use App\Support\Actor;
 use App\Support\Base64Image;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,9 +25,9 @@ class FacilityController extends Controller
 
     /* ===================== Hotels ===================== */
 
-    public function hotels(): JsonResponse
+    public function hotels(Request $request): JsonResponse
     {
-        $hotels = Hotel::query()
+        $hotels = $this->publicOnly(Hotel::query(), $request)
             ->with('amenities')
             ->orderBy('hotel_name')
             ->get()
@@ -73,6 +74,7 @@ class FacilityController extends Controller
             'hotel_name', 'city', 'phone_number', 'star_rating', 'partnership_status',
             'property_type', 'google_maps_url', 'description', 'working_hours', 'discount_percentage', 'contract_end_date',
         ]);
+        $this->reactivateOnRenewal($values, $existing, $request);
         $values += $this->changedPhotos($data, 'hotel_photo_', "hotel-{$id}", 'hotels');
         if (!$existing) {
             $values += [
@@ -95,9 +97,9 @@ class FacilityController extends Controller
 
     /* ===================== Restaurants & cafes ===================== */
 
-    public function restaurants(): JsonResponse
+    public function restaurants(Request $request): JsonResponse
     {
-        $restaurants = RestaurantCafe::query()
+        $restaurants = $this->publicOnly(RestaurantCafe::query(), $request)
             ->with('features')
             ->orderBy('facility_name')
             ->get()
@@ -142,6 +144,7 @@ class FacilityController extends Controller
             'facility_name', 'facility_type', 'city', 'phone_number', 'partnership_status',
             'google_maps_url', 'description', 'working_hours', 'discount_percentage', 'contract_end_date',
         ]);
+        $this->reactivateOnRenewal($values, $existing, $request);
         $values += $this->changedPhotos($data, 'facility_image_', "restaurant-{$id}", 'restaurants');
         if (!$existing) {
             $values += [
@@ -166,9 +169,9 @@ class FacilityController extends Controller
 
     private const WEEK_DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
 
-    public function malls(): JsonResponse
+    public function malls(Request $request): JsonResponse
     {
-        $malls = Mall::query()
+        $malls = $this->publicOnly(Mall::query(), $request)
             ->with('services')
             ->orderBy('mall_name')
             ->get()
@@ -234,6 +237,7 @@ class FacilityController extends Controller
             'hours_note', 'stores_count', 'floors_count', 'google_maps_url', 'discount_percentage',
             'partnership_status', 'contract_end_date',
         ]);
+        $this->reactivateOnRenewal($values, $existing, $request);
         // «لا يوجد» (an empty value) is a real choice for the weekly closing day, so it is written even when empty
         if ($request->has('closed_day')) {
             $values['closed_day'] = $data['closed_day'] ?? null;
@@ -292,6 +296,38 @@ class FacilityController extends Controller
     }
 
     // Only the fields present in the request (non-null) are written, so an update never blanks stored data
+    /**
+     * Public pages (the site and the app) list only partners that are active and whose contract has not ended:
+     * an expired contract is no longer dealt with until the admin renews it. The admin dashboard asks for ?all=1.
+     */
+    private function publicOnly($query, Request $request)
+    {
+        if ($request->boolean('all') && Actor::isAdmin()) {
+            return $query;
+        }
+        $today = now('Africa/Tripoli')->toDateString();
+        return $query
+            ->where(fn ($q) => $q->whereNull('partnership_status')->orWhere('partnership_status', '!=', 'موقوف'))
+            ->where(fn ($q) => $q->whereNull('contract_end_date')->orWhere('contract_end_date', '>', $today));
+    }
+
+    /**
+     * A partner stopped because its contract ended goes back to «نشط» when the admin renews the contract
+     * (a new end date after today), unless the admin keeps it stopped on purpose by sending another status.
+     */
+    private function reactivateOnRenewal(array &$values, $existing, Request $request): void
+    {
+        if (!$existing || ($existing->partnership_status ?? '') !== 'موقوف' || empty($values['contract_end_date'])) {
+            return;
+        }
+        $today = now('Africa/Tripoli')->toDateString();
+        $oldEnd = $existing->contract_end_date ? substr((string) $existing->contract_end_date, 0, 10) : null;
+        $sent = $request->input('partnership_status');
+        if ($oldEnd !== null && $oldEnd <= $today && $values['contract_end_date'] > $today && ($sent === null || $sent === 'موقوف')) {
+            $values['partnership_status'] = 'نشط';
+        }
+    }
+
     private function changedValues(array $data, array $columns): array
     {
         $values = [];

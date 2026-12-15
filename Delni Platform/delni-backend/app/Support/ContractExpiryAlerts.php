@@ -52,6 +52,10 @@ class ContractExpiryAlerts
         $dateAs = fn (string $column) => $isSqlite ? "{$column} as end_date" : DB::raw("CONVERT(VARCHAR(10), {$column}, 23) as end_date");
         $created = 0;
 
+        // Hotels, restaurants/cafes and malls whose contract has ended are stopped («موقوف»):
+        // they leave the public pages of the site and the app until the admin renews the contract.
+        self::suspendExpired($today->toDateString());
+
         // Partnership contracts
         foreach (self::SOURCES as $code => [$label, $table, $idColumn, $nameColumn]) {
             $rows = DB::table($table)->whereNotNull('contract_end_date')
@@ -65,7 +69,9 @@ class ContractExpiryAlerts
                 $created += $expired
                     ? self::send("contract-expired-{$code}-{$row->id}-{$row->end_date}", 'admin', null,
                         "انتهى عقد الشراكة: {$row->name}",
-                        "انتهى عقد الشراكة مع {$label} ({$row->name}) بتاريخ {$row->end_date}. يرجى تجديد العقد أو إيقاف التعامل معهم على المنصة.",
+                        $code === 't'
+                            ? "انتهى عقد الشراكة مع {$label} ({$row->name}) بتاريخ {$row->end_date}. يرجى تجديد العقد أو إيقاف التعامل معهم على المنصة."
+                            : "انتهى عقد {$label} ({$row->name}) بتاريخ {$row->end_date}، فأُوقف تلقائياً ولم يعد يظهر للسياح. جدّد العقد ليعود للظهور.",
                         $adminLink)
                     : self::send("contract-end-{$code}-{$row->id}-{$row->end_date}", 'admin', null,
                         "عقد شراكة ينتهي بعد {$left}: {$row->name}",
@@ -153,6 +159,22 @@ class ContractExpiryAlerts
         }
 
         return $created;
+    }
+
+    /**
+     * Sets «موقوف» on every hotel, restaurant/cafe and mall whose contract ended on or before today.
+     * Returns how many were stopped. Transport companies are left to the admin: their vehicles may be on trips.
+     */
+    public static function suspendExpired(?string $today = null): int
+    {
+        $today ??= now('Africa/Tripoli')->toDateString();
+        $stopped = 0;
+        foreach (['hotels', 'restaurants_cafes', 'malls'] as $table) {
+            $stopped += DB::table($table)->whereNotNull('contract_end_date')->where('contract_end_date', '<=', $today)
+                ->where(fn ($q) => $q->whereNull('partnership_status')->orWhere('partnership_status', '!=', 'موقوف'))
+                ->update(['partnership_status' => 'موقوف']);
+        }
+        return $stopped;
     }
 
     /**

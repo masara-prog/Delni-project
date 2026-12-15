@@ -29,6 +29,7 @@ import transportHero from "@/assets/transport-hero.jpg";
 import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
 import { EventsStrip } from "@/components/EventsStrip";
+import { HomeOffersPopup } from "@/components/HomeOffersPopup";
 import { getStoredSession, clearStoredSession, laravelRequest } from "@/lib/api";
 
 
@@ -114,6 +115,7 @@ function HomePage() {
         <Hero />
         <TrustStrip />
         <EventsStrip />
+        <HomeOffersPopup />
         <HowItWorks />
         <WhyUs />
         <CTABanner />
@@ -394,7 +396,7 @@ function SearchCard() {
           <Link
             key={tItem.id}
             to={tItem.to}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-black whitespace-nowrap transition duration-300 cursor-pointer ${
+            className={`flex-1 lg:flex-auto justify-center flex items-center gap-2 px-4 lg:px-5 py-2.5 lg:py-3 rounded-full text-xs sm:text-sm lg:text-[15px] font-black whitespace-nowrap transition duration-300 cursor-pointer ${
               tab === tItem.id
                 ? "bg-[#00736F] text-white border border-[#00736F]"
                 : "text-slate-700 hover:text-[#00736F] hover:bg-slate-100/80 border border-transparent"

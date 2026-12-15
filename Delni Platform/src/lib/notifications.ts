@@ -138,6 +138,14 @@ export function getUserNotifications(): NotificationItem[] {
 /**
  * Fetch fresh notifications from DelniDB through Laravel (with strict user isolation)
  */
+// Notifications marked read in this tab during the last minutes. A list fetched before the server saved the change
+// would otherwise bring them back as unread and the bell's number would go up again.
+const recentlyRead = new Set<string>();
+function rememberRead(id: string) {
+  recentlyRead.add(id);
+  setTimeout(() => recentlyRead.delete(id), 120_000);
+}
+
 export async function fetchUserNotifications(): Promise<NotificationItem[]> {
   const session = getStoredSession();
   const currentRole = session.role || "guest";
@@ -156,7 +164,8 @@ export async function fetchUserNotifications(): Promise<NotificationItem[]> {
         title: noEmoji(item.title) || "إشعار جديد",
         body: noEmoji(item.body),
         time: formatArabicTime(item.created_at || item.time),
-        read: Boolean(item.read || item.is_read),
+        // Opened here a moment ago: kept read even if the server has not saved it yet
+        read: Boolean(item.read || item.is_read) || recentlyRead.has(String(item.id)),
         recipientRole: item.recipient_role,
         recipientId: item.recipient_id,
         link: item.link,
@@ -328,6 +337,7 @@ export function notificationTarget(n: NotificationItem): { to: string; search?: 
  * Mark a single notification as read
  */
 export function markNotificationRead(id: string): void {
+  rememberRead(id);
   const all = getAllNotifications();
   const updated = all.map((n) => (n.id === id ? { ...n, read: true } : n));
   saveAllNotifications(updated);
@@ -359,6 +369,7 @@ export function markAllNotificationsRead(): void {
       n.recipientRole === currentRole ||
       (n.recipientId && currentUserId && String(n.recipientId) === String(currentUserId))
     ) {
+      if (!n.read) rememberRead(n.id);
       return { ...n, read: true };
     }
     return n;
