@@ -7,6 +7,7 @@ import 'common.dart';
 import 'motion.dart';
 import 'delni_image.dart';
 import 'favorite_heart.dart';
+import 'discount_tag.dart';
 
 String tripKindLabel(BuildContext context, String type) =>
     type == 'weekly' ? context.tr('رحلة متعددة الأيام', 'Multi-day trip') : context.tr('رحلة يومية', 'Day trip');
@@ -196,25 +197,7 @@ class OfferBadge extends StatelessWidget {
   const OfferBadge({super.key, required this.offer});
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [AppColors.brandOrange, Color(0xFFC56A3D)]),
-          borderRadius: BorderRadius.circular(30),
-          boxShadow: AppShadows.soft,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.local_offer_rounded, size: 13, color: Colors.white),
-            const SizedBox(width: 4),
-            Text(
-              context.tr('عرض -${offer.discount.toStringAsFixed(0)}%', 'Offer -${offer.discount.toStringAsFixed(0)}%'),
-              style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w900, height: 1.2),
-            ),
-          ],
-        ),
-      );
+  Widget build(BuildContext context) => DiscountTag(percent: offer.discount, labelAr: 'عرض', labelEn: 'OFFER');
 }
 
 /// Seat price; when an offer covers the trip's dates: the old price struck through and the saving.
@@ -313,11 +296,7 @@ class HotelCard extends StatelessWidget {
                 PositionedDirectional(
                   top: 12,
                   end: 12,
-                  child: StatusBadge(
-                    label: context.tr('خصم ${h.discountPercentage}%', '${h.discountPercentage}% off'),
-                    tone: Tone.success,
-                    icon: Icons.local_offer_rounded,
-                  ),
+                  child: DiscountTag(percent: h.discountPercentage),
                 ),
               PositionedDirectional(bottom: 10, end: 10, child: FavoriteHeart(type: 'hotel', itemId: h.id)),
             ],
@@ -382,6 +361,8 @@ class RestaurantCard extends StatelessWidget {
             children: [
               DelniImage(r.imageUrl, width: 104, height: 104, fallbackIcon: Icons.restaurant_rounded, borderRadius: BorderRadius.circular(14)),
               PositionedDirectional(top: 6, start: 6, child: FavoriteHeart(type: 'restaurant', itemId: r.id, size: 30)),
+              if (r.discountPercentage > 0)
+                PositionedDirectional(bottom: 6, start: 6, end: 6, child: Center(child: DiscountTag(percent: r.discountPercentage, compact: true))),
             ],
           ),
           const SizedBox(width: 12),
@@ -488,11 +469,7 @@ class MallCard extends StatelessWidget {
                 PositionedDirectional(
                   top: 12,
                   end: 12,
-                  child: StatusBadge(
-                    label: context.tr('خصم ${m.discountPercentage}%', '${m.discountPercentage}% off'),
-                    tone: Tone.orange,
-                    icon: Icons.local_offer_rounded,
-                  ),
+                  child: DiscountTag(percent: m.discountPercentage),
                 ),
             ],
           ),

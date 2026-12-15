@@ -233,7 +233,7 @@ function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; on
             <h4 className="font-black text-sm mb-2">الفعالية</h4>
             <Row label="الموعد" value={`${eventDates(event)}${eventTime(event) ? ` · ${eventTime(event)}` : ""}`} />
             <Row label="يوم الإغلاق" value={event.closed_day} />
-            <Row label="المكان" value={`${event.venue_name} · ${event.city}${event.address ? ` · ${event.address}` : ""}`} />
+            <Row label="المكان" value={`${event.venue_name} · ${event.city}`} />
             <Row label="الخريطة" value={event.google_maps_url ? <a href={event.google_maps_url} target="_blank" rel="noreferrer" className="text-[#00736F] underline">فتح الرابط</a> : undefined} />
             <Row label="الوصف" value={<span className="font-normal whitespace-pre-line">{event.description}</span>} />
             {eventPhotos(event).length > 1 && (

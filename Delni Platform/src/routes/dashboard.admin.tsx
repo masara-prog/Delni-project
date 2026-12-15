@@ -2,6 +2,7 @@ import { platformConfirm, platformNotify } from "@/components/PlatformAlert";
 import { searchParam } from "@/lib/searchParam";
 import { registrationRank, dateFromId, newestFirst } from "@/lib/registrationRank";
 import { RowNo } from "@/components/RowNo";
+import { RouteCitiesField, readRouteCities } from "@/components/RouteCities";
 import { DriverListToolbar, EntityListToolbar, LicenceBadge, filterBy, filterDrivers, licenceRowClass, useScrollToRow } from "@/components/DriverListTools";
 import { licenceState } from "@/lib/licence";
 import { TimeGreeting } from "@/components/TimeGreeting";
@@ -550,6 +551,7 @@ function mapDailyTripRow(d: any): any {
     restaurant_address: d.restaurant_address || "",
     restaurant_phone: d.restaurant_phone || "",
     itinerary_steps: d.itinerary_steps || null,
+    route_cities: readRouteCities(d.route_cities),
     images: Array.isArray(d.images) ? d.images : [],
   gallery: d.gallery || "",
   photo_1: d.photo_1, photo_2: d.photo_2, photo_3: d.photo_3, photo_4: d.photo_4, photo_5: d.photo_5,
@@ -607,6 +609,7 @@ function mapWeeklyTripRow(w: any): any {
     restaurant_city: w.restaurant_city || "",
     restaurant_address: w.restaurant_address || "",
     restaurant_phone: w.restaurant_phone || "",
+    route_cities: readRouteCities(w.route_cities),
     itinerary_steps: w.itinerary_steps || null,
     images: Array.isArray(w.images) ? w.images : [],
   gallery: w.gallery || "",
@@ -751,6 +754,7 @@ const handleEnterKeyNext = (e: React.KeyboardEvent<HTMLElement>) => {
 function AdminDashboard() {
   const navigate = useNavigate();
   const [active, setActive] = useState("overview");
+  const [mallNewRequest, setMallNewRequest] = useState(0);
 
   useEffect(() => {
     const session = getStoredSession();
@@ -1198,6 +1202,7 @@ function AdminDashboard() {
           vehicle_plate: data.vehicle_plate || (Array.isArray(data.vehicle_plates) ? data.vehicle_plates[0] : null),
           restaurant_id: data.restaurant_id || null,
           itinerary_steps: data.itinerary_steps ? (typeof data.itinerary_steps === 'string' ? data.itinerary_steps : JSON.stringify(data.itinerary_steps)) : null,
+          route_cities: readRouteCities(data.route_cities),
         };
         const res = await apiCreateDailyTrip(payload);
         if (res.status === "error") {
@@ -1228,6 +1233,7 @@ function AdminDashboard() {
           vehicle_plate: data.vehicle_plate || (Array.isArray(data.vehicle_plates) ? data.vehicle_plates[0] : null),
           restaurant_id: data.restaurant_id || null,
           itinerary_steps: data.itinerary_steps ? (typeof data.itinerary_steps === 'string' ? data.itinerary_steps : JSON.stringify(data.itinerary_steps)) : null,
+          route_cities: readRouteCities(data.route_cities),
           place_ids: data.place_ids || [],
           destinations: data.destinations || [],
           is_active: data.is_active !== undefined ? Boolean(data.is_active) : true,
@@ -1271,6 +1277,7 @@ function AdminDashboard() {
         vehicle_plate: (updated as any).vehicle_plate || (Array.isArray((updated as any).vehicle_plates) ? (updated as any).vehicle_plates[0] : null),
         restaurant_id: (updated as any).restaurant_id || null,
         itinerary_steps: (updated as any).itinerary_steps ? (typeof (updated as any).itinerary_steps === 'string' ? (updated as any).itinerary_steps : JSON.stringify((updated as any).itinerary_steps)) : null,
+        route_cities: readRouteCities((updated as any).route_cities),
       };
       const res = await apiUpdateDailyTrip(tripId, payload);
       if (res.status === "error") {
@@ -1317,6 +1324,7 @@ function AdminDashboard() {
         vehicle_plate: (updated as any).vehicle_plate || (Array.isArray((updated as any).vehicle_plates) ? (updated as any).vehicle_plates[0] : null),
         restaurant_id: (updated as any).restaurant_id || null,
         itinerary_steps: (updated as any).itinerary_steps ? (typeof (updated as any).itinerary_steps === 'string' ? (updated as any).itinerary_steps : JSON.stringify((updated as any).itinerary_steps)) : null,
+        route_cities: readRouteCities((updated as any).route_cities),
         place_ids: (updated as any).place_ids || [],
         destinations: (updated as any).destinations || [],
         is_active: (updated as any).is_active !== undefined ? Boolean((updated as any).is_active) : true,
@@ -1937,6 +1945,16 @@ function AdminDashboard() {
                 <QuickAction icon={<Building2 className="w-5 h-5 text-[#00736F]" aria-hidden="true" />} label="إضافة فندق" onClick={() => setShowAddHotel(true)} />
                 <QuickAction icon={<AppIcon name="food" />} label="إضافة مطعم" onClick={() => setShowAddRestaurant(true)} />
                 <QuickAction icon={<AppIcon name="landmark" />} label="معلم سياحي" onClick={() => setShowAddAttraction(true)} />
+                <QuickAction
+                  icon={<Megaphone className="w-5 h-5 text-[#00736F]" aria-hidden="true" />}
+                  label="إضافة إعلان ترويجي"
+                  onClick={() => window.open("/events/request", "_blank", "noopener")}
+                />
+                <QuickAction
+                  icon={<ShoppingBag className="w-5 h-5 text-[#00736F]" aria-hidden="true" />}
+                  label="إضافة مول"
+                  onClick={() => { setActive("malls"); setMallNewRequest((n) => n + 1); }}
+                />
                 <QuickAction icon={<AppIcon name="target" />} label="عرض يومي" onClick={() => setShowAddDailyOffer(true)} />
                 <QuickAction icon={<AppIcon name="gift" />} label="عرض رحلة متعددة الأيام" onClick={() => setShowAddWeeklyOffer(true)} />
               </div>
@@ -3494,6 +3512,7 @@ function AdminDashboard() {
 
       {active === "malls" && (
         <AdminMallsSection
+          newRequest={mallNewRequest}
           renderMapPicker={({ city, currentUrl, onSelect, onClose }) => (
             <LocationMapPickerModal initialCity={city} currentUrl={currentUrl} onSelect={onSelect} onClose={onClose} />
           )}
@@ -7196,6 +7215,7 @@ function CreateTripModal({
   const [title, setTitle] = useState("");
   const [destination, setDestination] = useState("");
   const [multiDestinations, setMultiDestinations] = useState<string[]>([]);
+  const [routeCities, setRouteCities] = useState<string[]>([]);
   const [departureCity, setDepartureCity] = useState("طرابلس");
   const [price, setPrice] = useState("");
   const [busCapacity, setBusCapacity] = useState<15 | 25 | 50>(25);
@@ -7430,6 +7450,7 @@ function CreateTripModal({
       hotel_id: selectedHotelIds[0] || null,
       hotel_ids: selectedHotelIds,
       itinerary_steps: itinerarySteps,
+      route_cities: routeCities,
       photo: images[0] || (isDaily ? "/assets/dest-leptis-theater.jpg" : "/assets/dest-ubari-gaberoun.jpg"),
       gallery: images.filter(Boolean).join(","),
       images: images,
@@ -7467,6 +7488,8 @@ function CreateTripModal({
             onKeyDown={handleEnterKeyNext}
             required
           />
+
+          <RouteCitiesField value={routeCities} onChange={setRouteCities} />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -7832,6 +7855,7 @@ function DailyTripEditModal({
   onSave: (t: DailyTrip) => void;
 }) {
   const [title, setTitle] = useState(trip.trip_title || trip.title || "");
+  const [routeCities, setRouteCities] = useState<string[]>(readRouteCities((trip as any).route_cities));
   const [multiDestinations, setMultiDestinations] = useState<string[]>(() => {
     if (Array.isArray(trip.destinations) && trip.destinations.length > 0) return trip.destinations;
     if (Array.isArray((trip as any).places) && (trip as any).places.length > 0) {
@@ -7965,6 +7989,7 @@ function DailyTripEditModal({
           const selectedPlaceIds = selectedAttractionObjects.map(a => a.id || a.place_id);
           onSave({
             ...trip,
+            route_cities: routeCities,
             trip_title: title,
             title,
             description: title,
@@ -7994,6 +8019,7 @@ function DailyTripEditModal({
         }}
       >
         <Field label="عنوان الرحلة" value={title} onChange={setTitle} />
+        <RouteCitiesField value={routeCities} onChange={setRouteCities} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
             <label className="text-xs font-bold mb-1 block">مدينة الانطلاق</label>
@@ -8229,6 +8255,7 @@ function WeeklyTripEditModal({
   onSave: (w: WeeklyTrip) => void;
 }) {
   const [title, setTitle] = useState(trip.trip_title || trip.title || "");
+  const [routeCities, setRouteCities] = useState<string[]>(readRouteCities((trip as any).route_cities));
   const [multiDestinations, setMultiDestinations] = useState<string[]>(trip.destinations || (trip.destination ? trip.destination.split(" + ") : ["أوباري"]));
   const [departureCity, setDepartureCity] = useState(trip.departure_city || "طرابلس");
   const [price, setPrice] = useState(String(trip.seat_per_price));
@@ -8400,6 +8427,7 @@ function WeeklyTripEditModal({
 
           onSave({
             ...trip,
+            route_cities: routeCities,
             trip_title: title,
             title,
             destinations: multiDestinations,
@@ -8429,6 +8457,7 @@ function WeeklyTripEditModal({
         }}
       >
         <Field label="عنوان الرحلة متعددة الأيام" value={title} onChange={setTitle} />
+        <RouteCitiesField value={routeCities} onChange={setRouteCities} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
             <label className="text-xs font-bold mb-1 block">مدينة الانطلاق</label>

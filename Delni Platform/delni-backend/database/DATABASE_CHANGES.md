@@ -58,7 +58,7 @@ php artisan migrate
 |---|---|
 | `event_id` | المفتاح الأساسي |
 | `title`، `event_type`، `description` | الاسم والنوع (معرض، مهرجان، حفل…) والوصف |
-| `city`، `venue_name`، `address`، `google_maps_url` | المكان |
+| `city`، `venue_name`، `google_maps_url` | المكان (حُذف `address` في 18 ديسمبر، انظري القسم 8) |
 | `start_date`، `end_date` | مدة الفعالية |
 | `opening_time`، `closing_time`، `closed_day` | المواعيد اليومية |
 | `organizer_id` | يرتبط بـ `event_organizers` (القسم 4) |
@@ -214,4 +214,31 @@ php artisan migrate
 
 ```
 php artisan migrate --path=database/migrations/2026_12_17_000000_rename_weekly_trip_tables_to_multi_day.php
+```
+
+## 8. حذف حقل «العنوان» من الفعاليات (18 ديسمبر)
+
+حُذف العمود `address` من جدول `events`، ومعه حقل «العنوان» في نموذج طلب الفعالية، لأن اسم المكان والمدينة ورابط الخريطة تكفي لتحديد مكان الفعالية. كان العمود فارغاً عند حذفه.
+
+شغّلي `delniDatabase/upgrade_2026-12-18.sql` مرة واحدة على `DelniDB`، أو هذا الأمر وحده من داخل `delni-backend`:
+
+```
+php artisan migrate --path=database/migrations/2026_12_18_000000_drop_address_from_events.php
+```
+
+## 9. خط سير الرحلة: المدن بالترتيب (19 ديسمبر)
+
+جدولان جديدان، صف لكل مدينة، بالترتيب الذي تمر به الرحلة. يكتبها الأدمن في حقل «خط سير الرحلة» عند إنشاء الرحلة أو تعديلها، وتظهر في صفحة الرحلة تحت خريطة المسار هكذا: «طرابلس ← غريان ← غدامس».
+
+| الجدول | يرتبط بـ | الحقول |
+|---|---|---|
+| `daily_trip_cities` | `daily_trips` | `daily_trip_id`، `city_order`، `city_name` |
+| `multi_day_trip_cities` | `multi_day_trips` | `weekly_trip_id`، `city_order`، `city_name` |
+
+المفتاح الأساسي هو (معرّف الرحلة، `city_order`)، وتُحذف مدن الرحلة مع حذف الرحلة. الـ API يرسلها في `route_cities` (قائمة أسماء).
+
+شغّلي `delniDatabase/upgrade_2026-12-19.sql` مرة واحدة على `DelniDB`، أو من داخل `delni-backend`:
+
+```
+php artisan migrate --path=database/migrations/2026_12_19_000000_create_trip_cities_tables.php
 ```

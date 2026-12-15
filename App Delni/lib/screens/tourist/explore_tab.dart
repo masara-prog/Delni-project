@@ -10,7 +10,6 @@ import '../../widgets/common.dart';
 import '../../widgets/states.dart';
 import 'detail_screens.dart';
 import '../../widgets/motion.dart';
-import '../../widgets/perks_dialog.dart';
 import 'trip_details_screen.dart';
 
 /// Browse the platform catalog: trips, landmarks, hotels, restaurants, malls and guides.
@@ -24,12 +23,6 @@ class ExploreTab extends StatefulWidget {
 class _ExploreTabState extends State<ExploreTab> with SingleTickerProviderStateMixin {
   late final TabController _tabs;
   late final ValueNotifier<int> _section;
-  late final CatalogStore _catalog;
-  late final ValueNotifier<int> _shellTab;
-
-  /// The discount offer opens every time the hotels or restaurants list is opened; this remembers that it was
-  /// already shown for the visit in progress (it resets when the tourist moves to another tab).
-  final Set<int> _perksShown = {};
 
   @override
   void initState() {
@@ -39,55 +32,10 @@ class _ExploreTabState extends State<ExploreTab> with SingleTickerProviderStateM
     _section.addListener(_syncSection);
     _tabs.addListener(() {
       if (!_tabs.indexIsChanging) {
+        // Each section shows its own offers at the bottom of the screen (ShellOfferAds)
         _section.value = _tabs.index;
-        // Leaving hotels or restaurants: the offer opens again on the next visit
-        _perksShown.removeWhere((i) => i != _tabs.index);
-        _maybeShowPerks();
       }
     });
-    _catalog = AppScope.read(context).catalog;
-    _catalog.addListener(_maybeShowPerks);
-    _shellTab = AppScope.read(context).touristTab..addListener(_onShellTab);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowPerks());
-  }
-
-  /// Hotels (2) and restaurants (3): the first visit in a session opens the Delni discount offer,
-  /// once the list has loaded so it can name the real partners.
-  // Coming back to «استكشف» on hotels or restaurants opens the offer again
-  void _onShellTab() {
-    if (_shellTab.value != 1) {
-      _perksShown.clear();
-    } else {
-      _maybeShowPerks();
-    }
-  }
-
-  void _maybeShowPerks() {
-    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false) || _shellTab.value != 1) return;
-    final i = _tabs.index;
-    if ((i != 2 && i != 3) || _perksShown.contains(i)) return;
-    final List<PerkPlace>? places = i == 2
-        ? _catalog.hotels
-            ?.map((h) => PerkPlace(
-                  name: h.name,
-                  city: h.city,
-                  image: h.imageUrl,
-                  discount: h.discountPercentage,
-                  onOpen: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => HotelDetailsScreen(hotel: h))),
-                ))
-            .toList()
-        : _catalog.restaurants
-            ?.map((r) => PerkPlace(
-                  name: r.name,
-                  city: r.city,
-                  image: r.imageUrl,
-                  discount: r.discountPercentage,
-                  onOpen: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RestaurantDetailsScreen(restaurant: r))),
-                ))
-            .toList();
-    if (places == null) return;
-    _perksShown.add(i);
-    showDelniPerks(context, hotels: i == 2, places: places);
   }
 
   void _syncSection() {
@@ -97,8 +45,6 @@ class _ExploreTabState extends State<ExploreTab> with SingleTickerProviderStateM
   @override
   void dispose() {
     _section.removeListener(_syncSection);
-    _catalog.removeListener(_maybeShowPerks);
-    _shellTab.removeListener(_onShellTab);
     _tabs.dispose();
     super.dispose();
   }

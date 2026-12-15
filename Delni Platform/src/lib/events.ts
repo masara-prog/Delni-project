@@ -23,7 +23,6 @@ export type DelniEvent = {
   description: string;
   city: string;
   venue_name: string;
-  address?: string | null;
   google_maps_url?: string | null;
   start_date: string;
   end_date: string;

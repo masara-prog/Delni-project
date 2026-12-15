@@ -12,6 +12,7 @@ import '../../widgets/delni_image.dart';
 import '../../widgets/motion.dart';
 import '../shared/login_prompt.dart';
 import 'detail_widgets.dart';
+import '../../widgets/discount_tag.dart';
 
 /* Promotions and events approved by the admin, and their tickets (paid in cash at the entrance). */
 
@@ -249,7 +250,7 @@ class EventCard extends StatelessWidget {
                     PositionedDirectional(
                       top: 10,
                       end: 10,
-                      child: _Pill(icon: Icons.local_offer_rounded, label: context.tr('خصم ${e.discount}%', '${e.discount}% off'), bg: AppColors.brandOrange, fg: Colors.white),
+                      child: DiscountTag(percent: e.discount),
                     ),
                   PositionedDirectional(
                     bottom: 10,

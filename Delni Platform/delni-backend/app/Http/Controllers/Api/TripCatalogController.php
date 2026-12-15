@@ -66,7 +66,8 @@ class TripCatalogController extends Controller
         $stats = $this->tripStats('reviews_daily_trips', 'bookings_daily', 'daily_trip_id', $ids);
 
         $offers = $this->runningOffers('offers_daily_trips', 'daily_trip_id', 'percent_discount', $ids);
-        $data = $trips->map(function ($dt) use ($stations, $days, $places, $stats, $models, $offers) {
+        $cities = $this->routeCitiesOf('daily_trip_cities', 'daily_trip_id', $ids);
+        $data = $trips->map(function ($dt) use ($stations, $days, $places, $stats, $models, $offers, $cities) {
             // Seats are per run date: the trip stays bookable while any of this month's dates has a free seat
             // (a full date is closed on its own in the booking window)
             $openDates = $models[$dt->daily_trip_id]->openDates();
@@ -93,6 +94,7 @@ class TripCatalogController extends Controller
                 'place_ids' => array_column($tripPlaces, 'place_id'),
                 'places' => $tripPlaces,
                 'active_offer' => $offers[$dt->daily_trip_id] ?? null,
+                'route_cities' => $cities[$dt->daily_trip_id] ?? [],
                 'destinations' => array_column($tripPlaces, 'place_name'),
                 'open_dates' => $openDates,
                 'blocked_dates' => $models[$dt->daily_trip_id]->guideBusyDates(),
@@ -181,6 +183,7 @@ class TripCatalogController extends Controller
         }
         // A new guide, or new days for the same guide, must suit the guide (leave, licence, working days)
         $stations = $this->stationRows($request);
+        $routeCities = $this->routeCities($request);
         $placeIds = $this->placeIds($request);
         $guideChanged = !$existing || $guide !== $existing->guide_license_number;
         $warning = null;
@@ -241,13 +244,14 @@ class TripCatalogController extends Controller
 
         // Pictures are rows of daily_trip_photos, not columns of the trip
         [$values, $photoRows] = PhotoSlots::split('daily', $values);
-        DB::transaction(function () use ($id, $values, $photoRows, $existing, $days, $stations, $placeIds, $plate, $guide, $sentToGuide) {
+        DB::transaction(function () use ($id, $values, $photoRows, $existing, $days, $stations, $routeCities, $placeIds, $plate, $guide, $sentToGuide) {
             if (!$existing || $values) {
                 $existing
                     ? DB::table('daily_trips')->where('daily_trip_id', $id)->update($values)
                     : DB::table('daily_trips')->insert($values + ['daily_trip_id' => $id]);
             }
             PhotoSlots::replace('daily', $id, $photoRows);
+            $this->saveRouteCities('daily_trip_cities', 'daily_trip_id', $id, $routeCities);
 
             if ($days !== null) {
                 DB::table('daily_trip_days')->where('daily_trip_id', $id)->delete();
@@ -412,7 +416,8 @@ class TripCatalogController extends Controller
         $stats = $this->tripStats('reviews_multi_day_trips', 'bookings_multi_day', 'weekly_trip_id', $ids);
 
         $offers = $this->runningOffers('offers_multi_day_trips', 'weekly_trip_id', 'discount_percentage', $ids);
-        $data = $trips->map(function ($wt) use ($stations, $places, $hotels, $restaurants, $stats, $offers) {
+        $cities = $this->routeCitiesOf('multi_day_trip_cities', 'weekly_trip_id', $ids);
+        $data = $trips->map(function ($wt) use ($stations, $places, $hotels, $restaurants, $stats, $offers, $cities) {
             $tripStations = ($stations[$wt->weekly_trip_id] ?? collect())->values();
             $itinerary = $tripStations->map(fn ($s) => [
                 'time' => 'اليوم ' . $s->day_number, 'title' => $s->station_title, 'desc' => $s->station_desc ?? '',
@@ -429,6 +434,7 @@ class TripCatalogController extends Controller
                 'place_ids' => array_column($tripPlaces, 'place_id'),
                 'places' => $tripPlaces,
                 'active_offer' => $offers[$wt->weekly_trip_id] ?? null,
+                'route_cities' => $cities[$wt->weekly_trip_id] ?? [],
                 'destinations' => array_column($tripPlaces, 'place_name'),
                 'hotel_ids' => array_column($tripHotels, 'hotel_id'),
                 'hotels' => $tripHotels,
@@ -558,6 +564,7 @@ class TripCatalogController extends Controller
             return $this->error("عدد محطات الرحلة متعددة الأيام يجب أن يساوي عدد أيامها ({$days} أيام = {$days} محطات)، والمرسل " . count($stations) . ' محطات.', 422);
         }
         $placeIds = $this->placeIds($request);
+        $routeCities = $this->routeCities($request);
         $hotelIds = $request->has('hotel_ids') || $request->has('hotel_id')
             ? DB::table('hotels')->whereIn('hotel_id', (array) ($request->input('hotel_ids') ?? [$request->input('hotel_id')]))->pluck('hotel_id')->all()
             : null;
@@ -566,12 +573,13 @@ class TripCatalogController extends Controller
             : null;
 
         [$values, $photoRows] = PhotoSlots::split('weekly', $values);
-        DB::transaction(function () use ($id, $values, $photoRows, $existing, $stations, $placeIds, $hotelIds, $restaurantIds, $plate, $guide, $sentToGuide) {
+        DB::transaction(function () use ($id, $values, $photoRows, $existing, $stations, $routeCities, $placeIds, $hotelIds, $restaurantIds, $plate, $guide, $sentToGuide) {
             if (!$existing || $values) {
                 $existing
                     ? DB::table('multi_day_trips')->where('weekly_trip_id', $id)->update($values)
                     : DB::table('multi_day_trips')->insert($values + ['weekly_trip_id' => $id]);
             }
+            $this->saveRouteCities('multi_day_trip_cities', 'weekly_trip_id', $id, $routeCities);
             PhotoSlots::replace('weekly', $id, $photoRows);
 
             if ($stations !== null) {

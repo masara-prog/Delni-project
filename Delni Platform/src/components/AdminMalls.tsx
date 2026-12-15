@@ -34,13 +34,19 @@ const LETTERS = /\p{L}{2,}/u;
  */
 export function AdminMallsSection({
   renderMapPicker,
+  newRequest = 0,
 }: {
+  /** Goes up when the overview's "إضافة مول" quick action is pressed: the add form opens */
+  newRequest?: number;
   // The dashboard's own map picker, so the mall's location is picked the same way as a company's
   renderMapPicker: (props: { city: string; currentUrl: string; onSelect: (url: string) => void; onClose: () => void }) => ReactNode;
 }) {
   const [malls, setMalls] = useState<Mall[] | null>(null);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Mall | "new" | null>(null);
+  useEffect(() => {
+    if (newRequest > 0) setEditing("new");
+  }, [newRequest]);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = () =>

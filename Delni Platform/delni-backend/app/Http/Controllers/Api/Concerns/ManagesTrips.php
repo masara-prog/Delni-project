@@ -62,6 +62,60 @@ trait ManagesTrips
     }
 
     /**
+     * The trip's route as city names, in travel order, from route_cities[] (or a text with the cities separated by
+     * commas, arrows or new lines). Empty names and a city repeated right after itself are dropped.
+     * Returns null when the request says nothing about the route, so an edit keeps the saved cities.
+     */
+    private function routeCities(Request $request): ?array
+    {
+        if (!$request->has('route_cities')) {
+            return null;
+        }
+        $raw = $request->input('route_cities');
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : preg_split('/\s*(?:,|،|←|→|->|<-|\n)\s*/u', $raw);
+        }
+        $cities = [];
+        foreach ((array) $raw as $city) {
+            $city = mb_substr(trim(preg_replace('/\s+/u', ' ', (string) $city)), 0, 100);
+            if ($city !== '' && end($cities) !== $city) {
+                $cities[] = $city;
+            }
+        }
+        return array_slice($cities, 0, 30);
+    }
+
+    /** Saves a trip's route cities (rows of daily_trip_cities / multi_day_trip_cities), replacing the old ones */
+    private function saveRouteCities(string $table, string $key, string $tripId, ?array $cities): void
+    {
+        if ($cities === null || !$this->hasRouteCityTable($table)) {
+            return;
+        }
+        DB::table($table)->where($key, $tripId)->delete();
+        foreach ($cities as $i => $city) {
+            DB::table($table)->insert([$key => $tripId, 'city_order' => $i + 1, 'city_name' => $city]);
+        }
+    }
+
+    /** The route city tables arrive with upgrade_2026-12-19.sql: until it is run, trips work without them */
+    private function hasRouteCityTable(string $table): bool
+    {
+        static $known = [];
+        return $known[$table] ??= \Illuminate\Support\Facades\Schema::hasTable($table);
+    }
+
+    /** The route cities of the listed trips, in order: [trip id => [city, ...]] */
+    private function routeCitiesOf(string $table, string $key, array $ids): array
+    {
+        if (!$ids || !$this->hasRouteCityTable($table)) {
+            return [];
+        }
+        return DB::table($table)->whereIn($key, $ids)->orderBy('city_order')->get()
+            ->groupBy($key)->map(fn ($rows) => $rows->pluck('city_name')->values()->all())->all();
+    }
+
+    /**
      * Registered landmark ids from place_ids[] / places[] / destinations[] (ids or exact landmark names).
      * Unknown values are ignored, as the bridge did; returns null when nothing about places was sent.
      */

@@ -173,6 +173,8 @@ class Trip {
   final TripOffer? activeOffer;
   final List<TripPlace> places;
   final List<ItineraryStep> itinerary;
+  /// «خط سير الرحلة»: the cities the admin typed, in order (empty until set).
+  final List<String> routeCities;
   final List<String> days;
   final List<String> destinations;
   final List<String> hotelNames;
@@ -221,6 +223,7 @@ class Trip {
     this.activeOffer,
     this.places = const [],
     this.itinerary = const [],
+    this.routeCities = const [],
     this.days = const [],
     this.destinations = const [],
     this.hotelNames = const [],
@@ -305,6 +308,7 @@ class Trip {
       activeOffer: TripOffer.fromJson(j['active_offer']),
       places: jMaps(j['places']).map(TripPlace.fromJson).toList(),
       itinerary: jMaps(j['itinerary_steps'] ?? j['stations']).map(ItineraryStep.fromJson).toList(),
+      routeCities: jStrings(j['route_cities']),
       days: jStrings(j['days']),
       destinations: jStrings(j['destinations']),
       hotelNames: jMaps(j['hotels']).map((h) => jStr(h['hotel_name'])).where((s) => s.isNotEmpty).toList(),

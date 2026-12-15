@@ -28,11 +28,11 @@ class TripDetailsScreen extends StatelessWidget {
     final offerNow = t.offerAppliesNow;
     return Scaffold(
       backgroundColor: Colors.white,
-      body: CustomScrollView(
+      body: Stack(
+        children: [
+          CustomScrollView(
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
-          // Hotels, restaurants and malls near the trip's stops open in a sheet each time the trip is opened
-          SliverToBoxAdapter(child: TripNearbyLauncher(trip: t)),
           DetailHeader(photos: t.photos, title: t.title, action: FavoriteHeart(type: FavoriteHeart.tripType(t), itemId: t.id, size: 40)),
           SliverToBoxAdapter(
             child: Padding(
@@ -55,6 +55,7 @@ class TripDetailsScreen extends StatelessWidget {
                   Text(t.title, style: AppText.h1),
                   const SizedBox(height: Gap.lg),
                   _FactsRow(trip: t),
+                  _RouteCitiesLine(trip: t),
                   if (t.activeOffer != null) ...[const SizedBox(height: Gap.lg), OfferCard(offer: t.activeOffer!)],
                   if (t.description.isNotEmpty) ...[
                     DetailSection(title: context.tr('عن الرحلة', 'About the trip')),
@@ -109,6 +110,10 @@ class TripDetailsScreen extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+          // Hotels, restaurants and malls near the trip's stops, one calm card at a time above the booking bar
+          PositionedDirectional(start: 12, end: 12, bottom: 12, child: TripNearbyLauncher(trip: t)),
         ],
       ),
       bottomNavigationBar: BookingBar(
@@ -1552,6 +1557,36 @@ class _Stepper extends StatelessWidget {
         SizedBox(width: 44, child: Text('$value', textAlign: TextAlign.center, style: AppText.h2)),
         btn(Icons.add_rounded, onPlus),
       ],
+    );
+  }
+}
+
+/// The trip's route in one line: city ← city ← city, under the facts row.
+/// The admin's «خط سير الرحلة» if set, else the landmarks the trip visits.
+class _RouteCitiesLine extends StatelessWidget {
+  final Trip trip;
+  const _RouteCitiesLine({required this.trip});
+
+  @override
+  Widget build(BuildContext context) {
+    final cities = trip.routeCities.length > 1 ? trip.routeCities : trip.places.map((p) => p.name).where((n) => n.isNotEmpty).toList();
+    if (cities.length < 2) return const SizedBox.shrink();
+    final isAr = Directionality.of(context) == TextDirection.rtl;
+    final style = AppText.body.copyWith(fontWeight: FontWeight.w800, color: AppColors.navy);
+    return Padding(
+      padding: const EdgeInsets.only(top: Gap.lg),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (var i = 0; i < cities.length; i++) ...[
+            Text(cities[i], style: style),
+            if (i < cities.length - 1)
+              Icon(isAr ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded, size: 18, color: AppColors.brandOrange),
+          ],
+        ],
+      ),
     );
   }
 }

@@ -7,7 +7,6 @@ import { Footer } from "@/components/Footer";
 import { HotelDetailsModal, type HotelData } from "@/components/HotelDetailsModal";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { apiGetHotels } from "@/lib/api";
-import { DelniPerksPopup } from "@/components/DelniPerksPopup";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { NearbyBar } from "@/components/NearbyBar";
 import { formatDistance, orderByDistance, useNearby } from "@/lib/nearby";
@@ -1229,9 +1228,9 @@ function HotelsPage() {
             </p>
           </div>
 
-          {/* Categories Grid (2 cards per row) OR Full-width Expanded Card when selected */}
+          {/* Categories Grid (four tiles side by side, like the restaurants page) OR Full-width Expanded Card when selected */}
           {propertyType === "none" ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 {
                   id: "hotel",
@@ -1265,18 +1264,28 @@ function HotelsPage() {
                   badge: isAr ? "تخييم وسفاري" : "Desert Safari",
                   badgeBg: "bg-amber-700",
                 },
-              ].map((prop) => (
+              ].map((prop, propIndex) => (
                 <div
                   key={prop.id}
                   onClick={() => setPropertyType(prop.id)}
-                  className="group relative h-60 sm:h-64 rounded-3xl overflow-hidden shadow-md hover:shadow-md transition duration-300 cursor-pointer border border-slate-200 hover:border-[#D96B27] flex flex-col justify-between p-5"
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setPropertyType(prop.id);
+                    }
+                  }}
+                  style={{ animationDelay: `${propIndex * 70}ms` }}
+                  className="animate-fade-up group relative h-64 sm:h-80 rounded-3xl overflow-hidden cursor-pointer select-none flex flex-col justify-between p-4 sm:p-5 outline-none focus-visible:ring-4 focus-visible:ring-[#00736F]/40"
                 >
                   <img
                     src={prop.img}
                     alt={prop.title}
-                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 brightness-100"
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-700"
+                    style={{ transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)" }}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10 pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
 
                   {/* Top Badge */}
                   <div className="relative z-10 flex items-center justify-between">
@@ -1287,7 +1296,7 @@ function HotelsPage() {
 
                   {/* Bottom Text */}
                   <div className="relative z-10 text-white space-y-1">
-                    <h4 className="font-black text-xl group-hover:text-amber-300 transition-colors leading-snug drop-shadow-sm">
+                    <h4 className="font-black text-xl sm:text-2xl group-hover:text-amber-300 transition-colors leading-snug drop-shadow-sm">
                       {prop.title}
                     </h4>
                     <div className="text-xs text-white/90 font-bold">
@@ -1672,21 +1681,6 @@ function HotelsPage() {
         }}
       />
 
-      <DelniPerksPopup
-        kind="hotel"
-        ready={hotelsLoaded}
-        places={hotels
-          .filter((h) => h.partnership_status !== "موقوف")
-          .map((h) => ({ id: String(h.id), name: h.name, city: h.city, photo: h.photos[0] || "/assets/ai_hotel.jpg", discountPct: h.discountPct || 0 , mapsUrl: h.mapsQuery }))}
-        onOpenPlace={(id) => {
-          const found = hotels.find((h) => String(h.id) === id);
-          if (found) setSelectedHotel(found);
-        }}
-        onShowDiscounts={() => {
-          setPropertyType("all");
-          scrollToListing();
-        }}
-      />
 
       <Footer />
     </div>

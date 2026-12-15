@@ -6,6 +6,7 @@ import 'account_tab.dart';
 import 'bookings_tab.dart';
 import 'explore_tab.dart';
 import 'home_tab.dart';
+import 'offer_ads_host.dart';
 
 /// Tourist (and visitor) area: Home, Explore, My bookings, Account.
 class TouristShell extends StatefulWidget {
@@ -34,9 +35,15 @@ class _TouristShellState extends State<TouristShell> {
           if (!didPop) state.touristTab.value = 0;
         },
         child: Scaffold(
-          body: FadeIndexedStack(
-            index: tab,
-            children: const [HomeTab(), ExploreTab(), BookingsTab(), AccountTab()],
+          body: Stack(
+            children: [
+              FadeIndexedStack(
+                index: tab,
+                children: const [HomeTab(), ExploreTab(), BookingsTab(), AccountTab()],
+              ),
+              // Offers and discounts of the screen in view, one calm card at a time
+              const PositionedDirectional(start: 12, end: 12, bottom: 12, child: ShellOfferAds()),
+            ],
           ),
           bottomNavigationBar: DelniNavBar(
             index: tab,

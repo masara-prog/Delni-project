@@ -70,7 +70,7 @@ type Errors = Record<string, string>;
 function EventRequestPage() {
   const today = libyaToday();
   const [f, setF] = useState({
-    title: "", event_type: "", description: "", city: "", venue_name: "", address: "", google_maps_url: "",
+    title: "", event_type: "", description: "", city: "", venue_name: "", google_maps_url: "",
     start_date: today, end_date: today, opening_time: "", closing_time: "", closed_day: "",
     organizer_name: "", organizer_type: "", contact_person: "", contact_phone: "", contact_email: "", license_number: "",
     proposed_discount: 10, website_check: "",
@@ -278,7 +278,6 @@ function EventRequestPage() {
               <Field label="المكان" required error={err("venue_name")}>
                 <input data-field="venue_name" className={input(err("venue_name"))} value={f.venue_name} onChange={set("venue_name")} onBlur={touch("venue_name")} placeholder="مثال: قصر الملك" maxLength={200} />
               </Field>
-              <Field label="العنوان"><input className={input()} value={f.address} onChange={set("address")} maxLength={300} /></Field>
               <Field label="رابط خرائط Google" error={err("google_maps_url")} hint="انسخ الرابط من زر «مشاركة» في خرائط Google.">
                 <input data-field="google_maps_url" className={`${input(err("google_maps_url"))} font-mono text-xs`} dir="ltr" value={f.google_maps_url} onChange={set("google_maps_url")} onBlur={touch("google_maps_url")} placeholder="https://maps.app.goo.gl/…" maxLength={500} />
               </Field>

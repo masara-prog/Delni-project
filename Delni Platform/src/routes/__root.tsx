@@ -1,3 +1,4 @@
+import { OfferAds } from "@/components/OfferAds";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -297,6 +298,7 @@ function RootComponent() {
         <FloatingChat />
         <FloatingSupport />
         <PlatformAlert />
+        <OfferAds />
       </LanguageProvider>
     </QueryClientProvider>
   );

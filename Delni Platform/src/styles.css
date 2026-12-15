@@ -498,3 +498,18 @@ html[dir="ltr"] select:not([dir]) { text-align: left; }
 /* A row that knows its registration order (data-row-no, first registered = 1) shows that number instead */
 .dash-content table tbody tr[data-row-no]::before { content: attr(data-row-no); }
 .dash-content table tbody tr:has(> td[colspan])::before { content: ""; }
+
+/* Offer and discount cards in the bottom right corner of the public pages (OfferAds): each comes up from the bottom */
+@keyframes offer-ad-in {
+  from { opacity: 0; transform: translateY(120%) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.offer-ads { scrollbar-width: none; }
+.offer-ads::-webkit-scrollbar { display: none; }
+.offer-ad { animation: offer-ad-in 520ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
+/* The top card leaving when the cards take turns */
+@keyframes offer-ad-leave {
+  to { opacity: 0; transform: translateY(-40px) scale(0.92); }
+}
+.offer-ad-leave { animation: offer-ad-leave 420ms cubic-bezier(0.4, 0, 0.6, 1) forwards; }
+@media (prefers-reduced-motion: reduce) { .offer-ad, .offer-ad-leave { animation: none; } }

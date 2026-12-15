@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Clock, ExternalLink, MapPin, Navigation, Route } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock, ExternalLink, MapPin, Navigation, Route } from "lucide-react";
 import { distanceKm, findCity, type LatLng } from "@/lib/nearby";
 
 export type TripRoute = {
@@ -69,7 +69,18 @@ export function formatDuration(minutes: number, isAr: boolean): string {
   return [hours, mins].filter(Boolean).join(" و");
 }
 
-export function TripRouteMap({ route, isAr, roundTrip = true }: { route?: TripRoute; isAr: boolean; roundTrip?: boolean }) {
+export function TripRouteMap({
+  route,
+  isAr,
+  roundTrip = true,
+  cities = [],
+}: {
+  route?: TripRoute;
+  isAr: boolean;
+  roundTrip?: boolean;
+  /** «خط سير الرحلة» typed by the admin; when empty the line under the map names the stops on the map */
+  cities?: string[];
+}) {
   const { start, stops } = useMemo(() => (route ? buildRoute(route) : { start: null, stops: [] }), [route]);
   if (!route || (!start && stops.length === 0)) return null;
 
@@ -92,6 +103,8 @@ export function TripRouteMap({ route, isAr, roundTrip = true }: { route?: TripRo
 
   const isEnd = (i: number) => roundTrip && !!start && i === path.length - 1;
   const roundKm = Math.round(km / 5) * 5;
+  const line = cities.length > 1 ? cities : path.map((p) => p.name);
+  const Arrow = isAr ? ArrowLeft : ArrowRight;
   const dur = (m: number) => (isAr ? `نحو ${formatDuration(m, true)}` : `about ${formatDuration(m, false)}`);
   const stats = path.length >= 2
     ? [
@@ -119,6 +132,18 @@ export function TripRouteMap({ route, isAr, roundTrip = true }: { route?: TripRo
         </a>
       </div>
 
+      {/* The route in one line: city ← city ← city (the admin's «خط سير الرحلة», else the stops on the map) */}
+      {line.length > 1 && (
+        <ol className="-mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm font-black text-[#0F172A]" aria-label={isAr ? "خط سير الرحلة" : "Trip route"}>
+          {line.map((name, i) => (
+            <li key={`${name}-${i}`} className="flex items-center gap-2">
+              <span>{name}</span>
+              {i < line.length - 1 && <Arrow className="w-4 h-4 text-[#D96B27] shrink-0" aria-hidden="true" />}
+            </li>
+          ))}
+        </ol>
+      )}
+
       {stats.length > 0 && (
         <dl className="grid grid-cols-3 rounded-2xl border border-slate-200 bg-white divide-x divide-x-reverse divide-slate-200">
           {stats.map(({ icon: Icon, label, value }) => (
@@ -133,49 +158,14 @@ export function TripRouteMap({ route, isAr, roundTrip = true }: { route?: TripRo
         </dl>
       )}
 
-      <div className="grid lg:grid-cols-[minmax(0,15rem)_1fr] gap-4">
-        {/* The stops in order, one under the other, with the driving time between them */}
-        <ol className="space-y-0" aria-label={isAr ? "محطات المسار بالترتيب" : "Route stops in order"}>
-          {path.map((p, i) => {
-            const edge = i === 0 || isEnd(i);
-            return (
-              <li key={`${p.name}-${i}`} className="flex gap-3">
-                <div className="flex flex-col items-center">
-                  <span
-                    className={`w-7 h-7 rounded-full grid place-items-center shrink-0 ${
-                      edge ? "bg-[#00736F] text-white" : "bg-white text-[#00736F] border-2 border-[#00736F]"
-                    }`}
-                  >
-                    {i === 0 ? <Navigation className="w-3.5 h-3.5" aria-hidden="true" /> : <MapPin className="w-3.5 h-3.5" aria-hidden="true" />}
-                  </span>
-                  {i < path.length - 1 && <span className="w-px flex-1 min-h-6 border-r-2 border-dashed border-slate-300 my-1" />}
-                </div>
-                <div className={i < path.length - 1 ? "pb-2" : ""}>
-                  <div className="text-[11px] font-bold text-slate-500 leading-none mt-1">
-                    {i === 0 ? (isAr ? "الانطلاق" : "Start") : isEnd(i) ? (isAr ? "العودة" : "Return") : isAr ? `المحطة ${i}` : `Stop ${i}`}
-                  </div>
-                  <div className="text-sm font-black text-[#0F172A] mt-1">{p.name}</div>
-                  {i < path.length - 1 && (
-                    <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-500">
-                      <Clock className="w-3 h-3" aria-hidden="true" />
-                      {dur(legMinutes[i])}
-                    </div>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-
-        <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
-          <iframe
-            title={isAr ? "خريطة مسار الرحلة" : "Trip route map"}
-            src={embed}
-            className="w-full h-72 sm:h-80 lg:h-full lg:min-h-80"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
-        </div>
+      <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+        <iframe
+          title={isAr ? "خريطة مسار الرحلة" : "Trip route map"}
+          src={embed}
+          className="w-full h-72 sm:h-96"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+        />
       </div>
 
       <p className="text-[11px] text-slate-500 leading-relaxed">

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { TripRouteMap, type TripRoute } from "@/components/TripRouteMap";
+import { readRouteCities } from "@/components/RouteCities";
 import { useMemo, useState, useRef, useEffect } from "react";
 import heroImg from "@/assets/hero-leptis.jpg";
 import destLeptisTheater from "@/assets/dest-leptis-theater.jpg";
@@ -224,6 +225,8 @@ export type DailyTrip = {
   };
   itinerary_steps?: Array<{ time: string; title: string; desc: string }>;
   route?: TripRoute;
+  /** «خط سير الرحلة»: the cities in travel order, typed by the admin */
+  routeCities?: string[];
   accommodation?: string;
   price: number;
   rating: number;
@@ -282,6 +285,8 @@ export type WeeklyTrip = {
   };
   itinerary_steps?: Array<{ time: string; title: string; desc: string }>;
   route?: TripRoute;
+  /** «خط سير الرحلة»: the cities in travel order, typed by the admin */
+  routeCities?: string[];
   rating: number;
   reviews: number;
 };
@@ -1058,7 +1063,7 @@ function TripDetailsView({
             {/* The route on Google Maps: from the departure office through the trip's landmarks and back (daily and weekly) */}
             {"route" in trip && trip.route && (
               <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E8E2D6]">
-                <TripRouteMap route={trip.route} isAr={isAr} />
+                <TripRouteMap route={trip.route} isAr={isAr} cities={"routeCities" in trip ? trip.routeCities ?? [] : []} />
               </div>
             )}
 
@@ -2046,6 +2051,7 @@ function TripsPage() {
             } : undefined,
             itinerary_steps: t.itinerary_steps,
             route: tripRouteFromRow(t),
+            routeCities: readRouteCities(t.route_cities),
             accommodation: "رحلة يومية — عودة مساءً",
             price: Number(t.price_per_seat) || 120,
             rating: Number(t.rating_avg) || 0,
@@ -2097,6 +2103,7 @@ function TripsPage() {
             } : undefined,
             itinerary_steps: t.itinerary_steps,
             route: tripRouteFromRow(t),
+            routeCities: readRouteCities(t.route_cities),
             rating: Number(t.rating_avg) || 0,
             reviews: Number(t.reviews_count) || 0,
           };

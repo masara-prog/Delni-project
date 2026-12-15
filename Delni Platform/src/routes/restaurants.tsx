@@ -5,7 +5,6 @@ import { Footer } from "@/components/Footer";
 import { useLanguage } from "@/lib/i18n";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { RestaurantDetailsModal } from "@/components/RestaurantDetailsModal";
-import { DelniPerksPopup } from "@/components/DelniPerksPopup";
 import { apiGetRestaurants } from "@/lib/api";
 import { Search, MapPin, X, UtensilsCrossed, Clock, Heart, Phone, ChevronLeft, SearchX, ArrowUpDown, LocateFixed, BadgePercent, Star, Loader2 } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
@@ -1457,22 +1456,6 @@ function RestaurantsPage() {
         }}
       />
 
-      <DelniPerksPopup
-        kind="restaurant"
-        ready={restaurantsLoaded}
-        places={restaurants
-          .filter((r) => r.partnership_status !== "موقوف")
-          .map((r) => ({ id: String(r.id), name: r.name, city: r.city, photo: r.photos[0], discountPct: r.discountPct ?? 0 , mapsUrl: r.mapsQuery }))}
-        onOpenPlace={(id) => {
-          const found = restaurants.find((r) => String(r.id) === id);
-          if (found) setSelectedRest(found);
-        }}
-        onShowDiscounts={() => {
-          if (restaurants.some((r) => (r.discountPct ?? 0) > 0)) setOnlyDiscount(true);
-          setSelectedCategory("all");
-          scrollToResults();
-        }}
-      />
 
       <Footer />
     </div>

@@ -29,7 +29,6 @@ import transportHero from "@/assets/transport-hero.jpg";
 import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
 import { EventsStrip } from "@/components/EventsStrip";
-import { HomeOffersPopup } from "@/components/HomeOffersPopup";
 import { getStoredSession, clearStoredSession, laravelRequest } from "@/lib/api";
 
 
@@ -115,7 +114,6 @@ function HomePage() {
         <Hero />
         <TrustStrip />
         <EventsStrip />
-        <HomeOffersPopup />
         <HowItWorks />
         <WhyUs />
         <CTABanner />
