@@ -1,4 +1,4 @@
-import { platformConfirm } from "@/components/PlatformAlert";
+import { platformConfirm, platformNotify } from "@/components/PlatformAlert";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useRef, type ReactNode } from "react";
 import { Printer, Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
@@ -952,6 +952,7 @@ function AdminDashboard() {
     };
     setCompanies((prev) => [mapped, ...prev]);
     setShowAddCompany(false);
+    platformNotify(`تمت إضافة شركة النقل (${mapped.name}) بنجاح.`);
     return null;
   };
   const handleUpdateCompany = async (updated: Company): Promise<{ message: string; blockingTrips?: BlockingGuideTrip[] } | null> => {
@@ -959,6 +960,7 @@ function AdminDashboard() {
     if (!result.ok) return { message: result.error, blockingTrips: result.blocking_trips };
     setCompanies((prev) => prev.map(c => c.contract_number === updated.contract_number ? updated : c));
     setEditingCompany(null);
+    platformNotify(`تم حفظ تعديلات شركة النقل (${updated.name || updated.contract_number}) بنجاح.`);
     return null;
   };
   // Returns null when saved, or the error + any blocking trips when not
@@ -1435,6 +1437,7 @@ function AdminDashboard() {
     setRestaurants((prev) => isNew ? [row, ...prev] : prev.map(x => x.id === row.id ? row : x));
     if (isNew) setShowAddRestaurant(false);
     else setEditingRestaurant(null);
+    platformNotify(isNew ? "تمت إضافة المطعم/المقهى بنجاح." : "تم تعديل بيانات المطعم/المقهى بنجاح.");
     return null;
   };
 

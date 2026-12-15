@@ -61,7 +61,7 @@ type Vehicle = {
   plateNumber: string;
   vehicleType: string;
   name: string;
-  category: "حافلة سياحية" | "ميني باص" | "باص VIP" | string;
+  category: "حافلة سياحية" | "ميني باص" | "باص VIP" | "سيارة عادية" | string;
   categoryLabelAr: string;
   categoryLabelEn: string;
   vehicleStatus: string;
@@ -226,20 +226,24 @@ function TransportPage() {
     const finalRaw = verifiedRawVehicles.length > 0 ? verifiedRawVehicles : rawVehicles;
 
     return finalRaw.map((v, idx) => {
-      // The 3 vehicle categories of the transport companies' form: حافلة سياحية، ميني باص، باص VIP
+      // The 4 vehicle categories of the transport companies' form: حافلة سياحية، ميني باص، باص VIP، سيارة عادية
       const rawCat = String(v.category || "").trim();
-      const cat = ["حافلة سياحية", "ميني باص", "باص VIP"].includes(rawCat)
+      const seatsCount = Number(v.seating_capacity) || 0;
+      const cat = ["حافلة سياحية", "ميني باص", "باص VIP", "سيارة عادية"].includes(rawCat)
         ? rawCat
-        : /vip/i.test(rawCat)
-          ? "باص VIP"
-          : rawCat.includes("حافلة") || (v.seating_capacity || 0) >= 30
-            ? "حافلة سياحية"
-            : "ميني باص";
+        : rawCat.includes("سيارة") || (seatsCount > 0 && seatsCount <= 7)
+          ? "سيارة عادية"
+          : /vip/i.test(rawCat)
+            ? "باص VIP"
+            : rawCat.includes("حافلة") || seatsCount >= 30
+              ? "حافلة سياحية"
+              : "ميني باص";
 
       const catLabels: Record<string, { ar: string; en: string }> = {
         "حافلة سياحية": { ar: "حافلة سياحية", en: "Tourist Bus" },
         "ميني باص": { ar: "ميني باص", en: "Mini Bus" },
         "باص VIP": { ar: "باص VIP", en: "VIP Bus" },
+        "سيارة عادية": { ar: "سيارة عادية", en: "Regular Car" },
       };
 
       const parentCompany = verifiedCompanies.find(
@@ -482,6 +486,7 @@ function TransportPage() {
                   <option value="حافلة سياحية">{isAr ? "حافلة سياحية" : "Tourist Bus"}</option>
                   <option value="ميني باص">{isAr ? "ميني باص" : "Mini Bus"}</option>
                   <option value="باص VIP">{isAr ? "باص VIP" : "VIP Bus"}</option>
+                  <option value="سيارة عادية">{isAr ? "سيارة عادية" : "Regular Car"}</option>
                 </select>
               </div>
             </div>

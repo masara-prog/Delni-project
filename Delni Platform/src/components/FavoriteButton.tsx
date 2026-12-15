@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { FavoriteType, useFavorites } from "@/lib/favorites";
 import { getStoredSession } from "@/lib/api";
+import { platformNotify } from "@/components/PlatformAlert";
 
 interface FavoriteButtonProps {
   itemType: FavoriteType;
@@ -39,22 +40,8 @@ export const FavoriteButton: React.FC<FavoriteButtonProps> = ({
     setTimeout(() => setAnimating(false), 400);
 
     const res = await toggle(itemType, itemId, itemTitle);
-    
-    // Non-intrusive toast notification
-    const existingToast = document.getElementById("delni-fav-toast");
-    if (existingToast) existingToast.remove();
-
-    const toast = document.createElement("div");
-    toast.id = "delni-fav-toast";
-    toast.className =
-      "fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/90 text-white backdrop-blur-md shadow-md text-xs font-black flex items-center gap-2 border border-white/10 animate-in fade-in slide-in-from-bottom-2 duration-200";
-    toast.innerHTML = `<span>${active ? "" : ""}</span><span>${res.message}</span>`;
-    document.body.appendChild(toast);
-    setTimeout(() => {
-      toast.style.opacity = "0";
-      toast.style.transition = "opacity 0.3s ease";
-      setTimeout(() => toast.remove(), 300);
-    }, 2200);
+    // The platform's shared toast (same look as every other confirmation)
+    if (res?.message) platformNotify(res.message, /^\s*تم/.test(res.message) ? "success" : "info");
   };
 
   const sizeClasses = {

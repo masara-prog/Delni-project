@@ -28,8 +28,8 @@ class TransportController extends Controller
 
     // Placeholder the forms send when a password was not changed
     private const MASKED_PASSWORD = '••••••••';
-    public const VEHICLE_CATEGORIES = ['حافلة سياحية', 'ميني باص', 'باص VIP'];
-    public const SEAT_OPTIONS = [15, 25, 50];
+    public const VEHICLE_CATEGORIES = ['حافلة سياحية', 'ميني باص', 'باص VIP', 'سيارة عادية'];
+    public const SEAT_OPTIONS = [4, 7, 15, 25, 50];
     public const VEHICLE_STATUSES = ['جاهزة', 'في رحلة', 'صيانة', 'خارج الخدمة'];
     public const COMPANY_STATUSES = ['نشطة', 'موقوفة'];
     private const PUBLIC_DRIVER_FIELDS = ['driver_license_number', 'full_name', 'contract_number', 'company_name',
@@ -300,10 +300,10 @@ class TransportController extends Controller
                 'driverInfo.licenseNumber' => 'nullable|string|max:50',
                 'driverInfo.newDriver' => 'nullable|array',
             ], [
-                'category.in' => 'فئة المركبة يجب أن تكون: حافلة سياحية أو ميني باص أو باص VIP',
+                'category.in' => 'فئة المركبة يجب أن تكون: حافلة سياحية أو ميني باص أو باص VIP أو سيارة عادية',
                 'plate_number.regex' => 'رقم لوحة المركبة يجب أن يتكون من أرقام فقط',
                 'seating_capacity.required' => 'عدد مقاعد المركبة مطلوب',
-                'seating_capacity.in' => 'عدد مقاعد المركبة يجب أن يكون 15 أو 25 أو 50',
+                'seating_capacity.in' => 'عدد مقاعد المركبة يجب أن يكون 4 أو 7 أو 15 أو 25 أو 50',
                 'daily_rate.required' => 'سعر اليوم الواحد للمركبة مطلوب',
                 'daily_rate.min' => 'سعر اليوم الواحد يجب أن يكون أكبر من صفر',
                 'vehicle_status.in' => 'حالة المركبة يجب أن تكون: جاهزة أو في رحلة أو صيانة أو خارج الخدمة',

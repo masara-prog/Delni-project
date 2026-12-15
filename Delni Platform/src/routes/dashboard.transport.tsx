@@ -21,6 +21,7 @@ import {
 } from "@/lib/api";
 
 import { AppIcon } from "@/components/AppIcon";
+import { platformNotify } from "@/components/PlatformAlert";
 // One trip assigned to a company vehicle, as GET /dashboard/transport/{contract} returns it (DashboardController::companyTrips)
 type FleetTrip = {
   kind: string; id: string; title: string; vehicle_plate: string; driver_name: string | null; guide_name: string | null;
@@ -199,9 +200,9 @@ function TransportDashboard() {
       alert(" " + res.error);
       return;
     }
-    await reloadFleet();
     setShowAddDriver(false);
-    alert(isAr ? "تمت إضافة السائق بنجاح، وهو متاح الآن للتعيين على المركبات." : "Driver added successfully.");
+    platformNotify(isAr ? "تمت إضافة السائق بنجاح، وهو متاح الآن للتعيين على المركبات." : "Driver added successfully.");
+    void reloadFleet();
   };
 
   const handleUpdateDriver = async (updated: Driver) => {
@@ -210,9 +211,9 @@ function TransportDashboard() {
       alert(" " + res.error);
       return;
     }
-    await reloadFleet();
     setEditingDriver(null);
-    alert(isAr ? "تم تحديث بيانات السائق بنجاح." : "Driver updated successfully.");
+    platformNotify(isAr ? "تم تحديث بيانات السائق بنجاح." : "Driver updated successfully.");
+    void reloadFleet();
   };
 
   /* ---- HANDLERS VEHICLES ---- */
@@ -224,9 +225,13 @@ function TransportDashboard() {
       company_name: companyInfo.company_name,
     }, isNew, driverInfo);
     if (!res.success) return res.error;
-    await reloadFleet();
+    // Saved in DelniDB: close the form and confirm at once, then refresh the fleet list in the background
     if (isNew) setShowAddVehicle(false);
     else setEditingVehicle(null);
+    platformNotify(isNew
+      ? (isAr ? `تمت إضافة المركبة (${veh.plate_number}) إلى الأسطول بنجاح.` : `Vehicle ${veh.plate_number} added to the fleet.`)
+      : (isAr ? `تم حفظ تعديلات المركبة (${veh.plate_number}) بنجاح.` : `Vehicle ${veh.plate_number} updated.`));
+    void reloadFleet();
     return null;
   };
   const [companyCurrentPassword, setCompanyCurrentPassword] = useState("");
@@ -1084,7 +1089,7 @@ function DriverModal({
 }
 
 /* ============ VEHICLE MODAL (DelniDB: vehicles) ============ */
-const VEHICLE_CATEGORIES = ["حافلة سياحية", "ميني باص", "باص VIP"];
+const VEHICLE_CATEGORIES = ["حافلة سياحية", "ميني باص", "باص VIP", "سيارة عادية"];
 
 function VehicleModal({
   title,
@@ -1181,8 +1186,8 @@ function VehicleModal({
       return;
     }
     const seatsNum = Number(seats) || 15;
-    if (seatsNum !== 15 && seatsNum !== 25 && seatsNum !== 50) {
-      setErrorMsg(isAr ? "سعة الركاب يجب أن تكون 15 أو 25 أو 50 راكب فقط." : "Capacity must be either 15, 25, or 50 passengers.");
+    if (![4, 7, 15, 25, 50].includes(seatsNum)) {
+      setErrorMsg(isAr ? "سعة الركاب يجب أن تكون 4 أو 7 أو 15 أو 25 أو 50 راكب فقط." : "Capacity must be 4, 7, 15, 25, or 50 passengers.");
       return;
     }
     const rateNum = Number(dailyRate);
@@ -1248,6 +1253,8 @@ function VehicleModal({
               onKeyDown={handleKeyDownNext(typeRef)}
               className="w-full h-10 px-3 rounded-xl border border-border bg-white text-xs font-bold text-right outline-none focus:border-primary cursor-pointer"
             >
+              <option value="4">4 ركاب (سيارة عادية / صالون)</option>
+              <option value="7">7 ركاب (سيارة عائلية / دفع رباعي)</option>
               <option value="15">15 راكب (فان / ميني باص صغير)</option>
               <option value="25">25 راكب (ميني باص سياحي متوسط)</option>
               <option value="50">50 راكب (حافلة سياحية كبرى)</option>
@@ -1277,6 +1284,7 @@ function VehicleModal({
               <option value="حافلة سياحية">{isAr ? "حافلة سياحية" : "Tourist Bus"}</option>
               <option value="ميني باص">{isAr ? "ميني باص" : "Mini Bus"}</option>
               <option value="باص VIP">{isAr ? "باص VIP" : "VIP Bus"}</option>
+              <option value="سيارة عادية">{isAr ? "سيارة عادية" : "Regular Car"}</option>
             </select>
           </div>
         </div>

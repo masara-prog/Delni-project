@@ -9,6 +9,21 @@ type Dialog =
 
 let pushDialog: ((d: Dialog) => void) | null = null;
 
+type ToastKind = "success" | "info" | "error";
+type Toast = { id: number; kind: ToastKind; message: string };
+let pushToast: ((t: Omit<Toast, "id">) => void) | null = null;
+let toastSeq = 0;
+
+/**
+ * Shows a short message at the top of the page that hides itself after a few seconds
+ * (no OK button to press). Use it to confirm that an action worked: saved, sent, deleted, approved ...
+ * Errors that need the user's attention should keep using alert().
+ */
+export function platformNotify(message: string, kind: ToastKind = "success"): void {
+  if (pushToast) pushToast({ kind, message });
+  else window.alert(message);
+}
+
 /**
  * Asks a yes/no question in the platform's own dialog (the browser's confirm() shows the server address,
  * e.g. "192.168.1.180:8081 says"). Resolves true when the user confirms.
@@ -90,6 +105,7 @@ export function PlatformAlert() {
   const { language, dir } = useLanguage();
   const isAr = language === "ar";
   const [queue, setQueue] = useState<Dialog[]>([]);
+  const [toasts, setToasts] = useState<Toast[]>([]);
   const [leaving, setLeaving] = useState(false);
   const [promptValue, setPromptValue] = useState("");
   const promptValueRef = useRef("");
@@ -98,10 +114,21 @@ export function PlatformAlert() {
   useEffect(() => {
     const original = window.alert;
     pushDialog = (d) => setQueue((q) => [...q, d]);
-    window.alert = (message?: unknown) => pushDialog!({ kind: "alert", message: message === undefined ? "" : String(message) });
+    window.alert = (message?: unknown) => {
+      const text = message === undefined ? "" : String(message);
+      // A success message only confirms what happened: show it as a toast that hides itself, not a box to close
+      if (pushToast && lookOf({ kind: "alert", message: text }) === "success") pushToast({ kind: "success", message: text });
+      else pushDialog!({ kind: "alert", message: text });
+    };
+    pushToast = (t) => {
+      const id = ++toastSeq;
+      setToasts((list) => [...list.filter((x) => x.message !== t.message).slice(-3), { ...t, id }]);
+      window.setTimeout(() => setToasts((list) => list.filter((x) => x.id !== id)), t.kind === "error" ? 7000 : 4500);
+    };
     return () => {
       window.alert = original;
       pushDialog = null;
+      pushToast = null;
     };
   }, []);
 
@@ -144,7 +171,35 @@ export function PlatformAlert() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current]);
 
-  if (!current) return null;
+  const toastStack = toasts.length > 0 && (
+    <div className="fixed top-4 inset-x-0 z-[450] flex flex-col items-center gap-2 px-4 pointer-events-none" dir={dir} aria-live="polite" role="status">
+      {toasts.map((t) => {
+        const ToastIcon = t.kind === "success" ? CheckCircle2 : t.kind === "error" ? AlertTriangle : Info;
+        const tone =
+          t.kind === "success" ? "bg-emerald-600 text-white" : t.kind === "error" ? "bg-[#0E1B30] text-white" : "bg-white text-slate-800 border border-slate-200";
+        return (
+          <div
+            key={t.id}
+            className={`pointer-events-auto flex items-center gap-3 max-w-[560px] w-fit rounded-2xl px-4 py-3 shadow-[0_18px_40px_-18px_rgba(11,20,36,0.6)] text-sm font-bold animate-in fade-in slide-in-from-top-2 duration-200 ${tone}`}
+          >
+            <ToastIcon className="w-5 h-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            <span className="leading-relaxed">{t.message.replace(/^\s*(❌|⚠️|✅|🎉)\s*/, "").replace(/\s*✓\s*$/, "")}</span>
+            <button
+              type="button"
+              onClick={() => setToasts((list) => list.filter((x) => x.id !== t.id))}
+              className="ms-1 opacity-70 hover:opacity-100 cursor-pointer text-base leading-none"
+              aria-label={isAr ? "إغلاق" : "Close"}
+              data-no-translate
+            >
+              ✕
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  if (!current) return toastStack || null;
 
   const isConfirm = current.kind === "confirm" || current.kind === "prompt";
   const isPrompt = current.kind === "prompt";
@@ -153,6 +208,8 @@ export function PlatformAlert() {
   const text = current.message.replace(/^\s*(❌|⚠️|✅|🎉)\s*/, "").replace(/\s*✓\s*$/, "");
 
   return (
+    <>
+    {toastStack}
     <div
       className={`fixed inset-0 z-[200] bg-[#0B1424]/50 backdrop-blur-[3px] grid place-items-center p-4 ${leaving ? "alert-overlay-out" : "animate-overlay-in"}`}
       dir={dir}
@@ -227,5 +284,6 @@ export function PlatformAlert() {
         </div>
       </div>
     </div>
+    </>
   );
 }

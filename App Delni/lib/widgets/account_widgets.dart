@@ -264,7 +264,23 @@ class SignOutTile extends StatelessWidget {
           danger: true,
           icon: Icons.logout_rounded,
         );
-        if (ok && context.mounted) await AppScope.read(context).signOut();
+        if (!ok || !context.mounted) return;
+        // Taken before signing out: the account screen closes as soon as the session is gone
+        final messenger = ScaffoldMessenger.of(context);
+        final done = context.tr('تم تسجيل الخروج بنجاح، نراك قريباً', 'Signed out — see you soon');
+        await AppScope.read(context).signOut();
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            backgroundColor: const Color(0xFF047857),
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                const SizedBox(width: 10),
+                Expanded(child: Text(done)),
+              ],
+            ),
+          ));
       },
     );
   }
