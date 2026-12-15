@@ -7,8 +7,13 @@ import { licenceState } from "@/lib/licence";
 import { TimeGreeting } from "@/components/TimeGreeting";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useRef, type ReactNode } from "react";
-import { Printer, Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
+import { Printer, Megaphone, ShoppingBag, Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
+import { AdminMallsSection } from "@/components/AdminMalls";
+import { AdminEventsSection } from "@/components/AdminEvents";
+import { BusTrackerModal } from "@/components/BusTrackerModal";
+import { EventTicket } from "@/components/EventDetailsModal";
+import { apiCheckinEventTicket, apiFindEventTicket, apiGetEvents, type EventOrder } from "@/lib/events";
 import { useLanguage } from "@/lib/i18n";
 import { 
   getStoredSession, 
@@ -707,7 +712,7 @@ type Attraction = {
   google_maps_url?: string; 
   highlights?: string | string[];
 };
-type ItemReview = { id: string; target_type: "رحلة يومية" | "رحلة أسبوعية" | "فندق" | "مطعم/مقهى" | "مرشد سياحي" | "شركة نقل"; target_name: string; tourist_name: string; stars_rating: number; comment_text: string; created_at: string };
+type ItemReview = { id: string; target_type: "رحلة يومية" | "رحلة متعددة الأيام" | "فندق" | "مطعم/مقهى" | "مرشد سياحي" | "شركة نقل"; target_name: string; tourist_name: string; stars_rating: number; comment_text: string; created_at: string };
 type SupportTicket = { id: string; user_name: string; user_role: "سائح" | "مرشد" | "سائق" | "شركة نقل"; subject: string; message: string; status: "جديد" | "تم الرد" | "مغلق"; reply?: string; created_at: string };
 type ChatMessage = { id: string; from: "user" | "bot" | "admin"; text: string; time: string };
 type ChatSession = { id: string; user_name: string; user_type: "سائح" | "زائر" | string; last_message: string; time: string; unread: boolean; messages: ChatMessage[] };
@@ -1233,7 +1238,7 @@ function AdminDashboard() {
           return;
         }
         await reloadTrips();
-        alert(" " + (res.message || "تم حفظ الرحلة الأسبوعية بنجاح"));
+        alert(" " + (res.message || "تم حفظ الرحلة متعددة الأيام بنجاح"));
       }
       setShowAddTrip(null);
     } catch (err: any) {
@@ -1322,7 +1327,7 @@ function AdminDashboard() {
         return;
       }
       await reloadTrips();
-      alert(" " + (res.message || "تم تعديل الرحلة الأسبوعية بنجاح"));
+      alert(" " + (res.message || "تم تعديل الرحلة متعددة الأيام بنجاح"));
     } catch (err: any) {
       alert("حدث خطأ أثناء تعديل الرحلة: " + (err.message || "فشل الاتصال"));
       return;
@@ -1627,16 +1632,39 @@ function AdminDashboard() {
   const handleTogglePaymentWeekly = (id: string) => updateBooking("weekly", id, "payment");
   const handleToggleAttendedWeekly = (id: string) => updateBooking("weekly", id, "attendance");
 
+  // The bus of a trip, followed live from the trips list
+  const [trackingTrip, setTrackingTrip] = useState<{ kind: string; id: string } | null>(null);
+
+  // New event requests waiting for review (badge on «العروض والفعاليات»)
+  const [pendingEvents, setPendingEvents] = useState(0);
+  useEffect(() => {
+    apiGetEvents(true).then((list) => setPendingEvents((list ?? []).filter((e) => e.status === "بانتظار المراجعة").length));
+  }, []);
+
   /* ---- TICKET SCANNER & VERIFICATION (DelniDB e-ticket validation) ---- */
   const [scanCode, setScanCode] = useState("");
   const [scannedTicket, setScannedTicket] = useState<any | null>(null);
   const scanTicketRef = useRef<HTMLDivElement>(null);
   const [scanStatusMsg, setScanStatusMsg] = useState<{ type: "success" | "error" | "info"; msg: string } | null>(null);
+  // Event tickets (EVT-…) are checked at the same desk
+  const [scannedEventOrder, setScannedEventOrder] = useState<EventOrder | null>(null);
 
   const handleVerifyTicketCode = async (codeToSearch: string) => {
     const raw = codeToSearch.trim();
     if (!raw) {
       setScanStatusMsg({ type: "error", msg: "يرجى كتابة رقم التذكرة أولاً." });
+      return;
+    }
+    setScannedEventOrder(null);
+    if (raw.toUpperCase().startsWith("EVT-")) {
+      const ev = await apiFindEventTicket(raw.toUpperCase());
+      setScannedTicket(null);
+      if (!ev.success) {
+        setScanStatusMsg({ type: "error", msg: `${ev.error} (${raw})` });
+        return;
+      }
+      setScannedEventOrder(ev.data);
+      setScanStatusMsg({ type: "success", msg: "وُجدت تذكرة الفعالية. راجع بياناتها قبل التأكيد." });
       return;
     }
     const res = await apiFindTicket(raw);
@@ -1652,7 +1680,7 @@ function AdminDashboard() {
       isDaily,
       touristName: b.tourist_name || b.tourist_id,
       touristId: b.tourist_id,
-      tripTitle: b.trip_title || (isDaily ? "رحلة يومية" : "رحلة أسبوعية"),
+      tripTitle: b.trip_title || (isDaily ? "رحلة يومية" : "رحلة متعددة الأيام"),
       seats: Number(b.number_of_seats) || 1,
       totalPrice: Number(b.total_price) || 0,
       paymentStatus: b.payment_status || "unpaid",
@@ -1759,6 +1787,8 @@ function AdminDashboard() {
     { id: "private_trips", label: isAr ? "الرحلات الخاصة" : "Private Custom Trips", icon: <AppIcon name="crown" />, badge: privateTrips.filter(p => p.status_order === "قيد الدراسة" || p.status_order === "اعتذر المرشد").length || undefined },
     { id: "hotels", label: isAr ? "أماكن الإقامة والفنادق" : "Hotels & Stays", icon: "" },
     { id: "restaurants", label: isAr ? "المطاعم والمقاهي" : "Restaurants & Cafés", icon: <AppIcon name="food" /> },
+    { id: "malls", label: isAr ? "المولات والمراكز التجارية" : "Malls", icon: <ShoppingBag className="w-[18px] h-[18px]" aria-hidden="true" /> },
+    { id: "events", label: isAr ? "العروض والفعاليات" : "Events", icon: <Megaphone className="w-[18px] h-[18px]" aria-hidden="true" />, badge: pendingEvents || undefined },
     { id: "landmarks", label: isAr ? "المعالم السياحية" : "Landmarks", icon: <AppIcon name="landmark" /> },
     { id: "reviews", label: isAr ? "التقييمات والمراجعات" : "Reviews & Ratings", icon: <AppIcon name="star" /> },
     { id: "analytics", label: isAr ? "إحصائيات الأكثر حجزاً وتقييماً" : "Analytics & Stats", icon: <AppIcon name="chart" /> },
@@ -1903,12 +1933,12 @@ function AdminDashboard() {
               <div className="grid grid-cols-2 gap-2">
                 <QuickAction icon={<AppIcon name="bus" />} label="إضافة شركة نقل" onClick={() => setShowAddCompany(true)} />
                 <QuickAction icon={<AppIcon name="compass" />} label="رحلة يومية" onClick={() => setShowAddTrip("daily")} />
-                <QuickAction icon={<AppIcon name="calendar" />} label="رحلة أسبوعية" onClick={() => setShowAddTrip("weekly")} />
+                <QuickAction icon={<AppIcon name="calendar" />} label="رحلة متعددة الأيام" onClick={() => setShowAddTrip("weekly")} />
                 <QuickAction icon={<Building2 className="w-5 h-5 text-[#00736F]" aria-hidden="true" />} label="إضافة فندق" onClick={() => setShowAddHotel(true)} />
                 <QuickAction icon={<AppIcon name="food" />} label="إضافة مطعم" onClick={() => setShowAddRestaurant(true)} />
                 <QuickAction icon={<AppIcon name="landmark" />} label="معلم سياحي" onClick={() => setShowAddAttraction(true)} />
                 <QuickAction icon={<AppIcon name="target" />} label="عرض يومي" onClick={() => setShowAddDailyOffer(true)} />
-                <QuickAction icon={<AppIcon name="gift" />} label="عرض أسبوعي" onClick={() => setShowAddWeeklyOffer(true)} />
+                <QuickAction icon={<AppIcon name="gift" />} label="عرض رحلة متعددة الأيام" onClick={() => setShowAddWeeklyOffer(true)} />
               </div>
             </SectionCard>
           </div>
@@ -1998,13 +2028,46 @@ function AdminDashboard() {
           )}
 
           {/* The ticket found, or how the desk works when nothing is searched yet */}
-          {t ? (
+          {scannedEventOrder ? (
+            <div className="rounded-[28px] bg-[#F3ECE1] p-3 sm:p-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <EventTicket
+                ref={scanTicketRef}
+                order={scannedEventOrder}
+                withChips
+                actions={
+                  <>
+                    <button type="button" onClick={() => { setScannedEventOrder(null); setScanStatusMsg(null); setScanCode(""); }} className="h-11 cursor-pointer rounded-full px-5 text-sm font-black text-[#0F172A] transition hover:bg-white/70">
+                      تذكرة أخرى
+                    </button>
+                    <button type="button" onClick={() => printTicket(scanTicketRef.current, `تذكرة ${scannedEventOrder.order_id}`)} className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-white px-5 text-sm font-black text-[#0F172A] ring-1 ring-[#E8E2D6] transition hover:bg-[#FAF8F5]">
+                      <Printer className="w-4 h-4" /> طباعة التذكرة
+                    </button>
+                    {scannedEventOrder.order_status === "مؤكدة" && !scannedEventOrder.checked_in_at && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const r = await apiCheckinEventTicket(scannedEventOrder.order_id);
+                          if (r.success) {
+                            setScannedEventOrder(r.data);
+                            setScanStatusMsg({ type: "success", msg: `سُجّل الدخول واستلام ${r.data.total_price} د.ل.` });
+                          } else setScanStatusMsg({ type: "error", msg: "لم يتم التأكيد: " + r.error });
+                        }}
+                        className="h-11 cursor-pointer rounded-full bg-[#D96B27] px-6 text-sm font-black text-white transition hover:bg-[#C45C1C]"
+                      >
+                        تأكيد استلام المبلغ والدخول
+                      </button>
+                    )}
+                  </>
+                }
+              />
+            </div>
+          ) : t ? (
             <div className="rounded-[28px] bg-[#F3ECE1] p-3 sm:p-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
               <ETicket
                 ref={scanTicketRef}
                 code={t.code}
                 tripName={t.tripTitle}
-                kindLabel={t.isDaily ? "رحلة يومية" : "رحلة أسبوعية"}
+                kindLabel={t.isDaily ? "رحلة يومية" : "رحلة متعددة الأيام"}
                 status={tCancelled ? "cancelled" : tDone ? "completed" : t.paymentStatus === "paid" ? "confirmed" : "pending"}
                 statusLabel={tCancelled ? "ملغاة" : tDone ? "تم الحضور" : t.paymentStatus === "paid" ? "مدفوعة" : "بانتظار السداد"}
                 passenger={t.touristName}
@@ -2597,7 +2660,7 @@ function AdminDashboard() {
             </select>
             {filtering && (
               <div className="md:col-span-12 flex items-center justify-between text-xs font-bold text-muted-foreground">
-                <span>النتائج: {shownDaily.length} رحلة يومية و{shownWeekly.length} رحلة أسبوعية</span>
+                <span>النتائج: {shownDaily.length} رحلة يومية و{shownWeekly.length} رحلة متعددة الأيام</span>
                 <button type="button" onClick={() => { setTripSearch(""); setTripCity("all"); setTripState("all"); }} className="text-primary underline cursor-pointer">مسح الفلاتر</button>
               </div>
             )}
@@ -2652,6 +2715,7 @@ function AdminDashboard() {
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
+                    {(d as any).vehicle_plate && d.is_active !== false && <button onClick={() => setTrackingTrip({ kind: "daily", id: d.daily_trip_id || d.id || "" })} className="px-3 py-1.5 bg-[#FFF4EC] text-[#B4541A] rounded-xl text-xs font-black">تتبّع الحافلة</button>}
                     <button onClick={() => setEditingDailyTrip(d)} className="px-3 py-1.5 bg-primary/10 text-primary rounded-xl text-xs font-black">تعديل الرحلة</button>
                     {d.is_active !== false ? <button onClick={() => handleCancelDailyTrip(d.daily_trip_id || d.id || "")} className="px-3 py-1.5 bg-red-50 text-red-600 rounded-xl text-xs font-black">إلغاء الرحلة</button> : <span className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-xl text-xs font-black">ملغاة</span>}
                   </div>
@@ -2660,8 +2724,8 @@ function AdminDashboard() {
             </div>
           </SectionCard>
 
-          {/* Weekly Trips */}
-          <SectionCard title="إدارة الرحلات الأسبوعية (رحلات متعددة الأيام)" action={<button onClick={() => setShowAddTrip("weekly")} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ رحلة أسبوعية جديدة</button>}>
+          {/* Multi-day Trips */}
+          <SectionCard title="إدارة الرحلات متعددة الأيام (رحلات متعددة الأيام)" action={<button onClick={() => setShowAddTrip("weekly")} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ رحلة متعددة الأيام جديدة</button>}>
             <div className="space-y-4">
               {emptyNote(shownWeekly.length)}
               {newestFirst(shownWeekly, weeklyTripNo, (w) => String(w.id)).map((w) => (
@@ -2705,6 +2769,7 @@ function AdminDashboard() {
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
+                    {(w as any).vehicle_plate && w.is_active !== false && <button onClick={() => setTrackingTrip({ kind: "weekly", id: w.weekly_trip_id || w.id || "" })} className="px-3 py-1.5 bg-[#FFF4EC] text-[#B4541A] rounded-xl text-xs font-black">تتبّع الحافلة</button>}
                     <button onClick={() => setEditingWeeklyTrip(w)} className="px-3 py-1.5 bg-primary/10 text-primary rounded-xl text-xs font-black">تعديل الرحلة</button>
                     {w.is_active !== false ? <button onClick={() => handleCancelWeeklyTrip(w.weekly_trip_id || w.id || "")} className="px-3 py-1.5 bg-red-50 text-red-600 rounded-xl text-xs font-black">إلغاء الرحلة</button> : <span className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-xl text-xs font-black">ملغاة</span>}
                   </div>
@@ -2771,8 +2836,8 @@ function AdminDashboard() {
           <div className="p-4 rounded-2xl border border-teal-200 bg-teal-50/70 text-xs font-semibold text-teal-950 flex items-center gap-3">
             <span className="text-2xl"><AppIcon name="ticket" /></span>
             <div>
-              <span className="font-black block text-sm mb-0.5">سجل الحجوزات الميدانية (حجوزات الرحلات اليومية والأسبوعية):</span>
-              متابعة مباشرة لمدفوعات السياح وحالة الحضور والتأكيد لجميع الرحلات اليومية والأسبوعية.
+              <span className="font-black block text-sm mb-0.5">سجل الحجوزات الميدانية (حجوزات الرحلات اليومية ومتعددة الأيام):</span>
+              متابعة مباشرة لمدفوعات السياح وحالة الحضور والتأكيد لجميع الرحلات اليومية ومتعددة الأيام.
             </div>
           </div>
 
@@ -2797,7 +2862,7 @@ function AdminDashboard() {
                         </option>
                       ))}
                   </optgroup>
-                  <optgroup label="الرحلات الأسبوعية">
+                  <optgroup label="الرحلات متعددة الأيام">
                     {weeklyTrips
                       .map((t) => ({ t, n: weeklyBookings.filter((b) => b.weekly_trip_id === (t.weekly_trip_id || t.id)).length }))
                       .filter((x) => x.n > 0)
@@ -2950,16 +3015,16 @@ function AdminDashboard() {
           </SectionCard>
           )}
 
-          {/* Weekly Trips Bookings */}
+          {/* Multi-day Trips Bookings */}
           {!bkTrip.startsWith("daily:") && (
-          <SectionCard title={`حجوزات الرحلات الأسبوعية (${filteredWeekly.length})`}>
+          <SectionCard title={`حجوزات الرحلات متعددة الأيام (${filteredWeekly.length})`}>
             <div className="overflow-x-auto text-right rounded-2xl border border-border">
               <table className="w-full text-sm border-collapse">
                 <thead>
                   <tr className="text-right text-xs text-slate-600 bg-slate-50 border-b border-border">
                     <th className="px-4 py-3 font-black whitespace-nowrap border-l border-border/60 last:border-l-0">رقم الحجز</th>
                     <th className="px-4 py-3 font-black whitespace-nowrap border-l border-border/60 last:border-l-0">السائح</th>
-                    <th className="px-4 py-3 font-black whitespace-nowrap border-l border-border/60 last:border-l-0">الرحلة الأسبوعية</th>
+                    <th className="px-4 py-3 font-black whitespace-nowrap border-l border-border/60 last:border-l-0">الرحلة متعددة الأيام</th>
                     <th className="px-4 py-3 font-black whitespace-nowrap border-l border-border/60 last:border-l-0">المقاعد</th>
                     <th className="px-4 py-3 font-black whitespace-nowrap border-l border-border/60 last:border-l-0">المبلغ الإجمالي</th>
                     <th className="px-4 py-3 font-black whitespace-nowrap border-l border-border/60 last:border-l-0">حالة الدفع</th>
@@ -3044,7 +3109,7 @@ function AdminDashboard() {
       {active === "offers" && (
         <div className="space-y-6 text-right">
           <div className="p-4 rounded-2xl border border-primary/20 bg-primary/5 text-xs font-semibold text-muted-foreground flex items-center justify-between">
-            <span><AppIcon name="target" /> إدارة العروض الترويجية والخصومات الحصرية — ربط العروض بالرحلات اليومية والأسبوعية مع نسبة الخصم وتاريخ الصلاحية.</span>
+            <span><AppIcon name="target" /> إدارة العروض الترويجية والخصومات الحصرية — ربط العروض بالرحلات اليومية ومتعددة الأيام مع نسبة الخصم وتاريخ الصلاحية.</span>
             <span className="px-3 py-1 bg-primary text-white rounded-xl text-xs font-black">
               {dailyOffers.length + weeklyOffers.length} عرض نشط
             </span>
@@ -3106,10 +3171,10 @@ function AdminDashboard() {
           </SectionCard>
 
           {/* Weekly Offers */}
-          <SectionCard title="عروض الرحلات الأسبوعية" action={<button onClick={() => setShowAddWeeklyOffer(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة عرض أسبوعي</button>}>
+          <SectionCard title="عروض الرحلات متعددة الأيام" action={<button onClick={() => setShowAddWeeklyOffer(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة عرض رحلة متعددة الأيام</button>}>
             <CompactEntityList
               items={weeklyOffers}
-              emptyText="لا توجد عروض رحلات أسبوعية منشأة حالياً. يمكنك إنشاء عرض جديد وربطه برحلة أسبوعية الآن."
+              emptyText="لا توجد عروض رحلات متعددة الأيام منشأة حالياً. يمكنك إنشاء عرض جديد وربطه برحلة متعددة الأيام الآن."
               summary={(o) => {
                 const trip = weeklyTrips.find((t) => t.id === o.weekly_trip_id);
                 const discount = Number(o.discount_percentage || o.percent_discount || 0);
@@ -3424,6 +3489,17 @@ function AdminDashboard() {
         </SectionCard>
       )}
 
+      {active === "events" && <AdminEventsSection onPendingCount={setPendingEvents} />}
+      {trackingTrip && <BusTrackerModal kind={trackingTrip.kind} tripId={trackingTrip.id} onClose={() => setTrackingTrip(null)} />}
+
+      {active === "malls" && (
+        <AdminMallsSection
+          renderMapPicker={({ city, currentUrl, onSelect, onClose }) => (
+            <LocationMapPickerModal initialCity={city} currentUrl={currentUrl} onSelect={onSelect} onClose={onClose} />
+          )}
+        />
+      )}
+
       {/* ENTITIES */}
       {(active === "hotels" || active === "restaurants" || active === "landmarks") && (
         <div className="space-y-6 text-right">
@@ -3644,7 +3720,7 @@ function AdminDashboard() {
                 // Tourists' real ratings (average of their reviews) of trips and guides
                 const rated = [
                   ...dailyTrips.map((t) => ({ name: t.title, rate: Number(t.rating_avg) || 0, count: Number((t as any).reviews_count) || 0, type: "رحلة يومية" })),
-                  ...weeklyTrips.map((t) => ({ name: t.title, rate: Number(t.rating_avg) || 0, count: Number((t as any).reviews_count) || 0, type: "رحلة أسبوعية" })),
+                  ...weeklyTrips.map((t) => ({ name: t.title, rate: Number(t.rating_avg) || 0, count: Number((t as any).reviews_count) || 0, type: "رحلة متعددة الأيام" })),
                   ...guides.map((g) => ({ name: g.full_name, rate: Number((g as any).rating_avg) || 0, count: Number((g as any).reviews_count) || 0, type: "مرشد سياحي" })),
                 ]
                   .filter((x) => x.rate > 0)
@@ -4312,8 +4388,8 @@ function AdminDashboard() {
       {editingAttraction && <AttractionModal title={`تعديل المعلم: ${editingAttraction.name}`} attraction={editingAttraction} existingAttractions={attractions} onClose={() => setEditingAttraction(null)} onSave={(a: any) => handleSaveAttraction(a, false)} />}
       {showAddDailyOffer && <DailyOfferModal title="إضافة عرض رحلة يومية" dailyTrips={dailyTrips} onClose={() => setShowAddDailyOffer(false)} onSave={(o: any) => saveOffer("daily", o, true)} />}
       {editingDailyOffer && <DailyOfferModal title="تعديل العرض اليومي" offer={editingDailyOffer} dailyTrips={dailyTrips} onClose={() => setEditingDailyOffer(null)} onSave={(o: any) => saveOffer("daily", o, false)} />}
-      {showAddWeeklyOffer && <WeeklyOfferModal title="إضافة عرض رحلة أسبوعية" weeklyTrips={weeklyTrips} onClose={() => setShowAddWeeklyOffer(false)} onSave={(o: any) => saveOffer("weekly", o, true)} />}
-      {editingWeeklyOffer && <WeeklyOfferModal title="تعديل العرض الأسبوعي" offer={editingWeeklyOffer} weeklyTrips={weeklyTrips} onClose={() => setEditingWeeklyOffer(null)} onSave={(o: any) => saveOffer("weekly", o, false)} />}
+      {showAddWeeklyOffer && <WeeklyOfferModal title="إضافة عرض رحلة متعددة الأيام" weeklyTrips={weeklyTrips} onClose={() => setShowAddWeeklyOffer(false)} onSave={(o: any) => saveOffer("weekly", o, true)} />}
+      {editingWeeklyOffer && <WeeklyOfferModal title="تعديل عرض الرحلة متعددة الأيام" offer={editingWeeklyOffer} weeklyTrips={weeklyTrips} onClose={() => setEditingWeeklyOffer(null)} onSave={(o: any) => saveOffer("weekly", o, false)} />}
       {selectedTouristDetail && (
         <TouristDetailsModal
           tourist={selectedTouristDetail}
@@ -5527,7 +5603,7 @@ function EditCompanyModal({
 
 type TripsFocus = { kind: "guide" | "company"; id: string; name: string; trips: BlockingGuideTrip[] };
 
-const TRIP_KIND_LABEL: Record<BlockingGuideTrip["kind"], string> = { daily: "يومية", weekly: "أسبوعية", private: "خاصة" };
+const TRIP_KIND_LABEL: Record<BlockingGuideTrip["kind"], string> = { daily: "يومية", weekly: "متعددة الأيام", private: "خاصة" };
 
 // Shown under the refusal message: a link per trip, and one link to all of them with their full details
 function BlockingTripsLinks({
@@ -6082,7 +6158,7 @@ function TripItineraryTimelineEditor({
   onChange: (steps: ItineraryStepItem[]) => void;
   selectedRestaurant?: Restaurant | null;
   mode?: "time" | "days";
-  // Weekly trips: number of days between start and end date; the stations follow it (one per day)
+  // Multi-day trips: number of days between start and end date; the stations follow it (one per day)
   dayCount?: number;
 }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -6338,7 +6414,7 @@ function TripVehicleAndDriverSelector({
         if (daily) return weekdayCodesBetween(ws, we).some((d) => days.includes(d));
         return !!startDate && !(we < startDate.slice(0, 10) || ws > (endDate || startDate).slice(0, 10));
       });
-      if (weekly) return no(`مسندة لرحلة أسبوعية (${weekly.trip_title || weekly.title}) ${String(weekly.start_date).slice(0, 10)} → ${String(weekly.end_date).slice(0, 10)}`);
+      if (weekly) return no(`مسندة لرحلة متعددة الأيام (${weekly.trip_title || weekly.title}) ${String(weekly.start_date).slice(0, 10)} → ${String(weekly.end_date).slice(0, 10)}`);
 
       // daily trips: any shared weekday
       if (days.length > 0) {
@@ -6910,7 +6986,7 @@ function TripHotelSelector({
       </div>
 
       <p className="text-[11px] text-teal-900/90 font-medium">
-        اختر مكان إقامة أو أكثر (فنادق، منتجعات، مخيمات صحراوية) للمبيت وتوزيع النزلاء أثناء الرحلة الأسبوعية.
+        اختر مكان إقامة أو أكثر (فنادق، منتجعات، مخيمات صحراوية) للمبيت وتوزيع النزلاء أثناء الرحلة متعددة الأيام.
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
@@ -6968,7 +7044,7 @@ function TripHotelSelector({
 }
 
 // Guide working-day names <-> codes, shared by the trip create and edit modals
-/* Weekly trips: one station per trip day, and a guide must work every weekday the trip covers */
+/* Multi-day trips: one station per trip day, and a guide must work every weekday the trip covers */
 const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]; // Date.getDay() order
 
 // A trip date the admin can mean: a real date from 2020 to 2099. While the year is being typed the date input gives
@@ -6994,7 +7070,7 @@ function weekdayCodesBetween(start: string, end: string): string[] {
 }
 
 // The trip's landmarks (by name) that are not among the guide's expertise landmarks; empty = the guide knows them all.
-// The server applies the same rule to daily and weekly trips.
+// The server applies the same rule to daily and multi-day trips.
 function guideMissingPlaces(g: { places?: any[] }, names: string[]): string[] {
   const known = new Set((g.places || []).map((p: any) => String(p.place_name || p.name || "").trim()));
   return Array.from(new Set(names.map((n) => String(n).trim()).filter(Boolean))).filter((n) => !known.has(n));
@@ -7087,7 +7163,7 @@ function dailyGuideProblem(
       String(t.end_date).slice(0, 10) >= today &&
       weekdayCodesBetween(String(t.start_date), String(t.end_date)).some((d) => days.includes(d)),
   );
-  if (busyWeekly) return `مسند لرحلة أسبوعية (${busyWeekly.title}) في نفس الأيام`;
+  if (busyWeekly) return `مسند لرحلة متعددة الأيام (${busyWeekly.title}) في نفس الأيام`;
   return null;
 }
 
@@ -7148,7 +7224,7 @@ function CreateTripModal({
   // Daily Trips schedule: ALLOWS 1 day OR 2 days in a week!
   const [recurringDays, setRecurringDays] = useState<string[]>(["الأحد", "الأربعاء"]);
 
-  // Weekly Trips schedule: 1 day in a week
+  // Multi-day Trips schedule: 1 day in a week
   const [weeklyDay, setWeeklyDay] = useState<string>("الجمعة");
 
   const handleStartDateChange = (date: string) => {
@@ -7213,13 +7289,13 @@ function CreateTripModal({
       // Daily trips: the same checks as the server (working days in any spelling, leave, licence, other trips those days)
       if (isDaily && !showAllGuides && dailyGuideProblem(g, recurringDays, dailyTrips, weeklyTrips)) return false;
 
-      // Weekly trips: the guide works on every weekday the trip covers (7+ days = the whole week)
+      // Multi-day trips: the guide works on every weekday the trip covers (7+ days = the whole week)
       if (!isDaily && !showAllGuides && startDate && endDate) {
         const codes = guideDayCodes(g);
         if (codes && !weekdayCodesBetween(startDate, endDate).every((c) => codes.includes(c))) return false;
       }
 
-      // Weekly trips schedule filter: ensure guide is not already booked during this trip's dates
+      // Multi-day trips schedule filter: ensure guide is not already booked during this trip's dates
       if (!isDaily && startDate) {
         const targetStart = new Date(startDate);
         const targetEnd = endDate ? new Date(endDate) : targetStart;
@@ -7370,7 +7446,7 @@ function CreateTripModal({
       title={
         isDaily
           ? `إنشاء رحلة يومية جديدة (حافلة ${busCapacity} راكب)`
-          : `إنشاء رحلة أسبوعية جديدة (حافلة ${busCapacity} راكب)`
+          : `إنشاء رحلة متعددة الأيام جديدة (حافلة ${busCapacity} راكب)`
       }
       onClose={onClose}
     >
@@ -7412,7 +7488,7 @@ function CreateTripModal({
                 <label className="text-xs font-bold text-slate-800">
                   {isDaily
                     ? "معالم ووجهات الرحلة اليومية (يمكنك اختيار معلَم أو أكثر) *"
-                    : "معالم ووجهات الرحلة الأسبوعية (يمكنك اختيار معلَم أو أكثر) *"}
+                    : "معالم ووجهات الرحلة متعددة الأيام (يمكنك اختيار معلَم أو أكثر) *"}
                 </label>
                 <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-900 border border-teal-200">
                   {multiDestinations.length} {multiDestinations.length === 1 ? "معلم مختار" : "معالم مختارة"}
@@ -7545,7 +7621,7 @@ function CreateTripModal({
             <div className="flex items-center justify-between">
               <label className="font-black text-amber-950 text-xs flex items-center gap-1.5">
                 <span><AppIcon name="calendar" /></span>
-                <span>فترة وموعد الرحلة الأسبوعية:</span>
+                <span>فترة وموعد الرحلة متعددة الأيام:</span>
               </label>
               {weeklyDay && (
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-black">
@@ -7609,7 +7685,7 @@ function CreateTripModal({
           attractions={attractions}
         />
 
-        {/* 5. Multi-Select Hotels (for Weekly Trips) */}
+        {/* 5. Multi-Select Hotels (for Multi-day Trips) */}
         {!isDaily && (
           <TripHotelSelector
             hotels={hotels}
@@ -8284,7 +8360,7 @@ function WeeklyTripEditModal({
   }, [restaurants, selectedRestaurantIds]);
 
   return (
-    <ModalShell maxWidth="max-w-5xl" title={`تعديل الرحلة الأسبوعية: ${trip.trip_title || trip.title || ""}`} onClose={onClose}>
+    <ModalShell maxWidth="max-w-5xl" title={`تعديل الرحلة متعددة الأيام: ${trip.trip_title || trip.title || ""}`} onClose={onClose}>
       <form
         className="space-y-4 text-right text-xs"
         onSubmit={(e) => {
@@ -8307,7 +8383,7 @@ function WeeklyTripEditModal({
             return;
           }
           if (endDate <= startDate) {
-            alert("تاريخ العودة يجب أن يكون بعد تاريخ الانطلاق (الرحلة الأسبوعية تمتد يومين على الأقل).");
+            alert("تاريخ العودة يجب أن يكون بعد تاريخ الانطلاق (الرحلة متعددة الأيام تمتد يومين على الأقل).");
             return;
           }
           const missingPlaces = guideMissingPlaces(guides.find((g) => g.license_number === guide) || {}, multiDestinations);
@@ -8352,7 +8428,7 @@ function WeeklyTripEditModal({
           } as any);
         }}
       >
-        <Field label="عنوان الرحلة الأسبوعية" value={title} onChange={setTitle} />
+        <Field label="عنوان الرحلة متعددة الأيام" value={title} onChange={setTitle} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
             <label className="text-xs font-bold mb-1 block">مدينة الانطلاق</label>
@@ -8368,7 +8444,7 @@ function WeeklyTripEditModal({
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-xs font-bold text-slate-800">
-                الوجهات والمعالم السياحية للرحلة الأسبوعية (يمكنك اختيار معلَم أو أكثر)
+                الوجهات والمعالم السياحية للرحلة متعددة الأيام (يمكنك اختيار معلَم أو أكثر)
               </label>
               <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-teal-100 text-teal-900 border border-teal-200">
                 {multiDestinations.length} {multiDestinations.length === 1 ? "معلم مختار" : "معالم مختارة"}
@@ -8838,7 +8914,7 @@ function EvaluatePrivateTripModal({
             ))}
           </select>
           <p className="text-[11px] text-slate-500 font-semibold mt-1">
-            تظهر فقط أسماء المرشدين المعتمدين المتاحين كلياً في أيام الرحلة المختارة: غير مسندين لرحلات يومية أو أسبوعية أو خاصة متداخلة، وكل أيام الرحلة ضمن أيام عملهم ({eligibleGuides.length} مرشد).
+            تظهر فقط أسماء المرشدين المعتمدين المتاحين كلياً في أيام الرحلة المختارة: غير مسندين لرحلات يومية أو متعددة الأيام أو خاصة متداخلة، وكل أيام الرحلة ضمن أيام عملهم ({eligibleGuides.length} مرشد).
           </p>
           {unavailableGuides.length > 0 && (
             <div className="pt-1">
@@ -8867,7 +8943,7 @@ function EvaluatePrivateTripModal({
             <p className={`text-[11px] font-bold mt-1 ${initialGuideLic ? "text-emerald-700" : "text-amber-700"}`}>
               {initialGuideLic
                 ? `✓ تم تثبيت المرشد (${requestedGuide}) بناءً على اختيار السائح.`
-                : `المرشد الذي اختاره السائح (${requestedGuide}) غير متاح للرحلات الخاصة (مسند لرحلات يومية أو أسبوعية أو في إجازة)، يرجى اختيار مرشد آخر.`}
+                : `المرشد الذي اختاره السائح (${requestedGuide}) غير متاح للرحلات الخاصة (مسند لرحلات يومية أو متعددة الأيام أو في إجازة)، يرجى اختيار مرشد آخر.`}
             </p>
           )}
         </div>
@@ -9085,7 +9161,7 @@ function EvaluatePrivateTripModal({
           <div className="mb-2">
             <span className="text-xs font-black text-foreground flex items-center gap-1.5">
               <span><AppIcon name="compass" /></span>
-              <span>إعداد جدول محطات الرحلة المقترح ({isMultiDay ? "آلية الرحلات الأسبوعية بالأيام" : "آلية الرحلات اليومية بالساعات"}):</span>
+              <span>إعداد جدول محطات الرحلة المقترح ({isMultiDay ? "آلية الرحلات متعددة الأيام بالأيام" : "آلية الرحلات اليومية بالساعات"}):</span>
             </span>
             <p className="text-[11px] text-muted-foreground">
               {isMultiDay
@@ -10424,7 +10500,7 @@ function TouristDetailsModal({
               <span>سجل حجوزات الرحلات ({totalBookings})</span>
             </h4>
             <span className="text-xs text-slate-500 font-bold">
-              {dailyBookings.length} رحلة يومية · {weeklyBookings.length} رحلة أسبوعية
+              {dailyBookings.length} رحلة يومية · {weeklyBookings.length} رحلة متعددة الأيام
             </span>
           </div>
 
@@ -10484,7 +10560,7 @@ function TouristDetailsModal({
               {/* Weekly Bookings */}
               {weeklyBookings.length > 0 && (
                 <div className="space-y-2 pt-2">
-                  <div className="text-xs font-black text-purple-900">الرحلات الأسبوعية:</div>
+                  <div className="text-xs font-black text-purple-900">الرحلات متعددة الأيام:</div>
                   <div className="overflow-x-auto border border-border rounded-xl">
                     <table className="w-full text-xs text-right">
                       <thead className="bg-slate-50 border-b border-border text-[11px] text-slate-500">
@@ -10812,7 +10888,7 @@ function WeeklyOfferModal({
   const [tripId, setTripId] = useState(offer?.weekly_trip_id || weeklyTrips[0]?.id || "");
   const selectedTrip = weeklyTrips.find(t => t.id === tripId) || weeklyTrips[0];
 
-  const [ot, setOt] = useState(offer?.offer_title || (selectedTrip ? `عرض الأسبوع: ${selectedTrip.title}` : ""));
+  const [ot, setOt] = useState(offer?.offer_title || (selectedTrip ? `عرض خاص: ${selectedTrip.title}` : ""));
   const [desc, setDesc] = useState(offer?.description || (selectedTrip ? `خصم مميز وحصري على رحلة ${selectedTrip.title} المنشأة في دلّني شاملة المبيت والجولات.` : ""));
   const [disc, setDisc] = useState(String(offer?.percent_discount || offer?.discount_percentage || 15));
   const [img, setImg] = useState(offer?.offer_image_url || selectedTrip?.photo || "");
@@ -10824,8 +10900,8 @@ function WeeklyOfferModal({
     setTripId(newTripId);
     const trip = weeklyTrips.find(t => t.id === newTripId);
     if (trip) {
-      if (!ot || ot.startsWith("عرض الأسبوع:")) {
-        setOt(`عرض الأسبوع: ${trip.title}`);
+      if (!ot || ot.startsWith("عرض خاص:")) {
+        setOt(`عرض خاص: ${trip.title}`);
       }
       if (!desc || desc.includes("شاملة المبيت")) {
         setDesc(`خصم مميز وحصري على رحلة ${trip.title} المنشأة في دلّني شاملة المبيت والجولات.`);
@@ -10839,7 +10915,7 @@ function WeeklyOfferModal({
 
   const validate = () => {
     const newErrors: Record<string, string> = {};
-    if (!tripId) newErrors.tripId = "يرجى اختيار الرحلة الأسبوعية المستهدفة بالعرض";
+    if (!tripId) newErrors.tripId = "يرجى اختيار الرحلة متعددة الأيام المستهدفة بالعرض";
     if (!ot.trim()) newErrors.ot = "يرجى إدخال عنوان العرض";
     if (!desc.trim()) newErrors.desc = "يرجى إدخال وصف العرض";
     const discNum = Number(disc);
@@ -10877,9 +10953,9 @@ function WeeklyOfferModal({
         {/* Notice of binding to created weekly trip */}
         <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-950 flex items-center justify-between">
           <div className="space-y-0.5">
-            <span className="font-black text-sm block"><AppIcon name="calendar" /> ربط العرض بالرحلات الأسبوعية المنشأة:</span>
+            <span className="font-black text-sm block"><AppIcon name="calendar" /> ربط العرض بالرحلات متعددة الأيام المنشأة:</span>
             <p className="text-[11px] text-amber-800">
-              يتم تطبيق العرض الترويجي والخصم على الرحلات الأسبوعية المسجلة مسبقاً في المنصة.
+              يتم تطبيق العرض الترويجي والخصم على الرحلات متعددة الأيام المسجلة مسبقاً في المنصة.
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-lg bg-amber-700 text-white font-black text-xs">
@@ -10888,7 +10964,7 @@ function WeeklyOfferModal({
         </div>
 
         <div>
-          <label className="text-xs font-bold mb-1 block">اختر الرحلة الأسبوعية المنشأة المستهدفة بالعرض <span className="text-red-500">*</span></label>
+          <label className="text-xs font-bold mb-1 block">اختر الرحلة متعددة الأيام المنشأة المستهدفة بالعرض <span className="text-red-500">*</span></label>
           <select
             value={tripId}
             onChange={(e) => handleTripChange(e.target.value)}
@@ -10896,7 +10972,7 @@ function WeeklyOfferModal({
               errors.tripId ? "border-red-400 bg-red-50" : "border-slate-300"
             }`}
           >
-            {weeklyTrips.length === 0 && <option value="">لا توجد رحلات أسبوعية منشأة حالياً</option>}
+            {weeklyTrips.length === 0 && <option value="">لا توجد رحلات متعددة الأيام منشأة حالياً</option>}
             {weeklyTrips.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.title} — وجهات: {t.destination || (t.destinations ? t.destinations.join(" + ") : "ليبيا")} — ({t.seat_per_price} د.ل)
@@ -10907,12 +10983,12 @@ function WeeklyOfferModal({
         </div>
 
         <div>
-          <label className="text-xs font-bold mb-1 block">عنوان العرض الأسبوعي <span className="text-red-500">*</span></label>
+          <label className="text-xs font-bold mb-1 block">عنوان عرض الرحلة متعددة الأيام <span className="text-red-500">*</span></label>
           <input
             type="text"
             value={ot}
             onChange={e => { setOt(e.target.value); if (errors.ot) setErrors(ex => ({ ...ex, ot: "" })); }}
-            placeholder="مثال: عرض الأسبوع على رحلة غدامس التراثية"
+            placeholder="مثال: عرض خاص على رحلة غدامس التراثية"
             className={`w-full h-11 px-3 rounded-xl border text-xs font-semibold text-right transition-colors ${
               errors.ot ? "border-red-400 bg-red-50" : "border-slate-300"
             }`}
@@ -10999,7 +11075,7 @@ function WeeklyOfferModal({
             إلغاء
           </button>
           <button type="submit" className="px-5 h-10 rounded-xl bg-[#00736F] hover:bg-teal-900 text-white font-black text-xs shadow-md transition cursor-pointer">
-            حفظ العرض الأسبوعي
+            حفظ عرض الرحلة متعددة الأيام
           </button>
         </div>
       </form>

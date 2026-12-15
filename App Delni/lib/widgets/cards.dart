@@ -9,7 +9,7 @@ import 'delni_image.dart';
 import 'favorite_heart.dart';
 
 String tripKindLabel(BuildContext context, String type) =>
-    type == 'weekly' ? context.tr('رحلة أسبوعية', 'Weekly trip') : context.tr('رحلة يومية', 'Day trip');
+    type == 'weekly' ? context.tr('رحلة متعددة الأيام', 'Multi-day trip') : context.tr('رحلة يومية', 'Day trip');
 
 /// Seats line of a trip: daily trips count per run date, weekly trips per trip.
 String tripSeatsLabel(BuildContext context, Trip t) {
@@ -400,6 +400,134 @@ class RestaurantCard extends StatelessWidget {
                 ],
                 const SizedBox(height: 6),
                 RatingLine(rating: r.ratingAvg, count: r.reviewsCount),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The icon of a mall service (same list as the platform's malls page).
+IconData mallServiceIcon(String s) {
+  final t = s.toLowerCase();
+  if (t.contains('موقف') || t.contains('مواقف') || t.contains('parking')) return Icons.local_parking_rounded;
+  if (t.contains('سوبر') || t.contains('market')) return Icons.shopping_cart_rounded;
+  if (t.contains('مطاعم') || t.contains('restaurant')) return Icons.restaurant_rounded;
+  if (t.contains('مقهى') || t.contains('café') || t.contains('cafe')) return Icons.local_cafe_rounded;
+  if (t.contains('أزياء') || t.contains('ازياء') || t.contains('fashion')) return Icons.checkroom_rounded;
+  if (t.contains('إلكترون') || t.contains('الكترون') || t.contains('هواتف') || t.contains('phone')) return Icons.smartphone_rounded;
+  if (t.contains('مجوهرات') || t.contains('عطور') || t.contains('jewel')) return Icons.diamond_rounded;
+  if (t.contains('ألعاب') || t.contains('العاب') || t.contains('play')) return Icons.sports_esports_rounded;
+  if (t.contains('سينما') || t.contains('cinema')) return Icons.movie_rounded;
+  if (t.contains('صراف') || t.contains('atm')) return Icons.local_atm_rounded;
+  if (t.contains('مصلى') || t.contains('prayer')) return Icons.mosque_rounded;
+  if (t.contains('دورات مياه') || t.contains('restroom')) return Icons.wc_rounded;
+  if (t.contains('رعاية') || t.contains('baby')) return Icons.child_friendly_rounded;
+  if (t.contains('مصاعد') || t.contains('سلالم') || t.contains('lift')) return Icons.elevator_rounded;
+  if (t.contains('إعاقة') || t.contains('اعاقة') || t.contains('wheelchair')) return Icons.accessible_rounded;
+  if (t.contains('إنترنت') || t.contains('انترنت') || t.contains('wi-fi') || t.contains('wifi')) return Icons.wifi_rounded;
+  if (t.contains('صيدلية') || t.contains('pharmacy')) return Icons.local_pharmacy_rounded;
+  if (t.contains('رياضي') || t.contains('gym')) return Icons.fitness_center_rounded;
+  return Icons.storefront_rounded;
+}
+
+/// Open / closed pill shown on a mall photo.
+class MallOpenBadge extends StatelessWidget {
+  final Mall mall;
+  final bool withHint;
+  const MallOpenBadge({super.key, required this.mall, this.withHint = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final open = mall.isOpenNow;
+    final label = open ? context.tr('مفتوح الآن', 'Open now') : context.tr('مغلق الآن', 'Closed now');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: open ? const Color(0xFF059669) : Colors.white.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: open ? Colors.white : const Color(0xFFE11D48))),
+        const SizedBox(width: 6),
+        Text(withHint ? '$label · ${mall.stateHint(context.isAr)}' : label,
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: open ? Colors.white : AppColors.navy)),
+      ]),
+    );
+  }
+}
+
+class MallCard extends StatelessWidget {
+  final Mall mall;
+  final VoidCallback onTap;
+
+  const MallCard({super.key, required this.mall, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final m = mall;
+    return AppCard(
+      padding: EdgeInsets.zero,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
+            children: [
+              DelniImage(
+                m.imageUrl,
+                height: 170,
+                width: double.infinity,
+                fallbackIcon: Icons.local_mall_rounded,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+              ),
+              PositionedDirectional(top: 12, start: 12, child: MallOpenBadge(mall: m)),
+              if (m.discountPercentage > 0)
+                PositionedDirectional(
+                  top: 12,
+                  end: 12,
+                  child: StatusBadge(
+                    label: context.tr('خصم ${m.discountPercentage}%', '${m.discountPercentage}% off'),
+                    tone: Tone.orange,
+                    icon: Icons.local_offer_rounded,
+                  ),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.h3),
+                const SizedBox(height: 4),
+                MetaItem(icon: Icons.place_outlined, text: [m.city, m.address].where((x) => x.isNotEmpty).join(' · ')),
+                const SizedBox(height: 4),
+                Wrap(spacing: 14, runSpacing: 4, children: [
+                  MetaItem(icon: Icons.schedule_rounded, text: m.hoursLabel(context.isAr)),
+                  if (m.storesCount > 0) MetaItem(icon: Icons.storefront_rounded, text: context.tr('${m.storesCount} محلاً', '${m.storesCount} stores')),
+                ]),
+                if (m.services.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      ...m.services.take(4).map((s) => Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(8)),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(mallServiceIcon(s), size: 14, color: AppColors.primary),
+                              const SizedBox(width: 4),
+                              Text(s, style: AppText.caption.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.navy)),
+                            ]),
+                          )),
+                      if (m.services.length > 4) StatusBadge(label: '+${m.services.length - 4}', tone: Tone.primary, dense: true),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

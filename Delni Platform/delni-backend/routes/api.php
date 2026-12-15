@@ -8,7 +8,9 @@ use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\AiController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\TrackingController;
 use App\Http\Controllers\Api\TransportController;
+use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\FacilityController;
 use App\Http\Controllers\Api\GuideController;
 use App\Http\Controllers\Api\PlaceController;
@@ -84,6 +86,19 @@ Route::get('/guides', [GuideController::class, 'index']);
 Route::get('/guides/{licenseNumber}', [GuideController::class, 'show']);
 Route::get('/hotels', [FacilityController::class, 'hotels']);
 Route::get('/restaurants', [FacilityController::class, 'restaurants']);
+Route::get('/malls', [FacilityController::class, 'malls']);
+
+// --- Promotions and events (open request form; tickets paid in cash at the entrance) ---
+Route::get('/events', [EventController::class, 'index']);
+Route::post('/events/requests', [EventController::class, 'submitRequest'])->middleware('throttle:5,60,event-requests');
+Route::get('/events/{eventId}', [EventController::class, 'show']);
+Route::get('/events/{eventId}/availability', [EventController::class, 'availability']);
+// The venue's staff (private check-in key) or the admin confirm entry by the ticket code
+Route::middleware('throttle:60,1,event-checkin')->group(function () {
+    Route::get('/event-checkin/{key}', [EventController::class, 'checkinEvent']);
+    Route::get('/event-tickets/{code}', [EventController::class, 'findTicket']);
+    Route::post('/event-tickets/{code}/checkin', [EventController::class, 'checkIn']);
+});
 Route::get('/reviews', [ReviewController::class, 'index']);
 Route::get('/transport/companies', [TransportController::class, 'companies']);
 Route::get('/transport/vehicles', [TransportController::class, 'vehicles']);
@@ -123,6 +138,9 @@ Route::middleware('role:tourist')->group(function () {
     Route::post('/favorites', [FavoriteController::class, 'toggle']);
     // The tourist deletes their own account: personal data wiped, bookings kept anonymously (App\Support\DataRetention)
     Route::post('/auth/delete-account', [AuthController::class, 'deleteAccount']);
+    Route::post('/events/{eventId}/tickets', [EventController::class, 'book']);
+    Route::get('/my/event-tickets', [EventController::class, 'myTickets']);
+    Route::post('/my/event-tickets/{orderId}/cancel', [EventController::class, 'cancel']);
 });
 
 // --- Guide ---
@@ -136,6 +154,10 @@ Route::middleware('role:guide')->group(function () {
     Route::post('/private-trips/{tripId}/guide-response', [PrivateTripController::class, 'guideResponse']);
 });
 
+// --- Live bus tracking: the trip's travellers (today), its guide, the vehicle's company and driver, the admin ---
+Route::middleware('role:tourist,guide,transport,driver,admin')->get('/trips/{kind}/{tripId}/live', [TrackingController::class, 'show'])
+    ->whereIn('kind', ['daily', 'weekly', 'private']);
+
 // --- Driver ---
 Route::middleware('role:driver,admin')->group(function () {
     Route::get('/dashboard/driver/{driverLicenseNumber}', [DashboardController::class, 'driverDashboard']);
@@ -144,6 +166,8 @@ Route::middleware('role:driver')->prefix('transport')->group(function () {
     // Passwords are changed only by the account owner, who must enter the current password
     Route::post('/drivers/{licenseNumber}/password', [TransportController::class, 'changeDriverPassword']);
     Route::post('/drivers/{licenseNumber}/trip-stage', [TransportController::class, 'updateTripStage']);
+    // Live bus position while the trip is on the road (one every few seconds is enough)
+    Route::post('/drivers/{licenseNumber}/location', [TrackingController::class, 'report'])->middleware('throttle:40,1,bus-location');
 });
 
 // --- Transport company (its own vehicles and drivers; a driver also edits their own record) ---
@@ -177,6 +201,9 @@ Route::middleware('role:admin')->group(function () {
     Route::put('/tourists/{touristId}/status', [TouristController::class, 'updateStatus']);
     Route::post('/hotels', [FacilityController::class, 'saveHotel'])->middleware('expiry.recheck');
     Route::post('/restaurants', [FacilityController::class, 'saveRestaurant'])->middleware('expiry.recheck');
+    Route::post('/malls', [FacilityController::class, 'saveMall'])->middleware('expiry.recheck');
+    Route::post('/events/{eventId}/review', [EventController::class, 'review']);
+    Route::get('/events/{eventId}/orders', [EventController::class, 'orders']);
     Route::post('/transport/companies', [TransportController::class, 'saveCompany'])->middleware('expiry.recheck');
 
     Route::get('/bookings/ticket/{code}', [BookingController::class, 'findTicket']);

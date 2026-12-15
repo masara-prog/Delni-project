@@ -75,7 +75,7 @@ const Map<String, String> _serverValuesEn = {
   'وصلنا الوجهة': 'Arrived',
   'مكتملة': 'Completed',
   'يومية': 'Daily',
-  'أسبوعية': 'Weekly',
+  'متعددة الأيام': 'Multi-day',
   'خاصة': 'Private',
   'السبت': 'Saturday',
   'الأحد': 'Sunday',

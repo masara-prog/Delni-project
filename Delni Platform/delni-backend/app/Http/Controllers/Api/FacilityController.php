@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Api\Concerns\JsonApiResponses;
 use App\Http\Controllers\Controller;
 use App\Models\Hotel;
+use App\Models\Mall;
 use App\Models\RestaurantCafe;
 use App\Support\Base64Image;
 use Illuminate\Http\JsonResponse;
@@ -12,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Hotels and restaurants/cafes directory stored through Laravel (replaces the bridge's /hotels and /restaurants).
+ * Hotels, restaurants/cafes and malls directory stored through Laravel (replaces the bridge's /hotels and /restaurants).
  * Saved records are never deleted; a partner is deactivated by setting partnership_status to «موقوف».
  */
 class FacilityController extends Controller
@@ -159,6 +160,109 @@ class FacilityController extends Controller
 
         return response()->json(['success' => true, 'message' => 'تم حفظ المطعم/المقهى بنجاح',
             'data' => $this->withList(RestaurantCafe::with('features')->find($id), 'features', 'feature')], 201);
+    }
+
+    /* ===================== Malls & shopping centres ===================== */
+
+    private const WEEK_DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+
+    public function malls(): JsonResponse
+    {
+        $malls = Mall::query()
+            ->with('services')
+            ->orderBy('mall_name')
+            ->get()
+            ->map(fn (Mall $m) => $this->withList($m, 'services', 'service'));
+
+        return $this->listResponse($malls);
+    }
+
+    public function saveMall(Request $request): JsonResponse
+    {
+        $existing = Mall::find(trim((string) $request->input('mall_id')));
+        if ($existing && $request->boolean('isNew')) {
+            return $this->error('رقم القيد مسجل مسبقاً لمول أو مركز تجاري آخر', 409);
+        }
+
+        $required = $existing ? 'sometimes|required' : 'required';
+        // Array form: the pattern holds a «|», which the string form would read as a rule separator
+        $time = fn () => [...explode('|', $required), 'string', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'];
+        $data = $this->validateArabic($request, [
+            'mall_id' => 'required|string|max:50',
+            'mall_name' => [...explode('|', $required), 'string', 'min:3', 'max:200', 'regex:/\p{L}{2,}/u'],
+            'city' => "{$required}|string|max:100",
+            'address' => 'nullable|string|max:300',
+            'phone_number' => ['nullable', 'string', 'regex:/^(09\d{8}|0[1-8]\d{7,8})$/'],
+            'description' => 'nullable|string|max:3000',
+            'opening_time' => $time(),
+            'closing_time' => $time(),
+            'closed_day' => 'nullable|string|in:' . implode(',', self::WEEK_DAYS),
+            'hours_note' => 'nullable|string|max:200',
+            'stores_count' => 'nullable|integer|between:1,2000',
+            'floors_count' => 'nullable|integer|between:1,50',
+            'google_maps_url' => ['nullable', 'string', 'max:500', 'regex:' . EventController::MAPS_URL],
+            'discount_percentage' => 'nullable|integer|between:0,100',
+            'partnership_status' => 'nullable|string|in:نشط,موقوف',
+            'contract_start_date' => 'nullable|date',
+            'contract_end_date' => 'nullable|date|after_or_equal:' . $this->startDateFor($request, $existing),
+            'services' => 'nullable',
+        ] + ['mall_image_1' => "{$required}|string"] + $this->photoRules('mall_image_'), $this->attributes('المول') + [
+            'mall_id' => 'رقم القيد', 'mall_name' => 'اسم المول', 'address' => 'العنوان',
+            'opening_time' => 'وقت الفتح', 'closing_time' => 'وقت الإغلاق', 'closed_day' => 'يوم الإغلاق',
+            'hours_note' => 'ملاحظة المواعيد', 'stores_count' => 'عدد المحلات', 'floors_count' => 'عدد الطوابق',
+            'mall_image_1' => 'الصورة الرئيسية',
+        ], [
+            'opening_time.regex' => 'وقت الفتح يجب أن يكون بصيغة ساعة:دقيقة مثل 10:00',
+            'mall_name.regex' => 'اكتب اسم المول بالحروف',
+            'phone_number.regex' => 'رقم الهاتف غير صحيح. مثال: 0912345678 أو 0213330044',
+            'google_maps_url.regex' => 'رابط الموقع يجب أن يكون رابطاً من خرائط Google',
+            'closing_time.regex' => 'وقت الإغلاق يجب أن يكون بصيغة ساعة:دقيقة مثل 22:00',
+        ]);
+        if ($data instanceof JsonResponse) {
+            return $data;
+        }
+        if (isset($data['opening_time'], $data['closing_time']) && $data['opening_time'] === $data['closing_time']) {
+            return $this->error('وقت الفتح ووقت الإغلاق متساويان؛ للعمل طوال اليوم اكتب 00:00 إلى 23:59', 422);
+        }
+        if ($error = $this->pastDateError($data['contract_end_date'] ?? null, $existing->contract_end_date ?? null, 'تاريخ نهاية العقد')) {
+            return $this->error($error, 422);
+        }
+
+        $id = trim($data['mall_id']);
+        $values = $this->changedValues($data, [
+            'mall_name', 'city', 'address', 'phone_number', 'description', 'opening_time', 'closing_time',
+            'hours_note', 'stores_count', 'floors_count', 'google_maps_url', 'discount_percentage',
+            'partnership_status', 'contract_end_date',
+        ]);
+        // «لا يوجد» (an empty value) is a real choice for the weekly closing day, so it is written even when empty
+        if ($request->has('closed_day')) {
+            $values['closed_day'] = $data['closed_day'] ?? null;
+        }
+        $values += $this->changedPhotos($data, 'mall_image_', "mall-{$id}", 'malls');
+        // A gallery slot sent empty was removed by the admin (the main photo, slot 1, is required)
+        foreach ([2, 3, 4, 5] as $i) {
+            if ($request->exists("mall_image_{$i}") && empty($data["mall_image_{$i}"])) {
+                $values["mall_image_{$i}"] = null;
+            }
+        }
+        if (!$existing) {
+            $values += [
+                'partnership_status' => 'نشط',
+                'discount_percentage' => 0,
+                'contract_start_date' => $data['contract_start_date'] ?? now('Africa/Tripoli')->toDateString(),
+                'created_at' => now(),
+            ];
+        }
+
+        DB::transaction(function () use ($id, $values, $request) {
+            $mall = Mall::updateOrCreate(['mall_id' => $id], $values);
+            if ($request->has('services')) {
+                $mall->replaceServices($request->input('services'));
+            }
+        });
+
+        return response()->json(['success' => true, 'message' => $existing ? 'تم تعديل بيانات المول بنجاح' : 'تمت إضافة المول بنجاح',
+            'data' => $this->withList(Mall::with('services')->find($id), 'services', 'service')], 201);
     }
 
     /* ===================== Helpers ===================== */

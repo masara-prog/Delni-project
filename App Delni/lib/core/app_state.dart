@@ -9,6 +9,8 @@ class CatalogStore extends ChangeNotifier {
   List<Trip>? trips;
   List<Hotel>? hotels;
   List<Restaurant>? restaurants;
+  List<Mall>? malls;
+  List<DelniEvent>? events;
   List<Guide>? guides;
   List<Place>? places;
 
@@ -29,6 +31,8 @@ class CatalogStore extends ChangeNotifier {
         ApiService.fetchRestaurants(),
         ApiService.fetchGuides(),
         ApiService.fetchPlaces(),
+        ApiService.fetchMalls(),
+        ApiService.fetchEvents(),
       ]);
       final daily = results[0] as List<Trip>?;
       final weekly = results[1] as List<Trip>?;
@@ -38,6 +42,8 @@ class CatalogStore extends ChangeNotifier {
       restaurants = (results[3] as List<Restaurant>?)?.where((r) => !r.isSuspended).toList() ?? restaurants;
       guides = (results[4] as List<Guide>?) ?? guides;
       places = (results[5] as List<Place>?) ?? places;
+      malls = (results[6] as List<Mall>?)?.where((m) => !m.isSuspended).toList() ?? malls;
+      events = (results[7] as List<DelniEvent>?) ?? events;
       failed = daily == null && weekly == null;
     } else {
       failed = true;

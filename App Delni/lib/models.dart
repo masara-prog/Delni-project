@@ -119,7 +119,11 @@ class TripPlace {
   final String image;
   final String category;
 
-  TripPlace({required this.id, required this.name, this.city = '', this.image = '', this.category = ''});
+  /// The landmark's coordinates (0 when unknown).
+  final double lat;
+  final double lng;
+
+  TripPlace({required this.id, required this.name, this.city = '', this.image = '', this.category = '', this.lat = 0, this.lng = 0});
 
   factory TripPlace.fromJson(Map<String, dynamic> j) => TripPlace(
         id: jStr(j['place_id']),
@@ -127,6 +131,8 @@ class TripPlace {
         city: jStr(j['city']),
         image: jStr(j['place_image']),
         category: jStr(j['category']),
+        lat: jDouble(j['latitude']),
+        lng: jDouble(j['longitude']),
       );
 }
 
@@ -437,6 +443,286 @@ class Restaurant {
         reviewsCount: jInt(j['reviews_count']),
         mapsUrl: jStr(j['google_maps_url']),
         partnershipStatus: jStr(j['partnership_status']),
+      );
+}
+
+/// A mall or shopping centre. Opening hours are HH:MM in Libya's time (closing may be after midnight).
+class Mall {
+  final String id;
+  final String name;
+  final String city;
+  final String address;
+  final String phone;
+  final String description;
+  final String openingTime;
+  final String closingTime;
+  final String closedDay;
+  final String hoursNote;
+  final int storesCount;
+  final int floorsCount;
+  final String mapsUrl;
+  final int discountPercentage;
+  final List<String> services;
+  final List<String> photos;
+  final String partnershipStatus;
+
+  Mall({
+    required this.id,
+    required this.name,
+    this.city = '',
+    this.address = '',
+    this.phone = '',
+    this.description = '',
+    this.openingTime = '10:00',
+    this.closingTime = '22:00',
+    this.closedDay = '',
+    this.hoursNote = '',
+    this.storesCount = 0,
+    this.floorsCount = 0,
+    this.mapsUrl = '',
+    this.discountPercentage = 0,
+    this.services = const [],
+    this.photos = const [],
+    this.partnershipStatus = '',
+  });
+
+  String get imageUrl => photos.isNotEmpty ? photos.first : '';
+  bool get isSuspended => partnershipStatus == 'موقوف';
+  bool get allDay => openingTime == '00:00' && closingTime == '23:59';
+
+  static int _minutes(String hhmm) {
+    final p = hhmm.split(':');
+    return (int.tryParse(p.first) ?? 0) * 60 + (p.length > 1 ? int.tryParse(p[1]) ?? 0 : 0);
+  }
+
+  static const _daysAr = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+
+  /// Libya keeps UTC+2 all year, so "now" is read in that time whatever the phone's zone is.
+  static DateTime libyaNow() => DateTime.now().toUtc().add(const Duration(hours: 2));
+
+  /// Whether the mall is open at [now] (Libya time).
+  bool isOpenAt(DateTime now) {
+    final today = _daysAr[now.weekday - 1];
+    final yesterday = _daysAr[(now.weekday + 5) % 7];
+    final mins = now.hour * 60 + now.minute;
+    final o = _minutes(openingTime), c = _minutes(closingTime);
+    if (allDay) return closedDay != today;
+    if (c > o) return closedDay != today && mins >= o && mins < c;
+    // Overnight (e.g. 10:00 - 01:00): after midnight still counts as yesterday's opening
+    return (closedDay != today && mins >= o) || (closedDay != yesterday && mins < c);
+  }
+
+  bool get isOpenNow => isOpenAt(libyaNow());
+
+  /// "10:00" -> "10:00 ص" / "10:00 AM"
+  static String formatTime(String hhmm, bool ar) {
+    final total = _minutes(hhmm);
+    final h = total ~/ 60, m = total % 60;
+    final h12 = h % 12 == 0 ? 12 : h % 12;
+    final suffix = h < 12 ? (ar ? 'ص' : 'AM') : (ar ? 'م' : 'PM');
+    return '$h12:${m.toString().padLeft(2, '0')} $suffix';
+  }
+
+  /// Short form for small tiles: "10 ص – 11 م" (minutes shown only when not zero).
+  String hoursShort(bool ar) {
+    if (allDay) return ar ? '24 ساعة' : '24 hours';
+    String t(String hhmm) {
+      final total = _minutes(hhmm);
+      final h = total ~/ 60, m = total % 60;
+      final h12 = h % 12 == 0 ? 12 : h % 12;
+      final suffix = h < 12 ? (ar ? 'ص' : 'am') : (ar ? 'م' : 'pm');
+      return m == 0 ? '$h12 $suffix' : '$h12:${m.toString().padLeft(2, '0')} $suffix';
+    }
+    return '${t(openingTime)} – ${t(closingTime)}';
+  }
+
+  String hoursLabel(bool ar) => allDay ? (ar ? 'مفتوح 24 ساعة' : 'Open 24 hours') : '${formatTime(openingTime, ar)} – ${formatTime(closingTime, ar)}';
+
+  /// Short hint next to the open/closed state: when it closes, or when it opens again.
+  String stateHint(bool ar) {
+    final now = libyaNow();
+    if (isOpenAt(now)) return ar ? 'يغلق ${formatTime(closingTime, true)}' : 'Closes ${formatTime(closingTime, false)}';
+    final today = _daysAr[now.weekday - 1];
+    final later = closedDay != today && now.hour * 60 + now.minute < _minutes(openingTime);
+    return later
+        ? (ar ? 'يفتح ${formatTime(openingTime, true)}' : 'Opens ${formatTime(openingTime, false)}')
+        : (ar ? 'يفتح غداً ${formatTime(openingTime, true)}' : 'Opens tomorrow ${formatTime(openingTime, false)}');
+  }
+
+  // "10:00" or "10:00:00" -> "10:00"
+  static String _hhmm(dynamic v, String fallback) {
+    final t = jStr(v);
+    return RegExp(r'^\d{1,2}:\d{2}').firstMatch(t)?.group(0)?.padLeft(5, '0') ?? fallback;
+  }
+
+  factory Mall.fromJson(Map<String, dynamic> j) => Mall(
+        id: jStr(j['mall_id']),
+        name: jStr(j['mall_name']),
+        city: jStr(j['city']),
+        address: jStr(j['address']),
+        phone: jStr(j['phone_number']),
+        description: jStr(j['description']),
+        openingTime: _hhmm(j['opening_time'], '10:00'),
+        closingTime: _hhmm(j['closing_time'], '22:00'),
+        closedDay: jStr(j['closed_day']),
+        hoursNote: jStr(j['hours_note']),
+        storesCount: jInt(j['stores_count']),
+        floorsCount: jInt(j['floors_count']),
+        mapsUrl: jStr(j['google_maps_url']),
+        discountPercentage: jInt(j['discount_percentage']),
+        services: jStrings(j['services']),
+        photos: _photos(j, 'mall_image_'),
+        partnershipStatus: jStr(j['partnership_status']),
+      );
+}
+
+/// A ticket type of an event (adult, child, VIP…) with what is left on the chosen day.
+class EventTicketType {
+  final int id;
+  final String name;
+  final double price;
+  final int capacityPerDay;
+  final int remaining;
+  EventTicketType({required this.id, required this.name, required this.price, this.capacityPerDay = 0, this.remaining = 0});
+  factory EventTicketType.fromJson(Map<String, dynamic> j) => EventTicketType(
+        id: jInt(j['ticket_type_id']),
+        name: jStr(j['name']),
+        price: jDouble(j['price']),
+        capacityPerDay: jInt(j['capacity_per_day']),
+        remaining: j['remaining'] == null ? jInt(j['capacity_per_day']) : jInt(j['remaining']),
+      );
+}
+
+/// A promotion or event approved by the admin (exhibition, festival, concert, museum, park…).
+class DelniEvent {
+  final String id;
+  final String title;
+  final String type;
+  final String description;
+  final String city;
+  final String venue;
+  final String mapsUrl;
+  final String startDate;
+  final String endDate;
+  final String openingTime;
+  final String closingTime;
+  final String closedDay;
+  final List<String> photos;
+  final String organizer;
+  final String phone;
+  final int discount;
+  final bool sellsTickets;
+  final bool showOnHome;
+  final List<EventTicketType> ticketTypes;
+  final double? minPrice;
+
+  DelniEvent({
+    required this.id,
+    required this.title,
+    this.type = '',
+    this.description = '',
+    this.city = '',
+    this.venue = '',
+    this.mapsUrl = '',
+    this.startDate = '',
+    this.endDate = '',
+    this.openingTime = '',
+    this.closingTime = '',
+    this.closedDay = '',
+    this.photos = const [],
+    this.organizer = '',
+    this.phone = '',
+    this.discount = 0,
+    this.sellsTickets = false,
+    this.showOnHome = true,
+    this.ticketTypes = const [],
+    this.minPrice,
+  });
+
+  String get imageUrl => photos.isNotEmpty ? photos.first : '';
+
+  factory DelniEvent.fromJson(Map<String, dynamic> j) => DelniEvent(
+        id: jStr(j['event_id']),
+        title: jStr(j['title']),
+        type: jStr(j['event_type']),
+        description: jStr(j['description']),
+        city: jStr(j['city']),
+        venue: jStr(j['venue_name']),
+        mapsUrl: jStr(j['google_maps_url']),
+        startDate: jStr(j['start_date']).length >= 10 ? jStr(j['start_date']).substring(0, 10) : jStr(j['start_date']),
+        endDate: jStr(j['end_date']).length >= 10 ? jStr(j['end_date']).substring(0, 10) : jStr(j['end_date']),
+        openingTime: jStr(j['opening_time']),
+        closingTime: jStr(j['closing_time']),
+        closedDay: jStr(j['closed_day']),
+        photos: [for (final k in ['cover_image', 'image_2', 'image_3', 'image_4']) jStr(j[k])].where((p) => p.isNotEmpty).toList(),
+        organizer: jStr(j['organizer_name']),
+        phone: jStr(j['contact_phone']),
+        discount: jInt(j['discount_percentage']),
+        sellsTickets: j['sells_tickets'] == true || j['sells_tickets'] == 1 || j['sells_tickets'] == '1',
+        showOnHome: !(j['show_on_home'] == false || j['show_on_home'] == 0 || j['show_on_home'] == '0'),
+        ticketTypes: jMaps(j['ticket_types']).map(EventTicketType.fromJson).toList(),
+        minPrice: j['min_price'] == null ? null : jDouble(j['min_price']),
+      );
+}
+
+/// A tourist's ticket order for one visit day (the order id is the ticket code).
+class EventOrder {
+  final String id;
+  final String eventId;
+  final String eventTitle;
+  final String venue;
+  final String city;
+  final String image;
+  final String visitDate;
+  final int count;
+  final double totalBefore;
+  final int discount;
+  final double total;
+  final bool paid;
+  final bool cancelled;
+  final bool entered;
+  final String openingTime;
+  final String closingTime;
+  final List<({String name, int quantity})> items;
+
+  EventOrder({
+    required this.id,
+    this.eventId = '',
+    this.eventTitle = '',
+    this.venue = '',
+    this.city = '',
+    this.image = '',
+    this.visitDate = '',
+    this.count = 0,
+    this.totalBefore = 0,
+    this.discount = 0,
+    this.total = 0,
+    this.paid = false,
+    this.cancelled = false,
+    this.entered = false,
+    this.openingTime = '',
+    this.closingTime = '',
+    this.items = const [],
+  });
+
+  factory EventOrder.fromJson(Map<String, dynamic> j) => EventOrder(
+        id: jStr(j['order_id']),
+        eventId: jStr(j['event_id']),
+        eventTitle: jStr(j['event_title']),
+        venue: jStr(j['venue_name']),
+        city: jStr(j['city']),
+        image: jStr(j['cover_image']),
+        visitDate: jStr(j['visit_date']).length >= 10 ? jStr(j['visit_date']).substring(0, 10) : jStr(j['visit_date']),
+        count: jInt(j['tickets_count']),
+        totalBefore: jDouble(j['total_before_discount']),
+        discount: jInt(j['discount_percentage']),
+        total: jDouble(j['total_price']),
+        paid: jStr(j['payment_status']) == 'paid',
+        cancelled: jStr(j['order_status']) != 'مؤكدة',
+        entered: jStr(j['checked_in_at']).isNotEmpty,
+        openingTime: jStr(j['opening_time']),
+        closingTime: jStr(j['closing_time']),
+        items: jMaps(j['items']).map((i) => (name: jStr(i['name']), quantity: jInt(i['quantity']))).toList(),
       );
 }
 
@@ -943,7 +1229,7 @@ class GuideDashboard {
 
 class DriverTrip {
   final String id;
-  final String kind; // Arabic label sent by the server: يومية / أسبوعية / خاصة
+  final String kind; // Arabic label sent by the server: يومية / متعددة الأيام / خاصة
   final String title;
   final String schedule;
   final String departureCity;

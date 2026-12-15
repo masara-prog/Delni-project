@@ -10,9 +10,10 @@ import '../../widgets/common.dart';
 import '../../widgets/states.dart';
 import 'detail_screens.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/perks_dialog.dart';
 import 'trip_details_screen.dart';
 
-/// Browse the platform catalog: trips, landmarks, hotels, restaurants and guides.
+/// Browse the platform catalog: trips, landmarks, hotels, restaurants, malls and guides.
 class ExploreTab extends StatefulWidget {
   const ExploreTab({super.key});
 
@@ -23,16 +24,70 @@ class ExploreTab extends StatefulWidget {
 class _ExploreTabState extends State<ExploreTab> with SingleTickerProviderStateMixin {
   late final TabController _tabs;
   late final ValueNotifier<int> _section;
+  late final CatalogStore _catalog;
+  late final ValueNotifier<int> _shellTab;
+
+  /// The discount offer opens every time the hotels or restaurants list is opened; this remembers that it was
+  /// already shown for the visit in progress (it resets when the tourist moves to another tab).
+  final Set<int> _perksShown = {};
 
   @override
   void initState() {
     super.initState();
     _section = AppScope.read(context).exploreSection;
-    _tabs = TabController(length: 5, vsync: this, initialIndex: _section.value);
+    _tabs = TabController(length: 6, vsync: this, initialIndex: _section.value);
     _section.addListener(_syncSection);
     _tabs.addListener(() {
-      if (!_tabs.indexIsChanging) _section.value = _tabs.index;
+      if (!_tabs.indexIsChanging) {
+        _section.value = _tabs.index;
+        // Leaving hotels or restaurants: the offer opens again on the next visit
+        _perksShown.removeWhere((i) => i != _tabs.index);
+        _maybeShowPerks();
+      }
     });
+    _catalog = AppScope.read(context).catalog;
+    _catalog.addListener(_maybeShowPerks);
+    _shellTab = AppScope.read(context).touristTab..addListener(_onShellTab);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowPerks());
+  }
+
+  /// Hotels (2) and restaurants (3): the first visit in a session opens the Delni discount offer,
+  /// once the list has loaded so it can name the real partners.
+  // Coming back to «استكشف» on hotels or restaurants opens the offer again
+  void _onShellTab() {
+    if (_shellTab.value != 1) {
+      _perksShown.clear();
+    } else {
+      _maybeShowPerks();
+    }
+  }
+
+  void _maybeShowPerks() {
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false) || _shellTab.value != 1) return;
+    final i = _tabs.index;
+    if ((i != 2 && i != 3) || _perksShown.contains(i)) return;
+    final List<PerkPlace>? places = i == 2
+        ? _catalog.hotels
+            ?.map((h) => PerkPlace(
+                  name: h.name,
+                  city: h.city,
+                  image: h.imageUrl,
+                  discount: h.discountPercentage,
+                  onOpen: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => HotelDetailsScreen(hotel: h))),
+                ))
+            .toList()
+        : _catalog.restaurants
+            ?.map((r) => PerkPlace(
+                  name: r.name,
+                  city: r.city,
+                  image: r.imageUrl,
+                  discount: r.discountPercentage,
+                  onOpen: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RestaurantDetailsScreen(restaurant: r))),
+                ))
+            .toList();
+    if (places == null) return;
+    _perksShown.add(i);
+    showDelniPerks(context, hotels: i == 2, places: places);
   }
 
   void _syncSection() {
@@ -42,6 +97,8 @@ class _ExploreTabState extends State<ExploreTab> with SingleTickerProviderStateM
   @override
   void dispose() {
     _section.removeListener(_syncSection);
+    _catalog.removeListener(_maybeShowPerks);
+    _shellTab.removeListener(_onShellTab);
     _tabs.dispose();
     super.dispose();
   }
@@ -66,6 +123,7 @@ class _ExploreTabState extends State<ExploreTab> with SingleTickerProviderStateM
               (Icons.account_balance_rounded, 'المعالم', 'Landmarks'),
               (Icons.hotel_rounded, 'الفنادق', 'Hotels'),
               (Icons.restaurant_rounded, 'المطاعم', 'Dining'),
+              (Icons.local_mall_rounded, 'المولات', 'Malls'),
               (Icons.badge_rounded, 'المرشدون', 'Guides'),
             ])
               Tab(
@@ -89,7 +147,7 @@ class _ExploreTabState extends State<ExploreTab> with SingleTickerProviderStateM
               city: (t) => t.departureCity,
               matches: (t, q) => t.title.contains(q) || t.departureCity.contains(q) || t.destinations.any((d) => d.contains(q)),
               kind: (t) => t.type,
-              kindLabel: (k) => k == 'weekly' ? context.tr('أسبوعية', 'Weekly') : context.tr('يومية', 'Daily'),
+              kindLabel: (k) => k == 'weekly' ? context.tr('متعددة الأيام', 'Multi-day') : context.tr('يومية', 'Daily'),
               itemBuilder: (t) => TripCard(
                 trip: t,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TripDetailsScreen(trip: t))),
@@ -140,6 +198,22 @@ class _ExploreTabState extends State<ExploreTab> with SingleTickerProviderStateM
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RestaurantDetailsScreen(restaurant: r))),
               ),
             ),
+            _CatalogList<Mall>(
+              items: catalog.malls,
+              catalog: catalog,
+              icon: Icons.local_mall_rounded,
+              emptyTitle: context.tr('لا توجد مولات مسجلة', 'No malls yet'),
+              searchHint: context.tr('ابحث عن مول أو خدمة مثل سينما...', 'Search a mall or a service...'),
+              city: (m) => m.city,
+              matches: (m, q) => m.name.contains(q) || m.city.contains(q) || m.address.contains(q) || m.services.any((s) => s.contains(q)),
+              position: (m) => placePosition(m.mapsUrl, m.city),
+              // Malls open sorted by distance: the tourist asked for the nearest first
+              startNearest: true,
+              itemBuilder: (m) => MallCard(
+                mall: m,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MallDetailsScreen(mall: m))),
+              ),
+            ),
             _CatalogList<Guide>(
               items: catalog.guides,
               catalog: catalog,
@@ -179,6 +253,9 @@ class _CatalogList<T> extends StatefulWidget {
   /// Where an item is (hotels, restaurants): turns on the "nearest to me" and "within 50 km" filters.
   final ({LatLng at, bool approx})? Function(T)? position;
 
+  /// Start with "nearest to me" on (the location is asked for when the list first shows).
+  final bool startNearest;
+
   const _CatalogList({
     super.key,
     required this.items,
@@ -193,6 +270,7 @@ class _CatalogList<T> extends StatefulWidget {
     this.kind,
     this.kindLabel,
     this.position,
+    this.startNearest = false,
   });
 
   @override
@@ -216,6 +294,12 @@ class _CatalogListState<T> extends State<_CatalogList<T>> with AutomaticKeepAliv
   void initState() {
     super.initState();
     _me.addListener(_onLocation);
+    if (widget.startNearest && widget.position != null) {
+      _loc = 'near';
+      if (_me.state != LocState.ready && _me.state != LocState.locating) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _me.locate());
+      }
+    }
   }
 
   @override

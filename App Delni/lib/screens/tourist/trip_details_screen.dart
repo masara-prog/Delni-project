@@ -15,6 +15,7 @@ import 'detail_screens.dart';
 import 'detail_widgets.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/contact.dart';
+import 'trip_nearby_sheet.dart';
 
 class TripDetailsScreen extends StatelessWidget {
   final Trip trip;
@@ -30,6 +31,8 @@ class TripDetailsScreen extends StatelessWidget {
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
+          // Hotels, restaurants and malls near the trip's stops open in a sheet each time the trip is opened
+          SliverToBoxAdapter(child: TripNearbyLauncher(trip: t)),
           DetailHeader(photos: t.photos, title: t.title, action: FavoriteHeart(type: FavoriteHeart.tripType(t), itemId: t.id, size: 40)),
           SliverToBoxAdapter(
             child: Padding(

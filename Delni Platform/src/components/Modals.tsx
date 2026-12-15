@@ -187,7 +187,7 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
   // Determine bus capacity: strictly 25 or 50 passengers as requested
   const busCapacity = item.busCapacity
     ? (item.busCapacity >= 35 ? 50 : 25)
-    : (item.totalSeats && item.totalSeats >= 35 ? 50 : (item.subtitle && (item.subtitle.includes("أسبوعية") || item.subtitle.includes("سفاري")) ? 50 : 25));
+    : (item.totalSeats && item.totalSeats >= 35 ? 50 : (item.subtitle && (item.subtitle.includes("متعددة الأيام") || item.subtitle.includes("سفاري")) ? 50 : 25));
 
   // Determine available seats
   const maxAvailable = typeof item.availableSeats === "number" && item.availableSeats > 0
@@ -1345,7 +1345,7 @@ export function TripScheduleModal({
   const realPrice = customPrice !== undefined
     ? customPrice
     : Number(trip?.type === "daily" ? trip.price : (trip?.seatPrice ?? trip?.price)) || customSchedules?.[0]?.price || 0;
-  const realTitle = customTitle || tripTitle || trip?.title || (isDaily ? "رحلة يومية" : "رحلة أسبوعية");
+  const realTitle = customTitle || tripTitle || trip?.title || (isDaily ? "رحلة يومية" : "رحلة متعددة الأيام");
   const realGuide = trip?.guide?.name || customSchedules?.[0]?.guide || (isAr ? "مرشد سياحي معتمد" : "Certified guide");
   const realSeats = Number(trip?.targetPersons || trip?.max_capacity || customSchedules?.[0]?.seats) || 0;
 
@@ -1415,7 +1415,7 @@ export function TripScheduleModal({
   const selectedTrip = schedules.find((s) => s.id === effectiveSelectedId) || schedules[0];
   const total = selectedTrip ? selectedTrip.price * (parseInt(seats) || 1) : 0;
 
-  const kindLabel = customTitle || tripTitle || (kind === "daily" ? (isAr ? "الرحلات اليومية" : "Daily Trips") : (isAr ? "الرحلات الأسبوعية" : "Weekly Trips"));
+  const kindLabel = customTitle || tripTitle || (kind === "daily" ? (isAr ? "الرحلات اليومية" : "Daily Trips") : (isAr ? "الرحلات متعددة الأيام" : "Multi-day Trips"));
   const kindIcon = kind === "daily" ? <Sun className="w-3.5 h-3.5 text-amber-300" /> : <CalendarDays className="w-3.5 h-3.5 text-amber-300" />;
   const slideshowImages = resolveTripGallery(kindLabel, kind, customImage);
 

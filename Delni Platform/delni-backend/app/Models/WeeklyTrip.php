@@ -2,10 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPhotoSlots;
 use Illuminate\Database\Eloquent\Model;
 
 class WeeklyTrip extends Model
 {
+    use HasPhotoSlots;
+
+    // Pictures are rows of the photos table (App\Support\PhotoSlots), still read and set as the old attributes
+    public static function photoKind(): string
+    {
+        return 'weekly';
+    }
+
     // guide_approval_status: the trip is published only once its guide accepts it (NULL = trips from before this step)
     public const GUIDE_PENDING = 'بانتظار رد المرشد';
     public const GUIDE_APPROVED = 'وافق المرشد';
@@ -101,7 +110,7 @@ class WeeklyTrip extends Model
     public function bookingClosedReason(): ?string
     {
         if ($this->guide_approval_status !== null && $this->guide_approval_status !== self::GUIDE_APPROVED) {
-            return 'هذه الرحلة الأسبوعية غير متاحة للحجز بعد، فهي بانتظار موافقة المرشد السياحي.';
+            return 'هذه الرحلة متعددة الأيام غير متاحة للحجز بعد، فهي بانتظار موافقة المرشد السياحي.';
         }
         if (empty($this->start_date)) {
             return null;
@@ -110,7 +119,7 @@ class WeeklyTrip extends Model
         $departure = \Carbon\Carbon::parse($departure, 'Africa/Tripoli')->startOfDay();
 
         return now('Africa/Tripoli')->gte($departure->copy()->subDay())
-            ? 'عذراً، تم إغلاق استقبال الحجوزات لهذه الرحلة الأسبوعية! يُقفل الحجز تلقائياً قبل موعد انطلاق الرحلة بـ 24 ساعة.'
+            ? 'عذراً، تم إغلاق استقبال الحجوزات لهذه الرحلة متعددة الأيام! يُقفل الحجز تلقائياً قبل موعد انطلاق الرحلة بـ 24 ساعة.'
             : null;
     }
 }

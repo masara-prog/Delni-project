@@ -233,6 +233,8 @@ class TransportController extends Controller
                 (clone $vehicle)->where('vehicle_status', 'جاهزة')->update(['vehicle_status' => 'في رحلة']);
             } elseif ($stage === 'مكتملة') {
                 (clone $vehicle)->where('vehicle_status', 'في رحلة')->update(['vehicle_status' => 'جاهزة']);
+                // The trip is over: the bus is no longer followed
+                TrackingController::forget($driver->assigned_vehicle_plate);
             }
         });
         return response()->json(['success' => true, 'message' => "تم تحديث مرحلة الرحلة: {$stage}",

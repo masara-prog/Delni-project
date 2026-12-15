@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Input parsing and side effects shared by daily and weekly trips (same rules the Node bridge applied).
+ * Input parsing and side effects shared by daily and multi-day trips (same rules the Node bridge applied).
  * Uses JsonApiResponses::notify, so the controller must also use that trait.
  */
 trait ManagesTrips
@@ -153,7 +153,7 @@ trait ManagesTrips
         // A range trip occupies the weekdays it covers; a daily trip occupies its own weekdays
         $days = $weekdays !== null ? array_map([$this, 'normalizeDayName'], $weekdays) : $this->weekdaysBetween($start, $end);
 
-        // Weekly trips (not ended, not declined by their guide)
+        // Multi-day trips (not ended, not declined by their guide)
         $weekly = DB::table('weekly_trips')->where('is_active', true)->where('end_date', '>=', $today)
             ->where(fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', '<>', 'اعتذر المرشد'))
             ->where(fn ($q) => $sameResources($q));
@@ -165,7 +165,7 @@ trait ManagesTrips
         }
         foreach ($weekly->get(['weekly_trip_id', 'trip_title', 'guide_license_number', 'vehicle_plate', 'start_date', 'end_date']) as $t) {
             if ($weekdays === null || array_intersect($days, $this->weekdaysBetween((string) $t->start_date, (string) $t->end_date))) {
-                return "{$who($t)} لرحلة أسبوعية أخرى ({$t->trip_title}) من " . substr($t->start_date, 0, 10) . ' إلى ' . substr($t->end_date, 0, 10) . ' في نفس الفترة.';
+                return "{$who($t)} لرحلة متعددة الأيام أخرى ({$t->trip_title}) من " . substr($t->start_date, 0, 10) . ' إلى ' . substr($t->end_date, 0, 10) . ' في نفس الفترة.';
             }
         }
 
@@ -234,7 +234,7 @@ trait ManagesTrips
     /**
      * Whether the guide can take a trip: [error, warning]. The error blocks the assignment (on leave, licence expired before the
      * trip ends, a trip day outside the guide's working days, and with $strictPlaces a landmark outside their expertise, as for
-     * daily and weekly trips); otherwise the landmarks outside their expertise are only a warning (a private trip, which the guide
+     * daily and multi-day trips); otherwise the landmarks outside their expertise are only a warning (a private trip, which the guide
      * accepts or declines).
      * A range trip gives $start..$end; a daily trip gives its weekdays (it runs every week, so its end is open).
      */
@@ -263,7 +263,7 @@ trait ManagesTrips
         $outside = array_values(array_diff($tripDays, $workDays));
         $warning = null;
         if ($outside && !$workDays && !$requireOnePlace) {
-            return ["المرشد ({$g->full_name}) لم يحدد أيام عمله بعد، فلا يمكن إسناد رحلة يومية أو أسبوعية إليه. يرجى اختيار مرشد آخر.", null];
+            return ["المرشد ({$g->full_name}) لم يحدد أيام عمله بعد، فلا يمكن إسناد رحلة يومية أو متعددة الأيام إليه. يرجى اختيار مرشد آخر.", null];
         }
         if ($outside) {
             // A private trip goes to the guide to accept or decline, so their working days only inform the admin

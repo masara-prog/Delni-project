@@ -285,7 +285,7 @@ class _GuideHomeState extends State<GuideHome> {
               options: [
                 ('all', context.tr('الكل (${count('all')})', 'All (${count('all')})')),
                 ('daily', context.tr('يومية (${count('daily')})', 'Daily (${count('daily')})')),
-                ('weekly', context.tr('أسبوعية (${count('weekly')})', 'Weekly (${count('weekly')})')),
+                ('weekly', context.tr('متعددة الأيام (${count('weekly')})', 'Multi-day (${count('weekly')})')),
                 ('private', context.tr('خاصة (${count('private')})', 'Private (${count('private')})')),
               ],
               selected: _filter,
@@ -683,7 +683,7 @@ String _guideTripTitle(BuildContext context, GuideTrip t) {
 }
 
 String _guideTripKind(BuildContext context, GuideTrip t) => switch (t.kind) {
-      'weekly' => context.tr('أسبوعية', 'Weekly'),
+      'weekly' => context.tr('متعددة الأيام', 'Multi-day'),
       'private' => context.tr('خاصة VIP', 'Private VIP'),
       _ => context.tr('يومية', 'Daily'),
     };

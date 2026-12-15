@@ -1,6 +1,7 @@
 import { sessionGet, sessionSet, sessionRemove } from "@/lib/session";
 import { TimeGreeting } from "@/components/TimeGreeting";
 import { LicenceNotice } from "@/components/LicenceNotice";
+import { BusTrackerModal } from "@/components/BusTrackerModal";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { splitTripNotes } from "@/lib/privateTripNotes";
 import { useState, useEffect } from "react";
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/dashboard/guide")({
 type AssignedTrip = {
   id: string;
   trip_name: string;
-  type: "يومية" | "أسبوعية" | "خاصة VIP";
+  type: "يومية" | "متعددة الأيام" | "خاصة VIP";
   date: string;
   time_or_duration: string;
   tourist_group_name: string;
@@ -223,13 +224,13 @@ function GuideDashboard() {
           data.weekly_trips.forEach((w: any) => {
             realTrips.push({
               id: w.weekly_trip_id || `WT-${w.id}`,
-              trip_name: w.trip_title || w.title || "رحلة أسبوعية",
-              type: "أسبوعية",
+              trip_name: w.trip_title || w.title || "رحلة متعددة الأيام",
+              type: "متعددة الأيام",
               date: `${w.start_date ? new Date(w.start_date).toLocaleDateString("ar-LY") : ""} - ${w.end_date ? new Date(w.end_date).toLocaleDateString("ar-LY") : ""}`,
               time_or_duration: w.start_date && w.end_date
                 ? `${Math.round((new Date(String(w.end_date).slice(0, 10)).getTime() - new Date(String(w.start_date).slice(0, 10)).getTime()) / 86400000) + 1} أيام`
                 : "",
-              tourist_group_name: w.trip_title || w.title || "رحلة أسبوعية",
+              tourist_group_name: w.trip_title || w.title || "رحلة متعددة الأيام",
               seats_booked: seatsOf(liveBookings(w, false)),
               // guide_approval_status: empty for trips created before the guide's approval step
               status: w.guide_approval_status === "بانتظار رد المرشد" ? "بانتظار القبول" : w.guide_approval_status === "اعتذر المرشد" ? "مرفوضة" : "مقبولة",
@@ -311,6 +312,8 @@ function GuideDashboard() {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
+  // The trip's bus, followed live
+  const [trackingTrip, setTrackingTrip] = useState<{ kind: string; id: string } | null>(null);
   const [detailsTrip, setDetailsTrip] = useState<AssignedTrip | null>(null);
 
   // Landmarks registered on the platform; the guide picks the ones they work at (guide_places)
@@ -332,7 +335,7 @@ function GuideDashboard() {
       reason = entered || undefined;
     }
     setRespondingTripId(trip.id);
-    const respond = trip.type === "يومية" ? apiGuideRespondDailyTrip : trip.type === "أسبوعية" ? apiGuideRespondWeeklyTrip : apiGuideRespondPrivateTrip;
+    const respond = trip.type === "يومية" ? apiGuideRespondDailyTrip : trip.type === "متعددة الأيام" ? apiGuideRespondWeeklyTrip : apiGuideRespondPrivateTrip;
     const res = await respond(guideInfo.license_number, trip.id, decision, reason);
     setRespondingTripId(null);
     if (!res.success) {
@@ -371,7 +374,7 @@ function GuideDashboard() {
   // Tours already run: accepted weekly trips past their end date, confirmed private trips past their last day
   const today = new Date().toISOString().slice(0, 10);
   const completedTours = assignedTrips.filter((t) => {
-    if (t.type === "أسبوعية") return t.status === "مقبولة" && !!t.raw?.end_date && String(t.raw.end_date).slice(0, 10) < today;
+    if (t.type === "متعددة الأيام") return t.status === "مقبولة" && !!t.raw?.end_date && String(t.raw.end_date).slice(0, 10) < today;
     if (t.type === "خاصة VIP" && t.raw?.status_order === "مؤكدة" && t.raw?.preferred_start_date) {
       const end = new Date(String(t.raw.preferred_start_date).slice(0, 10));
       end.setDate(end.getDate() + (Number(t.raw.duration_days) || 1) - 1);
@@ -709,6 +712,14 @@ function GuideDashboard() {
                     )}
                     <div className="mr-auto flex gap-2 flex-wrap">
                       {tripActions(t)}
+                      {t.status === "مقبولة" && (t.type === "يومية" || t.type === "متعددة الأيام") && (
+                        <button
+                          onClick={() => setTrackingTrip({ kind: t.type === "يومية" ? "daily" : "weekly", id: String(t.id) })}
+                          className="px-4 py-1.5 bg-[#FFF4EC] text-[#B4541A] rounded-lg text-xs font-bold"
+                        >
+                          <AppIcon name="bus" /> تتبّع الحافلة
+                        </button>
+                      )}
                       <button
                         onClick={() => setDetailsTrip(t)}
                         className="px-4 py-1.5 bg-gradient-sea text-white rounded-lg text-xs font-bold shadow-2xs"
@@ -1220,6 +1231,7 @@ function GuideDashboard() {
       )}
 
       {detailsTrip && <TripDetailsModal trip={detailsTrip} onClose={() => setDetailsTrip(null)} />}
+    {trackingTrip && <BusTrackerModal kind={trackingTrip.kind} tripId={trackingTrip.id} onClose={() => setTrackingTrip(null)} />}
     </DashboardShell>
   );
 }
@@ -1307,7 +1319,7 @@ function tripsOn(date: Date, trips: AssignedTrip[]): CalendarEntry[] {
       const days: string[] = (Array.isArray(r.days) ? r.days : []).map((d: any) => normalizeDay(d.day_of_week ?? d));
       if (days.length && !days.includes(weekday)) continue;
       entries.push({ trip: t, passengers: fromBookings(live(r.bookings, true)) });
-    } else if (t.type === "أسبوعية") {
+    } else if (t.type === "متعددة الأيام") {
       const start = String(r.start_date || "").slice(0, 10);
       const end = String(r.end_date || "").slice(0, 10);
       if (!r.is_active || !start || day < start || day > end) continue;
@@ -1442,7 +1454,7 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
   if (trip.type === "يومية") {
     info.push(["أيام التشغيل", list(r.days).map((d) => d.day_of_week).join("، ") || trip.date]);
     info.push(["سعر المقعد", money(r.price_per_seat)]);
-  } else if (trip.type === "أسبوعية") {
+  } else if (trip.type === "متعددة الأيام") {
     info.push(["من", fmtDate(r.start_date)], ["إلى", fmtDate(r.end_date)]);
     info.push(["سعر المقعد", money(r.seat_per_price)]);
   } else {
@@ -1472,7 +1484,7 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
     "السعة / المقاعد المتاحة": { icon: Users, tone: "bg-violet-100 text-violet-700" },
     "عدد المرافقين": { icon: Users, tone: "bg-violet-100 text-violet-700" },
   };
-  const tripDays = trip.type === "أسبوعية" && r.start_date && r.end_date
+  const tripDays = trip.type === "متعددة الأيام" && r.start_date && r.end_date
     ? Math.round((new Date(String(r.end_date).slice(0, 10)).getTime() - new Date(String(r.start_date).slice(0, 10)).getTime()) / 86400000) + 1
     : 0;
 

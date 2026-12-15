@@ -10,7 +10,7 @@ type Item = FavoriteRecord & { title?: string | null; subtitle?: string | null; 
 
 const KINDS: Record<FavoriteType, { label: string; icon: ReactNode; tone: string; fallback: string }> = {
   daily_trip: { label: "رحلة يومية", icon: <Compass className="w-3.5 h-3.5" aria-hidden="true" />, tone: "bg-teal-600", fallback: "/assets/dest-leptis-arch.jpg" },
-  weekly_trip: { label: "رحلة أسبوعية", icon: <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />, tone: "bg-cyan-700", fallback: "/assets/dest-jabal-akhdar.jpg" },
+  weekly_trip: { label: "رحلة متعددة الأيام", icon: <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />, tone: "bg-cyan-700", fallback: "/assets/dest-jabal-akhdar.jpg" },
   landmark: { label: "معلم سياحي", icon: <Landmark className="w-3.5 h-3.5" aria-hidden="true" />, tone: "bg-amber-600", fallback: "/assets/dest-ghadames.jpg" },
   hotel: { label: "فندق وإقامة", icon: <Building2 className="w-3.5 h-3.5" aria-hidden="true" />, tone: "bg-indigo-600", fallback: "/assets/ai_hotel.jpg" },
   restaurant: { label: "مطعم ومقهى", icon: <UtensilsCrossed className="w-3.5 h-3.5" aria-hidden="true" />, tone: "bg-rose-600", fallback: "/assets/category-libyan-real.jpg" },

@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Support\ListInput;
+use App\Models\Concerns\HasGuideLanguages;
 use Illuminate\Database\Eloquent\Model;
 use Laravel\Sanctum\HasApiTokens;
 
 class TourGuide extends Model
 {
+    use HasGuideLanguages;
+
     use HasApiTokens;
 
     protected $table = 'tour_guides';
@@ -87,9 +90,6 @@ class TourGuide extends Model
     ];
 
     protected $casts = [
-        'speaks_english' => 'boolean',
-        'speaks_french' => 'boolean',
-        'speaks_italian' => 'boolean',
         'years_of_experience' => 'integer',
         'price_per_day' => 'decimal:2',
         'license_expiry_date' => 'date:Y-m-d',

@@ -55,7 +55,7 @@ class _TouristShellState extends State<TouristShell> {
   }
 }
 
-/// Opens the Explore tab on one of its sections (0 trips, 1 landmarks, 2 hotels, 3 restaurants, 4 guides).
+/// Opens the Explore tab on one of its sections (0 trips, 1 landmarks, 2 hotels, 3 restaurants, 4 malls, 5 guides).
 void openExplore(BuildContext context, int section) {
   final state = AppScope.read(context);
   state.exploreSection.value = section;

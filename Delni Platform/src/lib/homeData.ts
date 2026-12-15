@@ -60,7 +60,7 @@ export const getTripTypesData = (lang: string) => [
   },
   { 
     id: "weekly", 
-    tag: lang === 'ar' ? "برامج أسبوعية" : "Weekly Programs", 
+    tag: lang === 'ar' ? "برامج متعددة الأيام" : "Multi-day Programs", 
     title: lang === 'ar' ? "مغامرات في الصحراء والجبال" : "Adventures in Desert & Mountains", 
     desc: lang === 'ar' ? "رحلات شاملة لعدة أيام إلى غدامس، أوباري، والجبل الأخضر." : "Comprehensive multi-day trips to Ghadames, Ubari, and the Green Mountain.", 
     price: lang === 'ar' ? "يبدأ من 600 د.ل" : "Starts from 600 LYD", 

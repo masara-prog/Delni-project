@@ -81,7 +81,7 @@ import {
 } from "@/lib/api";
 import { ArrowLeft, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock, Flag, MapPin, Users, UtensilsCrossed, Tag, ChevronUp, ChevronDown, Landmark, Check, Star, Phone, Sparkles, User, Car, Building2, Bus, Flame, Loader2, Compass, Search, X, RotateCcw, Sun, Map as MapIcon, Ticket, type LucideIcon } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { FloatingNearbyPromo } from "@/components/FloatingNearbyPromo";
+import { TripNearbyPopup } from "@/components/TripNearbyPopup";
 import { fetchTripReviews, type TripReview } from "@/lib/reviews";
 
 export const Route = createFileRoute("/trips")({
@@ -91,7 +91,7 @@ export const Route = createFileRoute("/trips")({
       {
         name: "description",
         content:
-          "رحلات يومية وأسبوعية وخاصة داخل ليبيا: طرابلس، بحيرات أوباري، غدامس، لبدة، وأكاكوس مع المرشدين والمركبات وأماكن الإقامة.",
+          "رحلات يومية ومتعددة الأيام وخاصة داخل ليبيا: طرابلس، بحيرات أوباري، غدامس، لبدة، وأكاكوس مع المرشدين والمركبات وأماكن الإقامة.",
       },
     ],
   }),
@@ -736,7 +736,7 @@ function TripDetailsView({
   const tripKindLabel = trip.type === "daily"
     ? (isAr ? "رحلة يومية" : "Day tour")
     : trip.type === "weekly"
-    ? (isAr ? "رحلة أسبوعية" : "Multi-day tour")
+    ? (isAr ? "رحلة متعددة الأيام" : "Multi-day tour")
     : (isAr ? "رحلة خاصة" : "Private tour");
   const seatsFact = {
     icon: Users,
@@ -1136,12 +1136,12 @@ function TripDetailsView({
                   <div>
                     <h3 className="text-lg sm:text-xl font-bold text-[#0F172A] flex items-center gap-2">
                       <span>
-                        {isAr ? "فنادق وأماكن الإقامة المشمولة في برنامج الرحلة الأسبوعية" : "Included Accommodations & Hotels for Weekly Tour"}
+                        {isAr ? "فنادق وأماكن الإقامة المشمولة في برنامج الرحلة متعددة الأيام" : "Included Accommodations & Hotels for Multi-day Tour"}
                       </span>
                     </h3>
                     <p className="text-xs text-slate-500 font-bold mt-0.5">
                       {isAr
-                        ? "أماكن إقامة مختارة ومجهزة للمبيت طوال أيام الرحلة الأسبوعية في المعالم المزارة"
+                        ? "أماكن إقامة مختارة ومجهزة للمبيت طوال أيام الرحلة متعددة الأيام في المعالم المزارة"
                         : "Handpicked hotels and stays at the tour destination"}
                     </p>
                   </div>
@@ -1666,14 +1666,8 @@ function TripDetailsView({
         initialDestination={privateTripDest || ""}
       />
 
-      {/* 8. Floating Promotional Cards for Nearby Stays & Dining (خامساً: عروض ترويجية قريبة عائمة) */}
-      <FloatingNearbyPromo
-        tripId={trip.id}
-        tripCity={"departure" in trip ? trip.departure : "ليبيا"}
-        landmarkCities={("attractions" in trip ? trip.attractions : []).map((a: TouristAttraction) => a.location).filter((c: string) => c && c !== "ليبيا")}
-        platformHotels={platformHotels}
-        platformRestaurants={platformRestaurants}
-      />
+      {/* Hotels, restaurants and malls near the trip's stops: a window that opens with the trip */}
+      <TripNearbyPopup key={trip.id} route={"route" in trip ? trip.route : undefined} tripTitle={trip.title} isAr={isAr} />
 
     </div>
   );
@@ -2156,8 +2150,8 @@ function TripsPage() {
           return {
             id: w.offer_weekly_id || `WO-${w.id}`,
             weekly_trip_id: w.weekly_trip_id,
-            title: w.offer_title || (trip ? `عرض أسبوعي: ${trip.title}` : "عرض رحلة أسبوعية"),
-            sub: w.description || (trip ? `خصم استثنائي ${discount}% على رحلة ${trip.title} شاملة الإقامة والتنقل.` : "برنامج أسبوعي استكشافي متكامل."),
+            title: w.offer_title || (trip ? `عرض رحلة متعددة الأيام: ${trip.title}` : "عرض رحلة متعددة الأيام"),
+            sub: w.description || (trip ? `خصم استثنائي ${discount}% على رحلة ${trip.title} شاملة الإقامة والتنقل.` : "برنامج متعدد الأيام استكشافي متكامل."),
             oldPrice: String(basePrice),
             price: String(finalPrice),
             discountPercent: `${discount}%`,
@@ -2539,7 +2533,7 @@ function TripsPage() {
               <div className="flex flex-wrap gap-2">
                 {[
                   { id: "daily", label: isAr ? "رحلات يومية" : "Daily Tours", icon: <Sun className="w-3.5 h-3.5" />, count: allTrips.filter(t => t.type === "daily").length },
-                  { id: "weekly", label: isAr ? "رحلات أسبوعية" : "Weekly Tours", icon: <MapIcon className="w-3.5 h-3.5" />, count: allTrips.filter(t => t.type === "weekly").length },
+                  { id: "weekly", label: isAr ? "رحلات متعددة الأيام" : "Multi-day Tours", icon: <MapIcon className="w-3.5 h-3.5" />, count: allTrips.filter(t => t.type === "weekly").length },
                 ].map((item) => {
                   const isChecked = selectedTypes.includes(item.id);
                   return (
@@ -2801,8 +2795,8 @@ function TripsPage() {
             </h3>
             <p className="text-xs text-slate-500 font-semibold max-w-md mx-auto mb-4">
               {isAr
-                ? "تظهر الرحلات اليومية والأسبوعية هنا بعد أن تنشئها إدارة المنصة ويوافق عليها المرشد المكلَّف بها. يمكنك أيضاً طلب رحلة خاصة مخصصة بالكامل."
-                : "Daily and weekly trips appear here once the administration creates them and the assigned guide accepts them. You can also design your own custom private tour."}
+                ? "تظهر الرحلات اليومية ومتعددة الأيام هنا بعد أن تنشئها إدارة المنصة ويوافق عليها المرشد المكلَّف بها. يمكنك أيضاً طلب رحلة خاصة مخصصة بالكامل."
+                : "Daily and multi-day trips appear here once the administration creates them and the assigned guide accepts them. You can also design your own custom private tour."}
             </p>
             <button
               type="button"
@@ -2910,7 +2904,7 @@ function TripsPage() {
             if (subtitle && (subtitle.includes("خاصة") || subtitle.includes("Private"))) {
               setPrivateOpen(true);
             } else {
-              setScheduleKind(subtitle && subtitle.includes("أسبوعية") ? "weekly" : "daily");
+              setScheduleKind(subtitle && subtitle.includes("متعددة الأيام") ? "weekly" : "daily");
               setScheduleTripTitle(item?.title || title);
               setScheduleTripImage(item?.image);
               setCustomSchedules(item?.schedules);
@@ -2998,7 +2992,7 @@ function buildDetails(t: Trip, lang: "ar" | "en" = "ar"): DetailsItem {
   if (t.type === "weekly") {
     return {
       title: t.title,
-      subtitle: isAr ? "رحلة أسبوعية" : "Weekly Tour",
+      subtitle: isAr ? "رحلة متعددة الأيام" : "Multi-day Tour",
       image: t.img,
       description: t.description,
       price: t.seatPrice,
@@ -3089,7 +3083,7 @@ function TripCard({
       onClick={onDetails}
       className={`group relative w-[290px] sm:w-[315px] min-w-[290px] sm:min-w-[315px] h-[450px] sm:h-[480px] rounded-[34px] overflow-hidden shadow-lg hover:shadow-lg transition duration-300 cursor-pointer select-none flex flex-col justify-between ${stagger}`}
     >
-      {/* Photo Background: Single Clean Photo for Daily Trips, 5 Navigable Transition Photos for Weekly Trips */}
+      {/* Photo Background: Single Clean Photo for Daily Trips, 5 Navigable Transition Photos for Multi-day Trips */}
       {t.type === "weekly" ? (
         <>
           {tripImages.map((imgSrc, i) => (
@@ -3104,7 +3098,7 @@ function TripCard({
             />
           ))}
 
-          {/* Prev / Next 5-Image Navigation Arrows on Card Sides for Weekly Trips */}
+          {/* Prev / Next 5-Image Navigation Arrows on Card Sides for Multi-day Trips */}
           <button
             type="button"
             onClick={handlePrevImage}
@@ -3157,7 +3151,7 @@ function TripCard({
             ) : (
               <>
                 <CalendarDays className="w-3.5 h-3.5 text-amber-300" />
-                <span>{isAr ? "أسبوعية" : "Weekly"}</span>
+                <span>{isAr ? "متعددة الأيام" : "Multi-day"}</span>
               </>
             )}
           </span>
@@ -3170,7 +3164,7 @@ function TripCard({
         </div>
 
         {t.type === "weekly" ? (
-          /* 5-Image Dots / Indicator for Weekly Trips (5 images navigate) */
+          /* 5-Image Dots / Indicator for Multi-day Trips (5 images navigate) */
           <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/25 shadow-md">
             {tripImages.map((_, i) => (
               <button

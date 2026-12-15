@@ -1,0 +1,363 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  BadgePercent,
+  CalendarDays,
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Loader2,
+  MapPin,
+  Megaphone,
+  Pause,
+  Phone,
+  Play,
+  Ticket,
+  Users,
+  X,
+} from "lucide-react";
+import { SectionCard } from "@/components/DashboardShell";
+import {
+  apiEventOrders,
+  apiGetEvents,
+  apiReviewEvent,
+  eventDates,
+  eventPhotos,
+  eventTime,
+  eventTypeInfo,
+  formatDay,
+  money,
+  type DelniEvent,
+  type EventOrder,
+} from "@/lib/events";
+
+type Tab = "pending" | "published" | "closed";
+
+const statusTone: Record<string, string> = {
+  "بانتظار المراجعة": "bg-amber-100 text-amber-900",
+  منشور: "bg-emerald-100 text-emerald-800",
+  مرفوض: "bg-rose-100 text-rose-800",
+  موقوف: "bg-slate-200 text-slate-700",
+};
+
+/**
+ * The admin's events section: requests waiting for review first, then published events (sales, check-in link,
+ * suspend / resume, home page on or off), then rejected, suspended and ended ones.
+ */
+export function AdminEventsSection({ onPendingCount }: { onPendingCount?: (n: number) => void }) {
+  const [events, setEvents] = useState<DelniEvent[] | null>(null);
+  const [tab, setTab] = useState<Tab>("pending");
+  const [open, setOpen] = useState<DelniEvent | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = () =>
+    apiGetEvents(true).then((list) => {
+      setEvents(list ?? []);
+      onPendingCount?.((list ?? []).filter((e) => e.status === "بانتظار المراجعة").length);
+    });
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const groups = useMemo(() => {
+    const all = events ?? [];
+    return {
+      pending: all.filter((e) => e.status === "بانتظار المراجعة" && !e.ended),
+      published: all.filter((e) => e.status === "منشور" && !e.ended),
+      closed: all.filter((e) => e.status === "مرفوض" || e.status === "موقوف" || e.ended),
+    };
+  }, [events]);
+  const list = groups[tab];
+
+  const replace = (e: DelniEvent) => {
+    setEvents((prev) => (prev ?? []).map((x) => (x.event_id === e.event_id ? { ...x, ...e } : x)));
+    setOpen((o) => (o && o.event_id === e.event_id ? { ...o, ...e } : o));
+  };
+
+  return (
+    <SectionCard
+      title={
+        <span className="inline-flex items-center gap-2">
+          <Megaphone className="w-5 h-5 text-[#00736F]" aria-hidden="true" />
+          <span>العروض والفعاليات</span>
+        </span>
+      }
+      action={
+        <a href="/events/request" target="_blank" rel="noreferrer" className="px-4 py-2 bg-[#F4F6F8] hover:bg-slate-200 rounded-xl text-xs font-black transition">
+          نموذج الطلب للجهات
+        </a>
+      }
+    >
+      <div className="space-y-4 text-right">
+        {notice && (
+          <div role="status" className="p-3 rounded-xl bg-emerald-50 text-emerald-900 text-xs font-bold flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5"><Check className="w-4 h-4" aria-hidden="true" />{notice}</span>
+            <button type="button" onClick={() => setNotice(null)} aria-label="إغلاق" className="cursor-pointer"><X className="w-4 h-4" aria-hidden="true" /></button>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2" role="tablist">
+          {([
+            ["pending", "بانتظار المراجعة"],
+            ["published", "منشورة"],
+            ["closed", "مرفوضة وموقوفة ومنتهية"],
+          ] as [Tab, string][]).map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+              className={`h-9 px-4 rounded-full text-xs font-black inline-flex items-center gap-2 cursor-pointer transition-colors ${tab === id ? "bg-[#00736F] text-white" : "bg-[#F4F6F8] text-slate-700 hover:bg-slate-200"}`}>
+              {label}
+              <span className={`text-[11px] px-1.5 rounded-full tabular-nums ${tab === id ? "bg-white/20" : "bg-white"}`}>{groups[id].length}</span>
+            </button>
+          ))}
+        </div>
+
+        {events === null ? (
+          <div className="py-10 text-center text-sm text-slate-500 inline-flex w-full justify-center items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />جارٍ التحميل…</div>
+        ) : list.length === 0 ? (
+          <div className="py-10 text-center text-sm text-slate-500">
+            {tab === "pending" ? "لا توجد طلبات جديدة. تصل الطلبات من نموذج «اطلب عرضاً لجهتك»." : "لا يوجد شيء هنا."}
+          </div>
+        ) : (
+          <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            {list.map((e) => {
+              const type = eventTypeInfo(e.event_type);
+              return (
+                <article key={e.event_id} className="rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col">
+                  <div className="relative h-32 bg-slate-100">
+                    <img src={e.cover_image} alt="" className="w-full h-full object-cover" />
+                    <span className={`absolute top-2 start-2 text-[11px] font-black px-2 py-0.5 rounded-full ${e.ended ? "bg-slate-200 text-slate-700" : statusTone[e.status] ?? ""}`}>
+                      {e.ended ? "انتهى" : e.status}
+                    </span>
+                    {e.status === "منشور" && !e.show_on_home && <span className="absolute top-2 end-2 text-[11px] font-black px-2 py-0.5 rounded-full bg-white/95">مخفي من الرئيسية</span>}
+                  </div>
+                  <div className="p-3.5 space-y-1.5 flex-1 flex flex-col">
+                    <div className="text-[11px] font-bold text-slate-500 inline-flex items-center gap-1"><type.icon className="w-3.5 h-3.5" aria-hidden="true" />{e.event_type} · {e.organizer_name}</div>
+                    <h4 className="font-black text-sm text-slate-900 leading-snug">{e.title}</h4>
+                    <div className="text-[11px] text-slate-600 inline-flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />{eventDates(e)}</div>
+                    <div className="text-[11px] text-slate-600 inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5" aria-hidden="true" />{e.venue_name} · {e.city}</div>
+                    <div className="text-[11px] font-bold text-slate-700 inline-flex items-center gap-3 flex-wrap">
+                      <span className="inline-flex items-center gap-1"><BadgePercent className="w-3.5 h-3.5" aria-hidden="true" />خصم {e.discount_percentage ?? e.proposed_discount}%{e.status === "بانتظار المراجعة" ? " (مقترح)" : ""}</span>
+                      {e.sells_tickets && <span className="inline-flex items-center gap-1"><Ticket className="w-3.5 h-3.5" aria-hidden="true" />{e.tickets_sold ?? 0} تذكرة</span>}
+                    </div>
+                    <button type="button" onClick={() => setOpen(e)} className="mt-auto w-full h-9 rounded-xl bg-[#F4F6F8] hover:bg-slate-200 text-slate-800 text-xs font-black cursor-pointer transition">
+                      {e.status === "بانتظار المراجعة" ? "مراجعة الطلب" : "التفاصيل والإدارة"}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {open && (
+        <EventReviewModal
+          event={open}
+          onClose={() => setOpen(null)}
+          onChanged={(e, message) => {
+            replace(e);
+            setNotice(message);
+            onPendingCount?.((events ?? []).map((x) => (x.event_id === e.event_id ? e : x)).filter((x) => x.status === "بانتظار المراجعة").length);
+          }}
+        />
+      )}
+    </SectionCard>
+  );
+}
+
+function Row({ label, value }: { label: string; value?: React.ReactNode }) {
+  if (value === undefined || value === null || value === "") return null;
+  return (
+    <div className="flex gap-3 py-1.5 border-b border-slate-100 last:border-0 text-sm">
+      <span className="w-32 shrink-0 text-xs font-bold text-slate-500">{label}</span>
+      <span className="font-bold text-slate-800 min-w-0 break-words">{value}</span>
+    </div>
+  );
+}
+
+function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; onClose: () => void; onChanged: (e: DelniEvent, message: string) => void }) {
+  const [discount, setDiscount] = useState(event.discount_percentage ?? event.proposed_discount ?? 10);
+  const [home, setHome] = useState(event.show_on_home);
+  const [notes, setNotes] = useState(event.admin_notes ?? "");
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [orders, setOrders] = useState<EventOrder[] | null>(null);
+  const [copied, setCopied] = useState(false);
+  const pending = event.status === "بانتظار المراجعة";
+  const checkinLink = event.checkin_code ? `${window.location.origin}/events/checkin?key=${event.checkin_code}` : "";
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  useEffect(() => {
+    if (event.sells_tickets && !pending) apiEventOrders(event.event_id).then(setOrders);
+  }, [event.event_id, event.sells_tickets, pending]);
+
+  const act = async (action: string, extra: Record<string, unknown> = {}) => {
+    setError(null);
+    setBusy(true);
+    const r = await apiReviewEvent(event.event_id, { action, admin_notes: notes || null, ...extra });
+    setBusy(false);
+    if (r.success) {
+      onChanged(r.data, r.message);
+      if (action === "reject") onClose();
+    } else setError(r.error);
+  };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(checkinLink);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl" onClick={onClose}>
+      <div className="w-full max-w-3xl bg-[#F4F6F8] rounded-3xl overflow-hidden my-6 animate-dialog-in" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={event.title}>
+        <div className="relative h-40 bg-slate-900">
+          <img src={event.cover_image} alt="" className="w-full h-full object-cover opacity-80" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+          <button type="button" onClick={onClose} aria-label="إغلاق" className="absolute top-3 end-3 w-9 h-9 rounded-full bg-white/90 grid place-items-center cursor-pointer"><X className="w-4 h-4" aria-hidden="true" /></button>
+          <div className="absolute bottom-3 inset-x-4 text-white">
+            <div className="text-xs font-bold opacity-80">{event.event_type} · {event.status}</div>
+            <h3 className="text-xl font-black">{event.title}</h3>
+          </div>
+        </div>
+
+        <div className="p-4 sm:p-5 space-y-4 max-h-[68vh] overflow-y-auto">
+          <section className="bg-white rounded-2xl p-4">
+            <h4 className="font-black text-sm mb-2">الفعالية</h4>
+            <Row label="الموعد" value={`${eventDates(event)}${eventTime(event) ? ` · ${eventTime(event)}` : ""}`} />
+            <Row label="يوم الإغلاق" value={event.closed_day} />
+            <Row label="المكان" value={`${event.venue_name} · ${event.city}${event.address ? ` · ${event.address}` : ""}`} />
+            <Row label="الخريطة" value={event.google_maps_url ? <a href={event.google_maps_url} target="_blank" rel="noreferrer" className="text-[#00736F] underline">فتح الرابط</a> : undefined} />
+            <Row label="الوصف" value={<span className="font-normal whitespace-pre-line">{event.description}</span>} />
+            {eventPhotos(event).length > 1 && (
+              <div className="flex gap-2 pt-2">
+                {eventPhotos(event).map((p) => <img key={p} src={p} alt="" className="w-20 h-14 rounded-lg object-cover" />)}
+              </div>
+            )}
+          </section>
+
+          <section className="bg-white rounded-2xl p-4">
+            <h4 className="font-black text-sm mb-2">الجهة المنظِّمة</h4>
+            <Row label="الجهة" value={`${event.organizer_name} (${event.organizer_type})`} />
+            <Row label="المسؤول" value={event.contact_person} />
+            <Row label="الهاتف" value={<a href={`tel:${event.contact_phone}`} className="inline-flex items-center gap-1 text-[#00736F]" dir="ltr"><Phone className="w-3.5 h-3.5" aria-hidden="true" />{event.contact_phone}</a>} />
+            <Row label="البريد" value={event.contact_email} />
+            <Row label="الترخيص" value={event.license_number} />
+            <Row label="الخصم المقترح" value={`${event.proposed_discount}%`} />
+          </section>
+
+          {event.sells_tickets && (
+            <section className="bg-white rounded-2xl p-4">
+              <h4 className="font-black text-sm mb-2">التذاكر</h4>
+              <ul className="space-y-1 text-sm">
+                {event.ticket_types.map((t) => (
+                  <li key={t.ticket_type_id} className="flex justify-between"><span className="font-bold">{t.name}</span><span className="text-slate-600">{money(t.price)} · {t.capacity_per_day} في اليوم</span></li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section className="bg-white rounded-2xl p-4 space-y-3">
+            <h4 className="font-black text-sm">الإعدادات</h4>
+            <label className="flex items-center gap-3">
+              <span className="text-xs font-black w-40">خصم رواد دلّني (المقابل)</span>
+              <input type="number" min={5} max={100} value={discount} onChange={(e) => setDiscount(Number(e.target.value))} className="w-24 h-10 px-3 rounded-xl border border-slate-200 text-sm font-bold" />
+              <span className="text-xs text-slate-500">% على كل تذكرة</span>
+            </label>
+            <button type="button" aria-pressed={home} onClick={() => setHome(!home)} className={`h-9 px-3 rounded-full text-xs font-black inline-flex items-center gap-1.5 border cursor-pointer ${home ? "bg-[#00736F] border-[#00736F] text-white" : "bg-white border-slate-200 text-slate-700"}`}>
+              {home ? <Eye className="w-3.5 h-3.5" aria-hidden="true" /> : <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />}
+              {home ? "يظهر في الصفحة الرئيسية" : "لا يظهر في الصفحة الرئيسية"}
+            </button>
+            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="ملاحظات للإدارة (لا تظهر للزوار)" maxLength={500} className="w-full h-16 px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </section>
+
+          {event.status === "منشور" && checkinLink && (
+            <section className="bg-white rounded-2xl p-4 space-y-2">
+              <h4 className="font-black text-sm">رابط تأكيد الدخول للجهة</h4>
+              <p className="text-xs text-slate-600">أرسله لموظفي المكان. يدخلون به رمز التذكرة ويؤكدون الدخول واستلام المبلغ، لهذه الفعالية فقط.</p>
+              <div className="flex gap-2">
+                <input readOnly value={checkinLink} dir="ltr" className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-[#F4F6F8] text-xs font-mono" onFocus={(e) => e.currentTarget.select()} />
+                <button type="button" onClick={copy} className="h-10 px-3 rounded-xl bg-[#00736F] text-white text-xs font-black inline-flex items-center gap-1 cursor-pointer">
+                  {copied ? <Check className="w-4 h-4" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}{copied ? "نُسخ" : "نسخ"}
+                </button>
+              </div>
+            </section>
+          )}
+
+          {orders && (
+            <section className="bg-white rounded-2xl p-4">
+              <h4 className="font-black text-sm mb-2 inline-flex items-center gap-1.5"><Users className="w-4 h-4" aria-hidden="true" />الحجوزات ({orders.filter((o) => o.order_status === "مؤكدة").length})</h4>
+              {orders.length === 0 ? <p className="text-xs text-slate-500">لا حجوزات بعد.</p> : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead><tr className="text-slate-500"><th className="text-right py-1">الرمز</th><th className="text-right">السائح</th><th className="text-right">اليوم</th><th className="text-right">التذاكر</th><th className="text-right">المبلغ</th><th className="text-right">الحالة</th></tr></thead>
+                    <tbody>
+                      {orders.map((o) => (
+                        <tr key={o.order_id} className="border-t border-slate-100">
+                          <td className="py-1.5 font-mono" dir="ltr">{o.order_id}</td>
+                          <td>{o.tourist_name}</td>
+                          <td>{formatDay(o.visit_date)}</td>
+                          <td>{o.tickets_count}</td>
+                          <td>{money(o.total_price)}</td>
+                          <td>{o.order_status !== "مؤكدة" ? "ملغاة" : o.checked_in_at ? "دخل" : "لم يدخل"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
+
+          {rejecting && (
+            <section className="bg-white rounded-2xl p-4 space-y-2">
+              <h4 className="font-black text-sm">سبب الرفض</h4>
+              <textarea autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثال: الصور غير واضحة، أو التاريخ يتعارض مع…" maxLength={500} className="w-full h-20 px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              <p className="text-[11px] text-slate-500">أبلغ الجهة بالسبب على رقم هاتفها؛ لا يملك المنظم حساباً في المنصة.</p>
+            </section>
+          )}
+          {error && <div role="alert" className="p-3 rounded-xl bg-rose-50 text-rose-800 text-xs font-bold">{error}</div>}
+        </div>
+
+        <div className="p-4 bg-white border-t border-slate-200 flex flex-wrap gap-2 justify-end">
+          {pending && !rejecting && (
+            <>
+              <button type="button" onClick={() => setRejecting(true)} className="h-11 px-5 rounded-xl bg-rose-50 text-rose-700 text-sm font-black cursor-pointer">رفض</button>
+              <button type="button" disabled={busy} onClick={() => act("approve", { discount_percentage: discount, show_on_home: home })} className="h-11 px-6 rounded-xl bg-[#00736F] text-white text-sm font-black inline-flex items-center gap-2 cursor-pointer disabled:opacity-60">
+                {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}موافقة ونشر بخصم {discount}%
+              </button>
+            </>
+          )}
+          {pending && rejecting && (
+            <>
+              <button type="button" onClick={() => setRejecting(false)} className="h-11 px-5 rounded-xl bg-[#F4F6F8] text-sm font-black cursor-pointer">تراجع</button>
+              <button type="button" disabled={busy || reason.trim().length < 5} onClick={() => act("reject", { rejection_reason: reason })} className="h-11 px-6 rounded-xl bg-rose-600 text-white text-sm font-black cursor-pointer disabled:opacity-50">تأكيد الرفض</button>
+            </>
+          )}
+          {!pending && (
+            <>
+              {event.status === "منشور" && (
+                <button type="button" disabled={busy} onClick={() => act("suspend")} className="h-11 px-5 rounded-xl bg-[#F4F6F8] text-slate-700 text-sm font-black inline-flex items-center gap-1.5 cursor-pointer"><Pause className="w-4 h-4" aria-hidden="true" />إيقاف</button>
+              )}
+              {event.status === "موقوف" && (
+                <button type="button" disabled={busy} onClick={() => act("resume")} className="h-11 px-5 rounded-xl bg-[#F4F6F8] text-slate-700 text-sm font-black inline-flex items-center gap-1.5 cursor-pointer"><Play className="w-4 h-4" aria-hidden="true" />إعادة النشر</button>
+              )}
+              {event.status !== "مرفوض" && (
+                <button type="button" disabled={busy} onClick={() => act("update", { discount_percentage: discount, show_on_home: home })} className="h-11 px-6 rounded-xl bg-[#00736F] text-white text-sm font-black inline-flex items-center gap-2 cursor-pointer disabled:opacity-60">
+                  {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}حفظ الإعدادات
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -75,9 +75,6 @@ class InMemorySchema
             $t->string('phone_number', 30);
             $t->integer('years_of_experience')->default(1);
             $t->text('bio')->nullable();
-            $t->boolean('speaks_english')->default(false);
-            $t->boolean('speaks_french')->default(false);
-            $t->boolean('speaks_italian')->default(false);
             $t->string('verification_status', 50)->nullable();
             $t->string('password', 255);
             $t->string('email', 150);
@@ -167,11 +164,6 @@ class InMemorySchema
             $t->string('phone_number', 30);
             $t->integer('star_rating')->default(4);
             $t->string('partnership_status', 50)->default('نشط');
-            $t->string('hotel_photo_1', 500)->nullable();
-            $t->string('hotel_photo_2', 500)->nullable();
-            $t->string('hotel_photo_3', 500)->nullable();
-            $t->string('hotel_photo_4', 500)->nullable();
-            $t->string('hotel_photo_5', 500)->nullable();
             $t->string('property_type', 100)->nullable();
             $t->string('google_maps_url', 500)->nullable();
             $t->text('description')->nullable();
@@ -193,11 +185,6 @@ class InMemorySchema
             $t->string('city', 100);
             $t->string('phone_number', 30)->nullable();
             $t->text('description')->nullable();
-            $t->string('facility_image_1', 500)->nullable();
-            $t->string('facility_image_2', 500)->nullable();
-            $t->string('facility_image_3', 500)->nullable();
-            $t->string('facility_image_4', 500)->nullable();
-            $t->string('facility_image_5', 500)->nullable();
             $t->string('working_hours', 100)->nullable();
             $t->string('google_maps_url', 500)->nullable();
             $t->integer('discount_percentage')->nullable();
@@ -211,6 +198,129 @@ class InMemorySchema
             $t->string('feature', 100);
         });
 
+        Schema::create('malls', function (Blueprint $t) {
+            $t->string('mall_id', 50)->primary();
+            $t->string('mall_name', 200);
+            $t->string('city', 100);
+            $t->string('address', 300)->nullable();
+            $t->string('phone_number', 20)->nullable();
+            $t->text('description')->nullable();
+            $t->string('opening_time', 5);
+            $t->string('closing_time', 5);
+            $t->string('closed_day', 20)->nullable();
+            $t->string('hours_note', 200)->nullable();
+            $t->integer('stores_count')->nullable();
+            $t->integer('floors_count')->nullable();
+            $t->string('google_maps_url', 500)->nullable();
+            $t->integer('discount_percentage')->default(0);
+            $t->string('partnership_status', 50)->default('نشط');
+            $t->date('contract_start_date')->nullable();
+            $t->date('contract_end_date')->nullable();
+            $t->timestamp('created_at')->nullable();
+        });
+
+        Schema::create('mall_services', function (Blueprint $t) {
+            $t->string('mall_id', 50);
+            $t->string('service', 100);
+            $t->primary(['mall_id', 'service']);
+        });
+
+        Schema::create('events', function (Blueprint $t) {
+            $t->string('event_id', 50)->primary();
+            $t->string('title', 200);
+            $t->string('event_type', 50);
+            $t->text('description');
+            $t->string('city', 100);
+            $t->string('venue_name', 200);
+            $t->string('address', 300)->nullable();
+            $t->string('google_maps_url', 500)->nullable();
+            $t->date('start_date');
+            $t->date('end_date');
+            $t->string('opening_time', 5)->nullable();
+            $t->string('closing_time', 5)->nullable();
+            $t->string('closed_day', 20)->nullable();
+            $t->unsignedBigInteger('organizer_id');
+            $t->integer('proposed_discount');
+            $t->integer('discount_percentage')->nullable();
+            $t->boolean('sells_tickets')->default(false);
+            $t->string('status', 30)->default('بانتظار المراجعة');
+            $t->string('rejection_reason', 500)->nullable();
+            $t->string('admin_notes', 500)->nullable();
+            $t->boolean('show_on_home')->default(true);
+            $t->string('checkin_code', 20)->nullable()->unique();
+            $t->timestamp('created_at')->nullable();
+            $t->timestamp('reviewed_at')->nullable();
+        });
+
+        Schema::create('event_ticket_types', function (Blueprint $t) {
+            $t->id('ticket_type_id');
+            $t->string('event_id', 50);
+            $t->string('name', 100);
+            $t->decimal('price', 10, 2);
+            $t->integer('capacity_per_day');
+        });
+
+        Schema::create('event_ticket_orders', function (Blueprint $t) {
+            $t->string('order_id', 50)->primary();
+            $t->string('event_id', 50);
+            $t->string('tourist_id', 50);
+            $t->date('visit_date');
+            $t->integer('discount_percentage');
+            $t->decimal('total_price', 10, 2);
+            $t->string('payment_status', 20)->default('unpaid');
+            $t->string('order_status', 30)->default('مؤكدة');
+            $t->timestamp('checked_in_at')->nullable();
+            $t->timestamp('created_at')->nullable();
+        });
+
+        Schema::create('event_ticket_order_items', function (Blueprint $t) {
+            $t->string('order_id', 50);
+            $t->unsignedBigInteger('ticket_type_id');
+            $t->integer('quantity');
+            $t->decimal('unit_price', 10, 2);
+            $t->primary(['order_id', 'ticket_type_id']);
+        });
+
+        // Normalised: pictures, guide languages and event organisers are rows of their own tables
+        foreach ([['daily_trip_photos', 'daily_trip_id'], ['weekly_trip_photos', 'weekly_trip_id'], ['hotel_photos', 'hotel_id'],
+            ['restaurant_photos', 'facility_id'], ['mall_photos', 'mall_id'], ['event_photos', 'event_id']] as [$table, $owner]) {
+            Schema::create($table, function (Blueprint $t) use ($owner) {
+                $t->string($owner, 50);
+                $t->unsignedTinyInteger('photo_order');
+                $t->text('photo_url');
+                $t->primary([$owner, 'photo_order']);
+            });
+        }
+
+        Schema::create('vehicle_live_positions', function (Blueprint $t) {
+            $t->string('plate_number', 30)->primary();
+            $t->string('driver_license_number', 50);
+            $t->decimal('latitude', 9, 6);
+            $t->decimal('longitude', 9, 6);
+            $t->decimal('speed_kmh', 5, 1)->nullable();
+            $t->smallInteger('heading')->nullable();
+            $t->integer('accuracy_m')->nullable();
+            $t->dateTime('recorded_at');
+        });
+
+        Schema::create('guide_languages', function (Blueprint $t) {
+            $t->string('license_number', 50);
+            $t->string('language_code', 2);
+            $t->primary(['license_number', 'language_code']);
+        });
+
+        Schema::create('event_organizers', function (Blueprint $t) {
+            $t->id('organizer_id');
+            $t->string('organizer_name', 200);
+            $t->string('organizer_type', 50);
+            $t->string('contact_person', 150);
+            $t->string('contact_phone', 20);
+            $t->string('contact_email', 150)->nullable();
+            $t->string('license_number', 100)->nullable();
+            $t->timestamp('created_at')->nullable();
+            $t->unique(['organizer_name', 'contact_phone']);
+        });
+
         Schema::create('daily_trips', function (Blueprint $t) {
             $t->string('daily_trip_id', 50)->primary();
             $t->string('trip_title', 200);
@@ -222,11 +332,6 @@ class InMemorySchema
             $t->string('departure_city', 100)->nullable();
             $t->string('vehicle_plate', 50)->nullable();
             $t->string('restaurant_id', 50)->nullable();
-            $t->string('photo_1', 500)->nullable();
-            $t->string('photo_2', 500)->nullable();
-            $t->string('photo_3', 500)->nullable();
-            $t->string('photo_4', 500)->nullable();
-            $t->string('photo_5', 500)->nullable();
             $t->string('guide_approval_status', 50)->nullable();
             $t->timestamp('guide_requested_at')->nullable();
             $t->boolean('guide_reply_expired')->default(false);
@@ -271,11 +376,6 @@ class InMemorySchema
             $t->boolean('is_active')->default(true);
             $t->string('departure_city', 100)->nullable();
             $t->string('vehicle_plate', 50)->nullable();
-            $t->string('photo_1', 500)->nullable();
-            $t->string('photo_2', 500)->nullable();
-            $t->string('photo_3', 500)->nullable();
-            $t->string('photo_4', 500)->nullable();
-            $t->string('photo_5', 500)->nullable();
             $t->string('guide_approval_status', 50)->nullable();
             $t->timestamp('guide_requested_at')->nullable();
             $t->boolean('guide_reply_expired')->default(false);

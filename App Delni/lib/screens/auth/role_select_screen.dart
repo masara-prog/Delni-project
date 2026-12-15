@@ -114,8 +114,8 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
                         const SizedBox(height: 8),
                         Text(
                           context.tr(
-                            'رحلات يومية وأسبوعية، مرشدون معتمدون، فنادق ومطاعم شريكة — في تطبيق واحد.',
-                            'Day and weekly trips, licensed guides, partner hotels and restaurants — in one place.',
+                            'رحلات يومية ومتعددة الأيام، مرشدون معتمدون، فنادق ومطاعم شريكة — في تطبيق واحد.',
+                            'Day and multi-day trips, licensed guides, partner hotels and restaurants — in one place.',
                           ),
                           style: const TextStyle(color: Colors.white70, fontSize: 14, height: 1.6, fontWeight: FontWeight.w500),
                         ),

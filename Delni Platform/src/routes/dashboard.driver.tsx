@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { TimeGreeting } from "@/components/TimeGreeting";
 import { LicenceNotice } from "@/components/LicenceNotice";
+import { BusLocationSharer } from "@/components/BusLocationSharer";
+import { ON_TRIP_STAGES } from "@/lib/tracking";
 import { useState, useEffect } from "react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
 import { useLanguage } from "@/lib/i18n";
@@ -254,6 +256,8 @@ function DriverDashboard() {
 
   const stageControl = trips.length > 0 && (
     <div className="space-y-2 mb-4">
+      {/* While the trip is on the road, the bus position is sent to the travellers every 15 seconds */}
+      <BusLocationSharer license={driverInfo.driver_license_number} onTrip={ON_TRIP_STAGES.includes(tripStage)} />
       <div className="flex items-center justify-between">
         <h3 className="font-black text-foreground text-sm">مرحلة الرحلة الحالية:</h3>
         <Badge tone={tripStage === "مكتملة" ? "green" : "sea"}>{tripStage}</Badge>

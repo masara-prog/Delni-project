@@ -170,6 +170,43 @@ class ApiService {
 
   static Future<List<Restaurant>?> fetchRestaurants() => _getList('/restaurants', Restaurant.fromJson);
 
+  static Future<List<Mall>?> fetchMalls() => _getList('/malls', Mall.fromJson);
+
+  // --- Events (approved promotions) and their tickets (cash at the entrance) ---
+  static Future<List<DelniEvent>?> fetchEvents() => _getList('/events', DelniEvent.fromJson);
+
+  /// Ticket types with what is left on [date]; null and a reason when the day cannot be booked.
+  static Future<({List<EventTicketType>? types, String error})> fetchEventAvailability(String eventId, String date) async {
+    try {
+      final res = await http
+          .get(Uri.parse('$baseUrl/events/${Uri.encodeComponent(eventId)}/availability?date=$date'), headers: {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 10));
+      if (res.statusCode == 200) {
+        final data = json.decode(res.body);
+        return (types: jMaps(data['data']?['types']).map(EventTicketType.fromJson).toList(), error: '');
+      }
+      return (types: null, error: await _tr(_errorMessage(res)));
+    } catch (_) {
+      return (types: null, error: _offlineMessage);
+    }
+  }
+
+  /// Books tickets for one day; the result's code is the ticket code.
+  static Future<ApiResult> bookEventTickets(String eventId, String date, Map<int, int> quantities) => _send(
+        'POST',
+        '/events/${Uri.encodeComponent(eventId)}/tickets',
+        {
+          'visit_date': date,
+          'items': [for (final e in quantities.entries) if (e.value > 0) {'ticket_type_id': e.key, 'quantity': e.value}],
+        },
+        code: (d) => d is Map && d['data'] is Map ? jStr(d['data']['order_id']) : '',
+      );
+
+  static Future<List<EventOrder>?> fetchMyEventTickets() => _getList('/my/event-tickets', EventOrder.fromJson, auth: true, seconds: 10);
+
+  static Future<ApiResult> cancelEventTicket(String orderId) =>
+      _send('POST', '/my/event-tickets/${Uri.encodeComponent(orderId)}/cancel', {});
+
   static Future<List<Guide>?> fetchGuides() => _getList('/guides', Guide.fromJson);
 
   static Future<List<Place>?> fetchPlaces() => _getList('/places', Place.fromJson);
@@ -421,6 +458,24 @@ class ApiService {
   static Future<ApiResult> changeDriverPassword({required String current, required String next}) {
     final id = currentSession?.identifier ?? '';
     return _send('POST', '/transport/drivers/${Uri.encodeComponent(id)}/password', {'current_password': current, 'new_password': next});
+  }
+
+  /// The bus position while the trip is on the road (the server keeps only the latest one).
+  static Future<ApiResult> reportBusLocation({required double lat, required double lng, double? speedKmh, double? heading, double? accuracy}) {
+    final id = currentSession?.identifier ?? '';
+    return _send('POST', '/transport/drivers/${Uri.encodeComponent(id)}/location', {
+      'latitude': lat,
+      'longitude': lng,
+      if (speedKmh != null && speedKmh >= 0) 'speed_kmh': double.parse(speedKmh.toStringAsFixed(1)),
+      if (heading != null && heading >= 0) 'heading': heading.round() % 360,
+      if (accuracy != null) 'accuracy_m': accuracy.round(),
+    });
+  }
+
+  /// Where a trip's bus is now ([kind] daily / weekly / private); null when it cannot be read.
+  static Future<Map<String, dynamic>?> fetchTripLive(String kind, String tripId) async {
+    final data = await _getJson('/trips/$kind/${Uri.encodeComponent(tripId)}/live', auth: true, seconds: 10);
+    return data is Map && data['data'] is Map ? jMap(data['data']) : null;
   }
 
   static Future<ApiResult> updateDriverTripStage(String stage) {

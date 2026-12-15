@@ -73,6 +73,8 @@ export function FloatingChat() {
     return null;
   }
   if (/^\/(login|signup)\b/.test(path)) return null;
+  // The venue's entry desk is a work screen: nothing floats over the ticket
+  if (path.startsWith("/events/checkin")) return null;
 
   // The last turns sent with each question, so follow-up questions are understood
   const historyFor = (list: Msg[]) =>

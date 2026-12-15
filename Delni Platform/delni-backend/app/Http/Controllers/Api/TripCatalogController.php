@@ -9,6 +9,8 @@ use App\Models\DailyTrip;
 use App\Models\WeeklyTrip;
 use App\Support\Actor;
 use App\Support\ListInput;
+use App\Models\TourGuide;
+use App\Support\PhotoSlots;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,13 +42,13 @@ class TripCatalogController extends Controller
             ->leftJoin('restaurants_cafes as r', 'dt.restaurant_id', '=', 'r.facility_id')
             ->select('dt.*', 'g.full_name as guide_name', 'g.phone_number as guide_phone', 'g.avatar as guide_avatar',
                 'g.years_of_experience as guide_years', 'g.price_per_day as guide_price_per_day', 'g.bio as guide_bio',
-                'g.speaks_english as guide_speaks_english', 'g.speaks_french as guide_speaks_french', 'g.speaks_italian as guide_speaks_italian',
                 'v.vehicle_type as vehicle_model', 'v.seating_capacity as vehicle_capacity', 'v.vehicle_image',
                 'v.category as vehicle_category', 'v.daily_rate as vehicle_daily_rate', 'v.vehicle_status',
                 'tc.company_name as transport_company_name', 'tc.phone_number as transport_company_phone', 'd.full_name as driver_name', 'd.phone_number as driver_phone',
                 'd.driver_license_number', 'r.facility_name as restaurant_name', 'r.facility_type as restaurant_type',
                 'r.city as restaurant_city', 'r.phone_number as restaurant_phone',
-                'r.facility_image_1 as restaurant_image')
+                PhotoSlots::column('restaurant', 'r.facility_id', 1, 'restaurant_image'), ...PhotoSlots::columns('daily', 'dt.daily_trip_id'))
+            ->addSelect(TourGuide::languageFlags('g.license_number', 'guide_'))
             ->orderByDesc('dt.daily_trip_id');
         // Visitors see active trips their guide has accepted
         if (!($request->boolean('all') && Actor::isAdmin())) {
@@ -237,10 +239,15 @@ class TripCatalogController extends Controller
             $values += ['departure_city' => 'طرابلس', 'is_active' => true];
         }
 
-        DB::transaction(function () use ($id, $values, $existing, $days, $stations, $placeIds, $plate, $guide, $sentToGuide) {
-            $existing
-                ? DB::table('daily_trips')->where('daily_trip_id', $id)->update($values)
-                : DB::table('daily_trips')->insert($values + ['daily_trip_id' => $id]);
+        // Pictures are rows of daily_trip_photos, not columns of the trip
+        [$values, $photoRows] = PhotoSlots::split('daily', $values);
+        DB::transaction(function () use ($id, $values, $photoRows, $existing, $days, $stations, $placeIds, $plate, $guide, $sentToGuide) {
+            if (!$existing || $values) {
+                $existing
+                    ? DB::table('daily_trips')->where('daily_trip_id', $id)->update($values)
+                    : DB::table('daily_trips')->insert($values + ['daily_trip_id' => $id]);
+            }
+            PhotoSlots::replace('daily', $id, $photoRows);
 
             if ($days !== null) {
                 DB::table('daily_trip_days')->where('daily_trip_id', $id)->delete();
@@ -367,7 +374,7 @@ class TripCatalogController extends Controller
         ]);
     }
 
-    /* ===================== Weekly trips ===================== */
+    /* ===================== Multi-day trips ===================== */
 
     public function weeklyIndex(Request $request): JsonResponse
     {
@@ -378,11 +385,11 @@ class TripCatalogController extends Controller
             ->leftJoin('drivers as d', 'd.assigned_vehicle_plate', '=', 'v.plate_number')
             ->select('wt.*', 'g.full_name as guide_name', 'g.phone_number as guide_phone', 'g.avatar as guide_avatar',
                 'g.years_of_experience as guide_years', 'g.price_per_day as guide_price_per_day', 'g.bio as guide_bio',
-                'g.speaks_english as guide_speaks_english', 'g.speaks_french as guide_speaks_french', 'g.speaks_italian as guide_speaks_italian',
                 'v.vehicle_type as vehicle_model', 'v.seating_capacity as vehicle_capacity', 'v.vehicle_image',
                 'v.category as vehicle_category', 'v.daily_rate as vehicle_daily_rate', 'v.vehicle_status',
                 'tc.company_name as transport_company_name', 'tc.phone_number as transport_company_phone', 'd.full_name as driver_name', 'd.phone_number as driver_phone',
-                'd.driver_license_number')
+                'd.driver_license_number', ...PhotoSlots::columns('weekly', 'wt.weekly_trip_id'))
+            ->addSelect(TourGuide::languageFlags('g.license_number', 'guide_'))
             ->orderByDesc('wt.weekly_trip_id');
         // Visitors see published trips that have not ended yet
         if (!($request->boolean('all') && Actor::isAdmin())) {
@@ -398,10 +405,10 @@ class TripCatalogController extends Controller
         $places = $this->linkedPlaces('places_trip_weekly', 'weekly_trip_id', $ids);
         $hotels = DB::table('hotels_trip_weekly as j')->join('hotels as h', 'j.hotel_id', '=', 'h.hotel_id')
             ->whereIn('j.weekly_trip_id', $ids)
-            ->get(['j.weekly_trip_id', 'h.hotel_id', 'h.hotel_name', 'h.city', 'h.star_rating', 'h.hotel_photo_1'])->groupBy('weekly_trip_id');
+            ->get(['j.weekly_trip_id', 'h.hotel_id', 'h.hotel_name', 'h.city', 'h.star_rating', PhotoSlots::column('hotel', 'h.hotel_id')])->groupBy('weekly_trip_id');
         $restaurants = DB::table('restaurants_trip_weekly as j')->join('restaurants_cafes as r', 'j.facility_id', '=', 'r.facility_id')
             ->whereIn('j.weekly_trip_id', $ids)
-            ->get(['j.weekly_trip_id', 'r.facility_id', 'r.facility_name', 'r.city', 'r.facility_type', 'r.facility_image_1'])->groupBy('weekly_trip_id');
+            ->get(['j.weekly_trip_id', 'r.facility_id', 'r.facility_name', 'r.city', 'r.facility_type', PhotoSlots::column('restaurant', 'r.facility_id')])->groupBy('weekly_trip_id');
         $stats = $this->tripStats('reviews_weekly_trips', 'bookings_weekly', 'weekly_trip_id', $ids);
 
         $offers = $this->runningOffers('offers_weekly_trips', 'weekly_trip_id', 'discount_percentage', $ids);
@@ -440,10 +447,10 @@ class TripCatalogController extends Controller
         $id = trim((string) ($request->input('weekly_trip_id') ?: $request->input('id')));
         $existing = $id !== '' ? DB::table('weekly_trips')->where('weekly_trip_id', $id)->first() : null;
         if ($id !== '' && !$existing && !$request->boolean('isNew', true)) {
-            return $this->error('الرحلة الأسبوعية المحددة غير موجودة', 404);
+            return $this->error('الرحلة متعددة الأيام المحددة غير موجودة', 404);
         }
         if ($existing && $request->input('isNew') !== null && $request->boolean('isNew')) {
-            return $this->error('رقم الرحلة الأسبوعية مسجل مسبقاً لرحلة أخرى', 409);
+            return $this->error('رقم الرحلة متعددة الأيام مسجل مسبقاً لرحلة أخرى', 409);
         }
         $this->mergeAliases($request, [
             'trip_title' => ['trip_title', 'title'],
@@ -476,7 +483,7 @@ class TripCatalogController extends Controller
         $end = $data['end_date'] ?? (string) $existing?->end_date;
         // A weekly trip lasts more than one day (the table requires end_date > start_date)
         if (substr($end, 0, 10) <= substr($start, 0, 10)) {
-            return $this->error('تاريخ نهاية الرحلة الأسبوعية يجب أن يكون بعد تاريخ بدايتها (الرحلة تمتد يومين على الأقل)', 422);
+            return $this->error('تاريخ نهاية الرحلة متعددة الأيام يجب أن يكون بعد تاريخ بدايتها (الرحلة تمتد يومين على الأقل)', 422);
         }
 
         $guide = $data['guide_license_number'] ?? $existing?->guide_license_number;
@@ -548,7 +555,7 @@ class TripCatalogController extends Controller
         // One station per trip day: a trip from the 12th to the 16th has exactly 5 stations
         $days = (int) round((strtotime(substr($end, 0, 10)) - strtotime(substr($start, 0, 10))) / 86400) + 1;
         if ($stations !== null && count($stations) > 0 && count($stations) !== $days) {
-            return $this->error("عدد محطات الرحلة الأسبوعية يجب أن يساوي عدد أيامها ({$days} أيام = {$days} محطات)، والمرسل " . count($stations) . ' محطات.', 422);
+            return $this->error("عدد محطات الرحلة متعددة الأيام يجب أن يساوي عدد أيامها ({$days} أيام = {$days} محطات)، والمرسل " . count($stations) . ' محطات.', 422);
         }
         $placeIds = $this->placeIds($request);
         $hotelIds = $request->has('hotel_ids') || $request->has('hotel_id')
@@ -558,10 +565,14 @@ class TripCatalogController extends Controller
             ? DB::table('restaurants_cafes')->whereIn('facility_id', array_filter((array) ($request->input('restaurant_ids') ?? [$request->input('restaurant_id')])))->pluck('facility_id')->all()
             : null;
 
-        DB::transaction(function () use ($id, $values, $existing, $stations, $placeIds, $hotelIds, $restaurantIds, $plate, $guide, $sentToGuide) {
-            $existing
-                ? DB::table('weekly_trips')->where('weekly_trip_id', $id)->update($values)
-                : DB::table('weekly_trips')->insert($values + ['weekly_trip_id' => $id]);
+        [$values, $photoRows] = PhotoSlots::split('weekly', $values);
+        DB::transaction(function () use ($id, $values, $photoRows, $existing, $stations, $placeIds, $hotelIds, $restaurantIds, $plate, $guide, $sentToGuide) {
+            if (!$existing || $values) {
+                $existing
+                    ? DB::table('weekly_trips')->where('weekly_trip_id', $id)->update($values)
+                    : DB::table('weekly_trips')->insert($values + ['weekly_trip_id' => $id]);
+            }
+            PhotoSlots::replace('weekly', $id, $photoRows);
 
             if ($stations !== null) {
                 DB::table('weekly_trip_stations')->where('weekly_trip_id', $id)->delete();
@@ -589,17 +600,17 @@ class TripCatalogController extends Controller
                 $round = preg_replace('/\D+/', '', (string) ($values['guide_requested_at'] ?? '')) ?: now('Africa/Tripoli')->format('YmdHis');
                 // The driver and the company are told once the guide accepts (weeklyGuideResponse)
                 $this->notify("guide-weekly-request-{$id}-{$guide}-{$round}", 'guide', $guide, 'trip',
-                    "رحلة أسبوعية بانتظار موافقتك",
+                    "رحلة متعددة الأيام بانتظار موافقتك",
                     "{$title}. لن تُنشر للسياح قبل موافقتك.",
                     '/dashboard/guide?tab=assigned_trips');
             } elseif (($existing->guide_approval_status ?? WeeklyTrip::GUIDE_APPROVED) === WeeklyTrip::GUIDE_APPROVED) {
-                $this->notifyAssignment($id, $title, 'رحلة أسبوعية', null, $plate, $existing);
+                $this->notifyAssignment($id, $title, 'رحلة متعددة الأيام', null, $plate, $existing);
             }
         });
 
         $message = $sentToGuide
-            ? 'تم حفظ الرحلة الأسبوعية وإرسالها للمرشد؛ تُنشر للسياح بعد موافقته'
-            : 'تم حفظ تعديلات الرحلة الأسبوعية بنجاح';
+            ? 'تم حفظ الرحلة متعددة الأيام وإرسالها للمرشد؛ تُنشر للسياح بعد موافقته'
+            : 'تم حفظ تعديلات الرحلة متعددة الأيام بنجاح';
         return response()->json(['success' => true, 'message' => $warning ? "{$message}. {$warning}" : $message, 'warning' => $warning,
             'trip_id' => $id, 'data' => $this->findTrip('weekly', $id)], 201);
     }
@@ -617,7 +628,7 @@ class TripCatalogController extends Controller
 
     private function guideResponse(Request $request, string $kind, string $tripId): JsonResponse
     {
-        [$table, $key, $label] = $kind === 'daily' ? ['daily_trips', 'daily_trip_id', 'اليومية'] : ['weekly_trips', 'weekly_trip_id', 'الأسبوعية'];
+        [$table, $key, $label] = $kind === 'daily' ? ['daily_trips', 'daily_trip_id', 'اليومية'] : ['weekly_trips', 'weekly_trip_id', 'متعددة الأيام'];
         $data = $this->validateArabic($request, [
             'license_number' => 'required|string|max:50',
             'decision' => 'required|string|in:accept,decline',
@@ -654,8 +665,8 @@ class TripCatalogController extends Controller
                     "وافق المرشد على رحلة",
                     "{$guideName} وافق على {$trip->trip_title}، وأصبحت متاحة للحجز.",
                     '/dashboard/admin?tab=trips');
-                // Same wording as when the admin assigns the trip ("رحلة يومية" / "رحلة أسبوعية")
-                $this->notifyAssignment($tripId, $trip->trip_title, $kind === 'daily' ? 'رحلة يومية' : 'رحلة أسبوعية', null, $trip->vehicle_plate, null);
+                // Same wording as when the admin assigns the trip ("رحلة يومية" / "رحلة متعددة الأيام")
+                $this->notifyAssignment($tripId, $trip->trip_title, $kind === 'daily' ? 'رحلة يومية' : 'رحلة متعددة الأيام', null, $trip->vehicle_plate, null);
             } else {
                 $reason = trim((string) ($data['reason'] ?? ''));
                 $this->notify("admin-{$kind}-guide-no-{$tripId}-{$trip->guide_license_number}-{$round}", 'admin', null, 'trip',
@@ -672,7 +683,7 @@ class TripCatalogController extends Controller
 
     public function cancelWeekly(string $tripId): JsonResponse
     {
-        return $this->cancel('weekly_trips', 'weekly_trip_id', 'bookings_weekly', $tripId, 'الرحلة الأسبوعية');
+        return $this->cancel('weekly_trips', 'weekly_trip_id', 'bookings_weekly', $tripId, 'الرحلة متعددة الأيام');
     }
 
     /* ===================== Helpers ===================== */

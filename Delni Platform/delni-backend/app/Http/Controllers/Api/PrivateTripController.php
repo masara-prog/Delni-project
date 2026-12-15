@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Concerns\JsonApiResponses;
 use App\Http\Controllers\Api\Concerns\ManagesTrips;
 use App\Http\Controllers\Controller;
 use App\Support\ListInput;
+use App\Support\PhotoSlots;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +73,7 @@ class PrivateTripController extends Controller
             ->groupBy('private_trip_id');
         $hotels = DB::table('hotels_trip_private as j')->join('hotels as h', 'j.hotel_id', '=', 'h.hotel_id')
             ->whereIn('j.private_trip_id', $ids)
-            ->get(['j.private_trip_id', 'h.hotel_id', 'h.hotel_name', 'h.hotel_name as name', 'h.city', 'h.star_rating', 'h.star_rating as stars', 'h.hotel_photo_1 as photo_url'])
+            ->get(['j.private_trip_id', 'h.hotel_id', 'h.hotel_name', 'h.hotel_name as name', 'h.city', 'h.star_rating', 'h.star_rating as stars', PhotoSlots::column('hotel', 'h.hotel_id', 1, 'photo_url')])
             ->groupBy('private_trip_id');
         $stations = DB::table('private_trip_stations')->whereIn('private_trip_id', $ids)
             ->orderBy('day_number')->orderBy('station_order')->get()->groupBy('private_trip_id');
@@ -144,7 +145,7 @@ class PrivateTripController extends Controller
         }
         // Guides on a daily or weekly trip are not offered for private trips
         if ($guide && (GuideController::scheduledTripCounts([$guide])[$guide] ?? 0) > 0) {
-            return $this->error('المرشد المختار مرتبط برحلات يومية أو أسبوعية ولا يستقبل رحلات خاصة، يرجى اختيار مرشد آخر أو ترك الاختيار للإدارة', 422);
+            return $this->error('المرشد المختار مرتبط برحلات يومية أو متعددة الأيام ولا يستقبل رحلات خاصة، يرجى اختيار مرشد آخر أو ترك الاختيار للإدارة', 422);
         }
         // The chosen guide must be free for every day of this trip (no other private trip overlapping it)
         if ($guide) {
@@ -245,7 +246,7 @@ class PrivateTripController extends Controller
             $lic = (string) $lic;
             $reason = null;
             if (($scheduled[$lic] ?? 0) > 0) {
-                $reason = 'مسند لرحلة يومية أو أسبوعية مجدولة.';
+                $reason = 'مسند لرحلة يومية أو متعددة الأيام مجدولة.';
             } else {
                 [$error] = $this->guideFitness($lic, $start, $end, null, null, false);
                 $reason = $error ?? $this->scheduleConflict($lic, null, $start, $end, null, ['private', $tripId]);
@@ -300,7 +301,7 @@ class PrivateTripController extends Controller
         }
         // Private trips go only to guides who are not on a daily or weekly trip
         if ($guide && (GuideController::scheduledTripCounts([$guide])[$guide] ?? 0) > 0) {
-            return $this->error('هذا المرشد مسند لرحلة يومية أو أسبوعية، والرحلات الخاصة تُسند فقط للمرشدين غير المرتبطين برحلات. يرجى اختيار مرشد متاح.', 422);
+            return $this->error('هذا المرشد مسند لرحلة يومية أو متعددة الأيام، والرحلات الخاصة تُسند فقط للمرشدين غير المرتبطين برحلات. يرجى اختيار مرشد متاح.', 422);
         }
         // Nor on another private trip in the same days
         if ($guide) {

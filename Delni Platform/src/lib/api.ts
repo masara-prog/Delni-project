@@ -1208,6 +1208,18 @@ export async function apiSaveRestaurant(restaurant: Record<string, any>, isNew: 
   return saved.ok ? { success: true, data: saved.data } : { success: false, error: saved.error };
 }
 
+/** Malls and shopping centres (public list; the admin sees suspended ones too and hides them in the UI). */
+export async function apiGetMalls(): Promise<any[]> {
+  const res = await laravelRequest<any[]>("GET", "/malls");
+  return res.ok && Array.isArray(res.data) ? res.data : [];
+}
+
+/** Saves a mall (new or edited) through Laravel; only the admin may call it. */
+export async function apiSaveMall(mall: Record<string, any>, isNew: boolean): Promise<SaveResult<any>> {
+  const saved = await laravelRequest("POST", "/malls", { ...mall, isNew });
+  return saved.ok ? { success: true, data: saved.data } : { success: false, error: saved.error };
+}
+
 /**
  * Get Tour Guide Dashboard data (profile, real assigned trips, real manifest)
  */
@@ -1344,7 +1356,7 @@ export async function sendAIChatMessage(message: string): Promise<{
   const lower = message.toLowerCase();
   if (lower.includes("أوباري") || lower.includes("صحراء") || lower.includes("سفاري") || lower.includes("فزان")) {
     return {
-      reply: "أهلاً بك! بحيرات أوباري وصحراء فزان وجهة عالمية فريدة للتخييم وسفاري الكثبان الذهبية (أفضل موسم: نوفمبر - مارس). لدينا رحلات أسبوعية بسيارات دفع رباعي وسائقين محترفين.",
+      reply: "أهلاً بك! بحيرات أوباري وصحراء فزان وجهة عالمية فريدة للتخييم وسفاري الكثبان الذهبية (أفضل موسم: نوفمبر - مارس). لدينا رحلات متعددة الأيام بسيارات دفع رباعي وسائقين محترفين.",
       suggested_places: ["بحيرات أوباري", "قبر عون", "أكاكوس"],
       suggested_trips: ["مغامرة أوباري وبحيرات الصحراء (6 أيام)"],
     };

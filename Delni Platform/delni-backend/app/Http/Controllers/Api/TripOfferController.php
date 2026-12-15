@@ -6,12 +6,13 @@ use App\Http\Controllers\Api\Concerns\JsonApiResponses;
 use App\Http\Controllers\Controller;
 use App\Support\Actor;
 use App\Support\Base64Image;
+use App\Support\PhotoSlots;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Offers on daily and weekly trips (replaces the bridge's /daily_offers and /weekly_offers).
+ * Offers on daily and multi-day trips (replaces the bridge's /daily_offers and /weekly_offers).
  * Offers are never deleted; «إنهاء العرض» sets its end date to today.
  */
 class TripOfferController extends Controller
@@ -24,7 +25,7 @@ class TripOfferController extends Controller
     // kind => [offers table, offer id, trip table, trip id, discount column, trip price column, id prefix, label]
     private const KINDS = [
         'daily' => ['offers_daily_trips', 'offer_daily_id', 'daily_trips', 'daily_trip_id', 'percent_discount', 'price_per_seat', 'DO', 'اليومية'],
-        'weekly' => ['offers_weekly_trips', 'offer_weekly_id', 'weekly_trips', 'weekly_trip_id', 'discount_percentage', 'seat_per_price', 'WO', 'الأسبوعية'],
+        'weekly' => ['offers_weekly_trips', 'offer_weekly_id', 'weekly_trips', 'weekly_trip_id', 'discount_percentage', 'seat_per_price', 'WO', 'متعددة الأيام'],
     ];
 
     // Public pages get offers that have not ended; the admin dashboard asks for ?all=1
@@ -36,7 +37,7 @@ class TripOfferController extends Controller
             ->select("o.{$key}", "o.{$tripKey}", 'o.offer_title', 'o.description', "o.{$discount}", 'o.offer_image_url', 'o.badge',
                 DB::raw('CONVERT(VARCHAR(10), o.start_date, 120) as start_date'),
                 DB::raw('CONVERT(VARCHAR(10), o.end_date, 120) as end_date'),
-                't.trip_title', "t.{$price}", 't.departure_city', 't.photo_1 as trip_photo', 't.is_active as trip_is_active')
+                't.trip_title', "t.{$price}", 't.departure_city', PhotoSlots::column($kind, "t.{$tripKey}", 1, 'trip_photo'), 't.is_active as trip_is_active')
             ->orderByDesc("o.{$key}");
         if (!($request->boolean('all') && Actor::isAdmin())) {
             $query->where('o.end_date', '>=', now('Africa/Tripoli')->toDateString())->where('t.is_active', true);
@@ -112,7 +113,7 @@ class TripOfferController extends Controller
         if (!empty($data['offer_image_url'])) {
             $values['offer_image_url'] = mb_substr(Base64Image::store($data['offer_image_url'], "{$id}-offer"), 0, 255);
         } elseif (!$existing) {
-            $values['offer_image_url'] = mb_substr((string) ($trip->photo_1 ?: '/assets/dest-leptis-theater.jpg'), 0, 255);
+            $values['offer_image_url'] = mb_substr((string) ((PhotoSlots::load($kind, [$tripId])[$tripId][1] ?? null) ?: '/assets/dest-leptis-theater.jpg'), 0, 255);
         }
         if (!$existing && empty($values['badge'])) {
             $values['badge'] = 'خصم ' . rtrim(rtrim(number_format($values[$discount], 2, '.', ''), '0'), '.') . '%';

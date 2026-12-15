@@ -10,6 +10,8 @@ import '../../widgets/common.dart';
 import '../../widgets/delni_image.dart';
 import '../../widgets/states.dart';
 import '../shared/login_prompt.dart';
+import 'events_screens.dart';
+import 'track_bus_screen.dart';
 import 'detail_widgets.dart';
 import 'private_trip_screen.dart';
 import 'tourist_shell.dart';
@@ -59,6 +61,8 @@ class _BookingsTabState extends State<BookingsTab> {
 
   Future<void> _load() async {
     if (!_isTourist || _loading) return;
+    // Pull-to-refresh also reloads the event tickets
+    eventTicketsRevision.value++;
     setState(() {
       _loading = true;
       _failed = false;
@@ -141,6 +145,7 @@ class _BookingsTabState extends State<BookingsTab> {
       return RefreshIndicator(
         onRefresh: _load,
         child: ListView(children: [
+          const Padding(padding: EdgeInsets.fromLTRB(Gap.page, Gap.md, Gap.page, 0), child: EventTicketsSection()),
           EmptyState(
             icon: Icons.luggage_outlined,
             title: context.tr('لا توجد حجوزات بعد', 'No bookings yet'),
@@ -159,6 +164,7 @@ class _BookingsTabState extends State<BookingsTab> {
         padding: const EdgeInsets.fromLTRB(Gap.page, Gap.md, Gap.page, Gap.xxl),
         children: [
           if (_failed) ...[OfflineBanner(onRetry: _load, busy: _loading), const SizedBox(height: Gap.md)],
+          const EventTicketsSection(),
           if (upcoming.isNotEmpty) ...[
             SectionHeader(title: context.tr('رحلاتك القادمة', 'Your upcoming trips'), subtitle: context.tr('${upcoming.length} تذكرة', '${upcoming.length} tickets')),
             const SizedBox(height: Gap.md),
@@ -324,7 +330,7 @@ class _TicketCard extends StatelessWidget {
                                   runSpacing: 4,
                                   children: [
                                     _HeaderChip(context.tr('تذكرة إلكترونية', 'E-ticket')),
-                                    _HeaderChip(b.kind == 'weekly' ? context.tr('أسبوعية', 'Weekly') : context.tr('يومية', 'Daily')),
+                                    _HeaderChip(b.kind == 'weekly' ? context.tr('متعددة الأيام', 'Multi-day') : context.tr('يومية', 'Daily')),
                                   ],
                                 ),
                               ),
@@ -530,7 +536,7 @@ Future<void> _showTicket(BuildContext context, Booking b, VoidCallback onChanged
                             children: [
                               Wrap(spacing: 6, runSpacing: 6, children: [
                                 _BandChip(ctx.tr('تذكرة إلكترونية', 'E-ticket')),
-                                _BandChip(b.kind == 'weekly' ? ctx.tr('رحلة أسبوعية', 'Weekly trip') : ctx.tr('رحلة يومية', 'Day trip')),
+                                _BandChip(b.kind == 'weekly' ? ctx.tr('رحلة متعددة الأيام', 'Multi-day trip') : ctx.tr('رحلة يومية', 'Day trip')),
                               ]),
                               const SizedBox(height: 8),
                               Text(b.tripTitle, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, height: 1.35)),
@@ -681,6 +687,15 @@ Future<void> _showTicket(BuildContext context, Booking b, VoidCallback onChanged
               ),
             ],
             const SizedBox(height: Gap.xl),
+            // On the trip's day the bus can be followed live
+            if (!b.isCancelled && _runsToday(b)) ...[
+              AppButton(
+                label: ctx.tr('تتبّع الحافلة', 'Track the bus'),
+                icon: Icons.directions_bus_rounded,
+                onPressed: () => Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => TrackBusScreen(kind: b.kind, tripId: b.tripId, title: b.tripTitle))),
+              ),
+              const SizedBox(height: Gap.md),
+            ],
             if (canCancel)
               AppButton(
                 label: ctx.tr('إلغاء الحجز', 'Cancel booking'),
@@ -1111,7 +1126,7 @@ class _HistoryCard extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            _HeaderChip(b.kind == 'weekly' ? context.tr('أسبوعية', 'Weekly') : context.tr('يومية', 'Daily')),
+                            _HeaderChip(b.kind == 'weekly' ? context.tr('متعددة الأيام', 'Multi-day') : context.tr('يومية', 'Daily')),
                             const Spacer(),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
@@ -1474,4 +1489,14 @@ class _ReviewSheetState extends State<_ReviewSheet> with SingleTickerProviderSta
           ],
         ),
       );
+}
+
+/// Whether the booked trip runs today in Libya (daily: its date; weekly: between its first and last day).
+bool _runsToday(Booking b) {
+  final n = DateTime.now().toUtc().add(const Duration(hours: 2));
+  final today = '${n.year}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
+  final start = (b.kind == 'daily' ? b.tripDate : b.startDate);
+  final end = b.kind == 'daily' ? b.tripDate : (b.endDate.isEmpty ? start : b.endDate);
+  if (start.length < 10) return false;
+  return start.substring(0, 10).compareTo(today) <= 0 && today.compareTo(end.substring(0, 10)) <= 0;
 }

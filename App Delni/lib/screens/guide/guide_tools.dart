@@ -51,7 +51,7 @@ Color _kindColor(String kind) => switch (kind) {
     };
 
 String _kindLabel(BuildContext context, String kind) => switch (kind) {
-      'weekly' => context.tr('أسبوعية', 'Weekly'),
+      'weekly' => context.tr('متعددة الأيام', 'Multi-day'),
       'private' => context.tr('خاصة', 'Private'),
       _ => context.tr('يومية', 'Daily'),
     };
@@ -316,8 +316,8 @@ class _GuideManifestScreenState extends State<GuideManifestScreen> {
             EmptyState(
               icon: Icons.groups_outlined,
               title: _past ? context.tr('لا توجد حجوزات سابقة', 'No earlier bookings') : context.tr('لا يوجد سياح محجوزون بعد', 'No tourists booked yet'),
-              message: context.tr('تظهر هنا أسماء السياح المحجوزين في رحلاتك اليومية والأسبوعية فور حجزهم.',
-                  'The tourists booked on your daily and weekly trips appear here as soon as they book.'),
+              message: context.tr('تظهر هنا أسماء السياح المحجوزين في رحلاتك اليومية ومتعددة الأيام فور حجزهم.',
+                  'The tourists booked on your daily and multi-day trips appear here as soon as they book.'),
             )
           else ...[
             // one chip per run date

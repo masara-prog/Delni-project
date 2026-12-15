@@ -105,7 +105,7 @@ class Driver extends Model
         }
         foreach (WeeklyTrip::where('vehicle_plate', $plate)->where('is_active', true)->where('end_date', '>=', $today)
             ->where($approved)->orderBy('start_date')->get() as $t) {
-            $trips[] = ['kind' => 'أسبوعية', 'id' => $t->weekly_trip_id, 'title' => $t->trip_title,
+            $trips[] = ['kind' => 'متعددة الأيام', 'id' => $t->weekly_trip_id, 'title' => $t->trip_title,
                 'schedule' => $t->start_date->format('Y-m-d') . ' إلى ' . $t->end_date->format('Y-m-d'),
                 'departure_city' => $t->departure_city, 'passengers' => $t->max_capacity - $t->available_seats];
         }

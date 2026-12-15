@@ -3,10 +3,19 @@
 namespace App\Models;
 
 use App\Support\ListInput;
+use App\Models\Concerns\HasPhotoSlots;
 use Illuminate\Database\Eloquent\Model;
 
 class RestaurantCafe extends Model
 {
+    use HasPhotoSlots;
+
+    // Pictures are rows of the photos table (App\Support\PhotoSlots), still read and set as the old attributes
+    public static function photoKind(): string
+    {
+        return 'restaurant';
+    }
+
     protected $table = 'restaurants_cafes';
     protected $primaryKey = 'facility_id';
     public $incrementing = false;

@@ -228,7 +228,7 @@ export interface DailyTrip {
 }
 
 /* =========================================================
-   12. الرحلات الأسبوعية (Weekly Trips)
+   12. الرحلات متعددة الأيام (Multi-day Trips)
    ========================================================= */
 export interface WeeklyTrip {
   weekly_trip_id: string; // VARCHAR(50) PRIMARY KEY
@@ -334,7 +334,7 @@ export interface OfferDailyTrip {
 }
 
 /* =========================================================
-   15. عروض الرحلات الأسبوعية (Offers Weekly Trips)
+   15. عروض الرحلات متعددة الأيام (Offers Multi-day Trips)
    ========================================================= */
 export interface OfferWeeklyTrip {
   offer_weekly_id: string; // VARCHAR(50) PRIMARY KEY
@@ -378,7 +378,7 @@ export interface BookingWeekly {
 }
 
 /* =========================================================
-   23, 24. ربط الفنادق والمعالم بالرحلات الأسبوعية
+   23, 24. ربط الفنادق والمعالم بالرحلات متعددة الأيام
    ========================================================= */
 export interface HotelTripWeekly {
   hotel_id: string; // FK

@@ -25,6 +25,10 @@ export interface ETicketProps {
   passenger?: string;
   facts: ETicketFact[];
   seats: number;
+  /** The line under the ticket code (where to show it). */
+  codeHint?: string;
+  /** Label of the count box: seats for trips, tickets for events. */
+  countLabel?: { title: string; unit: (n: number) => string };
   total: string;
   /** Payment and attendance chips, shown under the seats line (the admin desk uses them). */
   chips?: { label: string; on: boolean }[];
@@ -41,7 +45,7 @@ const STATUS_STYLE: Record<ETicketStatus, { bg: string; fg: string; icon: AppIco
 };
 
 export const ETicket = forwardRef<HTMLDivElement, ETicketProps>(function ETicket(
-  { code, tripName, kindLabel, status, statusLabel, passenger, facts, seats, total, chips, note, actions },
+  { code, tripName, kindLabel, status, statusLabel, passenger, facts, seats, countLabel, codeHint, total, chips, note, actions },
   ref,
 ) {
   const st = STATUS_STYLE[status];
@@ -105,9 +109,9 @@ export const ETicket = forwardRef<HTMLDivElement, ETicketProps>(function ETicket
             </dl>
             <div className="mt-6 flex items-center justify-between rounded-2xl bg-[#FAF8F5] px-4 py-3 ring-1 ring-[#E8E2D6]">
               <div>
-                <div className="text-[11px] font-bold text-[#64748B]">المقاعد</div>
+                <div className="text-[11px] font-bold text-[#64748B]">{countLabel?.title ?? "المقاعد"}</div>
                 <div className="text-base font-black text-[#0F172A]">
-                  {seats} {seats === 1 ? "مقعد" : seats === 2 ? "مقعدان" : seats <= 10 ? "مقاعد" : "مقعداً"}
+                  {seats} {countLabel ? countLabel.unit(seats) : seats === 1 ? "مقعد" : seats === 2 ? "مقعدان" : seats <= 10 ? "مقاعد" : "مقعداً"}
                 </div>
               </div>
               <div className="text-left">
@@ -149,7 +153,7 @@ export const ETicket = forwardRef<HTMLDivElement, ETicketProps>(function ETicket
               {code}
             </div>
             <p className="text-[11px] font-semibold leading-relaxed text-[#64748B]">
-              {cancelled ? "هذه التذكرة ملغاة ولا يمكن استخدامها." : "اذكر هذا الرقم عند نقطة الانطلاق لتأكيد حضورك."}
+              {cancelled ? "هذه التذكرة ملغاة ولا يمكن استخدامها." : codeHint ?? "اذكر هذا الرقم عند نقطة الانطلاق لتأكيد حضورك."}
             </p>
           </div>
         </div>

@@ -337,7 +337,7 @@ String _name(BuildContext context, FavoriteItem f) {
 
 String _typeLabel(BuildContext context, String type) => switch (type) {
       'daily_trip' => context.tr('رحلة يومية', 'Day trip'),
-      'weekly_trip' => context.tr('رحلة أسبوعية', 'Weekly trip'),
+      'weekly_trip' => context.tr('رحلة متعددة الأيام', 'Multi-day trip'),
       'hotel' => context.tr('فندق وإقامة', 'Hotel'),
       'restaurant' => context.tr('مطعم ومقهى', 'Restaurant'),
       'landmark' => context.tr('معلم سياحي', 'Landmark'),

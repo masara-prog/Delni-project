@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { BedDouble, MapPin, UtensilsCrossed } from "lucide-react";
-import { apiGetHotels, apiGetRestaurants } from "@/lib/api";
+import { BedDouble, MapPin, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { apiGetHotels, apiGetMalls, apiGetRestaurants } from "@/lib/api";
 import { distanceKm, formatDistance, placePosition } from "@/lib/nearby";
 import { useLanguage } from "@/lib/i18n";
 
-export type PlaceKind = "hotel" | "restaurant";
+export type PlaceKind = "hotel" | "restaurant" | "mall";
 
 type Spot = { kind: PlaceKind; id: string; name: string; city: string; mapsUrl: string; photo: string; km: number; approx: boolean };
 
@@ -13,8 +13,12 @@ const RADIUS_KM = 20;
 const PER_KIND = 4;
 
 // Both lists are read once per page visit, then shared by every details window
-let cache: Promise<{ hotels: any[]; restaurants: any[] }> | null = null;
-const loadAll = () => (cache ??= Promise.all([apiGetHotels(), apiGetRestaurants()]).then(([hotels, restaurants]) => ({ hotels, restaurants })));
+type Lists = { hotels: any[]; restaurants: any[]; malls: any[] };
+let cache: Promise<Lists> | null = null;
+const loadAll = () =>
+  (cache ??= Promise.all([apiGetHotels(), apiGetRestaurants(), apiGetMalls()]).then(([hotels, restaurants, malls]) => ({ hotels, restaurants, malls })));
+// Suspended partners are not suggested to tourists
+const active = (x: any) => String(x?.partnership_status || "") !== "موقوف";
 
 const hotelOf = (h: any) => ({
   kind: "hotel" as const,
@@ -32,9 +36,18 @@ const restaurantOf = (r: any) => ({
   mapsUrl: String(r.google_maps_url || ""),
   photo: String(r.facility_image_1 || "/assets/restaurant-libya.jpg"),
 });
+const mallOf = (m: any) => ({
+  kind: "mall" as const,
+  id: String(m.mall_id ?? ""),
+  name: String(m.mall_name || ""),
+  city: String(m.city || ""),
+  mapsUrl: String(m.google_maps_url || ""),
+  photo: String(m.mall_image_1 || "/assets/dest-tripoli.jpg"),
+});
+const PAGE: Record<PlaceKind, string> = { hotel: "/hotels", restaurant: "/restaurants", mall: "/malls" };
 
 /**
- * "Nearby": the hotels and the restaurants and cafes closest to the place whose details are open, measured from its
+ * "Nearby": the hotels, restaurants/cafes and malls closest to the place whose details are open, measured from its
  * map link (or its city's centre when the link holds no coordinates, shown with ≈). A hotel or restaurant of the same
  * kind opens in the same window; one of the other kind opens on its own page.
  */
@@ -53,11 +66,11 @@ export function NearbyPlaces({
 }) {
   const { language } = useLanguage();
   const isAr = language === "ar";
-  const [data, setData] = useState<{ hotels: any[]; restaurants: any[] } | null>(null);
+  const [data, setData] = useState<Lists | null>(null);
 
   useEffect(() => {
     let alive = true;
-    loadAll().then((d) => alive && setData(d)).catch(() => alive && setData({ hotels: [], restaurants: [] }));
+    loadAll().then((d) => alive && setData(d)).catch(() => alive && setData({ hotels: [], restaurants: [], malls: [] }));
     return () => {
       alive = false;
     };
@@ -77,18 +90,22 @@ export function NearbyPlaces({
         .filter((s): s is Spot => !!s && s.km <= RADIUS_KM)
         .sort((a, b) => a.km - b.km)
         .slice(0, PER_KIND);
-    return { hotels: near(data.hotels.map(hotelOf)), restaurants: near(data.restaurants.map(restaurantOf)) };
+    return {
+      hotels: near(data.hotels.filter(active).map(hotelOf)),
+      restaurants: near(data.restaurants.filter(active).map(restaurantOf)),
+      malls: near(data.malls.filter(active).map(mallOf)),
+    };
   }, [data, origin, kind, id]);
 
   if (!origin) return null;
 
   const open = (s: Spot) => {
     if (s.kind === kind && onOpenSameKind) onOpenSameKind(s.id);
-    else window.location.href = `${s.kind === "hotel" ? "/hotels" : "/restaurants"}?open=${encodeURIComponent(s.id)}`;
+    else window.location.href = `${PAGE[s.kind]}?open=${encodeURIComponent(s.id)}`;
   };
 
-  const group = (title: string, icon: React.ReactNode, items: Spot[]) => (
-    <div>
+  const group = (title: string, icon: React.ReactNode, items: Spot[], wide = false) => (
+    <div className={wide ? "sm:col-span-2" : ""}>
       <div className="flex items-center gap-1.5 text-xs font-black text-slate-700 mb-2">
         {icon}
         <span>{title}</span>
@@ -96,7 +113,7 @@ export function NearbyPlaces({
       {items.length === 0 ? (
         <p className="text-[11px] text-slate-500">{isAr ? `لا يوجد ضمن ${RADIUS_KM} كم.` : `None within ${RADIUS_KM} km.`}</p>
       ) : (
-        <ul className="space-y-1.5">
+        <ul className={wide ? "grid sm:grid-cols-2 gap-1.5" : "space-y-1.5"}>
           {items.map((s) => (
             <li key={`${s.kind}-${s.id}`}>
               <button
@@ -137,6 +154,8 @@ export function NearbyPlaces({
         <div className="grid sm:grid-cols-2 gap-3">
           {group(isAr ? "فنادق وأماكن إقامة" : "Hotels & stays", <BedDouble className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" />, lists.hotels)}
           {group(isAr ? "مطاعم ومقاهٍ" : "Restaurants & cafés", <UtensilsCrossed className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" />, lists.restaurants)}
+          {(kind === "mall" || lists.malls.length > 0) &&
+            group(isAr ? "مولات ومراكز تجارية" : "Malls & shopping centres", <ShoppingBag className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" />, lists.malls, true)}
         </div>
       )}
     </section>

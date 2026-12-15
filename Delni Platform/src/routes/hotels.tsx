@@ -7,6 +7,7 @@ import { Footer } from "@/components/Footer";
 import { HotelDetailsModal, type HotelData } from "@/components/HotelDetailsModal";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { apiGetHotels } from "@/lib/api";
+import { DelniPerksPopup } from "@/components/DelniPerksPopup";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { NearbyBar } from "@/components/NearbyBar";
 import { formatDistance, orderByDistance, useNearby } from "@/lib/nearby";
@@ -903,6 +904,8 @@ function HotelsPage() {
   }, []);
 
   const [dbHotels, setDbHotels] = useState<HotelData[]>([]);
+  // The welcome offer waits for the list, so it can name the real partners and their discounts
+  const [hotelsLoaded, setHotelsLoaded] = useState(false);
 
   useEffect(() => {
     const fetchHotels = async () => {
@@ -991,7 +994,7 @@ function HotelsPage() {
       } catch {}
     };
 
-    fetchHotels();
+    fetchHotels().finally(() => setHotelsLoaded(true));
   }, []);
 
   const hotels = useMemo(() => {
@@ -1077,10 +1080,10 @@ function HotelsPage() {
       <div className="relative h-80 sm:h-96 overflow-hidden bg-[#00736F]">
         <HeroSlideshow
           images={[
-            "/assets/ai_city.jpg",
-            "/assets/ai_ruins.jpg",
-            "/assets/ai_ruins.jpg",
-            "/assets/ai_ruins.jpg",
+            "/assets/libya/hotel-tibesti-benghazi.jpg",
+            "/assets/libya/hotel-corinthia-tripoli.jpg",
+            "/assets/libya/hotel-radisson-mahary-tripoli.jpg",
+            "/assets/libya/hotel-corinthia-convention-tripoli.jpg",
           ]}
           alt="الفنادق والإقامة في ليبيا"
           brightness="brightness-90"
@@ -1666,6 +1669,22 @@ function HotelsPage() {
         onOpenNearby={(id) => {
           const found = hotels.find((h) => String(h.id) === id);
           if (found) setSelectedHotel(found);
+        }}
+      />
+
+      <DelniPerksPopup
+        kind="hotel"
+        ready={hotelsLoaded}
+        places={hotels
+          .filter((h) => h.partnership_status !== "موقوف")
+          .map((h) => ({ id: String(h.id), name: h.name, city: h.city, photo: h.photos[0] || "/assets/ai_hotel.jpg", discountPct: h.discountPct || 0 , mapsUrl: h.mapsQuery }))}
+        onOpenPlace={(id) => {
+          const found = hotels.find((h) => String(h.id) === id);
+          if (found) setSelectedHotel(found);
+        }}
+        onShowDiscounts={() => {
+          setPropertyType("all");
+          scrollToListing();
         }}
       />
 

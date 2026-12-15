@@ -14,13 +14,15 @@ import {
   Building2,
   Bus,
   UtensilsCrossed,
+  ShoppingBag,
+  Megaphone,
   LogOut,
   LayoutDashboard,
 } from "lucide-react";
 
 import { AppIcon } from "@/components/AppIcon";
 interface HeaderProps {
-  active?: "home" | "trips" | "guides" | "hotels" | "transport" | "restaurants" | "attractions" | "offers" | "support";
+  active?: "home" | "trips" | "guides" | "hotels" | "transport" | "restaurants" | "malls" | "events" | "attractions" | "offers" | "support";
 }
 
 export const ROLE_DASHBOARDS: Record<string, { path: string; labelAr: string; labelEn: string; icon: ReactNode }> = {
@@ -61,14 +63,17 @@ export function Header({ active }: HeaderProps) {
   const currentRole = session?.role && ROLE_DASHBOARDS[session.role] ? ROLE_DASHBOARDS[session.role] : null;
   const accountName = session?.user?.company_name || session?.user?.name || session?.user?.full_name || (language === 'ar' ? 'حسابي' : 'My Account');
 
+  // Short, one-word labels so every section fits on one line next to the account controls
   const navItems = [
     { key: "home", label: language === 'ar' ? 'الرئيسية' : 'Home', to: "/", icon: Home },
-    { key: "attractions", label: language === 'ar' ? 'معالم ليبيا' : 'Landmarks', to: "/attractions", icon: Landmark },
-    { key: "trips", label: language === 'ar' ? 'الرحلات السياحية' : 'Trips', to: "/trips", icon: Plane },
+    { key: "attractions", label: language === 'ar' ? 'المعالم' : 'Landmarks', to: "/attractions", icon: Landmark },
+    { key: "trips", label: language === 'ar' ? 'الرحلات' : 'Trips', to: "/trips", icon: Plane },
     { key: "hotels", label: language === 'ar' ? 'الفنادق' : 'Hotels', to: "/hotels", icon: Building2 },
-    { key: "restaurants", label: language === 'ar' ? 'المقاهي والمطاعم' : 'Cafes & Dining', to: "/restaurants", icon: UtensilsCrossed },
-    { key: "guides", label: language === 'ar' ? 'المرشدون السياحيون' : 'Guides', to: "/guides", icon: Compass },
-    { key: "transport", label: language === 'ar' ? 'المركبات' : 'Transport', to: "/transport", icon: Bus },
+    { key: "restaurants", label: language === 'ar' ? 'المطاعم' : 'Dining', to: "/restaurants", icon: UtensilsCrossed },
+    { key: "malls", label: language === 'ar' ? 'المولات' : 'Malls', to: "/malls", icon: ShoppingBag },
+    { key: "events", label: language === 'ar' ? 'الفعاليات' : 'Events', to: "/events", icon: Megaphone },
+    { key: "guides", label: language === 'ar' ? 'المرشدون' : 'Guides', to: "/guides", icon: Compass },
+    { key: "transport", label: language === 'ar' ? 'النقل' : 'Transport', to: "/transport", icon: Bus },
   ];
 
   return (
@@ -96,7 +101,7 @@ export function Header({ active }: HeaderProps) {
         </div>
 
         {/* Desktop Pill Navigation Bar with pure white vector icons */}
-        <nav className="hidden xl:flex items-center gap-1 overflow-x-auto no-scrollbar py-1 text-xs font-bold whitespace-nowrap">
+        <nav className="hidden xl:flex flex-1 min-w-0 items-center justify-center gap-0.5 py-1 text-[13px] font-bold whitespace-nowrap">
           {navItems.map((item) => {
             const isActive = active === item.key;
             const Icon = item.icon;
@@ -104,9 +109,9 @@ export function Header({ active }: HeaderProps) {
               <Link
                 key={item.key}
                 to={item.to}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full whitespace-nowrap transition duration-200 ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full whitespace-nowrap transition duration-200 ${
                   isActive
-                    ? "bg-white/25 text-white border border-white/50 shadow-sm font-black scale-105"
+                    ? "bg-white/25 text-white border border-white/50 shadow-sm font-black"
                     : "text-white/80 hover:text-white hover:bg-white/15 hover:border-white/30 border border-transparent"
                 }`}
               >

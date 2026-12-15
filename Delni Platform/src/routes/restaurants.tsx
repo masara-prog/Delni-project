@@ -5,6 +5,7 @@ import { Footer } from "@/components/Footer";
 import { useLanguage } from "@/lib/i18n";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { RestaurantDetailsModal } from "@/components/RestaurantDetailsModal";
+import { DelniPerksPopup } from "@/components/DelniPerksPopup";
 import { apiGetRestaurants } from "@/lib/api";
 import { Search, MapPin, X, UtensilsCrossed, Clock, Heart, Phone, ChevronLeft, SearchX, ArrowUpDown, LocateFixed, BadgePercent, Star, Loader2 } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
@@ -787,13 +788,13 @@ function RestaurantsPage() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   // Extra ways to narrow and order the list (all combine with the category, city and search)
-  const [sortBy, setSortBy] = useState<"near" | "rating" | "discount" | "name">("near");
+  const [sortBy, setSortBy] = useState<"near" | "discount" | "name">("near");
   const [onlyDiscount, setOnlyDiscount] = useState(false);
-  const [onlyRated, setOnlyRated] = useState(false);
   const [onlyNearMe, setOnlyNearMe] = useState(false);
   const [selectedRest, setSelectedRest] = useState<Restaurant | null>(null);
   const [likedMap, setLikedMap] = useState<Record<string, boolean>>({});
   const [customRestaurants, setCustomRestaurants] = useState<Restaurant[]>([]);
+  const [restaurantsLoaded, setRestaurantsLoaded] = useState(false);
 
   // a search sent from the home page search box (?q=...)
   useEffect(() => {
@@ -824,7 +825,7 @@ function RestaurantsPage() {
       } catch {}
     };
 
-    loadCustom();
+    loadCustom().finally(() => setRestaurantsLoaded(true));
 
     window.addEventListener("storage", loadCustom);
     return () => window.removeEventListener("storage", loadCustom);
@@ -873,7 +874,7 @@ function RestaurantsPage() {
     return [...counts.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "ar")).map(([name, count]) => ({ name, count }));
   }, [restaurants]);
 
-  const anyFilter = !!selectedCategory || !!searchQuery.trim() || city !== "all" || onlyDiscount || onlyRated || onlyNearMe;
+  const anyFilter = !!selectedCategory || !!searchQuery.trim() || city !== "all" || onlyDiscount || onlyNearMe;
   // Using any filter shows the list (the page stays a category picker until then)
   useEffect(() => {
     if (anyFilter && !selectedCategory) setSelectedCategory("all");
@@ -888,7 +889,6 @@ function RestaurantsPage() {
       if (selectedCategory !== "all" && r.category !== selectedCategory) return false;
       if (city !== "all" && r.city.trim() !== city) return false;
       if (onlyDiscount && !((r.discountPct ?? 0) > 0)) return false;
-      if (onlyRated && !(r.rating >= 4)) return false;
       if (
         q &&
         ![r.name, r.city, r.address, r.specialty, r.type].some((v) => String(v || "").toLowerCase().includes(q))
@@ -896,7 +896,7 @@ function RestaurantsPage() {
         return false;
       return true;
     });
-  }, [restaurants, city, selectedCategory, searchQuery, onlyDiscount, onlyRated]);
+  }, [restaurants, city, selectedCategory, searchQuery, onlyDiscount]);
 
   // The tourist's position is asked for only when the order or a filter needs it
   const wantsLocation = !!selectedCategory && (sortBy === "near" || onlyNearMe);
@@ -911,11 +911,11 @@ function RestaurantsPage() {
     let list = near.items;
     if (onlyNearMe && origin) list = list.filter((r) => (near.distances.get(String(r.id))?.km ?? Infinity) <= NEAR_ME_KM);
     if (sortBy === "near" && origin) return list; // already nearest first
-    const byRating = (x: Restaurant, y: Restaurant) => y.rating - x.rating || y.reviewsCount - x.reviewsCount;
+    // Restaurants are not rated on the platform: the order is by discount or by name
+    const byName = (x: Restaurant, y: Restaurant) => x.name.localeCompare(y.name, isAr ? "ar" : "en");
     const sorted = [...list];
-    if (sortBy === "discount") sorted.sort((x, y) => (y.discountPct ?? 0) - (x.discountPct ?? 0) || byRating(x, y));
-    else if (sortBy === "name") sorted.sort((x, y) => x.name.localeCompare(y.name, isAr ? "ar" : "en"));
-    else sorted.sort(byRating);
+    if (sortBy === "discount") sorted.sort((x, y) => (y.discountPct ?? 0) - (x.discountPct ?? 0) || byName(x, y));
+    else sorted.sort(byName);
     return sorted;
   }, [near, onlyNearMe, origin, sortBy, isAr]);
 
@@ -923,7 +923,6 @@ function RestaurantsPage() {
     setSearchQuery("");
     setCity("all");
     setOnlyDiscount(false);
-    setOnlyRated(false);
     setOnlyNearMe(false);
     setSortBy("near");
     setSelectedCategory("all");
@@ -933,11 +932,10 @@ function RestaurantsPage() {
     setSearchQuery("");
     setCity("all");
     setOnlyDiscount(false);
-    setOnlyRated(false);
     setOnlyNearMe(false);
     setSelectedCategory(null);
   };
-  const activeCount = [selectedCategory && selectedCategory !== "all", !!searchQuery.trim(), city !== "all", onlyDiscount, onlyRated, onlyNearMe].filter(Boolean).length;
+  const activeCount = [selectedCategory && selectedCategory !== "all", !!searchQuery.trim(), city !== "all", onlyDiscount, onlyNearMe].filter(Boolean).length;
   const visible = restaurants.filter((r) => r.partnership_status !== "موقوف");
   const categoryChips = [
     { id: "all", ar: "الكل", en: "All", count: visible.length },
@@ -961,10 +959,11 @@ function RestaurantsPage() {
       <div className="relative h-[420px] sm:h-[480px] overflow-hidden bg-[#0B1424]">
         <HeroSlideshow
           images={[
-            "/assets/restaurant-libya.jpg",
+            "/assets/libya/food-bazin.jpg",
             "/assets/cafe-libya.jpg",
-            "/assets/ai_food.jpg",
-            "/assets/dest-tripoli-medina.jpg",
+            "/assets/libya/food-grilled-chicken.jpg",
+            "/assets/libya/food-asida.jpg",
+            "/assets/libya/food-osban.jpg",
           ]}
           alt="المطاعم والمقاهي في ليبيا"
           brightness="brightness-90"
@@ -1043,7 +1042,6 @@ function RestaurantsPage() {
                   className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
                 >
                   <option value="near">{isAr ? "الأقرب إليّ" : "Nearest to me"}</option>
-                  <option value="rating">{isAr ? "الأعلى تقييماً" : "Highest rated"}</option>
                   <option value="discount">{isAr ? "الأكبر خصماً" : "Biggest discount"}</option>
                   <option value="name">{isAr ? "الاسم (أ - ي)" : "Name (A - Z)"}</option>
                 </select>
@@ -1074,8 +1072,6 @@ function RestaurantsPage() {
             <span className="hidden sm:block w-px h-6 bg-slate-200 mx-1" aria-hidden="true" />
             {[
               { on: onlyNearMe, set: setOnlyNearMe, icon: <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />, ar: `ضمن ${NEAR_ME_KM} كم مني`, en: `Within ${NEAR_ME_KM} km` },
-              { on: onlyDiscount, set: setOnlyDiscount, icon: <BadgePercent className="w-3.5 h-3.5" aria-hidden="true" />, ar: "عليها خصم دلّني", en: "Delni discount" },
-              { on: onlyRated, set: setOnlyRated, icon: <Star className="w-3.5 h-3.5" aria-hidden="true" />, ar: "تقييم 4 فأكثر", en: "Rated 4+" },
             ].map((f) => (
               <button
                 key={f.en}
@@ -1458,6 +1454,23 @@ function RestaurantsPage() {
         onOpenNearby={(id) => {
           const found = restaurants.find((r) => String(r.id) === id);
           if (found) setSelectedRest(found);
+        }}
+      />
+
+      <DelniPerksPopup
+        kind="restaurant"
+        ready={restaurantsLoaded}
+        places={restaurants
+          .filter((r) => r.partnership_status !== "موقوف")
+          .map((r) => ({ id: String(r.id), name: r.name, city: r.city, photo: r.photos[0], discountPct: r.discountPct ?? 0 , mapsUrl: r.mapsQuery }))}
+        onOpenPlace={(id) => {
+          const found = restaurants.find((r) => String(r.id) === id);
+          if (found) setSelectedRest(found);
+        }}
+        onShowDiscounts={() => {
+          if (restaurants.some((r) => (r.discountPct ?? 0) > 0)) setOnlyDiscount(true);
+          setSelectedCategory("all");
+          scrollToResults();
         }}
       />
 

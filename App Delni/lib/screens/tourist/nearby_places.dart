@@ -23,10 +23,10 @@ class _Near {
   const _Near(this.id, this.name, this.city, this.image, this.km, this.approx, this.page);
 }
 
-/// "Nearby": up to four hotels and four restaurants within 20 km of this place, nearest first,
+/// "Nearby": up to four hotels, restaurants and malls within 20 km of this place, nearest first,
 /// from the catalog already loaded for the explore tab (same rules as the platform's details window).
 class NearbyPlacesSection extends StatelessWidget {
-  /// 'hotel' or 'restaurant': the kind of the place being shown, so it is left out of its own list.
+  /// 'hotel', 'restaurant' or 'mall': the kind of the place being shown, so it is left out of its own list.
   final String kind;
   final String id;
   final String mapsUrl;
@@ -42,7 +42,7 @@ class NearbyPlacesSection extends StatelessWidget {
       builder: (context, _) {
         final origin = placePosition(mapsUrl, city);
         if (origin == null) return const SizedBox.shrink();
-        if (catalog.hotels == null && catalog.restaurants == null) {
+        if (catalog.hotels == null && catalog.restaurants == null && catalog.malls == null) {
           // Opened before the catalog loaded (e.g. from favourites): load it after this frame
           if (!catalog.loading) WidgetsBinding.instance.addPostFrameCallback((_) => catalog.load());
           return const SizedBox.shrink();
@@ -68,7 +68,9 @@ class NearbyPlacesSection extends StatelessWidget {
             (h) => h.mapsUrl, (h) => HotelDetailsScreen(hotel: h));
         final restaurants = pick<Restaurant>(catalog.restaurants, 'restaurant', (r) => r.id, (r) => r.name, (r) => r.city,
             (r) => r.imageUrl, (r) => r.mapsUrl, (r) => RestaurantDetailsScreen(restaurant: r));
-        if (hotels.isEmpty && restaurants.isEmpty) return const SizedBox.shrink();
+        final malls = pick<Mall>(catalog.malls, 'mall', (m) => m.id, (m) => m.name, (m) => m.city, (m) => m.imageUrl,
+            (m) => m.mapsUrl, (m) => MallDetailsScreen(mall: m));
+        if (hotels.isEmpty && restaurants.isEmpty && malls.isEmpty) return const SizedBox.shrink();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,6 +84,8 @@ class NearbyPlacesSection extends StatelessWidget {
             if (hotels.isNotEmpty) _Group(title: context.tr('فنادق وأماكن إقامة', 'Hotels and stays'), icon: Icons.hotel_rounded, items: hotels),
             if (restaurants.isNotEmpty)
               _Group(title: context.tr('مطاعم ومقاهٍ', 'Restaurants and cafés'), icon: Icons.restaurant_rounded, items: restaurants),
+            if (malls.isNotEmpty)
+              _Group(title: context.tr('مولات ومراكز تجارية', 'Malls and shopping centres'), icon: Icons.local_mall_rounded, items: malls),
           ],
         );
       },

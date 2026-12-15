@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Api\Concerns\JsonApiResponses;
 use App\Http\Controllers\Controller;
+use App\Support\PhotoSlots;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,9 @@ class FavoriteController extends Controller
         'landmark' => ['city', 'region', 'place_image', 'category'],
     ];
 
+    // Kinds whose picture is the first row of their photos table
+    private const PHOTO_KINDS = ['daily_trip' => 'daily', 'weekly_trip' => 'weekly', 'hotel' => 'hotel', 'restaurant' => 'restaurant'];
+
     public function index(Request $request): JsonResponse
     {
         if (!$request->filled('tourist_id')) {
@@ -50,7 +54,9 @@ class FavoriteController extends Controller
             $found = DB::table("{$table} as f")
                 ->leftJoin("{$itemTable} as i", "i.{$itemKey}", '=', "f.{$column}")
                 ->where('f.tourist_id', $tourist)
-                ->get(array_merge(["f.{$column} as item_id", 'f.tourist_id', 'f.created_at', "i.{$title} as title", "i.{$sub} as subtitle", "i.{$image} as image"],
+                ->get(array_merge(["f.{$column} as item_id", 'f.tourist_id', 'f.created_at', "i.{$title} as title", "i.{$sub} as subtitle",
+                    // Trip, hotel and restaurant pictures are rows of their photos table
+                    isset(self::PHOTO_KINDS[$type]) ? PhotoSlots::column(self::PHOTO_KINDS[$type], "i.{$itemKey}", 1, 'image') : "i.{$image} as image"],
                     $extra ? ["i.{$extra} as extra"] : []));
             $rows = $rows->concat($found->map(fn ($r) => [
                 'favorite_id' => "{$type}:{$r->item_id}",

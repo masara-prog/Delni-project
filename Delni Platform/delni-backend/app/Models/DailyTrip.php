@@ -2,10 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPhotoSlots;
 use Illuminate\Database\Eloquent\Model;
 
 class DailyTrip extends Model
 {
+    use HasPhotoSlots;
+
+    // Pictures are rows of the photos table (App\Support\PhotoSlots), still read and set as the old attributes
+    public static function photoKind(): string
+    {
+        return 'daily';
+    }
+
     // guide_approval_status: like weekly trips, the trip is published only once its guide accepts it (NULL = trips from before this step)
     public const GUIDE_PENDING = WeeklyTrip::GUIDE_PENDING;
     public const GUIDE_APPROVED = WeeklyTrip::GUIDE_APPROVED;

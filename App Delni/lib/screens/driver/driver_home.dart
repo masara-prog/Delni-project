@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter/services.dart';
 import '../../api_service.dart';
 import '../../core/app_state.dart';
@@ -32,10 +34,81 @@ class _DriverHomeState extends State<DriverHome> {
   bool _failed = false;
   bool _loading = false;
 
+  // Live tracking: while the trip is on the road the bus position is sent every 20 seconds
+  static const _onTripStages = ['تم الانطلاق', 'في الطريق - استراحة', 'وصلنا الوجهة'];
+  Timer? _locationTimer;
+  DateTime? _lastSent;
+  String _locationProblem = '';
+
+  bool get _onTrip => _onTripStages.contains(_data?.currentStage ?? '');
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _locationTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Starts or stops sending the position to match the trip stage.
+  void _syncLocationSharing() {
+    if (_onTrip && _locationTimer == null) {
+      _sendLocation();
+      _locationTimer = Timer.periodic(const Duration(seconds: 20), (_) => _sendLocation());
+    } else if (!_onTrip && _locationTimer != null) {
+      _locationTimer?.cancel();
+      _locationTimer = null;
+      _lastSent = null;
+    }
+  }
+
+  Future<void> _sendLocation() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) throw 'off';
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw 'denied';
+      final p = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
+      );
+      final r = await ApiService.reportBusLocation(lat: p.latitude, lng: p.longitude, speedKmh: p.speed * 3.6, heading: p.heading, accuracy: p.accuracy);
+      if (!mounted) return;
+      setState(() {
+        _lastSent = r.success ? DateTime.now() : _lastSent;
+        _locationProblem = r.success ? '' : r.message;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _locationProblem = context.tr('شغّل تحديد الموقع واسمح للتطبيق به ليتابع المسافرون الحافلة.',
+            'Turn on location and allow it so travellers can follow the bus.'));
+      }
+    }
+  }
+
+  Widget _locationBanner(BuildContext context) {
+    if (!_onTrip) return const SizedBox.shrink();
+    final ok = _locationProblem.isEmpty && _lastSent != null;
+    return Container(
+      margin: const EdgeInsets.only(bottom: Gap.md),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: ok ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(16)),
+      child: Row(children: [
+        Icon(ok ? Icons.sensors_rounded : Icons.location_off_rounded, color: ok ? const Color(0xFF059669) : const Color(0xFFB45309)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            ok
+                ? context.tr('موقع الحافلة يُرسل للمسافرين كل 20 ثانية، ويتوقف عند تسجيل «مكتملة».', 'The bus position is shared every 20 s until the trip is completed.')
+                : (_locationProblem.isNotEmpty ? _locationProblem : context.tr('نحدد موقع الحافلة…', 'Finding the bus position…')),
+            style: AppText.caption.copyWith(fontWeight: FontWeight.w700, color: AppColors.navy),
+          ),
+        ),
+      ]),
+    );
   }
 
   Future<void> _load() async {
@@ -51,6 +124,7 @@ class _DriverHomeState extends State<DriverHome> {
       _data = data ?? _data;
       _failed = data == null;
     });
+    _syncLocationSharing();
     AppScope.read(context).refreshUnread();
   }
 
@@ -133,6 +207,7 @@ class _DriverHomeState extends State<DriverHome> {
         children: [
           _Hero(data: d),
           if (_failed) OfflineBanner(onRetry: _load, busy: _loading),
+          if (_onTrip) Padding(padding: const EdgeInsets.fromLTRB(Gap.page, Gap.lg, Gap.page, 0), child: _locationBanner(context)),
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.page, Gap.xl, Gap.page, Gap.xxl),
             child: Column(
@@ -527,7 +602,7 @@ class _VehicleSheet extends StatelessWidget {
   }
 }
 
-Tone _kindTone(String kind) => switch (kind) { 'أسبوعية' => Tone.orange, 'خاصة' => Tone.warning, _ => Tone.primary };
+Tone _kindTone(String kind) => switch (kind) { 'متعددة الأيام' => Tone.orange, 'خاصة' => Tone.warning, _ => Tone.primary };
 
 String _when(BuildContext context, DriverTrip t) {
   if (t.startDate.isEmpty) return t.schedule;

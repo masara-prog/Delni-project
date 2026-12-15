@@ -66,6 +66,16 @@ class _FacilityPage extends StatelessWidget {
   /// Quick facts shown as tiles (icon, label, value); empty values are skipped.
   final List<(IconData, String, String)> facts;
 
+  /// Title and note of the contact card (hotels and restaurants are booked directly with the venue).
+  final String? contactTitle;
+  final String? contactNote;
+
+  /// The icon of each feature (hotel amenity by default).
+  final IconData Function(String)? featureIcon;
+
+  /// Extra lines under the opening hours (e.g. a mall's weekly closing day).
+  final String hoursNote;
+
   const _FacilityPage({
     required this.photos,
     required this.name,
@@ -88,6 +98,10 @@ class _FacilityPage extends StatelessWidget {
     this.facts = const [],
     this.heart,
     this.nearby,
+    this.contactTitle,
+    this.contactNote,
+    this.featureIcon,
+    this.hoursNote = '',
   });
 
   @override
@@ -127,7 +141,8 @@ class _FacilityPage extends StatelessWidget {
                           children: List.generate(stars.clamp(1, 5), (_) => const Icon(Icons.star_rounded, color: AppColors.gold, size: 20)),
                         ),
                       if (city.isNotEmpty) MetaItem(icon: Icons.place_rounded, text: city, color: AppColors.primary),
-                      RatingLine(rating: ratingAvg, count: reviewsCount),
+                      // A negative count means the place has no reviews at all (malls)
+                      if (reviewsCount >= 0) RatingLine(rating: ratingAvg, count: reviewsCount),
                     ],
                   ),
                   const SizedBox(height: Gap.lg),
@@ -174,7 +189,7 @@ class _FacilityPage extends StatelessWidget {
                                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
                                 child: Row(
                                   children: [
-                                    Icon(amenityIcon(f), size: 20, color: AppColors.primary),
+                                    Icon((featureIcon ?? amenityIcon)(f), size: 20, color: AppColors.primary),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(f, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.label.copyWith(fontSize: 12.5, height: 1.3)),
@@ -186,12 +201,13 @@ class _FacilityPage extends StatelessWidget {
                     ),
                   ],
                   if (hours.isNotEmpty || phone.isNotEmpty || address.isNotEmpty) ...[
-                    DetailSection(title: context.tr('تواصل واحجز مباشرة', 'Get in touch and book directly')),
+                    DetailSection(title: contactTitle ?? context.tr('تواصل واحجز مباشرة', 'Get in touch and book directly')),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: Text(
-                        context.tr('الحجز يتم مباشرة مع المنشأة — اتصل بهم وأخبرهم أنك من عملاء دلّني.',
-                            'Bookings are made directly with the venue — call them and mention Delni.'),
+                        contactNote ??
+                            context.tr('الحجز يتم مباشرة مع المنشأة — اتصل بهم وأخبرهم أنك من عملاء دلّني.',
+                                'Bookings are made directly with the venue — call them and mention Delni.'),
                         style: AppText.caption.copyWith(height: 1.5),
                       ),
                     ),
@@ -202,6 +218,7 @@ class _FacilityPage extends StatelessWidget {
                         children: [
                           if (address.isNotEmpty) InfoRow(icon: Icons.place_outlined, label: context.tr('العنوان', 'Address'), value: address),
                           if (hours.isNotEmpty) InfoRow(icon: Icons.schedule_rounded, label: context.tr('ساعات العمل', 'Opening hours'), value: hours),
+                          if (hoursNote.isNotEmpty) InfoRow(icon: Icons.event_note_rounded, label: context.tr('أيام العمل', 'Working days'), value: hoursNote),
                           if (phone.isNotEmpty)
                             InfoRow(
                               icon: Icons.phone_outlined,
@@ -392,6 +409,54 @@ class RestaurantDetailsScreen extends StatelessWidget {
       mapsUrl: r.mapsUrl,
       address: r.address,
       nearby: NearbyPlacesSection(kind: 'restaurant', id: r.id, mapsUrl: r.mapsUrl, city: r.city),
+    );
+  }
+}
+
+class MallDetailsScreen extends StatelessWidget {
+  final Mall mall;
+  const MallDetailsScreen({super.key, required this.mall});
+
+  @override
+  Widget build(BuildContext context) {
+    final m = mall;
+    final ar = context.isAr;
+    final days = m.closedDay.isEmpty ? context.tr('يعمل طوال أيام الأسبوع', 'Open every day') : context.tr('مغلق يوم ${m.closedDay}', 'Closed on ${m.closedDay}');
+    return _FacilityPage(
+      photos: m.photos,
+      name: m.name,
+      fallbackIcon: Icons.local_mall_rounded,
+      badges: [
+        MallOpenBadge(mall: m, withHint: true),
+        StatusBadge(label: context.tr('مركز تجاري', 'Shopping centre'), tone: Tone.primary, icon: Icons.local_mall_rounded),
+      ],
+      stars: 0,
+      city: m.city,
+      ratingAvg: 0,
+      reviewsCount: -1,
+      discount: m.discountPercentage,
+      tagline: context.tr('تسوّق ومطاعم وترفيه${m.city.isEmpty ? '' : ' في ${m.city}'}', 'Shopping, food and fun${m.city.isEmpty ? '' : ' in ${m.city}'}'),
+      facts: [
+        (Icons.schedule_rounded, context.tr('ساعات العمل', 'Hours'), m.hoursShort(ar)),
+        (Icons.event_available_rounded, context.tr('أيام العمل', 'Days'),
+            m.closedDay.isEmpty ? context.tr('كل الأيام', 'Every day') : context.tr('عدا ${m.closedDay}', 'Except ${m.closedDay}')),
+        (Icons.storefront_rounded, context.tr('المحلات', 'Stores'), m.storesCount > 0 ? context.tr('${m.storesCount} محلاً', '${m.storesCount} stores') : ''),
+        (Icons.layers_rounded, context.tr('الطوابق', 'Floors'), m.floorsCount > 0 ? context.tr('${m.floorsCount} طوابق', '${m.floorsCount} floors') : ''),
+      ],
+      aboutTitle: context.tr('عن المكان', 'About'),
+      description: m.description,
+      featuresTitle: context.tr('الخدمات المتوفرة', 'Services'),
+      features: m.services,
+      featureIcon: mallServiceIcon,
+      phone: m.phone,
+      hours: m.hoursLabel(ar),
+      hoursNote: [if (m.closedDay.isNotEmpty) days, if (m.hoursNote.isNotEmpty) m.hoursNote].join(' · '),
+      mapsUrl: m.mapsUrl,
+      address: m.address,
+      contactTitle: context.tr('معلومات الزيارة', 'Visiting'),
+      contactNote: context.tr('اعرض حسابك في دلّني أو تذكرة رحلتك عند المحلات المشاركة للاستفادة من الخصم.',
+          'Show your Delni account or trip ticket at participating stores to get the discount.'),
+      nearby: NearbyPlacesSection(kind: 'mall', id: m.id, mapsUrl: m.mapsUrl, city: m.city),
     );
   }
 }

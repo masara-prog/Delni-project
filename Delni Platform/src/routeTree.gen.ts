@@ -14,6 +14,7 @@ import { Route as AttractionsRouteImport } from './routes/attractions'
 import { Route as GuidesRouteImport } from './routes/guides'
 import { Route as HotelsRouteImport } from './routes/hotels'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MallsRouteImport } from './routes/malls'
 import { Route as RestaurantsRouteImport } from './routes/restaurants'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SupportRouteImport } from './routes/support'
@@ -26,6 +27,9 @@ import { Route as DashboardDriverRouteImport } from './routes/dashboard.driver'
 import { Route as DashboardGuideRouteImport } from './routes/dashboard.guide'
 import { Route as DashboardTouristRouteImport } from './routes/dashboard.tourist'
 import { Route as DashboardTransportRouteImport } from './routes/dashboard.transport'
+import { Route as EventsIndexRouteImport } from './routes/events.index'
+import { Route as EventsCheckinRouteImport } from './routes/events.checkin'
+import { Route as EventsRequestRouteImport } from './routes/events.request'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -50,6 +54,11 @@ const HotelsRoute = HotelsRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MallsRoute = MallsRouteImport.update({
+  id: '/malls',
+  path: '/malls',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RestaurantsRoute = RestaurantsRouteImport.update({
@@ -112,6 +121,21 @@ const DashboardTransportRoute = DashboardTransportRouteImport.update({
   path: '/dashboard/transport',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EventsIndexRoute = EventsIndexRouteImport.update({
+  id: '/events/',
+  path: '/events/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsCheckinRoute = EventsCheckinRouteImport.update({
+  id: '/events/checkin',
+  path: '/events/checkin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsRequestRoute = EventsRequestRouteImport.update({
+  id: '/events/request',
+  path: '/events/request',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -119,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/guides': typeof GuidesRoute
   '/hotels': typeof HotelsRoute
   '/login': typeof LoginRoute
+  '/malls': typeof MallsRoute
   '/restaurants': typeof RestaurantsRoute
   '/signup': typeof SignupRoute
   '/support': typeof SupportRoute
@@ -131,6 +156,9 @@ export interface FileRoutesByFullPath {
   '/dashboard/guide': typeof DashboardGuideRoute
   '/dashboard/tourist': typeof DashboardTouristRoute
   '/dashboard/transport': typeof DashboardTransportRoute
+  '/events/checkin': typeof EventsCheckinRoute
+  '/events/request': typeof EventsRequestRoute
+  '/events/': typeof EventsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -138,6 +166,7 @@ export interface FileRoutesByTo {
   '/guides': typeof GuidesRoute
   '/hotels': typeof HotelsRoute
   '/login': typeof LoginRoute
+  '/malls': typeof MallsRoute
   '/restaurants': typeof RestaurantsRoute
   '/signup': typeof SignupRoute
   '/support': typeof SupportRoute
@@ -150,6 +179,9 @@ export interface FileRoutesByTo {
   '/dashboard/guide': typeof DashboardGuideRoute
   '/dashboard/tourist': typeof DashboardTouristRoute
   '/dashboard/transport': typeof DashboardTransportRoute
+  '/events/checkin': typeof EventsCheckinRoute
+  '/events/request': typeof EventsRequestRoute
+  '/events': typeof EventsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -158,6 +190,7 @@ export interface FileRoutesById {
   '/guides': typeof GuidesRoute
   '/hotels': typeof HotelsRoute
   '/login': typeof LoginRoute
+  '/malls': typeof MallsRoute
   '/restaurants': typeof RestaurantsRoute
   '/signup': typeof SignupRoute
   '/support': typeof SupportRoute
@@ -170,6 +203,9 @@ export interface FileRoutesById {
   '/dashboard/guide': typeof DashboardGuideRoute
   '/dashboard/tourist': typeof DashboardTouristRoute
   '/dashboard/transport': typeof DashboardTransportRoute
+  '/events/checkin': typeof EventsCheckinRoute
+  '/events/request': typeof EventsRequestRoute
+  '/events/': typeof EventsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -179,6 +215,7 @@ export interface FileRouteTypes {
     | '/guides'
     | '/hotels'
     | '/login'
+    | '/malls'
     | '/restaurants'
     | '/signup'
     | '/support'
@@ -191,6 +228,9 @@ export interface FileRouteTypes {
     | '/dashboard/guide'
     | '/dashboard/tourist'
     | '/dashboard/transport'
+    | '/events/checkin'
+    | '/events/request'
+    | '/events/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -198,6 +238,7 @@ export interface FileRouteTypes {
     | '/guides'
     | '/hotels'
     | '/login'
+    | '/malls'
     | '/restaurants'
     | '/signup'
     | '/support'
@@ -210,6 +251,9 @@ export interface FileRouteTypes {
     | '/dashboard/guide'
     | '/dashboard/tourist'
     | '/dashboard/transport'
+    | '/events/checkin'
+    | '/events/request'
+    | '/events'
   id:
     | '__root__'
     | '/'
@@ -217,6 +261,7 @@ export interface FileRouteTypes {
     | '/guides'
     | '/hotels'
     | '/login'
+    | '/malls'
     | '/restaurants'
     | '/signup'
     | '/support'
@@ -229,6 +274,9 @@ export interface FileRouteTypes {
     | '/dashboard/guide'
     | '/dashboard/tourist'
     | '/dashboard/transport'
+    | '/events/checkin'
+    | '/events/request'
+    | '/events/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -237,6 +285,7 @@ export interface RootRouteChildren {
   GuidesRoute: typeof GuidesRoute
   HotelsRoute: typeof HotelsRoute
   LoginRoute: typeof LoginRoute
+  MallsRoute: typeof MallsRoute
   RestaurantsRoute: typeof RestaurantsRoute
   SignupRoute: typeof SignupRoute
   SupportRoute: typeof SupportRoute
@@ -249,6 +298,9 @@ export interface RootRouteChildren {
   DashboardGuideRoute: typeof DashboardGuideRoute
   DashboardTouristRoute: typeof DashboardTouristRoute
   DashboardTransportRoute: typeof DashboardTransportRoute
+  EventsCheckinRoute: typeof EventsCheckinRoute
+  EventsRequestRoute: typeof EventsRequestRoute
+  EventsIndexRoute: typeof EventsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -286,6 +338,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/malls': {
+      id: '/malls'
+      path: '/malls'
+      fullPath: '/malls'
+      preLoaderRoute: typeof MallsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/restaurants': {
@@ -372,6 +431,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardTransportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/events/': {
+      id: '/events/'
+      path: '/events'
+      fullPath: '/events/'
+      preLoaderRoute: typeof EventsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events/checkin': {
+      id: '/events/checkin'
+      path: '/events/checkin'
+      fullPath: '/events/checkin'
+      preLoaderRoute: typeof EventsCheckinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events/request': {
+      id: '/events/request'
+      path: '/events/request'
+      fullPath: '/events/request'
+      preLoaderRoute: typeof EventsRequestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -381,6 +461,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuidesRoute: GuidesRoute,
   HotelsRoute: HotelsRoute,
   LoginRoute: LoginRoute,
+  MallsRoute: MallsRoute,
   RestaurantsRoute: RestaurantsRoute,
   SignupRoute: SignupRoute,
   SupportRoute: SupportRoute,
@@ -393,6 +474,9 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardGuideRoute: DashboardGuideRoute,
   DashboardTouristRoute: DashboardTouristRoute,
   DashboardTransportRoute: DashboardTransportRoute,
+  EventsCheckinRoute: EventsCheckinRoute,
+  EventsRequestRoute: EventsRequestRoute,
+  EventsIndexRoute: EventsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

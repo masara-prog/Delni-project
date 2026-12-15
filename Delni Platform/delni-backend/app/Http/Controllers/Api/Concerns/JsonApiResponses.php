@@ -34,10 +34,10 @@ trait JsonApiResponses
     /**
      * Validates with Arabic messages; returns the validated data or a 422 response with the first error.
      */
-    private function validateArabic(Request $request, array $rules, array $attributes = []): array|JsonResponse
+    private function validateArabic(Request $request, array $rules, array $attributes = [], array $messages = []): array|JsonResponse
     {
         try {
-            return $request->validate($rules, self::ARABIC_MESSAGES, $attributes);
+            return $request->validate($rules, $messages + self::ARABIC_MESSAGES, $attributes);
         } catch (ValidationException $e) {
             return $this->validationError($e);
         }
@@ -45,10 +45,13 @@ trait JsonApiResponses
 
     // Query-builder rows from SQL Server come back as strings; these columns are sent with their real types
     private const INT_COLUMNS = ['max_capacity', 'available_seats', 'seating_capacity', 'vehicle_capacity', 'station_order', 'day_number',
-        'duration_days', 'number_of_companions', 'star_rating', 'visit_order', 'reviews_count', 'bookings_count', 'number_of_seats', 'stars_rating', 'total_vehicles'];
+        'duration_days', 'number_of_companions', 'star_rating', 'visit_order', 'reviews_count', 'bookings_count', 'number_of_seats', 'stars_rating', 'total_vehicles',
+        'tickets_count', 'capacity_per_day', 'quantity', 'proposed_discount', 'ticket_type_id'];
     private const FLOAT_COLUMNS = ['price_per_seat', 'seat_per_price', 'quoted_price', 'additional_expenses', 'percent_discount',
-        'discount_percentage', 'daily_rate', 'vehicle_daily_rate', 'guide_daily_rate', 'rating_avg', 'total_price', 'latitude', 'longitude'];
-    private const BOOL_COLUMNS = ['is_active', 'trip_is_active', 'attended'];
+        'discount_percentage', 'daily_rate', 'vehicle_daily_rate', 'guide_daily_rate', 'rating_avg', 'total_price', 'latitude', 'longitude',
+        'price', 'unit_price', 'total_before_discount'];
+    private const BOOL_COLUMNS = ['is_active', 'trip_is_active', 'attended', 'sells_tickets', 'show_on_home',
+        'guide_speaks_english', 'guide_speaks_french', 'guide_speaks_italian'];
 
     private function typed($value, ?string $key = null)
     {

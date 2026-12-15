@@ -16,6 +16,9 @@ import { Star, Heart, Phone, Mail, Building2 } from "lucide-react";
 
 import { AppIcon } from "@/components/AppIcon";
 import { ETicket, printTicket } from "@/components/ETicket";
+import { TouristEventTickets } from "@/components/TouristEventTickets";
+import { BusTrackerModal } from "@/components/BusTrackerModal";
+import { apiMyEventTickets, libyaToday } from "@/lib/events";
 function formatTripDate(val: any): string {
   if (!val) return "غير محدد";
   try {
@@ -55,7 +58,7 @@ export type Ticket = {
   code: string;
   tripId: string;
   tripName: string;
-  type: "رحلة يومية" | "رحلة أسبوعية";
+  type: "رحلة يومية" | "رحلة متعددة الأيام";
   date: string;
   time: string;
   pickup: string;
@@ -149,7 +152,7 @@ function TouristDashboard() {
     setReviewSuccessMsg("");
     setReviewErrorMsg("");
 
-    const isWeekly = reviewModalTicket.type === "رحلة أسبوعية";
+    const isWeekly = reviewModalTicket.type === "رحلة متعددة الأيام";
     // The quick words go first, then the tourist's own text
     const fullComment = [reviewTags.join(" • "), reviewComment.trim()].filter(Boolean).join("\n");
     const result = await submitTripReview({
@@ -191,6 +194,14 @@ function TouristDashboard() {
 
   // A booking goes to the history once its trip is over (or it was cancelled); the rest are upcoming
   const tripEnded = (b: Ticket) => isTripCompleted(reviewOpensAt(b));
+  // The bus can be followed on the trip's day(s), in Libya's time
+  const [tracking, setTracking] = useState<{ kind: string; tripId: string } | null>(null);
+  const isTripToday = (b: Ticket) => {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Tripoli" }).format(new Date());
+    const start = String((b as any).tripDate || "");
+    const end = String((b as any).endDate || start);
+    return !!start && start <= today && today <= end;
+  };
   const upcomingBookings = bookings.filter((b) => b.status !== "ملغية" && !tripEnded(b));
   const historyBookings = bookings.filter((b) => b.status === "ملغية" || tripEnded(b));
   const awaitingReview = historyBookings.filter((b) => b.status !== "ملغية" && !myReviews[b.tripId]).length;
@@ -235,7 +246,7 @@ function TouristDashboard() {
                 kind,
                 tripId: kind === "daily" ? b.daily_trip_id : b.weekly_trip_id,
                 tripName: trip.trip_title || b.trip_title || "رحلة",
-                type: kind === "daily" ? "رحلة يومية" : "رحلة أسبوعية",
+                type: kind === "daily" ? "رحلة يومية" : "رحلة متعددة الأيام",
                 date: kind === "daily"
                   ? (tripDate || "غير محدد")
                   : (tripDate && endDate ? `${tripDate} إلى ${endDate}` : "غير محدد"),
@@ -288,9 +299,19 @@ function TouristDashboard() {
       : "تم إلغاء الرحلة الخاصة بنجاح.");
   };
 
+  // Upcoming event tickets (badge on «تذاكر الفعاليات»)
+  const [eventTicketsCount, setEventTicketsCount] = useState(0);
+  useEffect(() => {
+    const today = libyaToday();
+    apiMyEventTickets().then((list) =>
+      setEventTicketsCount((list ?? []).filter((o) => o.order_status === "مؤكدة" && o.visit_date >= today && !o.checked_in_at).length),
+    );
+  }, []);
+
   const nav: NavItem[] = [
     { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: <AppIcon name="home" /> },
     { id: "bookings", label: isAr ? "حجوزاتي والتذاكر" : "My Bookings & Tickets", icon: <AppIcon name="ticket" />, badge: upcomingBookings.length },
+    { id: "event_tickets", label: isAr ? "تذاكر الفعاليات" : "Event tickets", icon: <AppIcon name="megaphone" />, badge: eventTicketsCount || undefined },
     { id: "history", label: isAr ? "سجل رحلاتي السابقة" : "My Trip History", icon: <AppIcon name="clock" />, badge: awaitingReview || historyBookings.length },
     { id: "favorites", label: isAr ? "عناصري المفضلة" : "My Wishlist", icon: <AppIcon name="heart" />, badge: favorites.size },
     { id: "private_trips", label: isAr ? "رحلاتي الخاصة VIP" : "Custom Private Trips", icon: <AppIcon name="crown" />, badge: privateTrips.length },
@@ -397,7 +418,7 @@ function TouristDashboard() {
                   </div>
                   <h3 className="text-sm font-bold text-foreground">لا توجد لديك تذاكر أو حجوزات مسجلة حالياً</h3>
                   <p className="text-xs text-muted-foreground max-w-md mx-auto mt-1 mb-4 leading-relaxed">
-                    استكشف أجمل رحلات ليبيا اليومية والأسبوعية، واحجز مقعدك مباشرة واستلم تذكرتك الإلكترونية.
+                    استكشف أجمل رحلات ليبيا اليومية ومتعددة الأيام، واحجز مقعدك مباشرة واستلم تذكرتك الإلكترونية.
                   </p>
                   <Link
                     to="/trips"
@@ -491,7 +512,7 @@ function TouristDashboard() {
               </div>
               <h3 className="text-sm font-bold text-foreground">{historyBookings.length ? "لا توجد لديك رحلات قادمة حالياً" : "لا توجد لديك تذاكر أو حجوزات مسجلة حالياً"}</h3>
               <p className="text-xs text-muted-foreground max-w-md mx-auto mt-1 mb-4 leading-relaxed">
-                استكشف أجمل رحلات ليبيا اليومية والأسبوعية، واحجز مقعدك مباشرة واستلم تذكرتك الإلكترونية.
+                استكشف أجمل رحلات ليبيا اليومية ومتعددة الأيام، واحجز مقعدك مباشرة واستلم تذكرتك الإلكترونية.
               </p>
               <Link
                 to="/trips"
@@ -574,6 +595,15 @@ function TouristDashboard() {
                             className="text-xs font-bold px-3 py-1.5 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50 transition cursor-pointer"
                           >
                             إلغاء الحجز
+                          </button>
+                        )}
+                        {/* Live bus position on the trip day */}
+                        {b.status !== "ملغية" && isTripToday(b) && (
+                          <button
+                            onClick={() => setTracking({ kind: String(b.kind || "daily"), tripId: String(b.tripId) })}
+                            className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#D96B27] text-white hover:bg-[#C45C1C] transition flex items-center gap-1 cursor-pointer"
+                          >
+                            <span><AppIcon name="bus" /></span> تتبّع الحافلة
                           </button>
                         )}
                         <button
@@ -1016,6 +1046,9 @@ function TouristDashboard() {
           if (tid) apiGetPrivateTrips(tid).then(setPrivateTrips);
         }}
       />
+
+      {active === "event_tickets" && <TouristEventTickets onCount={setEventTicketsCount} />}
+      {tracking && <BusTrackerModal kind={tracking.kind} tripId={tracking.tripId} onClose={() => setTracking(null)} />}
 
       {/* Favorites Wishlist Tab */}
       {active === "favorites" && (

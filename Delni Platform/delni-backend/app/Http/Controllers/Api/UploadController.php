@@ -36,6 +36,7 @@ class UploadController extends Controller
         'place' => ['places', ['admin']],
         'hotel' => ['hotels', ['admin']],
         'restaurant' => ['restaurants', ['admin']],
+        'mall' => ['malls', ['admin']],
         'trip' => ['trips', ['admin']],
         'offer' => ['offers', ['admin']],
     ];

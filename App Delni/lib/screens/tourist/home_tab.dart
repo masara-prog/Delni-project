@@ -13,6 +13,7 @@ import '../../widgets/common.dart';
 import '../../widgets/delni_image.dart';
 import '../../widgets/states.dart';
 import 'detail_screens.dart';
+import 'events_screens.dart';
 import 'private_trip_screen.dart';
 import 'tourist_shell.dart';
 import '../../widgets/motion.dart';
@@ -68,6 +69,7 @@ class _HomeTabState extends State<HomeTab> {
               SliverToBoxAdapter(child: Reveal(index: 1, child: _SearchCard(controller: _search, onChanged: (v) => setState(() => _query = v)))),
               if (_query.trim().isEmpty) ...[
                 SliverToBoxAdapter(child: Reveal(index: 2, child: _Categories(onTap: (section) => openExplore(context, section)))),
+                const SliverToBoxAdapter(child: EventsCarousel()),
                 if (trips == null)
                   SliverToBoxAdapter(
                     child: catalog.loading || !catalog.failed
@@ -185,7 +187,7 @@ class _HomeTabState extends State<HomeTab> {
           options: [
             ('all', context.tr('الكل', 'All')),
             ('daily', context.tr('رحلات يومية', 'Day trips')),
-            ('weekly', context.tr('رحلات أسبوعية', 'Weekly trips')),
+            ('weekly', context.tr('رحلات متعددة الأيام', 'Multi-day trips')),
           ],
           selected: _type,
           onSelected: (v) => setState(() => _type = v),
@@ -222,7 +224,7 @@ class _HomeTabState extends State<HomeTab> {
             child: SectionHeader(
               title: context.tr('مرشدون معتمدون', 'Licensed guides'),
               actionLabel: context.tr('عرض الكل', 'See all'),
-              onAction: () => openExplore(context, 4),
+              onAction: () => openExplore(context, 5),
             ),
           ),
         ),
@@ -497,12 +499,20 @@ class _Categories extends StatelessWidget {
             3,
           ),
           (
+            'assets/images/ai_city.jpg',
+            context.tr('المولات', 'Malls'),
+            count(catalog.malls, 'مول', 'malls'),
+            Icons.local_mall_rounded,
+            const Color(0xFF7C3AED),
+            4,
+          ),
+          (
             'assets/images/8702d47f-212d-4558-84f1-333597168a7c.jpg',
             context.tr('المرشدون', 'Guides'),
             count(catalog.guides, 'مرشد', 'guides'),
             Icons.badge_rounded,
             const Color(0xFF047857),
-            4,
+            5,
           ),
         ];
         return Padding(

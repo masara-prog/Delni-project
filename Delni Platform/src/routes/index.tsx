@@ -1,7 +1,7 @@
 import { platformConfirm } from "@/components/PlatformAlert";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Banknote, BusFront, Ticket } from "lucide-react";
+import { Banknote, BusFront, Megaphone, ShoppingBag, Ticket } from "lucide-react";
 import heroImg from "@/assets/hero-leptis.jpg";
 import destTripoli from "@/assets/dest-tripoli.jpg";
 import destTripoliOldCity from "@/assets/dest-tripoli-old-city.jpg";
@@ -28,6 +28,7 @@ import officeBusImg from "@/assets/office-bus.jpg";
 import transportHero from "@/assets/transport-hero.jpg";
 import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
+import { EventsStrip } from "@/components/EventsStrip";
 import { getStoredSession, clearStoredSession, laravelRequest } from "@/lib/api";
 
 
@@ -112,6 +113,7 @@ function HomePage() {
       <div className="min-h-screen bg-background text-foreground font-sans">
         <Hero />
         <TrustStrip />
+        <EventsStrip />
         <HowItWorks />
         <WhyUs />
         <CTABanner />
@@ -123,7 +125,7 @@ function HomePage() {
           if (subtitle && (subtitle.includes("خاصة") || subtitle.includes("Private"))) {
             setPrivateOpen(true);
           } else {
-            const isWeekly = subtitle && subtitle.includes("أسبوعية");
+            const isWeekly = subtitle && subtitle.includes("متعددة الأيام");
             setCustomSchedules(item?.schedules && item.schedules.length > 0 ? item.schedules : undefined);
             setCustomTitle(item?.title || title);
             setCustomImage(item?.image);
@@ -358,12 +360,14 @@ function SearchCard() {
   const [dateError, setDateError] = useState("");
   const today = new Date().toLocaleDateString("en-CA");
   const tabs = [
-    { id: "attractions", label: isAr ? "معالم ليبيا" : "Timeless Landmarks", icon: <Icon.Sparkle className="w-4 h-4" />, to: "/attractions", hint: isAr ? "اسم المعلم أو المدينة..." : "Landmark or city..." },
-    { id: "trips", label: isAr ? "الرحلات السياحية" : "Trips & Tours", icon: <Icon.Compass className="w-4 h-4" />, to: "/trips", hint: isAr ? "اسم الرحلة، مدينة، أو معلم..." : "Trip, city or landmark..." },
-    { id: "stays", label: isAr ? "الفنادق والإقامة" : "Stays & Hotels", icon: <Icon.Bed className="w-4 h-4" />, to: "/hotels", hint: isAr ? "اسم الفندق أو المدينة..." : "Hotel or city..." },
-    { id: "restaurants", label: isAr ? "المطاعم والمقاهي" : "Dining & Cafes", icon: <Icon.Utensils className="w-4 h-4" />, to: "/restaurants", hint: isAr ? "اسم المطعم أو المدينة..." : "Restaurant or city..." },
-    { id: "guides", label: isAr ? "المرشدون السياحيون" : "Tour Guides", icon: <Icon.Users className="w-4 h-4" />, to: "/guides", hint: isAr ? "اسم المرشد، مدينة، أو لغة..." : "Guide, city or language..." },
-    { id: "cars", label: isAr ? "المركبات والنقل" : "Transport & Vehicles", icon: <Icon.Car className="w-4 h-4" />, to: "/transport", hint: isAr ? "نوع المركبة أو الشركة..." : "Vehicle or company..." },
+    { id: "attractions", label: isAr ? "المعالم" : "Landmarks", icon: <Icon.Sparkle className="w-4 h-4" />, to: "/attractions", hint: isAr ? "اسم المعلم أو المدينة..." : "Landmark or city..." },
+    { id: "trips", label: isAr ? "الرحلات" : "Trips", icon: <Icon.Compass className="w-4 h-4" />, to: "/trips", hint: isAr ? "اسم الرحلة، مدينة، أو معلم..." : "Trip, city or landmark..." },
+    { id: "stays", label: isAr ? "الفنادق" : "Hotels", icon: <Icon.Bed className="w-4 h-4" />, to: "/hotels", hint: isAr ? "اسم الفندق أو المدينة..." : "Hotel or city..." },
+    { id: "restaurants", label: isAr ? "المطاعم" : "Dining", icon: <Icon.Utensils className="w-4 h-4" />, to: "/restaurants", hint: isAr ? "اسم المطعم أو المدينة..." : "Restaurant or city..." },
+    { id: "events", label: isAr ? "الفعاليات" : "Events", icon: <Megaphone className="w-4 h-4" />, to: "/events", hint: isAr ? "معرض، مهرجان، حفل أو مدينة..." : "Exhibition, festival, concert or city..." },
+    { id: "malls", label: isAr ? "المولات" : "Malls", icon: <ShoppingBag className="w-4 h-4" />, to: "/malls", hint: isAr ? "اسم المول أو خدمة..." : "Mall or service..." },
+    { id: "guides", label: isAr ? "المرشدون" : "Guides", icon: <Icon.Users className="w-4 h-4" />, to: "/guides", hint: isAr ? "اسم المرشد، مدينة، أو لغة..." : "Guide, city or language..." },
+    { id: "cars", label: isAr ? "النقل" : "Transport", icon: <Icon.Car className="w-4 h-4" />, to: "/transport", hint: isAr ? "نوع المركبة أو الشركة..." : "Vehicle or company..." },
   ] as const;
   const active = tabs.find((x) => x.id === tab)!;
   // dates only mean something for trips (when a trip runs); the other sections are searched by name / city
@@ -390,7 +394,7 @@ function SearchCard() {
           <Link
             key={tItem.id}
             to={tItem.to}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-black whitespace-nowrap transition duration-300 cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-black whitespace-nowrap transition duration-300 cursor-pointer ${
               tab === tItem.id
                 ? "bg-[#00736F] text-white border border-[#00736F]"
                 : "text-slate-700 hover:text-[#00736F] hover:bg-slate-100/80 border border-transparent"
@@ -730,7 +734,7 @@ function CTABanner() {
                 {language === 'ar' ? "جاهز لاكتشاف ليبيا؟" : "Ready to discover Libya?"}
               </h2>
               <p className="mt-4 text-white/95 max-w-xl mx-auto text-lg font-bold drop-shadow-sm">
-                {language === 'ar' ? "رحلات يومية وأسبوعية وخاصة، مرشدون معتمدون، ونقل موثوق — كلها في مكان واحد." : "Daily, weekly and private trips, certified guides and reliable transport — all in one place."}
+                {language === 'ar' ? "رحلات يومية ومتعددة الأيام وخاصة، مرشدون معتمدون، ونقل موثوق — كلها في مكان واحد." : "Daily, weekly and private trips, certified guides and reliable transport — all in one place."}
               </p>
               <div className="mt-8 flex flex-wrap gap-4 justify-center">
                 <button
@@ -786,7 +790,7 @@ const tripTypesData = [
   },
   {
     id: "weekly",
-    tag: "رحلات أسبوعية",
+    tag: "رحلات متعددة الأيام",
     title: "أسبوع كامل بين معالم ليبيا",
     desc: "برنامج متكامل لمدة ٥ إلى ٧ أيام يشمل الإقامة والتنقل بين طرابلس، غدامس، أوباري، وأكاكوس.",
     price: "من 2,400 د.ل / للشخص",
@@ -820,7 +824,7 @@ function TripTypes() {
         <SectionHeading
           eyebrow={language === 'ar' ? "أنواع الرحلات" : "Trip Types"}
           title={language === 'ar' ? "اختر رحلتك المثالية" : "Choose Your Ideal Trip"}
-          desc={language === 'ar' ? "رحلات يومية سريعة، برامج أسبوعية شاملة، أو رحلات خاصة مصممة لك." : "Quick daily trips, comprehensive weekly programs, or private trips tailored for you."}
+          desc={language === 'ar' ? "رحلات يومية سريعة، برامج متعددة الأيام شاملة، أو رحلات خاصة مصممة لك." : "Quick daily trips, comprehensive weekly programs, or private trips tailored for you."}
         />
 
         <div className="mt-10 flex flex-wrap justify-center gap-2">

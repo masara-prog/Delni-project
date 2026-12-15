@@ -132,7 +132,7 @@ class DashboardController extends Controller
             }
         }
 
-        // New working days must still cover every day of the daily and weekly trips the guide is assigned to
+        // New working days must still cover every day of the daily and multi-day trips the guide is assigned to
         if (array_key_exists('working_days', $validated) && !is_null($validated['working_days'])) {
             $norm = fn ($d) => str_replace('إ', 'ا', trim((string) $d));
             $newDays = array_map($norm, \App\Support\ListInput::dayNames($validated['working_days']));
@@ -231,7 +231,7 @@ class DashboardController extends Controller
         ]);
     }
 
-    // Dates and details of one of Driver::assignedTrips() (kind يومية / أسبوعية / خاصة)
+    // Dates and details of one of Driver::assignedTrips() (kind يومية / متعددة الأيام / خاصة)
     private function driverTripDetails(array $t): array
     {
         $with = ['places', 'stations', 'guide:license_number,full_name,phone_number'];
@@ -240,7 +240,7 @@ class DashboardController extends Controller
                 $trip = DailyTrip::with([...$with, 'days'])->find($t['id']);
                 $day = $trip ? $this->nextRunDay($trip->days->pluck('day_of_week')->all()) : null;
                 return $trip ? ['start_date' => $day, 'end_date' => $day] + $this->driverTripExtras($trip) : [];
-            case 'أسبوعية':
+            case 'متعددة الأيام':
                 $trip = WeeklyTrip::with($with)->find($t['id']);
                 return $trip ? ['start_date' => $trip->start_date->format('Y-m-d'), 'end_date' => $trip->end_date->format('Y-m-d')]
                     + $this->driverTripExtras($trip) : [];
@@ -326,7 +326,7 @@ class DashboardController extends Controller
         }
         foreach (WeeklyTrip::with('guide:license_number,full_name,phone_number')->whereIn('vehicle_plate', $plates)->where('is_active', true)
             ->where('end_date', '>=', $today)->where($approved)->orderBy('start_date')->get() as $t) {
-            $trips[] = $row('أسبوعية', $t->weekly_trip_id, $t->trip_title, $t->vehicle_plate, $t->guide?->full_name,
+            $trips[] = $row('متعددة الأيام', $t->weekly_trip_id, $t->trip_title, $t->vehicle_plate, $t->guide?->full_name,
                 $t->start_date->format('Y-m-d') . ' إلى ' . $t->end_date->format('Y-m-d'), $t->start_date->format('Y-m-d'),
                 $t->max_capacity - $t->available_seats, $t->departure_city, 'مقبولة');
         }

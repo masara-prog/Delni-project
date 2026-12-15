@@ -1132,4 +1132,224 @@ class RequirementsAndApiTest extends TestCase
         $this->assertTrue(DB::table('bookings_weekly')->where('booking_weekly_id', 'BW-NEXT')->exists());
         $this->asToken($this->tourist1Token)->getJson('/api/auth/me')->assertStatus(401);
     }
+
+    public function test_malls_are_saved_by_the_admin_with_services_and_listed_publicly(): void
+    {
+        $png = 'data:image/png;base64,' . base64_encode(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+        $mall = [
+            'isNew' => true, 'mall_id' => 'MALL-T1', 'mall_name' => 'مول الاختبار', 'city' => 'طرابلس',
+            'opening_time' => '10:00', 'closing_time' => '01:00', 'closed_day' => 'الجمعة',
+            'stores_count' => 120, 'floors_count' => 3, 'discount_percentage' => 10,
+            'services' => ['مواقف سيارات', 'صراف آلي', 'مواقف سيارات'], 'mall_image_1' => $png,
+        ];
+
+        // Only the admin may add a mall
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/malls', $mall)->assertStatus(401);
+        $this->asToken($this->tourist1Token)->postJson('/api/malls', $mall)->assertStatus(403);
+
+        // A wrong time or a missing main photo is refused with an Arabic message
+        $this->asToken($this->adminToken)->postJson('/api/malls', ['opening_time' => '25:00'] + $mall)->assertStatus(422);
+        $this->asToken($this->adminToken)->postJson('/api/malls', ['mall_image_1' => ''] + $mall)->assertStatus(422);
+
+        $saved = $this->asToken($this->adminToken)->postJson('/api/malls', $mall)->assertStatus(201);
+        $this->assertEqualsCanonicalizing(['مواقف سيارات', 'صراف آلي'], $saved->json('data.services'));
+        $this->assertStringStartsWith('/uploads/malls/', (string) $saved->json('data.mall_image_1'));
+        $this->asToken($this->adminToken)->postJson('/api/malls', $mall)->assertStatus(409);
+
+        // Editing keeps what is not sent; an empty closing day means "open every day"
+        $this->asToken($this->adminToken)->postJson('/api/malls', ['mall_id' => 'MALL-T1', 'closed_day' => '', 'services' => ['سينما']])->assertStatus(201);
+        $row = DB::table('malls')->where('mall_id', 'MALL-T1')->first();
+        $this->assertNull($row->closed_day);
+        $this->assertSame('مول الاختبار', $row->mall_name);
+
+        $this->app['auth']->forgetGuards();
+        $list = $this->getJson('/api/malls')->assertStatus(200)->json('data');
+        $this->assertSame('MALL-T1', $list[0]['mall_id']);
+        $this->assertSame(['سينما'], $list[0]['services']);
+    }
+
+    public function test_event_request_review_ticket_booking_capacity_and_venue_checkin(): void
+    {
+        $png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+        $today = now('Africa/Tripoli')->toDateString();
+        $request = [
+            'title' => 'حديقة الحيوان طرابلس', 'event_type' => 'حديقة',
+            'description' => 'زيارة يومية للحديقة مع جولة لمشاهدة الحيوانات وأماكن للعائلات.',
+            'city' => 'طرابلس', 'venue_name' => 'حديقة الحيوان', 'start_date' => $today,
+            'end_date' => now('Africa/Tripoli')->addDays(30)->toDateString(), 'opening_time' => '09:00', 'closing_time' => '17:00',
+            'cover_image' => $png, 'organizer_name' => 'إدارة الحديقة', 'organizer_type' => 'جهة حكومية',
+            'contact_person' => 'أحمد علي', 'contact_phone' => '0912345678', 'proposed_discount' => 10,
+            'sells_tickets' => true,
+            'ticket_types' => [['name' => 'بالغ', 'price' => 20, 'capacity_per_day' => 3], ['name' => 'طفل', 'price' => 10, 'capacity_per_day' => 50]],
+        ];
+
+        // The open form: wrong data is refused, a good request waits for the admin and tells the admin
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
+        $this->postJson('/api/events/requests', ['proposed_discount' => 0] + $request)->assertStatus(422);
+        $this->postJson('/api/events/requests', ['contact_phone' => '12345'] + $request)->assertStatus(422);
+        $this->postJson('/api/events/requests', ['sells_tickets' => true, 'ticket_types' => []] + $request)->assertStatus(422);
+        $id = $this->postJson('/api/events/requests', $request)->assertStatus(201)->json('data.event_id');
+        $this->assertSame('بانتظار المراجعة', DB::table('events')->where('event_id', $id)->value('status'));
+        $this->assertTrue(DB::table('notifications')->where('dedupe_key', "event-request-{$id}")->exists());
+        foreach (glob(base_path("../public/uploads/events/event-{$id}-*")) as $f) {
+            @unlink($f);
+        }
+
+        // Not public until approved; only the admin reviews
+        $this->assertSame([], $this->getJson('/api/events')->assertStatus(200)->json('data'));
+        $this->asToken($this->tourist1Token)->postJson("/api/events/{$id}/review", ['action' => 'approve'])->assertStatus(403);
+        $this->asToken($this->adminToken)->postJson("/api/events/{$id}/review", ['action' => 'reject'])->assertStatus(422);
+        $approved = $this->asToken($this->adminToken)->postJson("/api/events/{$id}/review", ['action' => 'approve', 'discount_percentage' => 15])->assertStatus(200);
+        $key = $approved->json('data.checkin_code');
+        $this->assertNotEmpty($key);
+
+        // The public list hides the organiser's contact details and the check-in key
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
+        $public = $this->getJson('/api/events')->assertStatus(200)->json('data.0');
+        $this->assertSame($id, $public['event_id']);
+        $this->assertArrayNotHasKey('checkin_code', $public);
+        $this->assertArrayNotHasKey('contact_person', $public);
+        $this->assertEquals(10.0, $public['min_price']);
+        $adult = collect($public['ticket_types'])->firstWhere('name', 'بالغ')['ticket_type_id'];
+        $child = collect($public['ticket_types'])->firstWhere('name', 'طفل')['ticket_type_id'];
+
+        // Booking: price after the Delni discount, capacity per day, date inside the event
+        $book = fn (array $items, string $date = null) => $this->asToken($this->tourist1Token)
+            ->postJson("/api/events/{$id}/tickets", ['visit_date' => $date ?? $today, 'items' => $items]);
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
+        $this->postJson("/api/events/{$id}/tickets", ['visit_date' => $today, 'items' => [['ticket_type_id' => $adult, 'quantity' => 1]]])->assertStatus(401);
+        $book([['ticket_type_id' => $adult, 'quantity' => 1]], now('Africa/Tripoli')->addDays(60)->toDateString())->assertStatus(422);
+        $book([['ticket_type_id' => $adult, 'quantity' => 4]])->assertStatus(422);
+        $order = $book([['ticket_type_id' => $adult, 'quantity' => 2], ['ticket_type_id' => $child, 'quantity' => 1]])->assertStatus(201)->json('data');
+        $this->assertEquals(50.0, $order['total_before_discount']);
+        $this->assertEquals(42.5, $order['total_price']);
+        $this->assertSame(3, $order['tickets_count']);
+        $left = $this->getJson("/api/events/{$id}/availability?date={$today}")->assertStatus(200)->json('data.types');
+        $this->assertSame(1, collect($left)->firstWhere('name', 'بالغ')['remaining']);
+        $this->assertCount(1, $this->asToken($this->tourist1Token)->getJson('/api/my/event-tickets')->assertStatus(200)->json('data'));
+
+        // Entry: a wrong key sees nothing; the venue's key confirms once
+        $code = $order['order_id'];
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
+        $this->getJson("/api/event-tickets/{$code}?key=WRONGKEY")->assertStatus(404);
+        $this->getJson("/api/event-checkin/{$key}")->assertStatus(200)->assertJsonPath('data.tickets_today', 3);
+        $this->postJson("/api/event-tickets/{$code}/checkin", ['key' => $key])->assertStatus(200)->assertJsonPath('data.payment_status', 'paid');
+        $this->postJson("/api/event-tickets/{$code}/checkin", ['key' => $key])->assertStatus(409);
+        $this->asToken($this->tourist1Token)->postJson("/api/my/event-tickets/{$code}/cancel")->assertStatus(409);
+
+        // Another order can be cancelled by its owner, which frees its tickets
+        $second = $book([['ticket_type_id' => $adult, 'quantity' => 1]])->assertStatus(201)->json('data.order_id');
+        $this->asToken($this->tourist2Token)->postJson("/api/my/event-tickets/{$second}/cancel")->assertStatus(404);
+        $this->asToken($this->tourist1Token)->postJson("/api/my/event-tickets/{$second}/cancel")->assertStatus(200);
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
+        $left = $this->getJson("/api/events/{$id}/availability?date={$today}")->json('data.types');
+        $this->assertSame(1, collect($left)->firstWhere('name', 'بالغ')['remaining']);
+
+        // Suspended: hidden from tourists
+        $this->asToken($this->adminToken)->postJson("/api/events/{$id}/review", ['action' => 'suspend'])->assertStatus(200);
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
+        $this->assertSame([], $this->getJson('/api/events')->json('data'));
+    }
+
+    public function test_live_bus_tracking_only_while_on_the_road_and_only_for_the_trip_people(): void
+    {
+        $today = now('Africa/Tripoli')->toDateString();
+        DB::table('weekly_trips')->insert([
+            'weekly_trip_id' => 'WT-LIVE', 'trip_title' => 'رحلة التتبع', 'start_date' => $today,
+            'end_date' => now('Africa/Tripoli')->addDays(2)->toDateString(), 'max_capacity' => 10, 'available_seats' => 9,
+            'seat_per_price' => 200, 'guide_license_number' => 'G-1', 'is_active' => true, 'vehicle_plate' => 'PLT-100',
+            'guide_approval_status' => WeeklyTrip::GUIDE_APPROVED, 'departure_city' => 'طرابلس',
+        ]);
+        $touristId = DB::table('tourists')->where('email', 'sara@delni.ly')->value('tourist_id');
+        DB::table('bookings_weekly')->insert([
+            'booking_weekly_id' => 'BW-LIVE', 'tourist_id' => $touristId, 'weekly_trip_id' => 'WT-LIVE', 'booking_date' => now(),
+            'number_of_seats' => 1, 'total_price' => 200, 'booking_status' => 'مؤكدة', 'payment_status' => 'unpaid', 'attended' => false,
+        ]);
+        $point = ['latitude' => 32.8872, 'longitude' => 13.1913, 'speed_kmh' => 72.5, 'heading' => 90];
+
+        // Before the trip starts the driver cannot send a position, and the tourist sees "not started"
+        $this->asToken($this->driverToken)->postJson('/api/transport/drivers/DRV-1/location', $point)->assertStatus(409);
+        $this->asToken($this->tourist1Token)->getJson('/api/trips/weekly/WT-LIVE/live')->assertStatus(200)->assertJsonPath('data.status', 'not_started');
+
+        $this->asToken($this->driverToken)->postJson('/api/transport/drivers/DRV-1/trip-stage', ['stage' => 'تم الانطلاق'])->assertStatus(200);
+        $this->asToken($this->tourist1Token)->getJson('/api/trips/weekly/WT-LIVE/live')->assertJsonPath('data.status', 'waiting_signal');
+
+        // A position outside Libya is refused; a real one is kept as the only row of the vehicle
+        $this->asToken($this->driverToken)->postJson('/api/transport/drivers/DRV-1/location', ['latitude' => 48.85, 'longitude' => 2.35])->assertStatus(422);
+        $this->asToken($this->driverToken)->postJson('/api/transport/drivers/DRV-1/location', $point)->assertStatus(200);
+        $this->asToken($this->driverToken)->postJson('/api/transport/drivers/DRV-1/location', ['latitude' => 32.80, 'longitude' => 13.10] + $point)->assertStatus(200);
+        $this->assertSame(1, DB::table('vehicle_live_positions')->where('plate_number', 'PLT-100')->count());
+
+        $live = $this->asToken($this->tourist1Token)->getJson('/api/trips/weekly/WT-LIVE/live')->assertStatus(200);
+        $live->assertJsonPath('data.status', 'live');
+        $this->assertEquals(32.80, $live->json('data.position.latitude'));
+        $this->assertSame('PLT-100', $live->json('data.vehicle_plate'));
+
+        // Only the trip's people follow the bus: another tourist is refused, the guide, company and admin are allowed
+        $this->asToken($this->tourist2Token)->getJson('/api/trips/weekly/WT-LIVE/live')->assertStatus(403);
+        $this->asToken($this->companyToken)->getJson('/api/trips/weekly/WT-LIVE/live')->assertStatus(200);
+        $this->asToken($this->adminToken)->getJson('/api/trips/weekly/WT-LIVE/live')->assertStatus(200);
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken()->getJson('/api/trips/weekly/WT-LIVE/live')->assertStatus(401);
+
+        // Completing the trip removes the position
+        $this->asToken($this->driverToken)->postJson('/api/transport/drivers/DRV-1/trip-stage', ['stage' => 'وصلنا الوجهة'])->assertStatus(200);
+        $this->asToken($this->driverToken)->postJson('/api/transport/drivers/DRV-1/trip-stage', ['stage' => 'مكتملة'])->assertStatus(200);
+        $this->assertSame(0, DB::table('vehicle_live_positions')->count());
+        $this->asToken($this->tourist1Token)->getJson('/api/trips/weekly/WT-LIVE/live')->assertJsonPath('data.status', 'finished');
+    }
+
+    public function test_new_forms_refuse_wrong_input(): void
+    {
+        // Many wrong requests in a row: the hourly limit of the open form is not what this test checks
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+        $today = now('Africa/Tripoli')->toDateString();
+        $event = [
+            'title' => 'معرض الكتاب', 'event_type' => 'معرض', 'description' => 'معرض سنوي للكتاب فيه دور نشر من ليبيا والعالم العربي.',
+            'city' => 'طرابلس', 'venue_name' => 'قاعة المعارض', 'start_date' => $today, 'end_date' => $today,
+            'cover_image' => $png, 'organizer_name' => 'دار الكتب', 'organizer_type' => 'شركة خاصة', 'contact_person' => 'علي سالم',
+            'contact_phone' => '0912345678', 'proposed_discount' => 10, 'sells_tickets' => false,
+        ];
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
+        foreach ([
+            ['title' => '1234'],
+            ['google_maps_url' => 'https://example.com/place'],
+            ['opening_time' => '10:00'],
+            ['contact_person' => 'Ali123'],
+            ['contact_email' => 'not-an-email'],
+            ['end_date' => now('Africa/Tripoli')->subDay()->toDateString()],
+            ['sells_tickets' => true, 'ticket_types' => [['name' => 'بالغ', 'price' => 10, 'capacity_per_day' => 5], ['name' => 'بالغ', 'price' => 5, 'capacity_per_day' => 5]]],
+            ['sells_tickets' => true, 'ticket_types' => [['name' => 'بالغ', 'price' => 10.555, 'capacity_per_day' => 5]]],
+        ] as $wrong) {
+            $this->postJson('/api/events/requests', $wrong + $event)->assertStatus(422);
+        }
+        $this->postJson('/api/events/requests', ['google_maps_url' => 'https://maps.app.goo.gl/abc123'] + $event)->assertStatus(201);
+        $this->assertSame(1, DB::table('event_organizers')->count());
+        // The same organiser sending again keeps one organiser row
+        $this->postJson('/api/events/requests', ['title' => 'معرض الكتاب الثاني'] + $event)->assertStatus(201);
+        $this->assertSame(1, DB::table('event_organizers')->count());
+        $this->assertSame(2, DB::table('event_photos')->count());
+        foreach (glob(base_path('../public/uploads/events/event-EV-*')) ?: [] as $f) {
+            if (filemtime($f) >= time() - 60) {
+                @unlink($f);
+            }
+        }
+
+        $mall = ['isNew' => true, 'mall_id' => 'MALL-V', 'mall_name' => 'مول التحقق', 'city' => 'طرابلس', 'opening_time' => '10:00',
+            'closing_time' => '22:00', 'mall_image_1' => '/assets/dest-tripoli.jpg'];
+        foreach ([['phone_number' => '12345'], ['google_maps_url' => 'https://bing.com/maps'], ['mall_name' => '777']] as $wrong) {
+            $this->asToken($this->adminToken)->postJson('/api/malls', $wrong + $mall)->assertStatus(422);
+        }
+        $this->asToken($this->adminToken)->postJson('/api/malls', $mall)->assertStatus(201);
+        $this->assertSame('/assets/dest-tripoli.jpg', DB::table('mall_photos')->where('mall_id', 'MALL-V')->value('photo_url'));
+    }
 }

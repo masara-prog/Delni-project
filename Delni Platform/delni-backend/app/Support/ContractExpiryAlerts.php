@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  *  1. "soon": from DAYS_BEFORE (30) days before the expiry date, with the number of days left;
  *  2. "expired": on the expiry date itself (or the first run after it, up to EXPIRED_LOOKBACK days later).
  * Covered:
- *  - hotel, restaurant/cafe and transport company contracts: the admin, and the transport company itself
+ *  - hotel, restaurant/cafe, mall and transport company contracts: the admin, and the transport company itself
  *  - drivers' licenses (drivers.license_date_valid): the driver, the driver's company and the admin
  *  - guides' licences (tour_guides.license_expiry_date, verified guides): the guide and the admin
  * Runs from the scheduler (hourly) and, at most once an hour, when notifications are loaded,
@@ -25,12 +25,13 @@ class ContractExpiryAlerts
     private const EXPIRED_LOOKBACK = 30;
 
     // Admin dashboard section for each kind of contract
-    private const ADMIN_TABS = ['h' => 'hotels', 'r' => 'restaurants', 't' => 'companies'];
+    private const ADMIN_TABS = ['h' => 'hotels', 'r' => 'restaurants', 'm' => 'malls', 't' => 'companies'];
 
     // code => [label, table, id column, name column]
     private const SOURCES = [
         'h' => ['فندق', 'hotels', 'hotel_id', 'hotel_name'],
         'r' => ['مطعم/مقهى', 'restaurants_cafes', 'facility_id', 'facility_name'],
+        'm' => ['مول/مركز تجاري', 'malls', 'mall_id', 'mall_name'],
         't' => ['شركة نقل', 'transportation_companies', 'contract_number', 'company_name'],
     ];
 
