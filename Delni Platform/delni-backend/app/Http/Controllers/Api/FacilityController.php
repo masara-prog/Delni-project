@@ -48,9 +48,9 @@ class FacilityController extends Controller
         $required = $existing ? 'sometimes|required' : 'required';
         $data = $this->validateArabic($request, [
             'hotel_id' => 'required|string|max:50',
-            'hotel_name' => "{$required}|string|max:200",
+            'hotel_name' => [...explode('|', $required), 'string', 'min:3', 'max:200', 'regex:/\p{L}{2,}/u'],
             'city' => "{$required}|string|max:100",
-            'phone_number' => "{$required}|string|max:20",
+            'phone_number' => [...explode('|', $required), 'string', 'regex:' . self::PHONE],
             'star_rating' => "{$required}|integer|between:1,5",
             'partnership_status' => 'nullable|string|max:100',
             'property_type' => 'nullable|string|max:100',
@@ -61,7 +61,7 @@ class FacilityController extends Controller
             'contract_start_date' => 'nullable|date',
             'contract_end_date' => "{$required}|date|after_or_equal:" . $this->startDateFor($request, $existing),
             'amenities' => 'nullable',
-        ] + $this->photoRules('hotel_photo_') + ['hotel_photo_1' => "{$required}|string"], $this->attributes('مكان الإقامة'));
+        ] + $this->photoRules('hotel_photo_') + ['hotel_photo_1' => "{$required}|string"], $this->attributes('مكان الإقامة'), self::FORM_MESSAGES);
         if ($data instanceof JsonResponse) {
             return $data;
         }
@@ -119,10 +119,10 @@ class FacilityController extends Controller
         $required = $existing ? 'sometimes|required' : 'required';
         $data = $this->validateArabic($request, [
             'facility_id' => 'required|string|max:50',
-            'facility_name' => "{$required}|string|max:200",
+            'facility_name' => [...explode('|', $required), 'string', 'min:2', 'max:200', 'regex:/\p{L}{2,}/u'],
             'facility_type' => "{$required}|string|max:100",
             'city' => "{$required}|string|max:100",
-            'phone_number' => "{$required}|string|max:20",
+            'phone_number' => [...explode('|', $required), 'string', 'regex:' . self::PHONE],
             'partnership_status' => 'nullable|string|max:50',
             'google_maps_url' => 'nullable|string|max:500',
             'description' => 'nullable|string',
@@ -131,7 +131,7 @@ class FacilityController extends Controller
             'contract_start_date' => 'nullable|date',
             'contract_end_date' => "{$required}|date|after_or_equal:" . $this->startDateFor($request, $existing),
             'features' => 'nullable',
-        ] + $this->photoRules('facility_image_'), $this->attributes('المطعم/المقهى'));
+        ] + $this->photoRules('facility_image_'), $this->attributes('المطعم/المقهى'), self::FORM_MESSAGES);
         if ($data instanceof JsonResponse) {
             return $data;
         }
@@ -167,6 +167,15 @@ class FacilityController extends Controller
 
     /* ===================== Malls & shopping centres ===================== */
 
+    // A Libyan mobile (09xxxxxxxx) or landline (0 + area code + number) phone number
+    private const PHONE = '/^(09\d{8}|0[1-8]\d{7,8})$/';
+
+    private const FORM_MESSAGES = [
+        'phone_number.regex' => 'رقم الهاتف غير صحيح. مثال: 0912345678 أو 0213330044',
+        'hotel_name.regex' => 'اكتب الاسم بالحروف',
+        'facility_name.regex' => 'اكتب الاسم بالحروف',
+    ];
+
     private const WEEK_DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
 
     public function malls(Request $request): JsonResponse
@@ -195,7 +204,7 @@ class FacilityController extends Controller
             'mall_name' => [...explode('|', $required), 'string', 'min:3', 'max:200', 'regex:/\p{L}{2,}/u'],
             'city' => "{$required}|string|max:100",
             'address' => 'nullable|string|max:300',
-            'phone_number' => ['nullable', 'string', 'regex:/^(09\d{8}|0[1-8]\d{7,8})$/'],
+            'phone_number' => ['nullable', 'string', 'regex:' . self::PHONE],
             'description' => 'nullable|string|max:3000',
             'opening_time' => $time(),
             'closing_time' => $time(),
@@ -217,10 +226,10 @@ class FacilityController extends Controller
         ], [
             'opening_time.regex' => 'وقت الفتح يجب أن يكون بصيغة ساعة:دقيقة مثل 10:00',
             'mall_name.regex' => 'اكتب اسم المول بالحروف',
-            'phone_number.regex' => 'رقم الهاتف غير صحيح. مثال: 0912345678 أو 0213330044',
             'google_maps_url.regex' => 'رابط الموقع يجب أن يكون رابطاً من خرائط Google',
             'closing_time.regex' => 'وقت الإغلاق يجب أن يكون بصيغة ساعة:دقيقة مثل 22:00',
-        ]);
+            'mall_image_1.required' => 'الصورة الرئيسية للمول مطلوبة',
+        ] + self::FORM_MESSAGES);
         if ($data instanceof JsonResponse) {
             return $data;
         }

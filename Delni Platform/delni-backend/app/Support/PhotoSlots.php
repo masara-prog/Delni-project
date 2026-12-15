@@ -88,6 +88,10 @@ class PhotoSlots
                 continue;
             }
             $where = [$owner => $id, 'photo_order' => $n];
+            $previous = (string) DB::table($table)->where($where)->value('photo_url');
+            if ($previous !== '' && $previous !== (string) $url) {
+                self::deleteUpload($previous);
+            }
             if ($url === null || trim((string) $url) === '') {
                 DB::table($table)->where($where)->delete();
             } elseif (DB::table($table)->where($where)->exists()) {
@@ -95,6 +99,19 @@ class PhotoSlots
             } else {
                 DB::table($table)->insert($where + ['photo_url' => $url]);
             }
+        }
+    }
+
+    /** Removes a replaced or deleted picture's file, so the uploads folder does not keep pictures nothing uses. */
+    private static function deleteUpload(string $url): void
+    {
+        if (!str_starts_with($url, '/uploads/') || str_contains($url, '..')) {
+            return;
+        }
+        // Pictures are written by Base64Image under the site's public folder (next to delni-backend)
+        $path = base_path('../public/' . ltrim($url, '/'));
+        if (is_file($path)) {
+            @unlink($path);
         }
     }
 

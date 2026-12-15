@@ -160,6 +160,7 @@ class EventController extends Controller
             'closing_time.regex' => 'وقت الانتهاء بصيغة 22:00',
             'proposed_discount.between' => 'الخصم لرواد دلّني بين ' . self::MIN_DISCOUNT . '% و100%؛ هو مقابل عرض فعاليتكم في المنصة',
             'start_date.after_or_equal' => 'تاريخ البداية لا يكون في الماضي',
+            'end_date.after_or_equal' => 'تاريخ نهاية الفعالية لا يكون قبل تاريخ بدايتها',
             'title.regex' => 'اكتب اسماً واضحاً للفعالية بالحروف',
             'venue_name.regex' => 'اكتب اسم المكان بالحروف',
             'organizer_name.regex' => 'اكتب اسم الجهة بالحروف',
