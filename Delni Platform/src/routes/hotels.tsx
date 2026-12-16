@@ -1,3 +1,4 @@
+import { DiscountWelcome } from "@/components/DiscountWelcome";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BedDouble, Building2, Camera, CarFront, Check, ChevronLeft, ChevronRight, ConciergeBell, CreditCard, Crown, Landmark, Map as MapIcon, MapPin, MessageCircle, Phone, Search, SearchX, ShieldCheck, Sparkles, Star, Sun, Tag, Tent, UtensilsCrossed, Waves, Wifi, Wind, X, ZoomIn } from "lucide-react";
 import { useMemo, useState, useEffect, useRef } from "react";
@@ -1669,6 +1670,14 @@ function HotelsPage() {
           )}
       </section>
     </div>
+
+      <DiscountWelcome
+        kind="hotel"
+        ready={hotelsLoaded}
+        places={hotels
+          .filter((h) => h.partnership_status !== "موقوف")
+          .map((h) => ({ photo: h.photos[0] || "/assets/ai_hotel.jpg", discountPct: h.discountPct ?? 0 }))}
+      />
 
       {/* Dynamic Animated Hotel Details Popup Modal */}
       <HotelDetailsModal

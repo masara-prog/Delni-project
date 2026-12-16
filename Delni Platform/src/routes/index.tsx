@@ -645,8 +645,8 @@ function WhyUs() {
             </h2>
             <p className="mt-4 text-muted-foreground text-lg leading-relaxed">
               {language === 'ar'
-                ? "دلّني منصة متكاملة تجمع لك أفضل مقدمي الخدمات السياحية في ليبيا — من الفنادق وشركات النقل إلى المرشدين المحليين، بواجهة سهلة وتجربة موثوقة."
-                : "Dallani is an integrated platform bringing you the best tourism service providers in Libya — from hotels and transport to local guides, with an easy interface and reliable experience."}
+                ? "دلّني منصة متكاملة تجمع لك أفضل مقدمي الخدمات السياحية في ليبيا — من الفنادق وشركات النقل إلى المرشدين المحليين، بواجهة سهلة وتجربة موثوقة. ونؤمن بأن ليبيا تستحق أن تُكتشف، فكل رحلة تحجزها معنا تدعم السياحة الليبية وأهلها من مرشدين وسائقين وأصحاب فنادق ومطاعم."
+                : "Dallani is an integrated platform bringing you the best tourism service providers in Libya — from hotels and transport to local guides, with an easy interface and reliable experience. We believe Libya deserves to be discovered, and every trip you book with us supports Libyan tourism and the guides, drivers, hotels and restaurants behind it."}
             </p>
           </Reveal>
 

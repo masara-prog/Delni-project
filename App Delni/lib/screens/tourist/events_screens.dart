@@ -10,6 +10,8 @@ import '../../widgets/common.dart';
 import '../../widgets/contact.dart';
 import '../../widgets/delni_image.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/slideshow.dart';
+import 'trip_details_screen.dart';
 import '../shared/login_prompt.dart';
 import 'detail_widgets.dart';
 import '../../widgets/discount_tag.dart';
@@ -112,8 +114,28 @@ class _EventsCarouselState extends State<EventsCarousel> {
       listenable: catalog,
       builder: (context, _) {
         final events = (catalog.events ?? []).where((e) => e.showOnHome).toList();
-        if (events.isEmpty) return const SizedBox.shrink();
-        WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _start(events.length) : null);
+        final offers = (catalog.trips ?? []).where((t) => t.offerAppliesNow).toList()
+          ..sort((a, b) => b.activeOffer!.discount.compareTo(a.activeOffer!.discount));
+        // Events and trip offers take turns, so both kinds show near the start
+        final promos = <Widget Function(BuildContext)>[];
+        for (var k = 0; k < events.length || k < offers.length; k++) {
+          if (k < events.length) {
+            final e = events[k];
+            promos.add((ctx) => EventCard(
+                  event: e,
+                  onTap: () => Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => EventDetailsScreen(event: e))),
+                ));
+          }
+          if (k < offers.length) {
+            final t = offers[k];
+            promos.add((ctx) => TripOfferCard(
+                  trip: t,
+                  onTap: () => Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => TripDetailsScreen(trip: t))),
+                ));
+          }
+        }
+        if (promos.isEmpty) return const SizedBox.shrink();
+        WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _start(promos.length) : null);
         return Padding(
           padding: const EdgeInsets.only(top: Gap.xl),
           child: Column(
@@ -165,19 +187,28 @@ class _EventsCarouselState extends State<EventsCarousel> {
                   child: PageView.builder(
                     controller: _page,
                     padEnds: false,
-                    itemCount: events.length,
+                    itemCount: promos.length,
                     onPageChanged: (i) => _index = i,
                     itemBuilder: (context, i) => Padding(
                       padding: EdgeInsetsDirectional.only(start: i == 0 ? Gap.page : 6, end: 6),
-                      child: EventCard(
-                        event: events[i],
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventDetailsScreen(event: events[i]))),
+                      // The card in front is full size, the ones beside it slightly smaller and dimmer
+                      child: AnimatedBuilder(
+                        animation: _page,
+                        builder: (context, child) {
+                          final page = _page.hasClients && _page.position.haveDimensions ? (_page.page ?? 0) : 0.0;
+                          final away = (page - i).abs().clamp(0.0, 1.0);
+                          return Opacity(
+                            opacity: 1 - away * 0.25,
+                            child: Transform.scale(scale: 1 - away * 0.06, child: child),
+                          );
+                        },
+                        child: promos[i](context),
                       ),
                     ),
                   ),
                 ),
               ),
-              if (events.length > 1)
+              if (promos.length > 1)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: AnimatedBuilder(
@@ -187,7 +218,7 @@ class _EventsCarouselState extends State<EventsCarousel> {
                       return Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          for (var i = 0; i < events.length; i++)
+                          for (var i = 0; i < promos.length; i++)
                             AnimatedContainer(
                               duration: const Duration(milliseconds: 250),
                               margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -233,7 +264,16 @@ class EventCard extends StatelessWidget {
             children: [
               Stack(
                 children: [
-                  DelniImage(e.imageUrl, height: 160, width: double.infinity, fallbackIcon: eventTypeIcon(e.type)),
+                  SizedBox(
+                    height: 160,
+                    width: double.infinity,
+                    child: PhotoSlideshow(
+                      photos: e.photos,
+                      showDots: false,
+                      // Cards change their photos at slightly different moments, not all together
+                      interval: Duration(milliseconds: 3600 + (e.id.hashCode.abs() % 5) * 350),
+                    ),
+                  ),
                   const Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -285,6 +325,97 @@ class EventCard extends StatelessWidget {
                           style: AppText.label.copyWith(fontSize: 13),
                         ),
                       ]),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A trip with a running promotional offer, in the same frame as [EventCard].
+class TripOfferCard extends StatelessWidget {
+  final Trip trip;
+  final VoidCallback onTap;
+  const TripOfferCard({super.key, required this.trip, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = trip;
+    final o = t.activeOffer!;
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      clipBehavior: Clip.antiAlias,
+      child: Pressable(
+        scale: 0.98,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  SizedBox(
+                    height: 160,
+                    width: double.infinity,
+                    child: PhotoSlideshow(
+                      photos: t.photos,
+                      showDots: false,
+                      interval: Duration(milliseconds: 3600 + (t.id.hashCode.abs() % 5) * 350),
+                    ),
+                  ),
+                  const Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xB3000000)]),
+                      ),
+                    ),
+                  ),
+                  PositionedDirectional(
+                    top: 10,
+                    start: 10,
+                    child: _Pill(
+                      icon: Icons.directions_bus_rounded,
+                      label: t.isWeekly ? context.tr('عرض رحلة متعددة الأيام', 'Multi-day trip offer') : context.tr('عرض رحلة يومية', 'Day trip offer'),
+                      bg: Colors.white,
+                      fg: AppColors.navy,
+                    ),
+                  ),
+                  PositionedDirectional(
+                    top: 10,
+                    end: 10,
+                    child: DiscountTag(percent: o.discount, labelAr: 'عرض', labelEn: 'Offer'),
+                  ),
+                  PositionedDirectional(
+                    bottom: 10,
+                    start: 12,
+                    end: 12,
+                    child: Text(o.title.isNotEmpty ? o.title : t.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.h3),
+                    const SizedBox(height: 2),
+                    MetaItem(icon: Icons.place_outlined, text: t.departureCity.isNotEmpty ? context.tr('الانطلاق من ${t.departureCity}', 'From ${t.departureCity}') : t.title),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      Text(_money(t.offerPrice), style: AppText.label.copyWith(fontSize: 14, color: AppColors.brandOrange)),
+                      const SizedBox(width: 8),
+                      Text(_money(t.price),
+                          style: AppText.label.copyWith(fontSize: 12, color: AppColors.mutedText, decoration: TextDecoration.lineThrough)),
+                      const SizedBox(width: 4),
+                      Text(context.tr('للمقعد', 'per seat'), style: AppText.label.copyWith(fontSize: 12, color: AppColors.mutedText)),
+                    ]),
                   ],
                 ),
               ),

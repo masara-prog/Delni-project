@@ -513,3 +513,30 @@ html[dir="ltr"] select:not([dir]) { text-align: left; }
 }
 .offer-ad-leave { animation: offer-ad-leave 420ms cubic-bezier(0.4, 0, 0.6, 1) forwards; }
 @media (prefers-reduced-motion: reduce) { .offer-ad, .offer-ad-leave { animation: none; } }
+
+/* Delni discount welcome card (hotels and restaurants) */
+@keyframes dw-pop { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes dw-spin { to { transform: rotate(360deg); } }
+@keyframes dw-ping { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes dw-twinkle { 0%, 100% { transform: scale(.8) rotate(0deg); opacity: .6; } 50% { transform: scale(1.15) rotate(15deg); opacity: 1; } }
+@keyframes dw-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  [style*="dw-spin"], [style*="dw-ping"], [style*="dw-twinkle"] { animation: none !important; }
+}
+
+/* Home «ليبيا بعيون ليبية» strip */
+@keyframes ev-kenburns { from { transform: scale(1); } to { transform: scale(1.1); } }
+.ev-kenburns { animation: ev-kenburns 6s ease-out forwards; }
+@keyframes ev-badge-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(217, 107, 39, 0.55); transform: scale(1); } 50% { box-shadow: 0 0 0 7px rgba(217, 107, 39, 0); transform: scale(1.06); } }
+@keyframes ev-shine { 0%, 60% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(220%) skewX(-20deg); } }
+.ev-badge { overflow: hidden; animation: ev-badge-glow 2.2s ease-in-out infinite; }
+.ev-badge::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent); animation: ev-shine 3.2s ease-in-out infinite; }
+@keyframes ev-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.ev-float { animation: ev-float 3s ease-in-out infinite; }
+.ev-cta { background-image: radial-gradient(circle at 50% 0%, rgba(217, 107, 39, 0.10), transparent 65%); }
+@keyframes ev-progress { from { width: 0%; } to { width: 100%; } }
+.ev-progress { animation: ev-progress 4.5s linear forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .ev-kenburns, .ev-badge, .ev-badge::after, .ev-float, .ev-progress { animation: none !important; }
+  .ev-progress { width: 100%; }
+}

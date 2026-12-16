@@ -1,3 +1,4 @@
+import { DiscountWelcome } from "@/components/DiscountWelcome";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState, useRef, useEffect } from "react";
 import { Header } from "@/components/Header";
@@ -1446,6 +1447,14 @@ function RestaurantsPage() {
       </div>
 
       {/* Dynamic Animated Restaurant Details Popup Modal */}
+      <DiscountWelcome
+        kind="restaurant"
+        ready={restaurantsLoaded}
+        places={restaurants
+          .filter((r) => r.partnership_status !== "موقوف")
+          .map((r) => ({ photo: r.photos[0], discountPct: r.discountPct ?? 0 }))}
+      />
+
       <RestaurantDetailsModal
         restaurant={selectedRest}
         open={Boolean(selectedRest)}
