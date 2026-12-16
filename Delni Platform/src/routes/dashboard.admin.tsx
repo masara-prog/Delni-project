@@ -759,6 +759,8 @@ function AdminDashboard() {
   const [mallNewRequest, setMallNewRequest] = useState(0);
   // The quick action opens the ad form in a dialog over the dashboard (blurred background), like adding a hotel
   const [showAddEvent, setShowAddEvent] = useState(false);
+  // Quick actions «إضافة شاطئ» / «إضافة حرفة»: open that section with its add dialog
+  const [exploreNew, setExploreNew] = useState<"beach" | "craft" | null>(null);
 
   useEffect(() => {
     const session = getStoredSession();
@@ -1966,6 +1968,16 @@ function AdminDashboard() {
                   icon={<ShoppingBag className="w-5 h-5 text-[#00736F]" aria-hidden="true" />}
                   label="إضافة مول"
                   onClick={() => { setActive("malls"); setMallNewRequest((n) => n + 1); }}
+                />
+                <QuickAction
+                  icon={<Waves className="w-5 h-5 text-[#0E7490]" aria-hidden="true" />}
+                  label="إضافة شاطئ"
+                  onClick={() => { setActive("beaches"); setExploreNew("beach"); }}
+                />
+                <QuickAction
+                  icon={<Gem className="w-5 h-5 text-[#B45309]" aria-hidden="true" />}
+                  label="إضافة حرفة يدوية"
+                  onClick={() => { setActive("crafts"); setExploreNew("craft"); }}
                 />
                 <QuickAction icon={<AppIcon name="target" />} label="عرض يومي" onClick={() => setShowAddDailyOffer(true)} />
                 <QuickAction icon={<AppIcon name="gift" />} label="عرض رحلة متعددة الأيام" onClick={() => setShowAddWeeklyOffer(true)} />
@@ -3520,8 +3532,8 @@ function AdminDashboard() {
       )}
 
       {active === "events" && <AdminEventsSection onPendingCount={setPendingEvents} />}
-      {active === "beaches" && <AdminExploreSection key="beach" kind="beach" />}
-      {active === "crafts" && <AdminExploreSection key="craft" kind="craft" />}
+      {active === "beaches" && <AdminExploreSection key="beach" kind="beach" openNew={exploreNew === "beach"} onOpened={() => setExploreNew(null)} />}
+      {active === "crafts" && <AdminExploreSection key="craft" kind="craft" openNew={exploreNew === "craft"} onOpened={() => setExploreNew(null)} />}
       {active === "souvenirs" && <AdminSouvenirsSection />}
       {active === "experiences" && <AdminExperiencesSection />}
       {showAddEvent && (

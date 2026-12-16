@@ -21,7 +21,7 @@ const CONF = {
  * The admin's «شواطئ ليبيا» and «الحرف اليدوية» sections: the list and the add / edit dialog (blurred background).
  * Nothing is deleted: «موقوف» hides the record from tourists and keeps it.
  */
-export function AdminExploreSection({ kind }: { kind: Kind }) {
+export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; openNew?: boolean; onOpened?: () => void }) {
   const c = CONF[kind];
   const [rows, setRows] = useState<any[] | null>(null);
   const [places, setPlaces] = useState<{ id: string; name: string }[]>([]);
@@ -38,6 +38,15 @@ export function AdminExploreSection({ kind }: { kind: Kind }) {
       );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind]);
+
+  // The dashboard's quick action («إضافة شاطئ» / «إضافة حرفة») opens the add dialog at once
+  useEffect(() => {
+    if (openNew) {
+      setEditing("new");
+      onOpened?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openNew]);
 
   const shown = useMemo(() => {
     const q = query.trim();
