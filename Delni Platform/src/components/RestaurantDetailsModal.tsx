@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
+import { ExperiencesButton } from "@/components/TouristExperiences";
 import { useLanguage } from "@/lib/i18n";
-import { NearbyPlaces } from "@/components/NearbyPlaces";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { DiscountPassButton } from "@/components/DiscountPass";
 
 import { AppIcon } from "@/components/AppIcon";
 export type RestaurantData = {
@@ -34,13 +35,10 @@ export function RestaurantDetailsModal({
   restaurant,
   open,
   onClose,
-  onOpenNearby,
 }: {
   restaurant: RestaurantData | null;
   open: boolean;
   onClose: () => void;
-  // Opens another place of the same kind (picked in "nearby places") in this window
-  onOpenNearby?: (id: string) => void;
 }) {
   const { language, dir } = useLanguage();
   const isAr = language === "ar";
@@ -104,7 +102,7 @@ export function RestaurantDetailsModal({
 
   if (!open || !restaurant) return null;
 
-  const discountPct = restaurant.discountPct || 15;
+  const discountPct = Number(restaurant.discountPct) || 0;
   const partnershipStatus = restaurant.partnership_status || "شريك معتمد";
 
   const photoCaptions = [
@@ -150,9 +148,11 @@ export function RestaurantDetailsModal({
               <span className={`w-2 h-2 rounded-full ${partnershipStatus === "غير نشط" ? "bg-slate-400" : "bg-emerald-400 animate-ping"}`} />
               <span><AppIcon name="food" /> {isAr ? `مطعم ومقهى سياحي معتمد (${partnershipStatus})` : `Verified Partner (${partnershipStatus})`}</span>
             </div>
+            {discountPct > 0 && (
             <div className="flex items-center gap-2 bg-white/20 px-3 py-0.5 rounded-full text-[11px] font-bold">
               <span><AppIcon name="tag" /> {isAr ? `خصم حصري ${discountPct}% لرواد دلّني` : `Exclusive ${discountPct}% Perk`}</span>
             </div>
+            )}
           </div>
 
           {/* Close & Share Floating Bar */}
@@ -341,10 +341,19 @@ export function RestaurantDetailsModal({
                 ))}
               </div>
             )}
-
-            {/* The hotels and restaurants closest to this place */}
-            <NearbyPlaces kind="restaurant" id={String(restaurant.id)} mapsUrl={restaurant.mapsQuery} city={restaurant.city} onOpenSameKind={onOpenNearby} />
           </div>
+
+          {/* Tourists' experiences: their photos and comments */}
+          <div className="px-4 sm:px-6 pb-3">
+            <ExperiencesButton type="restaurant" id={String(restaurant.id)} title={restaurant.name} />
+          </div>
+
+          {/* Delni discount pass (QR), only when this place gives a discount */}
+          {discountPct > 0 && (
+            <div className="px-4 sm:px-6 pb-4">
+              <DiscountPassButton kind="restaurant" id={String(restaurant.id)} discount={discountPct} />
+            </div>
+          )}
 
           {/* ── 3. BOTTOM ACTION BAR (Direct Dining Contact - Links Icon Removed) ── */}
           <div className="bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 p-3 sm:px-5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md z-30">

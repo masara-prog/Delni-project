@@ -465,12 +465,6 @@ class MallCard extends StatelessWidget {
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
               ),
               PositionedDirectional(top: 12, start: 12, child: MallOpenBadge(mall: m)),
-              if (m.discountPercentage > 0)
-                PositionedDirectional(
-                  top: 12,
-                  end: 12,
-                  child: DiscountTag(percent: m.discountPercentage),
-                ),
             ],
           ),
           Padding(
@@ -480,7 +474,7 @@ class MallCard extends StatelessWidget {
               children: [
                 Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.h3),
                 const SizedBox(height: 4),
-                MetaItem(icon: Icons.place_outlined, text: [m.city, m.address].where((x) => x.isNotEmpty).join(' · ')),
+                MetaItem(icon: Icons.place_outlined, text: m.city),
                 const SizedBox(height: 4),
                 Wrap(spacing: 14, runSpacing: 4, children: [
                   MetaItem(icon: Icons.schedule_rounded, text: m.hoursLabel(context.isAr)),

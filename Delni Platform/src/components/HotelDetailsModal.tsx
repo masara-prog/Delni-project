@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
+import { ExperiencesButton } from "@/components/TouristExperiences";
 import { useLanguage } from "@/lib/i18n";
 import { NearbyPlaces } from "@/components/NearbyPlaces";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { DiscountPassButton } from "@/components/DiscountPass";
 import { BedDouble, Building2, Check, ChevronLeft, ChevronRight, Clock, ConciergeBell, Landmark, Link2, MapPin, MessageCircle, Phone, Sparkles, Star, UtensilsCrossed, Waves, X, ZoomIn } from "lucide-react";
 
 export type HotelData = {
@@ -104,7 +106,7 @@ export function HotelDetailsModal({
 
   if (!open || !hotel) return null;
 
-  const discountPct = hotel.discountPct || 15;
+  const discountPct = Number(hotel.discountPct) || 0;
   const whatsappNumber = (hotel.whatsapp || hotel.phone || "0912345678").replace(/\D/g, "");
 
   const photoCaptions = [
@@ -150,10 +152,12 @@ export function HotelDetailsModal({
                 {isAr ? `شراكة دلّني: ${hotel.partnership_status || "شريك معتمد"}` : `Delni Partner: ${hotel.partnership_status || "Verified"}`}
               </span>
             </div>
+            {discountPct > 0 && (
             <div className="flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-[11px] font-black border border-white/20">
               <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" aria-hidden="true" />
               <span>{isAr ? `خصم حصري ${discountPct}% لرواد دلّني` : `Exclusive ${discountPct}% Perk`}</span>
             </div>
+            )}
           </div>
 
           {/* Floating Actions (Share, Like, Close) */}
@@ -347,6 +351,18 @@ export function HotelDetailsModal({
             {/* The hotels and restaurants closest to this place */}
             <NearbyPlaces kind="hotel" id={String(hotel.id)} mapsUrl={hotel.mapsQuery} city={hotel.city} onOpenSameKind={onOpenNearby} />
           </div>
+
+          {/* Tourists' experiences: their photos and comments */}
+          <div className="px-4 sm:px-6 pb-3">
+            <ExperiencesButton type="hotel" id={String(hotel.id)} title={hotel.name} />
+          </div>
+
+          {/* Delni discount pass (QR), only when this place gives a discount */}
+          {discountPct > 0 && (
+            <div className="px-4 sm:px-6 pb-4">
+              <DiscountPassButton kind="hotel" id={String(hotel.id)} discount={discountPct} />
+            </div>
+          )}
 
           {/* ── 3. BOTTOM CONTACT & ACTION BAR ── */}
           <div className="bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-inner z-30">

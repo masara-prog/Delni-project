@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../api_service.dart';
+import '../../core/age.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
@@ -36,6 +37,7 @@ class _GuideSignupScreenState extends State<GuideSignupScreen> {
   final _phone = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  DateTime? _birth;
 
   // Step 2 — licence & experience
   final _license = TextEditingController();
@@ -189,6 +191,19 @@ class _GuideSignupScreenState extends State<GuideSignupScreen> {
     }
   }
 
+  Future<void> _pickBirth() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _birth ?? DateTime(now.year - 30, now.month, now.day),
+      firstDate: DateTime(now.year - 60),
+      lastDate: now,
+      initialDatePickerMode: DatePickerMode.year,
+      helpText: context.tr('تاريخ الميلاد', 'Date of birth'),
+    );
+    if (picked != null) setState(() => _birth = picked);
+  }
+
   Future<void> _pickExpiry() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -211,6 +226,8 @@ class _GuideSignupScreenState extends State<GuideSignupScreen> {
           return context.tr('رقم هاتف المرشد يجب أن يبدأ بـ 09 ويتكون من 10 أرقام (مثال: 0912345678)', 'The phone must start with 09 and have 10 digits');
         }
         if (!isValidEmail(_email.text)) return context.tr('يرجى إدخال بريد إلكتروني صحيح ومعتمد للمرشد', 'Please enter a valid email');
+        final ageProblem = guideAgeProblem(_birth);
+        if (ageProblem != null) return context.tr(ageProblem.$1, ageProblem.$2);
         if (_password.text.length < minPasswordLength) {
           return context.tr('كلمة المرور يجب ألا تقل عن 8 خانات للحفاظ على أمان حسابك', 'The password must be at least 8 characters');
         }
@@ -266,6 +283,7 @@ class _GuideSignupScreenState extends State<GuideSignupScreen> {
       fullName: _name.text,
       licenseNumber: normalizeDigits(_license.text),
       licenseExpiryDate: isoDate(_licenseExpiry!),
+      birthDate: isoDate(_birth!),
       phone: normalizeDigits(_phone.text),
       email: email,
       password: _password.text,
@@ -466,6 +484,16 @@ class _GuideSignupScreenState extends State<GuideSignupScreen> {
           hint: 'name@example.com',
           keyboardType: TextInputType.emailAddress,
           ltr: true,
+        ),
+        const SizedBox(height: Gap.lg),
+        AppTextField(
+          label: context.tr('تاريخ الميلاد', 'Date of birth'),
+          controller: TextEditingController(text: _birth == null ? '' : context.date(isoDate(_birth!))),
+          icon: Icons.cake_outlined,
+          hint: context.tr('اختر التاريخ', 'Choose a date'),
+          helper: _birth == null ? null : context.tr('العمر: ${ageOn(_birth!)} سنة', 'Age: ${ageOn(_birth!)}'),
+          readOnly: true,
+          onTap: _pickBirth,
         ),
         const SizedBox(height: Gap.lg),
         AppTextField(

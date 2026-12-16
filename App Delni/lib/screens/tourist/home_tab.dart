@@ -14,6 +14,7 @@ import '../../widgets/delni_image.dart';
 import '../../widgets/states.dart';
 import 'detail_screens.dart';
 import 'events_screens.dart';
+import 'explore_gallery.dart';
 import 'private_trip_screen.dart';
 import 'tourist_shell.dart';
 import '../../widgets/motion.dart';
@@ -514,6 +515,11 @@ class _Categories extends StatelessWidget {
             const Color(0xFF047857),
             5,
           ),
+          // Not Explore tabs: open their own screens
+          ('assets/images/dest-sabratha-coast.jpg', context.tr('الشواطئ', 'Beaches'), context.tr('شواطئ ليبيا', 'Libyan coast'), Icons.beach_access_rounded,
+              const Color(0xFF0284C7), 6),
+          ('assets/images/dest-ghadames-alleys.jpg', context.tr('الحرف اليدوية', 'Handicrafts'), context.tr('صناعات تقليدية', 'Traditional crafts'),
+              Icons.handshake_outlined, const Color(0xFF9A3412), 7),
         ];
         return Padding(
           padding: const EdgeInsets.only(top: Gap.xl),
@@ -533,7 +539,9 @@ class _Categories extends StatelessWidget {
                   icon: c.$4,
                   color: c.$5,
                   index: i,
-                  onTap: () => onTap(c.$6),
+                  onTap: () => c.$6 >= 6
+                      ? Navigator.of(context).push(MaterialPageRoute(builder: (_) => ExploreGalleryScreen(crafts: c.$6 == 7)))
+                      : onTap(c.$6),
                 );
               },
             ),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../api_service.dart';
+import '../../core/age.dart';
 import '../../core/app_state.dart';
+import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
@@ -21,6 +23,7 @@ class _TouristSignupScreenState extends State<TouristSignupScreen> {
   final _email = TextEditingController();
   final _passport = TextEditingController();
   final _password = TextEditingController();
+  DateTime? _birth;
   bool _agree = false;
   bool _loading = false;
   String? _error;
@@ -33,6 +36,19 @@ class _TouristSignupScreenState extends State<TouristSignupScreen> {
     super.dispose();
   }
 
+  Future<void> _pickBirth() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _birth ?? DateTime(now.year - 30, now.month, now.day),
+      firstDate: DateTime(now.year - 100),
+      lastDate: now,
+      initialDatePickerMode: DatePickerMode.year,
+      helpText: context.tr('تاريخ الميلاد', 'Date of birth'),
+    );
+    if (picked != null) setState(() => _birth = picked);
+  }
+
   String? _validate() {
     if (_name.text.trim().length < 3) return context.tr('يرجى إدخال الاسم بالكامل بشكل صحيح (3 أحرف على الأقل)', 'Please enter your full name (3+ letters)');
     if (!isValidPhone(_phone.text)) {
@@ -42,6 +58,8 @@ class _TouristSignupScreenState extends State<TouristSignupScreen> {
       return context.tr('رقم جواز السفر / الرقم الوطني يجب أن يتكون من 6 إلى 10 خانات (أحرف إنجليزية أو أرقام)', 'The passport / national ID must have 6 to 10 letters or digits');
     }
     if (!isValidEmail(_email.text)) return context.tr('يرجى إدخال بريد إلكتروني صحيح ومعتمد', 'Please enter a valid email');
+    final ageProblem = touristAgeProblem(_birth);
+    if (ageProblem != null) return context.tr(ageProblem.$1, ageProblem.$2);
     if (_password.text.length < minPasswordLength) {
       return context.tr('كلمة المرور يجب ألا تقل عن 8 خانات للحفاظ على أمان حسابك', 'The password must be at least 8 characters');
     }
@@ -66,6 +84,7 @@ class _TouristSignupScreenState extends State<TouristSignupScreen> {
       phone: normalizeDigits(_phone.text),
       passportNumber: normalizeDigits(_passport.text).toUpperCase(),
       password: _password.text,
+      birthDate: isoDate(_birth!),
     );
     if (!mounted) return;
     setState(() => _loading = false);
@@ -116,6 +135,16 @@ class _TouristSignupScreenState extends State<TouristSignupScreen> {
           keyboardType: TextInputType.emailAddress,
           ltr: true,
           textInputAction: TextInputAction.next,
+        ),
+        const SizedBox(height: Gap.lg),
+        AppTextField(
+          label: context.tr('تاريخ الميلاد', 'Date of birth'),
+          controller: TextEditingController(text: _birth == null ? '' : context.date(isoDate(_birth!))),
+          icon: Icons.cake_outlined,
+          hint: context.tr('اختر التاريخ', 'Choose a date'),
+          helper: _birth == null ? null : context.tr('العمر: ${ageOn(_birth!)} سنة', 'Age: ${ageOn(_birth!)}'),
+          readOnly: true,
+          onTap: _pickBirth,
         ),
         const SizedBox(height: Gap.lg),
         AppTextField(

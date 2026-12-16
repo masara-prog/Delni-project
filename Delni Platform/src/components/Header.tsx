@@ -16,13 +16,15 @@ import {
   UtensilsCrossed,
   ShoppingBag,
   Megaphone,
+  Waves,
+  Gem,
   LogOut,
   LayoutDashboard,
 } from "lucide-react";
 
 import { AppIcon } from "@/components/AppIcon";
 interface HeaderProps {
-  active?: "home" | "trips" | "guides" | "hotels" | "transport" | "restaurants" | "malls" | "events" | "attractions" | "offers" | "support";
+  active?: "home" | "trips" | "guides" | "hotels" | "transport" | "restaurants" | "malls" | "beaches" | "crafts" | "events" | "attractions" | "offers" | "support";
 }
 
 export const ROLE_DASHBOARDS: Record<string, { path: string; labelAr: string; labelEn: string; icon: ReactNode }> = {
@@ -31,6 +33,7 @@ export const ROLE_DASHBOARDS: Record<string, { path: string; labelAr: string; la
   driver: { path: "/dashboard/driver", labelAr: "لوحة السائق", labelEn: "Driver Panel", icon: <AppIcon name="car" /> },
   transport: { path: "/dashboard/transport", labelAr: "لوحة النقل", labelEn: "Transport Co.", icon: <AppIcon name="bus" /> },
   admin: { path: "/dashboard/admin", labelAr: "لوحة الإدارة", labelEn: "Admin Panel", icon: <AppIcon name="crown" /> },
+  advertiser: { path: "/dashboard/advertiser", labelAr: "لوحة الشريك الإعلاني", labelEn: "Advertiser Panel", icon: <Megaphone className="w-4 h-4" /> },
 };
 
 export function Header({ active }: HeaderProps) {
@@ -61,7 +64,7 @@ export function Header({ active }: HeaderProps) {
   };
 
   const currentRole = session?.role && ROLE_DASHBOARDS[session.role] ? ROLE_DASHBOARDS[session.role] : null;
-  const accountName = session?.user?.company_name || session?.user?.name || session?.user?.full_name || (language === 'ar' ? 'حسابي' : 'My Account');
+  const accountName = session?.user?.company_name || session?.user?.organizer_name || session?.user?.name || session?.user?.full_name || (language === 'ar' ? 'حسابي' : 'My Account');
 
   // Short, one-word labels so every section fits on one line next to the account controls
   const navItems = [
@@ -71,6 +74,8 @@ export function Header({ active }: HeaderProps) {
     { key: "hotels", label: language === 'ar' ? 'الفنادق' : 'Hotels', to: "/hotels", icon: Building2 },
     { key: "restaurants", label: language === 'ar' ? 'المطاعم' : 'Dining', to: "/restaurants", icon: UtensilsCrossed },
     { key: "malls", label: language === 'ar' ? 'المولات' : 'Malls', to: "/malls", icon: ShoppingBag },
+    { key: "beaches", label: language === 'ar' ? 'الشواطئ' : 'Beaches', to: "/beaches", icon: Waves },
+    { key: "crafts", label: language === 'ar' ? 'الحرف' : 'Crafts', to: "/handicrafts", icon: Gem },
     { key: "events", label: language === 'ar' ? 'الفعاليات' : 'Events', to: "/events", icon: Megaphone },
     { key: "guides", label: language === 'ar' ? 'المرشدون' : 'Guides', to: "/guides", icon: Compass },
     { key: "transport", label: language === 'ar' ? 'النقل' : 'Transport', to: "/transport", icon: Bus },
@@ -109,7 +114,7 @@ export function Header({ active }: HeaderProps) {
               <Link
                 key={item.key}
                 to={item.to}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full whitespace-nowrap transition duration-200 ${
+                className={`flex items-center gap-1 px-2 py-1.5 rounded-full whitespace-nowrap transition duration-200 ${
                   isActive
                     ? "bg-white/25 text-white border border-white/50 shadow-sm font-black"
                     : "text-white/80 hover:text-white hover:bg-white/15 hover:border-white/30 border border-transparent"
@@ -125,7 +130,7 @@ export function Header({ active }: HeaderProps) {
         {/* Auth State Control */}
         <div className="flex items-center gap-2 shrink-0">
           <LanguageToggle />
-          {session && <NotificationBell />}
+          {session && session.role !== "advertiser" && <NotificationBell />}
           {session ? (
             <div className="flex items-center gap-1.5 p-1 bg-black/35 hover:bg-black/45 backdrop-blur-xl rounded-full border border-white/20 shadow-md">
               <Link

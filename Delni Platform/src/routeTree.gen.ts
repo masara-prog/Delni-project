@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AttractionsRouteImport } from './routes/attractions'
+import { Route as BeachesRouteImport } from './routes/beaches'
 import { Route as GuidesRouteImport } from './routes/guides'
+import { Route as HandicraftsRouteImport } from './routes/handicrafts'
 import { Route as HotelsRouteImport } from './routes/hotels'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MallsRouteImport } from './routes/malls'
@@ -23,10 +25,12 @@ import { Route as TripsRouteImport } from './routes/trips'
 import { Route as AuthLoginRouteImport } from './routes/auth.login'
 import { Route as AuthSignupRouteImport } from './routes/auth.signup'
 import { Route as DashboardAdminRouteImport } from './routes/dashboard.admin'
+import { Route as DashboardAdvertiserRouteImport } from './routes/dashboard.advertiser'
 import { Route as DashboardDriverRouteImport } from './routes/dashboard.driver'
 import { Route as DashboardGuideRouteImport } from './routes/dashboard.guide'
 import { Route as DashboardTouristRouteImport } from './routes/dashboard.tourist'
 import { Route as DashboardTransportRouteImport } from './routes/dashboard.transport'
+import { Route as DiscountVerifyRouteImport } from './routes/discount.verify'
 import { Route as EventsIndexRouteImport } from './routes/events.index'
 import { Route as EventsCheckinRouteImport } from './routes/events.checkin'
 import { Route as EventsRequestRouteImport } from './routes/events.request'
@@ -41,9 +45,19 @@ const AttractionsRoute = AttractionsRouteImport.update({
   path: '/attractions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BeachesRoute = BeachesRouteImport.update({
+  id: '/beaches',
+  path: '/beaches',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GuidesRoute = GuidesRouteImport.update({
   id: '/guides',
   path: '/guides',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HandicraftsRoute = HandicraftsRouteImport.update({
+  id: '/handicrafts',
+  path: '/handicrafts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HotelsRoute = HotelsRouteImport.update({
@@ -101,6 +115,11 @@ const DashboardAdminRoute = DashboardAdminRouteImport.update({
   path: '/dashboard/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardAdvertiserRoute = DashboardAdvertiserRouteImport.update({
+  id: '/dashboard/advertiser',
+  path: '/dashboard/advertiser',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardDriverRoute = DashboardDriverRouteImport.update({
   id: '/dashboard/driver',
   path: '/dashboard/driver',
@@ -119,6 +138,11 @@ const DashboardTouristRoute = DashboardTouristRouteImport.update({
 const DashboardTransportRoute = DashboardTransportRouteImport.update({
   id: '/dashboard/transport',
   path: '/dashboard/transport',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiscountVerifyRoute = DiscountVerifyRouteImport.update({
+  id: '/discount/verify',
+  path: '/discount/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EventsIndexRoute = EventsIndexRouteImport.update({
@@ -140,7 +164,9 @@ const EventsRequestRoute = EventsRequestRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/attractions': typeof AttractionsRoute
+  '/beaches': typeof BeachesRoute
   '/guides': typeof GuidesRoute
+  '/handicrafts': typeof HandicraftsRoute
   '/hotels': typeof HotelsRoute
   '/login': typeof LoginRoute
   '/malls': typeof MallsRoute
@@ -152,10 +178,12 @@ export interface FileRoutesByFullPath {
   '/auth/login': typeof AuthLoginRoute
   '/auth/signup': typeof AuthSignupRoute
   '/dashboard/admin': typeof DashboardAdminRoute
+  '/dashboard/advertiser': typeof DashboardAdvertiserRoute
   '/dashboard/driver': typeof DashboardDriverRoute
   '/dashboard/guide': typeof DashboardGuideRoute
   '/dashboard/tourist': typeof DashboardTouristRoute
   '/dashboard/transport': typeof DashboardTransportRoute
+  '/discount/verify': typeof DiscountVerifyRoute
   '/events/checkin': typeof EventsCheckinRoute
   '/events/request': typeof EventsRequestRoute
   '/events/': typeof EventsIndexRoute
@@ -163,7 +191,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/attractions': typeof AttractionsRoute
+  '/beaches': typeof BeachesRoute
   '/guides': typeof GuidesRoute
+  '/handicrafts': typeof HandicraftsRoute
   '/hotels': typeof HotelsRoute
   '/login': typeof LoginRoute
   '/malls': typeof MallsRoute
@@ -175,10 +205,12 @@ export interface FileRoutesByTo {
   '/auth/login': typeof AuthLoginRoute
   '/auth/signup': typeof AuthSignupRoute
   '/dashboard/admin': typeof DashboardAdminRoute
+  '/dashboard/advertiser': typeof DashboardAdvertiserRoute
   '/dashboard/driver': typeof DashboardDriverRoute
   '/dashboard/guide': typeof DashboardGuideRoute
   '/dashboard/tourist': typeof DashboardTouristRoute
   '/dashboard/transport': typeof DashboardTransportRoute
+  '/discount/verify': typeof DiscountVerifyRoute
   '/events/checkin': typeof EventsCheckinRoute
   '/events/request': typeof EventsRequestRoute
   '/events': typeof EventsIndexRoute
@@ -187,7 +219,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/attractions': typeof AttractionsRoute
+  '/beaches': typeof BeachesRoute
   '/guides': typeof GuidesRoute
+  '/handicrafts': typeof HandicraftsRoute
   '/hotels': typeof HotelsRoute
   '/login': typeof LoginRoute
   '/malls': typeof MallsRoute
@@ -199,10 +233,12 @@ export interface FileRoutesById {
   '/auth/login': typeof AuthLoginRoute
   '/auth/signup': typeof AuthSignupRoute
   '/dashboard/admin': typeof DashboardAdminRoute
+  '/dashboard/advertiser': typeof DashboardAdvertiserRoute
   '/dashboard/driver': typeof DashboardDriverRoute
   '/dashboard/guide': typeof DashboardGuideRoute
   '/dashboard/tourist': typeof DashboardTouristRoute
   '/dashboard/transport': typeof DashboardTransportRoute
+  '/discount/verify': typeof DiscountVerifyRoute
   '/events/checkin': typeof EventsCheckinRoute
   '/events/request': typeof EventsRequestRoute
   '/events/': typeof EventsIndexRoute
@@ -212,7 +248,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/attractions'
+    | '/beaches'
     | '/guides'
+    | '/handicrafts'
     | '/hotels'
     | '/login'
     | '/malls'
@@ -224,10 +262,12 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/signup'
     | '/dashboard/admin'
+    | '/dashboard/advertiser'
     | '/dashboard/driver'
     | '/dashboard/guide'
     | '/dashboard/tourist'
     | '/dashboard/transport'
+    | '/discount/verify'
     | '/events/checkin'
     | '/events/request'
     | '/events/'
@@ -235,7 +275,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/attractions'
+    | '/beaches'
     | '/guides'
+    | '/handicrafts'
     | '/hotels'
     | '/login'
     | '/malls'
@@ -247,10 +289,12 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/signup'
     | '/dashboard/admin'
+    | '/dashboard/advertiser'
     | '/dashboard/driver'
     | '/dashboard/guide'
     | '/dashboard/tourist'
     | '/dashboard/transport'
+    | '/discount/verify'
     | '/events/checkin'
     | '/events/request'
     | '/events'
@@ -258,7 +302,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/attractions'
+    | '/beaches'
     | '/guides'
+    | '/handicrafts'
     | '/hotels'
     | '/login'
     | '/malls'
@@ -270,10 +316,12 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/signup'
     | '/dashboard/admin'
+    | '/dashboard/advertiser'
     | '/dashboard/driver'
     | '/dashboard/guide'
     | '/dashboard/tourist'
     | '/dashboard/transport'
+    | '/discount/verify'
     | '/events/checkin'
     | '/events/request'
     | '/events/'
@@ -282,7 +330,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AttractionsRoute: typeof AttractionsRoute
+  BeachesRoute: typeof BeachesRoute
   GuidesRoute: typeof GuidesRoute
+  HandicraftsRoute: typeof HandicraftsRoute
   HotelsRoute: typeof HotelsRoute
   LoginRoute: typeof LoginRoute
   MallsRoute: typeof MallsRoute
@@ -294,10 +344,12 @@ export interface RootRouteChildren {
   AuthLoginRoute: typeof AuthLoginRoute
   AuthSignupRoute: typeof AuthSignupRoute
   DashboardAdminRoute: typeof DashboardAdminRoute
+  DashboardAdvertiserRoute: typeof DashboardAdvertiserRoute
   DashboardDriverRoute: typeof DashboardDriverRoute
   DashboardGuideRoute: typeof DashboardGuideRoute
   DashboardTouristRoute: typeof DashboardTouristRoute
   DashboardTransportRoute: typeof DashboardTransportRoute
+  DiscountVerifyRoute: typeof DiscountVerifyRoute
   EventsCheckinRoute: typeof EventsCheckinRoute
   EventsRequestRoute: typeof EventsRequestRoute
   EventsIndexRoute: typeof EventsIndexRoute
@@ -319,11 +371,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AttractionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/beaches': {
+      id: '/beaches'
+      path: '/beaches'
+      fullPath: '/beaches'
+      preLoaderRoute: typeof BeachesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guides': {
       id: '/guides'
       path: '/guides'
       fullPath: '/guides'
       preLoaderRoute: typeof GuidesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/handicrafts': {
+      id: '/handicrafts'
+      path: '/handicrafts'
+      fullPath: '/handicrafts'
+      preLoaderRoute: typeof HandicraftsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hotels': {
@@ -403,6 +469,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard/advertiser': {
+      id: '/dashboard/advertiser'
+      path: '/dashboard/advertiser'
+      fullPath: '/dashboard/advertiser'
+      preLoaderRoute: typeof DashboardAdvertiserRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard/driver': {
       id: '/dashboard/driver'
       path: '/dashboard/driver'
@@ -429,6 +502,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard/transport'
       fullPath: '/dashboard/transport'
       preLoaderRoute: typeof DashboardTransportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/discount/verify': {
+      id: '/discount/verify'
+      path: '/discount/verify'
+      fullPath: '/discount/verify'
+      preLoaderRoute: typeof DiscountVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/events/': {
@@ -458,7 +538,9 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AttractionsRoute: AttractionsRoute,
+  BeachesRoute: BeachesRoute,
   GuidesRoute: GuidesRoute,
+  HandicraftsRoute: HandicraftsRoute,
   HotelsRoute: HotelsRoute,
   LoginRoute: LoginRoute,
   MallsRoute: MallsRoute,
@@ -470,10 +552,12 @@ const rootRouteChildren: RootRouteChildren = {
   AuthLoginRoute: AuthLoginRoute,
   AuthSignupRoute: AuthSignupRoute,
   DashboardAdminRoute: DashboardAdminRoute,
+  DashboardAdvertiserRoute: DashboardAdvertiserRoute,
   DashboardDriverRoute: DashboardDriverRoute,
   DashboardGuideRoute: DashboardGuideRoute,
   DashboardTouristRoute: DashboardTouristRoute,
   DashboardTransportRoute: DashboardTransportRoute,
+  DiscountVerifyRoute: DiscountVerifyRoute,
   EventsCheckinRoute: EventsCheckinRoute,
   EventsRequestRoute: EventsRequestRoute,
   EventsIndexRoute: EventsIndexRoute,

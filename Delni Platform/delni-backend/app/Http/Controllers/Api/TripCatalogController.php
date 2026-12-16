@@ -185,6 +185,13 @@ class TripCatalogController extends Controller
         $stations = $this->stationRows($request);
         $routeCities = $this->routeCities($request);
         $placeIds = $this->placeIds($request);
+        // A changed route must say why: the note goes to the guide, the driver and the booked tourists
+        $routeChange = $this->routeChange('daily_trip_cities', 'daily_trip_id', $existing, $routeCities);
+        $routeNote = trim((string) $request->input('route_change_note', ''));
+        if ($routeChange && mb_strlen($routeNote) < 5) {
+            return $this->error('تغيّر مسار الرحلة: اكتب سبب التغيير في حقل الملاحظة تحت مسار الرحلة (5 أحرف على الأقل)، ليصل للمرشد والسائق والسياح.', 422);
+        }
+        $routeNote = mb_substr($routeNote, 0, 500);
         $guideChanged = !$existing || $guide !== $existing->guide_license_number;
         $warning = null;
         // ... and a changed list of landmarks must stay within the guide's expertise
@@ -288,6 +295,10 @@ class TripCatalogController extends Controller
         });
 
         $message = $sentToGuide ? 'تم حفظ الرحلة اليومية وإرسالها للمرشد؛ تُنشر للسياح بعد موافقته' : 'تم حفظ الرحلة اليومية ومحطاتها بنجاح';
+        if ($routeChange) {
+            $told = $this->notifyRouteChange('daily', $id, $routeChange[0], $routeChange[1], $routeNote);
+            $message .= $told > 0 ? "، وأُرسل إشعار تغيير المسار إلى {$told} من المرشد والسائق والسياح" : '، ولا يوجد مرشد أو سائق أو حجوزات قادمة لإشعارهم بتغيير المسار';
+        }
         return response()->json(['success' => true, 'message' => $warning ? "{$message}. {$warning}" : $message, 'warning' => $warning,
             'trip_id' => $id, 'data' => $this->findTrip('daily', $id)], 201);
     }
@@ -565,6 +576,13 @@ class TripCatalogController extends Controller
         }
         $placeIds = $this->placeIds($request);
         $routeCities = $this->routeCities($request);
+        // A changed route must say why: the note goes to the guide, the driver and the booked tourists
+        $routeChange = $this->routeChange('multi_day_trip_cities', 'weekly_trip_id', $existing, $routeCities);
+        $routeNote = trim((string) $request->input('route_change_note', ''));
+        if ($routeChange && mb_strlen($routeNote) < 5) {
+            return $this->error('تغيّر مسار الرحلة: اكتب سبب التغيير في حقل الملاحظة تحت مسار الرحلة (5 أحرف على الأقل)، ليصل للمرشد والسائق والسياح.', 422);
+        }
+        $routeNote = mb_substr($routeNote, 0, 500);
         $hotelIds = $request->has('hotel_ids') || $request->has('hotel_id')
             ? DB::table('hotels')->whereIn('hotel_id', (array) ($request->input('hotel_ids') ?? [$request->input('hotel_id')]))->pluck('hotel_id')->all()
             : null;
@@ -619,6 +637,10 @@ class TripCatalogController extends Controller
         $message = $sentToGuide
             ? 'تم حفظ الرحلة متعددة الأيام وإرسالها للمرشد؛ تُنشر للسياح بعد موافقته'
             : 'تم حفظ تعديلات الرحلة متعددة الأيام بنجاح';
+        if ($routeChange) {
+            $told = $this->notifyRouteChange('weekly', $id, $routeChange[0], $routeChange[1], $routeNote);
+            $message .= $told > 0 ? "، وأُرسل إشعار تغيير المسار إلى {$told} من المرشد والسائق والسياح" : '، ولا يوجد مرشد أو سائق أو حجوزات قادمة لإشعارهم بتغيير المسار';
+        }
         return response()->json(['success' => true, 'message' => $warning ? "{$message}. {$warning}" : $message, 'warning' => $warning,
             'trip_id' => $id, 'data' => $this->findTrip('weekly', $id)], 201);
     }

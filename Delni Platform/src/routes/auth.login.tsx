@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { BusFront, CarFront, Check, Luggage, Map as MapIcon, Upload, X } from "lucide-react";
+import { BusFront, CarFront, Check, Luggage, Map as MapIcon, Megaphone, Upload, X } from "lucide-react";
 import heroImg from "@/assets/hero-leptis.jpg";
 import destSabratah from "@/assets/dest-sabratah.png";
 import destCyrene from "@/assets/dest-cyrene.jpg";
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/auth/login")({
   component: LoginPage,
 });
 
-type Role = "tourist" | "admin" | "guide" | "transport" | "driver";
+type Role = "tourist" | "admin" | "guide" | "transport" | "driver" | "advertiser";
 
 // Photos beside the login and signup forms; they change by themselves
 const LANDMARK_SLIDES = [
@@ -91,6 +91,8 @@ function LoginPage() {
     { id: "guide" as const, label: "مرشد سياحي", desc: "أدر جولاتك ومواعيدك", icon: MapIcon },
     { id: "transport" as const, label: "شركة نقل", desc: "أدر أسطولك وسائقيك", icon: BusFront },
     { id: "driver" as const, label: "سائق", desc: "استقبل رحلاتك المسندة", icon: CarFront },
+    // Organisers that only send promotional ads (reviewed by the admin before tourists see them)
+    { id: "advertiser" as const, label: "شريك إعلاني", desc: "انشر عروضك وفعالياتك الترويجية للسياح", icon: Megaphone, wide: true },
   ];
 
   const handleRoleSelect = (rId: Role) => {
@@ -122,6 +124,8 @@ function LoginPage() {
           navigate({ to: "/dashboard/transport", replace: true });
         } else if (signedAs === "driver") {
           navigate({ to: "/dashboard/driver", replace: true });
+        } else if (signedAs === "advertiser") {
+          navigate({ to: "/dashboard/advertiser" as any, replace: true });
         } else if (signedAs === "tourist") {
           // Open Home page directly for tourists
           navigate({ to: "/", replace: true });
@@ -238,7 +242,7 @@ function LoginPage() {
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => handleRoleSelect(r.id)}
-                  className={`relative p-3.5 rounded-2xl text-right cursor-pointer flex items-center gap-3 border transition-[border-color,background-color,box-shadow] duration-200 ${
+                  className={`relative p-3.5 rounded-2xl text-right cursor-pointer flex items-center gap-3 border transition-[border-color,background-color,box-shadow] duration-200 ${"wide" in r && r.wide ? "col-span-2" : ""} ${
                     isSelected
                       ? "border-[#00736F] bg-[#00736F]/[0.06] shadow-[0_0_0_3px_rgba(0,115,111,0.12)]"
                       : "border-[#E2E8F0] bg-white hover:border-[#00736F]/40"
@@ -285,6 +289,20 @@ function LoginPage() {
                 <span>دخول السائقين المعتمدين:</span>
               </div>
               <div>يرجى إدخال البريد الإلكتروني وكلمة المرور المسجلين لدى شركة النقل.</div>
+            </div>
+          )}
+
+          {/* Advertiser notice: a new partner registers from here */}
+          {role === "advertiser" && (
+            <div className="mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold leading-relaxed text-right">
+              <div className="flex items-center gap-1.5 font-black text-amber-950 mb-1">
+                <Megaphone className="w-4 h-4 text-[#D96B27]" aria-hidden="true" />
+                <span>دخول الشركاء الإعلانيين:</span>
+              </div>
+              <div>
+                سجّل الدخول ببريد جهتك لإضافة إعلاناتك الترويجية ومتابعة حالة مراجعتها. ليس لديك حساب؟{" "}
+                <Link to="/auth/signup" search={{ role: "advertiser" } as any} className="text-[#D96B27] font-black underline underline-offset-2">أنشئ حساب شريك إعلاني</Link>
+              </div>
             </div>
           )}
 

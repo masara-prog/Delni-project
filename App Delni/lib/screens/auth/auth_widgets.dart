@@ -7,7 +7,7 @@ import '../../widgets/motion.dart';
 import '../../widgets/delni_image.dart';
 
 /// Account types that sign in from the app.
-enum AuthRole { tourist, guide, driver }
+enum AuthRole { tourist, guide, driver, advertiser }
 
 extension AuthRoleX on AuthRole {
   String get apiName => name;
@@ -16,18 +16,21 @@ extension AuthRoleX on AuthRole {
         AuthRole.tourist => c.tr('سائح', 'Tourist'),
         AuthRole.guide => c.tr('مرشد سياحي', 'Tour guide'),
         AuthRole.driver => c.tr('سائق نقل سياحي', 'Tour driver'),
+        AuthRole.advertiser => c.tr('شريك إعلاني', 'Advertising partner'),
       };
 
   IconData get icon => switch (this) {
         AuthRole.tourist => Icons.travel_explore_rounded,
         AuthRole.guide => Icons.badge_rounded,
         AuthRole.driver => Icons.directions_bus_rounded,
+        AuthRole.advertiser => Icons.campaign_rounded,
       };
 
   String get photo => switch (this) {
         AuthRole.tourist => 'assets/images/hero-leptis.jpg',
         AuthRole.guide => 'assets/images/guide-hero.jpg',
         AuthRole.driver => 'assets/images/transport-hero.jpg',
+        AuthRole.advertiser => 'assets/images/dest-tripoli-medina.jpg',
       };
 }
 

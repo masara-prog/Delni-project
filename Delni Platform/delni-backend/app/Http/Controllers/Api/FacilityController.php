@@ -203,25 +203,22 @@ class FacilityController extends Controller
             'mall_id' => 'required|string|max:50',
             'mall_name' => [...explode('|', $required), 'string', 'min:3', 'max:200', 'regex:/\p{L}{2,}/u'],
             'city' => "{$required}|string|max:100",
-            'address' => 'nullable|string|max:300',
             'phone_number' => ['nullable', 'string', 'regex:' . self::PHONE],
             'description' => 'nullable|string|max:3000',
             'opening_time' => $time(),
             'closing_time' => $time(),
             'closed_day' => 'nullable|string|in:' . implode(',', self::WEEK_DAYS),
-            'hours_note' => 'nullable|string|max:200',
             'stores_count' => 'nullable|integer|between:1,2000',
             'floors_count' => 'nullable|integer|between:1,50',
             'google_maps_url' => ['nullable', 'string', 'max:500', 'regex:' . EventController::MAPS_URL],
-            'discount_percentage' => 'nullable|integer|between:0,100',
             'partnership_status' => 'nullable|string|in:نشط,موقوف',
             'contract_start_date' => 'nullable|date',
             'contract_end_date' => 'nullable|date|after_or_equal:' . $this->startDateFor($request, $existing),
             'services' => 'nullable',
         ] + ['mall_image_1' => "{$required}|string"] + $this->photoRules('mall_image_'), $this->attributes('المول') + [
-            'mall_id' => 'رقم القيد', 'mall_name' => 'اسم المول', 'address' => 'العنوان',
+            'mall_id' => 'رقم القيد', 'mall_name' => 'اسم المول',
             'opening_time' => 'وقت الفتح', 'closing_time' => 'وقت الإغلاق', 'closed_day' => 'يوم الإغلاق',
-            'hours_note' => 'ملاحظة المواعيد', 'stores_count' => 'عدد المحلات', 'floors_count' => 'عدد الطوابق',
+            'stores_count' => 'عدد المحلات', 'floors_count' => 'عدد الطوابق',
             'mall_image_1' => 'الصورة الرئيسية',
         ], [
             'opening_time.regex' => 'وقت الفتح يجب أن يكون بصيغة ساعة:دقيقة مثل 10:00',
@@ -242,8 +239,8 @@ class FacilityController extends Controller
 
         $id = trim($data['mall_id']);
         $values = $this->changedValues($data, [
-            'mall_name', 'city', 'address', 'phone_number', 'description', 'opening_time', 'closing_time',
-            'hours_note', 'stores_count', 'floors_count', 'google_maps_url', 'discount_percentage',
+            'mall_name', 'city', 'phone_number', 'description', 'opening_time', 'closing_time',
+            'stores_count', 'floors_count', 'google_maps_url',
             'partnership_status', 'contract_end_date',
         ]);
         $this->reactivateOnRenewal($values, $existing, $request);
@@ -261,7 +258,6 @@ class FacilityController extends Controller
         if (!$existing) {
             $values += [
                 'partnership_status' => 'نشط',
-                'discount_percentage' => 0,
                 'contract_start_date' => $data['contract_start_date'] ?? now('Africa/Tripoli')->toDateString(),
                 'created_at' => now(),
             ];

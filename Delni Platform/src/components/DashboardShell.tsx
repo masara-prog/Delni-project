@@ -128,7 +128,7 @@ export function DashboardShell({
       return;
     }
     if (tab === "support") {
-      if (role !== "admin") openSupport();
+      if (role !== "admin" && role !== "advertiser") openSupport();
     }
     else if (nav.some((item) => item.id === tab) && tab !== active) onNavigate(tab);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -213,7 +213,7 @@ export function DashboardShell({
               <span className="hidden sm:inline">{isAr ? "الرئيسية" : "Home"}</span>
             </Link>
             {/* The admin answers support chats; he does not open one himself */}
-            {role !== "admin" && (
+            {role !== "admin" && role !== "advertiser" && (
               <button
                 type="button"
                 onClick={openSupport}
@@ -223,7 +223,7 @@ export function DashboardShell({
               </button>
             )}
             <LanguageToggle variant="light" />
-            <NotificationBell />
+            {role !== "advertiser" && <NotificationBell />}
             <div className="flex items-center gap-2.5 px-3 border-x border-border">
               {userAvatar ? (
                 <img src={userAvatar} alt={userName} className="w-9 h-9 rounded-full object-cover shadow-soft ring-2 ring-white" />
@@ -377,7 +377,7 @@ export function DashboardShell({
             <div className="my-4 h-px" style={{ background: "rgba(197,160,89,0.12)" }} />
 
             {/* Help card (hidden for admin) */}
-            {role !== "admin" && (
+            {role !== "admin" && role !== "advertiser" && (
               <div
                 className="p-4 rounded-2xl"
                 style={{ background: "rgba(197,160,89,0.12)", border: "1px solid rgba(197,160,89,0.2)" }}

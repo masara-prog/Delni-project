@@ -155,6 +155,18 @@ export async function apiSubmitEventRequest(body: Record<string, unknown>) {
   return res.ok ? { success: true as const, message: String(res.body?.message || ""), data: res.data } : fail(res);
 }
 
+/** An advertiser (شريك إعلاني) sends an ad; the organiser data come from their account, and it waits for review */
+export async function apiAdvertiserCreateEvent(body: Record<string, unknown>) {
+  const res = await laravelRequest<{ event_id: string }>("POST", "/my/events", body, 60000);
+  return res.ok ? { success: true as const, message: String(res.body?.message || ""), data: res.data } : fail(res);
+}
+
+/** The admin adds an event; it is published at once */
+export async function apiCreateEvent(body: Record<string, unknown>) {
+  const res = await laravelRequest<DelniEvent>("POST", "/events", body, 60000);
+  return res.ok && res.data ? { success: true as const, message: String(res.body?.message || ""), data: res.data } : fail(res);
+}
+
 export async function apiBookEventTickets(eventId: string, visitDate: string, items: { ticket_type_id: number; quantity: number }[]) {
   const res = await laravelRequest<EventOrder>("POST", `/events/${encodeURIComponent(eventId)}/tickets`, { visit_date: visitDate, items });
   return res.ok && res.data ? { success: true as const, data: res.data } : fail(res);

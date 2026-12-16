@@ -23,15 +23,13 @@ php artisan migrate
 |---|---|---|
 | `mall_id` | نص (50) | المفتاح الأساسي (رقم القيد) |
 | `mall_name` | نص (200) | اسم المول |
-| `city`، `address` | نص | المدينة والعنوان |
+| `city` | نص | المدينة (حُذف `address` و`hours_note` و`discount_percentage` في 20 ديسمبر، انظري القسم 10) |
 | `phone_number` | نص (20) | اختياري |
 | `description` | نص طويل | نبذة |
 | `opening_time`، `closing_time` | نص (5) | بصيغة `10:00` |
 | `closed_day` | نص (20) | يوم الإغلاق الأسبوعي، وفارغ يعني مفتوح كل الأيام |
-| `hours_note` | نص (200) | ملاحظة على المواعيد |
 | `stores_count`، `floors_count` | رقم | عدد المحلات والطوابق |
 | `google_maps_url` | نص (500) | رابط الخريطة، ومنه تُحسب المسافة عن السائح |
-| `discount_percentage` | رقم | خصم رواد دلّني |
 | `partnership_status` | نص | `نشط` أو `موقوف` |
 | `contract_start_date`، `contract_end_date` | تاريخ | مدة العقد |
 | `created_at` | وقت | |
@@ -241,4 +239,14 @@ php artisan migrate --path=database/migrations/2026_12_18_000000_drop_address_fr
 
 ```
 php artisan migrate --path=database/migrations/2026_12_19_000000_create_trip_cities_tables.php
+```
+
+## 10. حذف «العنوان» و«ملاحظة على المواعيد» و«خصم رواد دلّني» من المولات (20 ديسمبر)
+
+حُذفت الأعمدة `address` و`hours_note` و`discount_percentage` من جدول `malls`، ومعها الحقول في نموذج إضافة المول وتعديله: المدينة ورابط الخريطة تكفي لتحديد مكان المول، وساعات العمل ويوم الإغلاق تكفي لمواعيده، والمولات لم يعد لها خصم (فلا تظهر في إعلانات العروض). لعمود الخصم قيد قيمة افتراضية يُحذف قبله، وملف الترقية يفعل ذلك.
+
+شغّلي `delniDatabase/upgrade_2026-12-20.sql` مرة واحدة على `DelniDB`، أو هذا الأمر وحده من داخل `delni-backend`:
+
+```
+php artisan migrate --path=database/migrations/2026_12_20_000000_drop_address_hours_note_discount_from_malls.php
 ```

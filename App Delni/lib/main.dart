@@ -6,6 +6,7 @@ import 'core/i18n.dart';
 import 'core/theme.dart';
 import 'screens/auth/role_select_screen.dart';
 import 'screens/driver/driver_home.dart';
+import 'screens/advertiser/advertiser_screens.dart';
 import 'screens/guide/guide_home.dart';
 import 'screens/splash_screen.dart';
 import 'screens/tourist/tourist_shell.dart';
@@ -66,6 +67,8 @@ class RootGate extends StatelessWidget {
       child = const GuideHome();
     } else if (session.role == 'driver') {
       child = const DriverHome();
+    } else if (session.role == 'advertiser') {
+      child = const AdvertiserHome();
     } else {
       child = const TouristShell();
     }

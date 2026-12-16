@@ -107,7 +107,7 @@ class TripNearbyLauncher extends StatelessWidget {
           'mall',
           (m) => m.name,
           (m) => m.imageUrl,
-          (m) => m.discountPercentage,
+          (m) => 0,
           (m) => m.mapsUrl,
           (m) => m.city,
           (m) => MallDetailsScreen(mall: m),

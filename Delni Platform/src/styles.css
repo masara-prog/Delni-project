@@ -540,3 +540,24 @@ html[dir="ltr"] select:not([dir]) { text-align: left; }
   .ev-kenburns, .ev-badge, .ev-badge::after, .ev-float, .ev-progress { animation: none !important; }
   .ev-progress { width: 100%; }
 }
+
+/* Mall details: story-style progress bar of the playing photo */
+@keyframes mall-story-fill {
+  from { width: 0; }
+  to { width: 100%; }
+}
+.mall-story-fill {
+  width: 0;
+  animation-name: mall-story-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mall-story-fill { animation: none; width: 100%; }
+}
+
+/* Discount pass (DiscountPass.tsx): a scan line moving over the QR */
+@keyframes qrscan {
+  0%, 100% { transform: translateY(0); opacity: 0.2; }
+  50% { transform: translateY(176px); opacity: 1; }
+}

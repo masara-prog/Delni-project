@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { platformNotify } from "@/components/PlatformAlert";
 import {
   BadgePercent,
   CalendarDays,
@@ -12,11 +13,13 @@ import {
   Pause,
   Phone,
   Play,
+  Plus,
   Ticket,
   Users,
   X,
 } from "lucide-react";
 import { SectionCard } from "@/components/DashboardShell";
+import { EventForm } from "@/components/EventForm";
 import {
   apiEventOrders,
   apiGetEvents,
@@ -49,6 +52,7 @@ export function AdminEventsSection({ onPendingCount }: { onPendingCount?: (n: nu
   const [tab, setTab] = useState<Tab>("pending");
   const [open, setOpen] = useState<DelniEvent | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const load = () =>
     apiGetEvents(true).then((list) => {
@@ -84,9 +88,14 @@ export function AdminEventsSection({ onPendingCount }: { onPendingCount?: (n: nu
         </span>
       }
       action={
-        <a href="/events/request" target="_blank" rel="noreferrer" className="px-4 py-2 bg-[#F4F6F8] hover:bg-slate-200 rounded-xl text-xs font-black transition">
-          نموذج الطلب للجهات
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <a href="/events/request" target="_blank" rel="noreferrer" className="px-4 py-2 bg-[#F4F6F8] hover:bg-slate-200 rounded-xl text-xs font-black transition">
+            نموذج الطلب للجهات
+          </a>
+          <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black cursor-pointer transition">
+            <Plus className="w-4 h-4" aria-hidden="true" /> إضافة عرض
+          </button>
+        </div>
       }
     >
       <div className="space-y-4 text-right">
@@ -135,7 +144,7 @@ export function AdminEventsSection({ onPendingCount }: { onPendingCount?: (n: nu
                     <div className="text-[11px] text-slate-600 inline-flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />{eventDates(e)}</div>
                     <div className="text-[11px] text-slate-600 inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5" aria-hidden="true" />{e.venue_name} · {e.city}</div>
                     <div className="text-[11px] font-bold text-slate-700 inline-flex items-center gap-3 flex-wrap">
-                      <span className="inline-flex items-center gap-1"><BadgePercent className="w-3.5 h-3.5" aria-hidden="true" />خصم {e.discount_percentage ?? e.proposed_discount}%{e.status === "بانتظار المراجعة" ? " (مقترح)" : ""}</span>
+                      <span className="inline-flex items-center gap-1"><BadgePercent className="w-3.5 h-3.5" aria-hidden="true" />{discountLabel(e)}</span>
                       {e.sells_tickets && <span className="inline-flex items-center gap-1"><Ticket className="w-3.5 h-3.5" aria-hidden="true" />{e.tickets_sold ?? 0} تذكرة</span>}
                     </div>
                     <button type="button" onClick={() => setOpen(e)} className="mt-auto w-full h-9 rounded-xl bg-[#F4F6F8] hover:bg-slate-200 text-slate-800 text-xs font-black cursor-pointer transition">
@@ -149,18 +158,65 @@ export function AdminEventsSection({ onPendingCount }: { onPendingCount?: (n: nu
         )}
       </div>
 
+      {adding && (
+        <AddEventModal
+          onClose={() => setAdding(false)}
+          onAdded={(e, message) => {
+            setEvents((prev) => [e, ...(prev ?? [])]);
+            setAdding(false);
+            setTab("published");
+            platformNotify(message);
+            setOpen(e);
+          }}
+        />
+      )}
       {open && (
         <EventReviewModal
           event={open}
           onClose={() => setOpen(null)}
           onChanged={(e, message) => {
             replace(e);
-            setNotice(message);
+            platformNotify(message);
             onPendingCount?.((events ?? []).map((x) => (x.event_id === e.event_id ? e : x)).filter((x) => x.status === "بانتظار المراجعة").length);
           }}
         />
       )}
     </SectionCard>
+  );
+}
+
+/** The organiser's discount on each ticket, or free entry when the event sells no tickets */
+function discountLabel(e: DelniEvent) {
+  if (!e.sells_tickets) return "دخول مجاني بلا تذاكر";
+  const d = e.discount_percentage ?? e.proposed_discount ?? 0;
+  return d > 0 ? `خصم ${d}% على كل تذكرة` : "بدون خصم";
+}
+
+/** The admin adds an event with the organisers' form; it is published at once */
+export function AddEventModal({ onClose, onAdded }: { onClose: () => void; onAdded: (e: DelniEvent, message: string) => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl" onClick={onClose}>
+      <div className="w-full max-w-3xl bg-[#F4F6F8] rounded-3xl overflow-hidden my-6 animate-dialog-in text-right" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="إضافة عرض أو فعالية">
+        <div className="p-5 bg-[#0B1424] text-white flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="w-11 h-11 rounded-2xl bg-white/10 grid place-items-center"><Megaphone className="w-5 h-5" aria-hidden="true" /></span>
+            <div>
+              <h3 className="text-lg font-black">إضافة عرض أو فعالية</h3>
+              <p className="text-xs text-white/70">يُنشر للسياح مباشرة في المنصة والتطبيق، دون انتظار المراجعة.</p>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center cursor-pointer">
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+        <EventForm admin onCancel={onClose} onDone={(message, _phone, e) => e && onAdded(e, message)} />
+      </div>
+    </div>
   );
 }
 
@@ -175,7 +231,6 @@ function Row({ label, value }: { label: string; value?: React.ReactNode }) {
 }
 
 function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; onClose: () => void; onChanged: (e: DelniEvent, message: string) => void }) {
-  const [discount, setDiscount] = useState(event.discount_percentage ?? event.proposed_discount ?? 10);
   const [home, setHome] = useState(event.show_on_home);
   const [notes, setNotes] = useState(event.admin_notes ?? "");
   const [rejecting, setRejecting] = useState(false);
@@ -250,7 +305,6 @@ function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; on
             <Row label="الهاتف" value={<a href={`tel:${event.contact_phone}`} className="inline-flex items-center gap-1 text-[#00736F]" dir="ltr"><Phone className="w-3.5 h-3.5" aria-hidden="true" />{event.contact_phone}</a>} />
             <Row label="البريد" value={event.contact_email} />
             <Row label="الترخيص" value={event.license_number} />
-            <Row label="الخصم المقترح" value={`${event.proposed_discount}%`} />
           </section>
 
           {event.sells_tickets && (
@@ -266,11 +320,13 @@ function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; on
 
           <section className="bg-white rounded-2xl p-4 space-y-3">
             <h4 className="font-black text-sm">الإعدادات</h4>
-            <label className="flex items-center gap-3">
-              <span className="text-xs font-black w-40">خصم رواد دلّني (المقابل)</span>
-              <input type="number" min={5} max={100} value={discount} onChange={(e) => setDiscount(Number(e.target.value))} className="w-24 h-10 px-3 rounded-xl border border-slate-200 text-sm font-bold" />
-              <span className="text-xs text-slate-500">% على كل تذكرة</span>
-            </label>
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-black w-40">خصم رواد دلّني</span>
+              <span className="h-10 px-3 rounded-xl bg-[#FFF4EC] text-[#B4541A] text-sm font-black inline-flex items-center gap-1.5">
+                <BadgePercent className="w-4 h-4" aria-hidden="true" />{discountLabel(event)}
+              </span>
+              <span className="text-[11px] text-slate-500">تحدّده الجهة المنظِّمة في طلبها، ولا يُعدَّل هنا.</span>
+            </div>
             <button type="button" aria-pressed={home} onClick={() => setHome(!home)} className={`h-9 px-3 rounded-full text-xs font-black inline-flex items-center gap-1.5 border cursor-pointer ${home ? "bg-[#00736F] border-[#00736F] text-white" : "bg-white border-slate-200 text-slate-700"}`}>
               {home ? <Eye className="w-3.5 h-3.5" aria-hidden="true" /> : <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />}
               {home ? "يظهر في الصفحة الرئيسية" : "لا يظهر في الصفحة الرئيسية"}
@@ -278,10 +334,10 @@ function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; on
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="ملاحظات للإدارة (لا تظهر للزوار)" maxLength={500} className="w-full h-16 px-3 py-2 rounded-xl border border-slate-200 text-sm" />
           </section>
 
-          {event.status === "منشور" && checkinLink && (
+          {event.status === "منشور" && event.sells_tickets && checkinLink && (
             <section className="bg-white rounded-2xl p-4 space-y-2">
               <h4 className="font-black text-sm">رابط تأكيد الدخول للجهة</h4>
-              <p className="text-xs text-slate-600">أرسله لموظفي المكان. يدخلون به رمز التذكرة ويؤكدون الدخول واستلام المبلغ، لهذه الفعالية فقط.</p>
+              <p className="text-xs text-slate-600">رابط خاص بهذه الفعالية تُرسله لموظفي الجهة المنظِّمة عند باب المكان (دون حساب في المنصة). يكتبون فيه رمز تذكرة السائح، فيتأكدون أنها صحيحة، ويسجّلون دخوله واستلام المبلغ نقداً حتى لا تُستعمل التذكرة مرتين.</p>
               <div className="flex gap-2">
                 <input readOnly value={checkinLink} dir="ltr" className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-[#F4F6F8] text-xs font-mono" onFocus={(e) => e.currentTarget.select()} />
                 <button type="button" onClick={copy} className="h-10 px-3 rounded-xl bg-[#00736F] text-white text-xs font-black inline-flex items-center gap-1 cursor-pointer">
@@ -330,8 +386,8 @@ function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; on
           {pending && !rejecting && (
             <>
               <button type="button" onClick={() => setRejecting(true)} className="h-11 px-5 rounded-xl bg-rose-50 text-rose-700 text-sm font-black cursor-pointer">رفض</button>
-              <button type="button" disabled={busy} onClick={() => act("approve", { discount_percentage: discount, show_on_home: home })} className="h-11 px-6 rounded-xl bg-[#00736F] text-white text-sm font-black inline-flex items-center gap-2 cursor-pointer disabled:opacity-60">
-                {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}موافقة ونشر بخصم {discount}%
+              <button type="button" disabled={busy} onClick={() => act("approve", { show_on_home: home })} className="h-11 px-6 rounded-xl bg-[#00736F] text-white text-sm font-black inline-flex items-center gap-2 cursor-pointer disabled:opacity-60">
+                {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}موافقة ونشر
               </button>
             </>
           )}
@@ -350,7 +406,7 @@ function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; on
                 <button type="button" disabled={busy} onClick={() => act("resume")} className="h-11 px-5 rounded-xl bg-[#F4F6F8] text-slate-700 text-sm font-black inline-flex items-center gap-1.5 cursor-pointer"><Play className="w-4 h-4" aria-hidden="true" />إعادة النشر</button>
               )}
               {event.status !== "مرفوض" && (
-                <button type="button" disabled={busy} onClick={() => act("update", { discount_percentage: discount, show_on_home: home })} className="h-11 px-6 rounded-xl bg-[#00736F] text-white text-sm font-black inline-flex items-center gap-2 cursor-pointer disabled:opacity-60">
+                <button type="button" disabled={busy} onClick={() => act("update", { show_on_home: home })} className="h-11 px-6 rounded-xl bg-[#00736F] text-white text-sm font-black inline-flex items-center gap-2 cursor-pointer disabled:opacity-60">
                   {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}حفظ الإعدادات
                 </button>
               )}

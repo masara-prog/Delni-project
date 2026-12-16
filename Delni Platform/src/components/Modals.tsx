@@ -29,6 +29,7 @@ import { getNearbyServices } from "@/lib/homeData";
 import { TOUR_GUIDES_DATA, type TourGuide, formatWorkingDays, REGIONS_MAP } from "@/lib/guidesData";
 import { LIBYAN_ATTRACTIONS, LIBYAN_CITIES, type AttractionItem } from "@/lib/attractionsData";
 import { apiBookDailyTrip, apiBookWeeklyTrip, apiRequestPrivateTrip, getStoredSession, LARAVEL_API_URL } from "@/lib/api";
+import { SeniorTripCaution, seniorAge } from "@/components/SeniorCaution";
 
 function resolveTripImage(title?: string, kind?: string | null, customImage?: string): string {
   if (customImage) return customImage;
@@ -135,9 +136,12 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
   const [date, setDate] = useState("");
   const [accountName, setAccountName] = useState("");
   const [bookingError, setBookingError] = useState<string | null>(null);
+  // A tourist aged 70 to 80 reads what is demanding in the trip and confirms before booking
+  const [seniorOk, setSeniorOk] = useState(false);
 
   const session = getStoredSession();
   const isTourist = Boolean(session?.token && (session?.role === "tourist" || session?.user?.role === "tourist"));
+  const senior = isTourist ? seniorAge() : null;
 
   const minBookingDate = useMemo(() => {
     // 24 hours in the future
@@ -157,6 +161,7 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
       setSeats("2");
       setDate("");
       setBookingError(null);
+      setSeniorOk(false);
       let initialPhone = "0912345678";
       let initialName = isAr ? "محمد أحمد" : "John Smith";
       try {
@@ -255,6 +260,10 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
                 return;
               }
               if (hasSeatError) return;
+              if (senior !== null && !seniorOk) {
+                setBookingError("يرجى قراءة تنبيه السلامة وتأكيده قبل إتمام الحجز.");
+                return;
+              }
               if (isWithin24h) {
                 setBookingError(isAr ? "عذراً، يُقفل الحجز تلقائياً قبل انطلاق الرحلة بـ 24 ساعة لترتيب الحافلات والمرشدين." : "Bookings close 24 hours prior to departure.");
                 return;
@@ -490,8 +499,21 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
               </div>
             )}
 
+            {senior !== null && (() => {
+              const weekly = item.id?.startsWith("w") || item.subtitle?.includes("أسبوع") || item.subtitle?.includes("متعددة") || item.title?.includes("أسبوع");
+              return (
+                <SeniorTripCaution
+                  age={senior}
+                  text={`${item.title} ${item.subtitle ?? ""} ${item.details ?? ""}`}
+                  days={weekly ? 2 : 1}
+                  accepted={seniorOk}
+                  onAccept={setSeniorOk}
+                />
+              );
+            })()}
+
             <button
-              disabled={hasSeatError || isWithin24h}
+              disabled={hasSeatError || isWithin24h || (senior !== null && !seniorOk)}
               className="w-full h-12 rounded-xl bg-[#D96B27] hover:bg-[#C25B1E] disabled:opacity-40 disabled:cursor-not-allowed text-white font-black shadow-soft hover:-translate-y-0.5 transition cursor-pointer"
             >
               {hasSeatError
@@ -1266,11 +1288,14 @@ export function TripScheduleModal({
   const [bookingConfirmedCode, setBookingConfirmedCode] = useState<string>("");
   const [totalSeatsAfterBooking, setTotalSeatsAfterBooking] = useState<number>(0);
   const [isAccountRestricted, setIsAccountRestricted] = useState(false);
+  const [seniorOk, setSeniorOk] = useState(false);
+  const senior = open ? seniorAge() : null;
 
   useEffect(() => {
     if (open) {
       setSeats("1");
       setPhone("");
+      setSeniorOk(false);
       setStep("pick");
       setShowAuthWarning(false);
       setIsAccountRestricted(false);
@@ -1655,6 +1680,10 @@ export function TripScheduleModal({
               const avail = selectedTrip ? (selectedTrip.seats - selectedTrip.taken) : 0;
               const n = parseInt(seats, 10);
               if (isNaN(n) || n < 1 || n > avail) return;
+              if (senior !== null && !seniorOk) {
+                alert("يرجى قراءة تنبيه السلامة وتأكيده قبل إتمام الحجز.");
+                return;
+              }
 
               // Connect to real DelniDB
               try {
@@ -1814,10 +1843,20 @@ export function TripScheduleModal({
                     </div>
                   )}
 
+                  {senior !== null && (() => {
+                    const t = trip ?? {};
+                    const days = kind === "weekly"
+                      ? Math.max(2, Math.round((new Date(t.end_date || 0).getTime() - new Date(t.start_date || 0).getTime()) / 86400000) + 1 || 2)
+                      : 1;
+                    const text = [kindLabel, t.description, t.destination, Array.isArray(t.destinations) ? t.destinations.join(" ") : "",
+                      typeof t.itinerary_steps === "string" ? t.itinerary_steps : JSON.stringify(t.itinerary_steps ?? ""), t.activities ?? ""].join(" ");
+                    return <SeniorTripCaution age={senior} text={text} days={Number.isFinite(days) && days < 60 ? days : 2} accepted={seniorOk} onAccept={setSeniorOk} />;
+                  })()}
+
                   {(() => {
                     const session = getStoredSession();
                     const isTourist = !!session.token && session.role === "tourist";
-                    const isBtnDisabled = hasErr || !isTourist || isAccountRestricted;
+                    const isBtnDisabled = hasErr || !isTourist || isAccountRestricted || (senior !== null && !seniorOk);
                     return (
                       <button
                         disabled={isBtnDisabled}

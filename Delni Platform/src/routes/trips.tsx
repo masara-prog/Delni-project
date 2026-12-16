@@ -62,6 +62,8 @@ import {
   DetailsItem,
 } from "@/components/Modals";
 import { Header } from "@/components/Header";
+import { BudgetCalculatorButton, SouvenirsButton } from "@/components/TripExtras";
+import { ExperiencesButton } from "@/components/TouristExperiences";
 import { TRIP_VIDEO_DATABASE, TripVideoTrailerModal } from "@/components/TripVideoShowcase";
 import { useLanguage } from "@/lib/i18n";
 import { GuideCVModal, GuideCVData } from "@/components/GuideCVModal";
@@ -930,6 +932,17 @@ function TripDetailsView({
               {info.availableSeats > 0 && (dir === "rtl" ? <ArrowLeft className="w-4 h-4" aria-hidden="true" /> : <ArrowRight className="w-4 h-4" aria-hidden="true" />)}
             </button>
           </div>
+          {/* Under the booking: what to take home from the trip's cities, and an estimate of the money to carry */}
+          {trip.type !== "private" && (
+            <div className="lg:col-span-12 flex flex-col sm:flex-row sm:justify-end gap-2 -mt-1">
+              <SouvenirsButton tripType={trip.type} tripId={trip.id} />
+              <BudgetCalculatorButton
+                seatPrice={Number(info.offerPrice ?? info.basePrice) || 0}
+                days={trip.type === "weekly" ? Math.max(2, Math.round((new Date(trip.endDate).getTime() - new Date(trip.startDate).getTime()) / 86400000) + 1 || 2) : 1}
+                places={trip.attractions?.length || 1}
+              />
+            </div>
+          )}
         </div>
       </section>
 
@@ -952,6 +965,9 @@ function TripDetailsView({
                 </p>
               </div>
             )}
+
+            {/* Tourists' experiences: their photos and comments of this trip */}
+            {trip.type !== "private" && <ExperiencesButton type={trip.type} id={trip.id} title={trip.title} className="!p-4" />}
 
             {/* Promotional offer of this trip, with its period */}
             {"activeOffer" in trip && trip.activeOffer && (

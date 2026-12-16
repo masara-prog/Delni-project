@@ -67,6 +67,7 @@ class InMemorySchema
             $t->dateTime('last_login_at')->nullable();
             $t->dateTime('inactivity_warned_at')->nullable();
             $t->dateTime('deactivated_at')->nullable();
+            $t->date('birth_date')->nullable();
         });
 
         Schema::create('tour_guides', function (Blueprint $t) {
@@ -86,6 +87,7 @@ class InMemorySchema
             $t->string('availability_status', 50)->nullable();
             $t->timestamp('created_at')->nullable();
             $t->dateTime('rejected_at')->nullable();
+            $t->dateTime('licence_suspended_at')->nullable();
         });
 
         Schema::create('guide_working_days', function (Blueprint $t) {
@@ -110,6 +112,7 @@ class InMemorySchema
             $t->date('contract_start_date')->nullable();
             $t->date('contract_end_date');
             $t->string('google_maps_url', 500)->nullable();
+            $t->dateTime('licence_suspended_at')->nullable();
         });
 
         Schema::create('vehicles', function (Blueprint $t) {
@@ -137,6 +140,7 @@ class InMemorySchema
             $t->string('password', 255);
             $t->string('operational_status', 50)->nullable();
             $t->string('current_trip_stage', 100)->nullable();
+            $t->dateTime('licence_suspended_at')->nullable();
         });
 
         Schema::create('places_tourist', function (Blueprint $t) {
@@ -202,17 +206,14 @@ class InMemorySchema
             $t->string('mall_id', 50)->primary();
             $t->string('mall_name', 200);
             $t->string('city', 100);
-            $t->string('address', 300)->nullable();
             $t->string('phone_number', 20)->nullable();
             $t->text('description')->nullable();
             $t->string('opening_time', 5);
             $t->string('closing_time', 5);
             $t->string('closed_day', 20)->nullable();
-            $t->string('hours_note', 200)->nullable();
             $t->integer('stores_count')->nullable();
             $t->integer('floors_count')->nullable();
             $t->string('google_maps_url', 500)->nullable();
-            $t->integer('discount_percentage')->default(0);
             $t->string('partnership_status', 50)->default('نشط');
             $t->date('contract_start_date')->nullable();
             $t->date('contract_end_date')->nullable();

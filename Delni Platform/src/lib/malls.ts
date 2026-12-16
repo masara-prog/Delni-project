@@ -26,17 +26,14 @@ export type Mall = {
   id: string;
   name: string;
   city: string;
-  address: string;
   phone: string;
   description: string;
   openingTime: string; // HH:MM
   closingTime: string; // HH:MM, may be after midnight
   closedDay: string | null; // weekly closing day in Arabic, or null
-  hoursNote: string;
   storesCount: number | null;
   floorsCount: number | null;
   mapsUrl: string;
-  discountPct: number;
   status: string;
   services: string[];
   photos: string[];
@@ -54,17 +51,14 @@ export function mapMall(r: any): Mall {
     id: String(r.mall_id ?? ""),
     name: String(r.mall_name || ""),
     city: String(r.city || ""),
-    address: String(r.address || ""),
     phone: String(r.phone_number || ""),
     description: String(r.description || ""),
     openingTime: String(r.opening_time || "10:00").slice(0, 5),
     closingTime: String(r.closing_time || "22:00").slice(0, 5),
     closedDay: r.closed_day ? String(r.closed_day) : null,
-    hoursNote: String(r.hours_note || ""),
     storesCount: r.stores_count != null && r.stores_count !== "" ? Number(r.stores_count) : null,
     floorsCount: r.floors_count != null && r.floors_count !== "" ? Number(r.floors_count) : null,
     mapsUrl: String(r.google_maps_url || ""),
-    discountPct: Number(r.discount_percentage) || 0,
     status: String(r.partnership_status || "نشط"),
     services: Array.isArray(r.services) ? r.services.map(String) : [],
     photos: photos.length ? photos : [MALL_FALLBACK_PHOTO],

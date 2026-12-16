@@ -15,6 +15,14 @@ Artisan::command('contracts:check-expiring', function () {
 
 \Illuminate\Support\Facades\Schedule::command('contracts:check-expiring')->hourly();
 
+// Guides past the age limit (55): warned a month before, then restricted, and the admin is told (App\Support\AgeRules)
+Artisan::command('guides:age-check', function () {
+    [$warned, $restricted] = \App\Support\AgeRules::checkGuides();
+    $this->info("Guides warned: {$warned}, restricted: {$restricted}");
+})->purpose('Warn, then restrict, guides who pass the age limit');
+
+\Illuminate\Support\Facades\Schedule::command('guides:age-check')->dailyAt('06:00');
+
 // Trips sent to a guide and left unanswered for 24 hours go back to the admin, who chooses another guide
 Artisan::command('guides:reply-timeout', function () {
     $count = \App\Support\GuideReplyTimeout::run();

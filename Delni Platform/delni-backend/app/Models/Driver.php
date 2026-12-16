@@ -75,6 +75,10 @@ class Driver extends Model
     // Why this driver may not work right now (account or company suspended), or null
     public function blockedReason(): ?string
     {
+        // Restricted two weeks before the driving licence ends (App\Support\LicenceRules)
+        if ($this->account_status === self::SUSPENDED && $this->licence_suspended_at) {
+            return \App\Support\LicenceRules::blockedMessage('driver', (string) $this->license_date_valid);
+        }
         if ($this->account_status === self::SUSPENDED) {
             return 'حساب السائق موقوف من قبل شركة النقل. يرجى التواصل مع الشركة.';
         }

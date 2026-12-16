@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { BadgePercent, BedDouble, CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Megaphone, ShoppingBag, Star, Ticket, UtensilsCrossed, X } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { apiGetDailyOffers, apiGetHotels, apiGetMalls, apiGetRestaurants, apiGetWeeklyOffers } from "@/lib/api";
+import { apiGetDailyOffers, apiGetHotels, apiGetRestaurants, apiGetWeeklyOffers } from "@/lib/api";
 import { apiGetEvents, eventDates } from "@/lib/events";
 import { distanceKm, formatDistance, placePosition, type LatLng } from "@/lib/nearby";
 
@@ -107,13 +107,12 @@ const tripAd = (o: any, kind: "daily" | "weekly"): OfferAd => {
 
 /** Every running offer and discount on the platform */
 async function loadAds(): Promise<OfferAd[]> {
-  const [daily, weekly, events, hotels, restaurants, malls] = await Promise.all([
+  const [daily, weekly, events, hotels, restaurants] = await Promise.all([
     apiGetDailyOffers().catch(() => []),
     apiGetWeeklyOffers().catch(() => []),
     apiGetEvents().catch(() => []),
     apiGetHotels().catch(() => []),
     apiGetRestaurants().catch(() => []),
-    apiGetMalls().catch(() => []),
   ]);
   const live = (x: any) => String(x?.partnership_status || "") !== "موقوف" && Number(x?.discount_percentage) > 0;
   return [
@@ -174,23 +173,6 @@ async function loadAds(): Promise<OfferAd[]> {
       blurb: oneLine(r.description),
       ctaAr: "عرض المطعم",
       ctaEn: "View place",
-    })),
-    ...malls.filter(live).map((m: any): OfferAd => ({
-      key: `mall-${m.mall_id}`,
-      kind: "mall",
-      title: m.mall_name,
-      place: m.city,
-      image: m.mall_image_1 || "/assets/dest-tripoli.jpg",
-      discount: Number(m.discount_percentage),
-      to: "/malls",
-      search: { open: String(m.mall_id) },
-      mapsUrl: m.google_maps_url || "",
-      detailAr: m.opening_time && m.closing_time ? `يفتح ${m.opening_time} – ${m.closing_time}` : "",
-      detailEn: m.opening_time && m.closing_time ? `Open ${m.opening_time} – ${m.closing_time}` : "",
-      detailIcon: "clock",
-      blurb: oneLine(m.description),
-      ctaAr: "عرض المول",
-      ctaEn: "View mall",
     })),
   ].filter((a) => a.title);
 }

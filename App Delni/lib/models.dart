@@ -455,17 +455,14 @@ class Mall {
   final String id;
   final String name;
   final String city;
-  final String address;
   final String phone;
   final String description;
   final String openingTime;
   final String closingTime;
   final String closedDay;
-  final String hoursNote;
   final int storesCount;
   final int floorsCount;
   final String mapsUrl;
-  final int discountPercentage;
   final List<String> services;
   final List<String> photos;
   final String partnershipStatus;
@@ -474,17 +471,14 @@ class Mall {
     required this.id,
     required this.name,
     this.city = '',
-    this.address = '',
     this.phone = '',
     this.description = '',
     this.openingTime = '10:00',
     this.closingTime = '22:00',
     this.closedDay = '',
-    this.hoursNote = '',
     this.storesCount = 0,
     this.floorsCount = 0,
     this.mapsUrl = '',
-    this.discountPercentage = 0,
     this.services = const [],
     this.photos = const [],
     this.partnershipStatus = '',
@@ -563,17 +557,14 @@ class Mall {
         id: jStr(j['mall_id']),
         name: jStr(j['mall_name']),
         city: jStr(j['city']),
-        address: jStr(j['address']),
         phone: jStr(j['phone_number']),
         description: jStr(j['description']),
         openingTime: _hhmm(j['opening_time'], '10:00'),
         closingTime: _hhmm(j['closing_time'], '22:00'),
         closedDay: jStr(j['closed_day']),
-        hoursNote: jStr(j['hours_note']),
         storesCount: jInt(j['stores_count']),
         floorsCount: jInt(j['floors_count']),
         mapsUrl: jStr(j['google_maps_url']),
-        discountPercentage: jInt(j['discount_percentage']),
         services: jStrings(j['services']),
         photos: _photos(j, 'mall_image_'),
         partnershipStatus: jStr(j['partnership_status']),
@@ -1400,6 +1391,9 @@ class UserSession {
   final String? token;
   final bool isGuest;
 
+  /// Tourist's birth date (YYYY-MM-DD) when known: from 70 a caution is shown before booking
+  final String birthDate;
+
   UserSession({
     required this.role,
     required this.name,
@@ -1408,11 +1402,12 @@ class UserSession {
     this.identifier,
     this.token,
     this.isGuest = false,
+    this.birthDate = '',
   });
 
   bool get isTourist => role == 'tourist' && !isGuest;
 
-  UserSession copyWith({String? name, String? email, String? phone}) => UserSession(
+  UserSession copyWith({String? name, String? email, String? phone, String? birthDate}) => UserSession(
         role: role,
         name: name ?? this.name,
         email: email ?? this.email,
@@ -1420,6 +1415,7 @@ class UserSession {
         identifier: identifier,
         token: token,
         isGuest: isGuest,
+        birthDate: birthDate ?? this.birthDate,
       );
 }
 

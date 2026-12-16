@@ -56,7 +56,7 @@ export function TripNearbyPopup({ route, tripTitle, isAr }: { route?: TripRoute;
     return {
       hotel: near("hotel", lists.hotels, (h) => ({ id: String(h.hotel_id), name: h.hotel_name, city: h.city, photo: h.hotel_photo_1 || "/assets/ai_hotel.jpg", discount: Number(h.discount_percentage) || 0, mapsUrl: h.google_maps_url || "" })),
       restaurant: near("restaurant", lists.restaurants, (r) => ({ id: String(r.facility_id), name: r.facility_name, city: r.city, photo: r.facility_image_1 || "/assets/restaurant-libya.jpg", discount: Number(r.discount_percentage) || 0, mapsUrl: r.google_maps_url || "" })),
-      mall: near("mall", lists.malls, (m) => ({ id: String(m.mall_id), name: m.mall_name, city: m.city, photo: m.mall_image_1 || "/assets/dest-tripoli.jpg", discount: Number(m.discount_percentage) || 0, mapsUrl: m.google_maps_url || "" })),
+      mall: near("mall", lists.malls, (m) => ({ id: String(m.mall_id), name: m.mall_name, city: m.city, photo: m.mall_image_1 || "/assets/dest-tripoli.jpg", discount: 0, mapsUrl: m.google_maps_url || "" })),
     };
   }, [lists, stops]);
 

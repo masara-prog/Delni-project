@@ -23,16 +23,15 @@ class Mall extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'mall_id', 'mall_name', 'city', 'address', 'phone_number', 'description',
-        'opening_time', 'closing_time', 'closed_day', 'hours_note', 'stores_count', 'floors_count',
-        'google_maps_url', 'discount_percentage', 'partnership_status', 'contract_start_date', 'contract_end_date',
+        'mall_id', 'mall_name', 'city', 'phone_number', 'description',
+        'opening_time', 'closing_time', 'closed_day', 'stores_count', 'floors_count',
+        'google_maps_url', 'partnership_status', 'contract_start_date', 'contract_end_date',
         'mall_image_1', 'mall_image_2', 'mall_image_3', 'mall_image_4', 'mall_image_5', 'created_at',
     ];
 
     protected $casts = [
         'stores_count' => 'integer',
         'floors_count' => 'integer',
-        'discount_percentage' => 'integer',
         'contract_start_date' => 'date:Y-m-d',
         'contract_end_date' => 'date:Y-m-d',
     ];

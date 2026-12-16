@@ -151,7 +151,7 @@ class _ExploreTabState extends State<ExploreTab> with SingleTickerProviderStateM
               emptyTitle: context.tr('لا توجد مولات مسجلة', 'No malls yet'),
               searchHint: context.tr('ابحث عن مول أو خدمة مثل سينما...', 'Search a mall or a service...'),
               city: (m) => m.city,
-              matches: (m, q) => m.name.contains(q) || m.city.contains(q) || m.address.contains(q) || m.services.any((s) => s.contains(q)),
+              matches: (m, q) => m.name.contains(q) || m.city.contains(q) || m.services.any((s) => s.contains(q)),
               position: (m) => placePosition(m.mapsUrl, m.city),
               // Malls open sorted by distance: the tourist asked for the nearest first
               startNearest: true,

@@ -633,7 +633,7 @@ export function updateGuideVerification(licenseNumber: string, status: "موثق
    AUTHENTICATION
    ========================================================= */
 export async function apiLogin(params: {
-  role: "tourist" | "guide" | "transport" | "driver" | "admin";
+  role: "tourist" | "guide" | "transport" | "driver" | "admin" | "advertiser";
   login: string;
   password: string;
 }): Promise<ApiResponse> {
@@ -737,6 +737,7 @@ export async function apiRegisterTourist(params: {
   email: string;
   phone_number: string;
   password?: string;
+  birth_date: string; // Y-m-d; 16 to 80 years (src/lib/age.ts)
 }): Promise<ApiResponse> {
   const tourist_id = (params.tourist_id || params.passport || "").trim();
   if (!tourist_id) {
@@ -752,6 +753,7 @@ export async function apiRegisterTourist(params: {
     email: params.email.trim().toLowerCase(),
     phone_number: params.phone_number.trim(),
     password: params.password,
+    birth_date: params.birth_date,
   };
 
   try {
@@ -832,6 +834,7 @@ export async function apiUpdateTouristProfile(params: {
   full_name: string;
   email: string;
   phone_number: string;
+  birth_date?: string;
   password?: string;
   current_password?: string; // required by the server when a new password is set
 }): Promise<ApiResponse> {
@@ -922,6 +925,79 @@ export async function apiFindTicket(code: string): Promise<{ success: true; kind
 /**
  * Register a new Tour Guide
  */
+/** An advertiser (شريك إعلاني) registers with the organiser data of the ad form; signed in at once. */
+export async function apiRegisterAdvertiser(params: {
+  organizer_name: string;
+  organizer_type: string;
+  contact_person: string;
+  contact_phone: string;
+  email: string;
+  license_number?: string;
+  password: string;
+}): Promise<ApiResponse> {
+  try {
+    const res = await fetch(`${LARAVEL_API_URL}/auth/register/advertiser`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ ...params, email: params.email.trim().toLowerCase() }),
+    });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.token) {
+      const userObj = { ...data.user, role: "advertiser" };
+      sessionSet(STORAGE_KEYS.TOKEN, data.token);
+      sessionSet(STORAGE_KEYS.ROLE, "advertiser");
+      sessionSet(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userObj));
+      window.dispatchEvent(new Event("storage"));
+      return { status: "success", message: data.message, user: userObj, role: "advertiser", token: data.token };
+    }
+    return { status: "error", message: data?.error || data?.message || "تعذر إنشاء حساب المعلن" };
+  } catch {
+    return { status: "error", message: "تعذر الاتصال بخادم المنصة. يرجى المحاولة مجدداً." };
+  }
+}
+
+export async function apiGetMyEvents(): Promise<any[]> {
+  const res = await laravelRequest<any[]>("GET", "/my/events");
+  return res.ok && Array.isArray(res.data) ? res.data : [];
+}
+
+/** Delni discount pass (QR) for one hotel, restaurant or promoted event; the tourist must be signed in. */
+export type DiscountPass = {
+  code: string; verify_path: string; tourist_name: string; tourist_ref: string; place_name: string; place_kind: string;
+  city: string; discount: number; expires_at: string;
+};
+export async function apiIssueDiscountPass(kind: "hotel" | "restaurant" | "event", id: string): Promise<{ ok: boolean; data?: DiscountPass; error?: string }> {
+  const res = await laravelRequest<DiscountPass>("POST", "/discount-pass", { kind, id });
+  return res.ok && res.data ? { ok: true, data: res.data } : { ok: false, error: (!res.ok && res.error) || "تعذر إصدار بطاقة الخصم" };
+}
+export async function apiVerifyDiscountPass(code: string): Promise<{ valid: boolean; data?: Omit<DiscountPass, "code" | "verify_path">; reason?: string } | null> {
+  try {
+    const r = await fetch(`${LARAVEL_API_URL}/discount-pass/${encodeURIComponent(code)}`, { headers: { Accept: "application/json" } });
+    const j = await r.json().catch(() => null);
+    return j && typeof j.valid === "boolean" ? { valid: j.valid, data: j.data, reason: j.reason } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Libya's beaches and Libyan handicrafts (the admin passes all = true to see stopped ones too). */
+export async function apiGetBeaches(all = false): Promise<any[]> {
+  const res = await laravelRequest<any[]>("GET", `/beaches${all ? "?all=1" : ""}`);
+  return res.ok && Array.isArray(res.data) ? res.data : [];
+}
+export async function apiGetHandicrafts(all = false): Promise<any[]> {
+  const res = await laravelRequest<any[]>("GET", `/handicrafts${all ? "?all=1" : ""}`);
+  return res.ok && Array.isArray(res.data) ? res.data : [];
+}
+export async function apiSaveBeach(body: Record<string, any>): Promise<{ ok: boolean; message?: string; error?: string }> {
+  const res = await laravelRequest<any>("POST", "/beaches", body);
+  return res.ok ? { ok: true, message: (res as any).body?.message } : { ok: false, error: res.error || "تعذر حفظ الشاطئ" };
+}
+export async function apiSaveHandicraft(body: Record<string, any>): Promise<{ ok: boolean; message?: string; error?: string }> {
+  const res = await laravelRequest<any>("POST", "/handicrafts", body);
+  return res.ok ? { ok: true, message: (res as any).body?.message } : { ok: false, error: res.error || "تعذر حفظ الحرفة" };
+}
+
 export async function apiRegisterGuide(params: {
   license_number: string;
   full_name: string;
@@ -944,6 +1020,7 @@ export async function apiRegisterGuide(params: {
   avatar?: string;
   place_ids?: string[];
   license_expiry_date: string; // Y-m-d, must be in the future
+  birth_date: string; // Y-m-d; 25 to 55 years (src/lib/age.ts)
 }): Promise<ApiResponse> {
   const newGuide: GuideRecord = {
     license_number: params.license_number,
@@ -988,6 +1065,7 @@ export async function apiRegisterGuide(params: {
     speaks_french: Boolean(params.speaks_french),
     speaks_italian: Boolean(params.speaks_italian),
     place_ids: params.place_ids || [],
+    birth_date: params.birth_date,
     license_expiry_date: params.license_expiry_date,
   });
   if (!saved.ok) {
@@ -1425,3 +1503,41 @@ export async function apiDeleteAdmin(id: number): Promise<SaveResult<boolean>> {
 }
 
 
+
+/** «تجارب السياح»: photos and an optional comment on a trip, hotel, restaurant, mall or promotional ad. */
+export type ExperienceItemType = "daily" | "weekly" | "hotel" | "restaurant" | "mall" | "event";
+export type TouristExperience = {
+  experience_id: string; item_type: ExperienceItemType; item_id: string; item_name?: string | null; tourist_name: string;
+  comment_text: string | null; status: string; created_at: string; photos: string[]; mine?: boolean;
+};
+export async function apiGetExperiences(type: ExperienceItemType, id: string): Promise<TouristExperience[]> {
+  const res = await laravelRequest<TouristExperience[]>("GET", `/experiences?type=${type}&id=${encodeURIComponent(id)}`);
+  return res.ok && Array.isArray(res.data) ? res.data : [];
+}
+export async function apiGetAllExperiences(): Promise<TouristExperience[]> {
+  const res = await laravelRequest<TouristExperience[]>("GET", "/experiences?all=1");
+  return res.ok && Array.isArray(res.data) ? res.data : [];
+}
+export async function apiAddExperience(body: { type: ExperienceItemType; item_id: string; comment_text?: string; photos: string[] }): Promise<{ ok: boolean; message?: string; error?: string }> {
+  const res = await laravelRequest<any>("POST", "/experiences", body, 90000);
+  return res.ok ? { ok: true, message: res.body?.message } : { ok: false, error: res.error || "تعذر نشر التجربة" };
+}
+export async function apiSetExperienceStatus(id: string, status: "منشور" | "مخفي"): Promise<{ ok: boolean; message?: string; error?: string }> {
+  const res = await laravelRequest<any>("POST", `/experiences/${encodeURIComponent(id)}/status`, { status });
+  return res.ok ? { ok: true, message: res.body?.message } : { ok: false, error: res.error || "تعذر تغيير الحالة" };
+}
+
+/** «ماذا تأخذ معك»: souvenirs of the landmarks a trip visits (added by the admin). */
+export type Souvenir = { souvenir_id: string; place_id: string; souvenir_name: string; photo_url: string; status: string; place_name: string };
+export async function apiGetTripSouvenirs(tripType: "daily" | "weekly", tripId: string): Promise<Souvenir[]> {
+  const res = await laravelRequest<Souvenir[]>("GET", `/souvenirs?trip_type=${tripType}&trip_id=${encodeURIComponent(tripId)}`);
+  return res.ok && Array.isArray(res.data) ? res.data : [];
+}
+export async function apiGetAllSouvenirs(): Promise<Souvenir[]> {
+  const res = await laravelRequest<Souvenir[]>("GET", "/souvenirs?all=1");
+  return res.ok && Array.isArray(res.data) ? res.data : [];
+}
+export async function apiSaveSouvenir(body: Record<string, unknown>): Promise<{ ok: boolean; message?: string; error?: string }> {
+  const res = await laravelRequest<any>("POST", "/souvenirs", body, 60000);
+  return res.ok ? { ok: true, message: res.body?.message } : { ok: false, error: res.error || "تعذر الحفظ" };
+}

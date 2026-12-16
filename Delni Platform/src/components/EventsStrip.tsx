@@ -121,7 +121,7 @@ export function EventCard({ event, onOpen, className = "" }: { event: DelniEvent
                 </>
               )
             ) : (
-              <span className="text-slate-500 font-bold">{isAr ? "للتعريف، بدون تذاكر" : "No tickets needed"}</span>
+              <span className="text-slate-500 font-bold">{isAr ? "الدخول مجاني، بدون تذاكر" : "Free entry, no tickets"}</span>
             )}
           </span>
           <span className="h-9 px-3.5 rounded-full bg-[#0B1424] group-hover:bg-[#D96B27] text-white text-xs font-black inline-flex items-center gap-1 transition-colors">

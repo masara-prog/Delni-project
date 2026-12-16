@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Driver;
+use App\Models\EventOrganizer;
 use App\Models\Tourist;
 use App\Models\TourGuide;
 use App\Models\TransportationCompany;
@@ -22,6 +23,7 @@ class Actor
         TourGuide::class => ['guide', 'license_number'],
         TransportationCompany::class => ['transport', 'contract_number'],
         Driver::class => ['driver', 'driver_license_number'],
+        EventOrganizer::class => ['advertiser', 'organizer_id'],
     ];
 
     // The request field that carries each role's own id
@@ -30,6 +32,7 @@ class Actor
         'guide' => 'license_number',
         'transport' => 'contract_number',
         'driver' => 'driver_license_number',
+        'advertiser' => 'organizer_id',
     ];
 
     public static function user(): ?Model

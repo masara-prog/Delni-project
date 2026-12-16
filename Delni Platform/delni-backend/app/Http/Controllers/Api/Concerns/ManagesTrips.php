@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Concerns;
 
+use App\Models\Notification;
 use App\Support\Base64Image;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -455,6 +456,62 @@ trait ManagesTrips
                 "{$title} · المركبة {$plate}.",
                 '/dashboard/transport?tab=trips');
         }
+    }
+
+    /**
+     * The trip's route (its cities, in order) before and after this save, or null when it does not change
+     * (a new trip, a save that does not send the route, or the same cities in the same order).
+     */
+    private function routeChange(string $table, string $key, ?object $existing, ?array $newCities): ?array
+    {
+        if (!$existing || $newCities === null || !$this->hasRouteCityTable($table)) {
+            return null;
+        }
+        $old = DB::table($table)->where($key, $existing->{$key})->orderBy('city_order')->pluck('city_name')->all();
+        // A trip getting its first route is not a change anyone booked against
+        return ($old === [] || $old === $newCities) ? null : [$old, $newCities];
+    }
+
+    /**
+     * Tells the trip's guide, the driver of its vehicle and every tourist with a booking still to come that the route
+     * changed, with the admin's note on why. Returns how many accounts were told.
+     */
+    private function notifyRouteChange(string $kind, string $tripId, array $old, array $new, string $note): int
+    {
+        [$table, $key, $bookings, $label] = $kind === 'daily'
+            ? ['daily_trips', 'daily_trip_id', 'bookings_daily', 'الرحلة اليومية']
+            : ['multi_day_trips', 'weekly_trip_id', 'bookings_multi_day', 'الرحلة متعددة الأيام'];
+        $trip = DB::table($table)->where($key, $tripId)->first();
+        if (!$trip) {
+            return 0;
+        }
+        $path = fn (array $cities) => $cities ? implode(' ← ', $cities) : 'غير محدد';
+        $body = "تغيّر مسار {$label} «{$trip->trip_title}». المسار الجديد: {$path($new)} (كان: {$path($old)}). سبب التغيير: {$note}";
+        $stamp = now('Africa/Tripoli')->format('YmdHis');
+        $title = 'تم تغيير مسار الرحلة';
+        $before = Notification::count();
+
+        if ($trip->guide_license_number) {
+            $this->notify("route-change-guide-{$tripId}-{$stamp}", 'guide', $trip->guide_license_number, 'trip', $title, $body,
+                '/dashboard/guide?tab=assigned_trips');
+        }
+        if ($trip->vehicle_plate) {
+            $driver = DB::table('drivers')->where('assigned_vehicle_plate', $trip->vehicle_plate)->value('driver_license_number');
+            if ($driver) {
+                $this->notify("route-change-driver-{$tripId}-{$stamp}", 'driver', $driver, 'trip', $title, $body,
+                    '/dashboard/driver?tab=live_trip');
+            }
+        }
+        $today = now('Africa/Tripoli')->toDateString();
+        $tourists = DB::table($bookings)->where($key, $tripId)->where('booking_status', 'not like', 'ملغ%')
+            ->when($kind === 'daily', fn ($q) => $q->where(fn ($d) => $d->whereNull('trip_date')->orWhere('trip_date', '>=', $today)))
+            ->when($kind !== 'daily' && !empty($trip->end_date), fn ($q) => $q->whereRaw('? <= ?', [$today, substr((string) $trip->end_date, 0, 10)]))
+            ->distinct()->pluck('tourist_id');
+        foreach ($tourists as $touristId) {
+            $this->notify("route-change-{$tripId}-{$touristId}-{$stamp}", 'tourist', (string) $touristId, 'trip', $title, $body,
+                '/dashboard/tourist?tab=bookings');
+        }
+        return Notification::count() - $before;
     }
 
     // Cancelling a trip stops bookings and tells everyone involved; nothing is deleted

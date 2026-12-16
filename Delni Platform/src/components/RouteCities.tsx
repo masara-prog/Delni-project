@@ -131,3 +131,31 @@ export function RouteCitiesLine({ cities, isAr }: { cities: string[]; isAr: bool
     </div>
   );
 }
+
+/**
+ * Admin field under «خط سير الرحلة», shown once the route of a saved trip is changed: why it changed.
+ * The text goes into the notice sent to the trip's guide, its driver and every tourist with a booking still to come.
+ */
+export function RouteChangeNoteField({ value, onChange }: { value: string; onChange: (note: string) => void }) {
+  const short = value.trim().length > 0 && value.trim().length < 5;
+  return (
+    <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 space-y-2 text-right">
+      <label htmlFor="route-change-note" className="flex items-center gap-2 text-xs font-black text-amber-900">
+        <Route className="w-4 h-4" aria-hidden="true" />
+        سبب تغيير مسار الرحلة <span className="text-red-600">*</span>
+      </label>
+      <textarea
+        id="route-change-note"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        rows={2}
+        maxLength={500}
+        placeholder="مثال: إغلاق الطريق الساحلي للصيانة، فتمر الرحلة عبر غريان بدلاً من الخمس."
+        className={`w-full rounded-xl border bg-white px-3 py-2 text-xs leading-relaxed outline-none focus:ring-2 focus:ring-amber-300 ${short ? "border-red-300" : "border-amber-200"}`}
+      />
+      <p className="text-[11px] text-amber-800 leading-relaxed">
+        عند الحفظ يصل إشعار «تم تغيير مسار الرحلة» مع هذا السبب إلى مرشد الرحلة وسائقها وكل سائح لديه حجز قادم.
+      </p>
+    </div>
+  );
+}

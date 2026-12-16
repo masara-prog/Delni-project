@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
+import '../../core/my_location.dart';
+import '../../core/nearby.dart';
 import '../../models.dart';
 import '../../widgets/offer_ads.dart';
 import 'detail_screens.dart';
@@ -67,26 +69,6 @@ List<OfferAdItem> restaurantAds(BuildContext context, List<Restaurant>? restaura
       ),
 ];
 
-List<OfferAdItem> mallAds(BuildContext context, List<Mall>? malls) => [
-  for (final m in malls ?? <Mall>[])
-    if (m.discountPercentage > 0)
-      OfferAdItem(
-        key: 'mall-${m.id}',
-        icon: Icons.local_mall_rounded,
-        kindAr: 'خصم مول',
-        kindEn: 'Mall deal',
-        title: m.name,
-        subtitle: m.city,
-        image: m.imageUrl,
-        discount: m.discountPercentage,
-        detail:
-            m.openingTime.isNotEmpty && m.closingTime.isNotEmpty
-                ? context.tr('يفتح ${m.openingTime} – ${m.closingTime}', 'Open ${m.openingTime} – ${m.closingTime}')
-                : '',
-        page: () => MallDetailsScreen(mall: m),
-      ),
-];
-
 List<OfferAdItem> eventAds(BuildContext context, List<DelniEvent>? events) => [
   for (final e in events ?? <DelniEvent>[])
     if (e.discount > 0)
@@ -104,6 +86,56 @@ List<OfferAdItem> eventAds(BuildContext context, List<DelniEvent>? events) => [
       ),
 ];
 
+/// Places near the tourist (device location or picked city), within 50 km, nearest first: hotels, restaurants and/or
+/// malls, as promotional ads. Same as the platform: nearby places are promoted, not listed inside a place's details.
+List<OfferAdItem> nearbyAds(BuildContext context, CatalogStore c, Set<String> kinds) {
+  final me = MyLocation.instance;
+  final origin = me.state == LocState.ready ? me.at : null;
+  if (origin == null) return const [];
+  final isAr = Directionality.of(context) == TextDirection.rtl;
+  final found = <(double, OfferAdItem)>[];
+  void add(String kind, String id, String name, String image, int discount, String maps, String city, IconData icon, String ar, String en, Widget Function() page) {
+    final pos = placePosition(maps, city);
+    if (pos == null) return;
+    final km = distanceKm(origin, pos.at);
+    if (km > 50) return;
+    found.add((
+      km,
+      OfferAdItem(
+        key: 'me-$kind-$id',
+        icon: icon,
+        kindAr: ar,
+        kindEn: en,
+        title: name,
+        subtitle: context.tr('${formatDistance(km, pos.approx || me.approx, true)} منك', '${formatDistance(km, pos.approx || me.approx, isAr)} from you'),
+        near: true,
+        image: image,
+        discount: discount,
+        page: page,
+      ),
+    ));
+  }
+
+  if (kinds.contains('hotel')) {
+    for (final h in c.hotels ?? <Hotel>[]) {
+      add('hotel', h.id, h.name, h.imageUrl, h.discountPercentage, h.mapsUrl, h.city, Icons.hotel_rounded, 'فندق قريب منك', 'Hotel near you', () => HotelDetailsScreen(hotel: h));
+    }
+  }
+  if (kinds.contains('restaurant')) {
+    for (final r in c.restaurants ?? <Restaurant>[]) {
+      add('restaurant', r.id, r.name, r.imageUrl, r.discountPercentage, r.mapsUrl, r.city, Icons.restaurant_rounded, 'مطعم قريب منك', 'Dining near you',
+          () => RestaurantDetailsScreen(restaurant: r));
+    }
+  }
+  if (kinds.contains('mall')) {
+    for (final m in c.malls ?? <Mall>[]) {
+      add('mall', m.id, m.name, m.imageUrl, 0, m.mapsUrl, m.city, Icons.local_mall_rounded, 'مول قريب منك', 'Mall near you', () => MallDetailsScreen(mall: m));
+    }
+  }
+  found.sort((a, b) => a.$1.compareTo(b.$1));
+  return found.take(8).map((e) => e.$2).toList();
+}
+
 /// The ads at the bottom of the tourist's screens: the home tab shows every discount; each Explore section shows its
 /// own kind (trips, hotels, restaurants, malls); the other tabs show none.
 class ShellOfferAds extends StatelessWidget {
@@ -113,7 +145,7 @@ class ShellOfferAds extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([state.touristTab, state.exploreSection, state.catalog]),
+      listenable: Listenable.merge([state.touristTab, state.exploreSection, state.catalog, MyLocation.instance]),
       builder: (context, _) {
         final c = state.catalog;
         final tab = state.touristTab.value;
@@ -127,15 +159,14 @@ class ShellOfferAds extends StatelessWidget {
             ...eventAds(context, c.events),
             ...hotelAds(context, c.hotels),
             ...restaurantAds(context, c.restaurants),
-            ...mallAds(context, c.malls),
           ];
         } else if (tab == 1) {
           where = 'explore-$section';
           items = switch (section) {
             0 => tripAds(context, c.trips),
             2 => hotelAds(context, c.hotels),
-            3 => restaurantAds(context, c.restaurants),
-            4 => mallAds(context, c.malls),
+            3 => [...restaurantAds(context, c.restaurants), ...nearbyAds(context, c, {'hotel', 'mall'})],
+            4 => nearbyAds(context, c, {'hotel', 'restaurant'}),
             _ => const <OfferAdItem>[],
           };
         } else {

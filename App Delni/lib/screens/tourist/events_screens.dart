@@ -14,6 +14,7 @@ import '../../widgets/slideshow.dart';
 import 'trip_details_screen.dart';
 import '../shared/login_prompt.dart';
 import 'detail_widgets.dart';
+import 'extras.dart';
 import '../../widgets/discount_tag.dart';
 
 /* Promotions and events approved by the admin, and their tickets (paid in cash at the entrance). */
@@ -593,11 +594,14 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                     DetailSection(title: context.tr('عن الفعالية', 'About')),
                     ExpandableText(e.description),
                   ],
+                  const SizedBox(height: Gap.lg),
+                  if (e.discount > 0) ...[DiscountPassButton(kind: 'event', id: e.id, discount: e.discount), const SizedBox(height: Gap.md)],
+                  ExperiencesTile(type: 'event', id: e.id, title: e.title),
                   DetailSection(title: e.sellsTickets ? context.tr('احجز تذكرتك', 'Book tickets') : context.tr('الحضور', 'Attending')),
                   if (!e.sellsTickets)
                     Text(
-                      context.tr('لا تُباع تذاكر هذه الفعالية عبر دلّني. اتصل بالجهة المنظمة للاستفسار${e.discount > 0 ? '، واذكر أنك من رواد دلّني للحصول على الخصم' : ''}.',
-                          'Tickets are not sold through Delni. Call the organiser${e.discount > 0 ? ' and mention Delni for the discount' : ''}.'),
+                      context.tr('الدخول مجاني، ولا يحتاج إلى تذاكر. للاستفسار اتصل بالجهة المنظمة.',
+                          'Entry is free and needs no tickets. Call the organiser for any questions.'),
                       style: AppText.bodyMuted.copyWith(height: 1.6),
                     )
                   else

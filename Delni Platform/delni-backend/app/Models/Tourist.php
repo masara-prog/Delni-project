@@ -22,6 +22,7 @@ class Tourist extends Model
         'phone_number',
         'password',
         'account_status',
+        'birth_date',
         'created_at',
     ];
 

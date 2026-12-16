@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'models.dart';
+import 'models_extra.dart';
 
 /// Result of a write operation against the Laravel API.
 class ApiResult {
@@ -397,6 +398,7 @@ class ApiService {
     required String phone,
     String? newPassword,
     String? currentPassword,
+    String? birthDate,
   }) async {
     if (!_isTourist) {
       return ApiResult(false, _m('يجب تسجيل الدخول بحساب سائح', 'Sign in with a tourist account'));
@@ -406,12 +408,13 @@ class ApiService {
       'full_name': fullName.trim(),
       'email': email.trim().toLowerCase(),
       'phone_number': phone.trim(),
+      if (birthDate != null && birthDate.isNotEmpty) 'birth_date': birthDate,
       if (newPassword != null && newPassword.isNotEmpty) 'password': newPassword,
       // the server asks for the current password before it changes it
       if (newPassword != null && newPassword.isNotEmpty) 'current_password': currentPassword ?? '',
     });
     if (result.success) {
-      currentSession = currentSession!.copyWith(name: fullName.trim(), email: email.trim().toLowerCase(), phone: phone.trim());
+      currentSession = currentSession!.copyWith(name: fullName.trim(), email: email.trim().toLowerCase(), phone: phone.trim(), birthDate: birthDate);
     }
     return result;
   }
@@ -528,11 +531,12 @@ class ApiService {
         final user = jMap(data['user']);
         final session = UserSession(
           role: role,
-          name: jPick(user, ['full_name', 'name']),
+          name: jPick(user, ['full_name', 'name', 'organizer_name']),
           email: jStr(user['email']).isNotEmpty ? jStr(user['email']) : login.trim(),
-          phone: jStr(user['phone_number']),
-          identifier: jPick(user, ['tourist_id', 'license_number', 'driver_license_number']),
+          phone: jPick(user, ['phone_number', 'contact_phone']),
+          identifier: role == 'advertiser' ? jStr(user['organizer_id']) : jPick(user, ['tourist_id', 'license_number', 'driver_license_number']),
           token: data['token'],
+          birthDate: jStr(user['birth_date']).length >= 10 ? jStr(user['birth_date']).substring(0, 10) : '',
         );
         currentSession = session;
         return AuthResult(success: true, message: _m('تم تسجيل الدخول بنجاح', 'Signed in'), session: session);
@@ -587,6 +591,7 @@ class ApiService {
     required String phone,
     required String passportNumber,
     required String password,
+    required String birthDate,
   }) async {
     try {
       if (!isConnectedToLiveDb) {
@@ -605,6 +610,7 @@ class ApiService {
           'email': email.trim().toLowerCase(),
           'phone_number': phone.trim(),
           'password': password,
+          'birth_date': birthDate,
         }),
       ).timeout(const Duration(seconds: 8));
 
@@ -617,6 +623,7 @@ class ApiService {
           phone: phone.trim(),
           identifier: touristId,
           token: data['token'],
+          birthDate: birthDate,
         );
         currentSession = session;
         return AuthResult(success: true, message: await _tr(jStr(data['message'])), session: session);
@@ -632,6 +639,7 @@ class ApiService {
     required String fullName,
     required String licenseNumber,
     required String licenseExpiryDate,
+    required String birthDate,
     required String phone,
     required String email,
     required String password,
@@ -661,6 +669,7 @@ class ApiService {
         body: json.encode({
           'license_number': licenseNumber.trim().toUpperCase(),
           'license_expiry_date': licenseExpiryDate,
+          'birth_date': birthDate,
           'full_name': fullName.trim(),
           'phone_number': phone.trim(),
           'email': email.trim().toLowerCase(),
@@ -690,6 +699,111 @@ class ApiService {
   }
 
   /// Ends the session on the server too (POST /auth/logout expires the token), then forgets it locally.
+  // --- Beaches, handicrafts, experiences, souvenirs, discount pass ---
+  static Future<List<ExploreEntry>?> fetchBeaches() => _getList('/beaches', ExploreEntry.beach);
+  static Future<List<ExploreEntry>?> fetchHandicrafts() => _getList('/handicrafts', ExploreEntry.craft);
+
+  /// type: daily / weekly / hotel / restaurant / mall / event
+  static Future<List<TouristExperience>?> fetchExperiences(String type, String id) =>
+      _getList('/experiences?type=$type&id=${Uri.encodeComponent(id)}', TouristExperience.fromJson, auth: true);
+
+  /// Photos as data URLs (data:image/jpeg;base64,...); the comment is optional. Longer timeout: photos are uploaded.
+  static Future<ApiResult> addExperience({required String type, required String itemId, String comment = '', List<String> photos = const []}) async {
+    if (!_isTourist) return ApiResult(false, _m('سجّل الدخول بحساب سائح لمشاركة تجربتك', 'Sign in as a tourist to share your experience'));
+    try {
+      final res = await http
+          .post(Uri.parse('$baseUrl/experiences'), headers: _authHeaders(),
+              body: json.encode({'type': type, 'item_id': itemId, if (comment.trim().isNotEmpty) 'comment_text': comment.trim(), 'photos': photos}))
+          .timeout(const Duration(seconds: 90));
+      if (res.statusCode == 200 || res.statusCode == 201) {
+        return ApiResult(true, await _tr(jStr(jMap(json.decode(res.body))['message'])));
+      }
+      return ApiResult(false, await _tr(_errorMessage(res)));
+    } catch (_) {
+      return ApiResult(false, _offlineMessage);
+    }
+  }
+
+  static Future<List<Souvenir>?> fetchTripSouvenirs(String tripType, String tripId) =>
+      _getList('/souvenirs?trip_type=$tripType&trip_id=${Uri.encodeComponent(tripId)}', Souvenir.fromJson);
+
+  /// kind: hotel / restaurant / event. Signed-in tourists only.
+  static Future<({DiscountPass? pass, String error})> issueDiscountPass(String kind, String id) async {
+    if (!_isTourist) return (pass: null, error: _m('سجّل الدخول بحساب سائح للحصول على بطاقة الخصم', 'Sign in as a tourist to get the discount pass'));
+    try {
+      final res = await http
+          .post(Uri.parse('$baseUrl/discount-pass'), headers: _authHeaders(), body: json.encode({'kind': kind, 'id': id}))
+          .timeout(const Duration(seconds: 12));
+      if (res.statusCode == 200 || res.statusCode == 201) {
+        return (pass: DiscountPass.fromJson(jMap(jMap(json.decode(res.body))['data'])), error: '');
+      }
+      return (pass: null, error: await _tr(_errorMessage(res)));
+    } catch (_) {
+      return (pass: null, error: _offlineMessage);
+    }
+  }
+
+  // --- Advertiser («شريك إعلاني»): an organiser account that only sends promotional ads for review ---
+  static Future<AuthResult> registerAdvertiser({
+    required String organizerName,
+    required String organizerType,
+    required String contactPerson,
+    required String phone,
+    required String email,
+    String licenseNumber = '',
+    required String password,
+  }) async {
+    try {
+      final res = await http
+          .post(Uri.parse('$baseUrl/auth/register/advertiser'),
+              headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+              body: json.encode({
+                'organizer_name': organizerName.trim(),
+                'organizer_type': organizerType,
+                'contact_person': contactPerson.trim(),
+                'contact_phone': phone,
+                'email': email.trim().toLowerCase(),
+                if (licenseNumber.trim().isNotEmpty) 'license_number': licenseNumber.trim(),
+                'password': password.trim(),
+              }))
+          .timeout(const Duration(seconds: 15));
+      final dynamic data = json.decode(res.body);
+      if ((res.statusCode == 200 || res.statusCode == 201) && data is Map && data['status'] == 'success') {
+        final user = jMap(data['user']);
+        final session = UserSession(
+          role: 'advertiser',
+          name: jStr(user['organizer_name']),
+          email: jStr(user['email']),
+          phone: jStr(user['contact_phone']),
+          identifier: jStr(user['organizer_id']),
+          token: jStr(data['token']),
+        );
+        currentSession = session;
+        return AuthResult(success: true, message: await _tr(jStr(data['message'])), session: session);
+      }
+      return AuthResult(success: false, message: await _tr(_errorMessage(res)));
+    } catch (_) {
+      return AuthResult(success: false, message: _offlineMessage);
+    }
+  }
+
+  static Future<List<AdvertiserAd>?> fetchMyAds() => _getList('/my/events', AdvertiserAd.fromJson, auth: true);
+
+  /// The ad form (without the organiser part, which the server takes from the account). Images as data URLs.
+  static Future<ApiResult> createAdvertiserAd(Map<String, dynamic> body) async {
+    try {
+      final res = await http
+          .post(Uri.parse('$baseUrl/my/events'), headers: _authHeaders(), body: json.encode(body))
+          .timeout(const Duration(seconds: 90));
+      if (res.statusCode == 200 || res.statusCode == 201) {
+        return ApiResult(true, await _tr(jStr(jMap(json.decode(res.body))['message'])));
+      }
+      return ApiResult(false, await _tr(_errorMessage(res)));
+    } catch (_) {
+      return ApiResult(false, _offlineMessage);
+    }
+  }
+
   static Future<void> logout() async {
     final session = currentSession;
     currentSession = null;

@@ -6,6 +6,7 @@ import { Footer } from "@/components/Footer";
 import { useLanguage } from "@/lib/i18n";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { RestaurantDetailsModal } from "@/components/RestaurantDetailsModal";
+import { NearbyPromoAds } from "@/components/NearbyPromoAds";
 import { apiGetRestaurants } from "@/lib/api";
 import { Search, MapPin, X, UtensilsCrossed, Clock, Heart, Phone, ChevronLeft, SearchX, ArrowUpDown, LocateFixed, BadgePercent, Star, Loader2 } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
@@ -898,9 +899,10 @@ function RestaurantsPage() {
     });
   }, [restaurants, city, selectedCategory, searchQuery, onlyDiscount]);
 
-  // The tourist's position is asked for only when the order or a filter needs it
+  // The tourist's position is asked for once a category is open (for the nearby ads); the list uses it only when the
+  // order or a filter needs it
   const wantsLocation = !!selectedCategory && (sortBy === "near" || onlyNearMe);
-  const nearby = useNearby(wantsLocation);
+  const nearby = useNearby(!!selectedCategory);
   const origin = wantsLocation && nearby.status === "ready" ? nearby.origin : null;
   const near = useMemo(
     () => orderByDistance(matching, (r) => String(r.id), (r) => ({ mapsUrl: r.mapsQuery, city: r.city }), origin, false),
@@ -1459,11 +1461,10 @@ function RestaurantsPage() {
         restaurant={selectedRest}
         open={Boolean(selectedRest)}
         onClose={() => setSelectedRest(null)}
-        onOpenNearby={(id) => {
-          const found = restaurants.find((r) => String(r.id) === id);
-          if (found) setSelectedRest(found);
-        }}
       />
+
+      {/* Hotels and malls near the tourist, as a rotating promotion */}
+      <NearbyPromoAds page="restaurant" origin={nearby.status === "ready" ? nearby.origin : null} isAr={isAr} />
 
 
       <Footer />

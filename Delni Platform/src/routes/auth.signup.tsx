@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Logo } from "@/components/Logo";
 import heroImg from "@/assets/hero-leptis.jpg";
@@ -10,8 +10,9 @@ import destAcacus from "@/assets/dest-acacus.jpg";
 import destTripoli from "@/assets/dest-tripoli.jpg";
 import { BackHome } from "@/components/BackHome";
 import { useLanguage } from "@/lib/i18n";
-import { MapPin, Award, FileText, Check, Clock, Camera, DollarSign, X, Trash2, Plus, User, Phone, Mail, Lock, Shield, Sparkles, UploadCloud, ChevronLeft, ChevronRight, Compass } from "lucide-react";
-import { apiRegisterTourist, apiRegisterGuide, LARAVEL_API_URL } from "@/lib/api";
+import { MapPin, Award, FileText, Check, Clock, Camera, DollarSign, X, Trash2, Plus, User, Phone, Mail, Lock, Shield, Sparkles, UploadCloud, ChevronLeft, ChevronRight, Compass, CalendarDays, Megaphone, Building2 } from "lucide-react";
+import { apiRegisterTourist, apiRegisterGuide, apiRegisterAdvertiser, LARAVEL_API_URL } from "@/lib/api";
+import { ageFrom, guideAgeProblem, touristAgeProblem, yearsLabel, GUIDE_MAX_AGE, GUIDE_MIN_AGE, TOURIST_MAX_AGE, TOURIST_MIN_AGE } from "@/lib/age";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
 
 import { AppIcon } from "@/components/AppIcon";
@@ -25,7 +26,18 @@ export const Route = createFileRoute("/auth/signup")({
   component: SignupPage,
 });
 
-type Role = "tourist" | "guide";
+type Role = "tourist" | "guide" | "advertiser";
+
+// The organiser types of the promotional ad form (EventForm / EventController)
+const ORGANIZER_TYPES = ["شركة خاصة", "جهة حكومية", "جمعية أهلية", "فرد"];
+
+// Latest and earliest birth dates the date picker offers for an age range
+const birthBound = (years: number, end = false) => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - years - (end ? 1 : 0));
+  if (end) d.setDate(d.getDate() + 1);
+  return d.toLocaleDateString("en-CA");
+};
 
 // Photos beside the login and signup forms; they change by themselves
 const LANDMARK_SLIDES = [
@@ -49,7 +61,16 @@ const WEEKDAYS = [
 
 function SignupPage() {
   const { dir } = useLanguage();
-  const [role, setRole] = useState<Role>("tourist");
+  const navigate = useNavigate();
+  const [role, setRole] = useState<Role>(() => {
+    if (typeof window === "undefined") return "tourist";
+    const r = new URLSearchParams(window.location.search).get("role");
+    return r === "guide" || r === "advertiser" ? r : "tourist";
+  });
+  // Advertiser (شريك إعلاني): the organiser data of the promotional ad form, plus the sign-in email and password
+  const initialAdvertiserState = { organizerName: "", organizerType: "", contactPerson: "", phone: "", email: "", licenseNumber: "", password: "" };
+  const [advertiser, setAdvertiser] = useState(initialAdvertiserState);
+  const [advertiserSending, setAdvertiserSending] = useState(false);
   const [guideStep, setGuideStep] = useState<1 | 2>(1);
   const [submitted, setSubmitted] = useState<null | "tourist" | "guide">(null);
   const [errorMsg, setErrorMsg] = useState("");
@@ -63,7 +84,7 @@ function SignupPage() {
   const currentSlide = LANDMARK_SLIDES[slideIdx];
 
   // Tourist fields
-  const initialTouristState = { fullName: "", phone: "", passport: "", email: "", password: "" };
+  const initialTouristState = { fullName: "", phone: "", passport: "", email: "", password: "", birthDate: "" };
   const [tourist, setTourist] = useState(initialTouristState);
 
   // Landmarks registered on the platform (the guide's workplaces are chosen from these only)
@@ -101,6 +122,7 @@ function SignupPage() {
     licenseExpiry: "",
     certDataUrls: [] as string[],
     approvalStatus: "بانتظار الاعتماد والتوثيق من الإدارة",
+    birthDate: "",
   };
   const [guide, setGuide] = useState(initialGuideState);
   // Expiry dates must be in the future: the date pickers start from tomorrow
@@ -192,6 +214,11 @@ function SignupPage() {
       setErrorMsg("كلمة المرور يجب أن لا تقل عن 8 خانات للحفاظ على أمان حسابك.");
       return false;
     }
+    const ageProblem = touristAgeProblem(tourist.birthDate);
+    if (ageProblem) {
+      setErrorMsg(ageProblem);
+      return false;
+    }
     return true;
   };
 
@@ -225,6 +252,11 @@ function SignupPage() {
     }
     if (exp > 40) {
       setErrorMsg("سنوات الخبرة لا يمكن أن تتجاوز 40 سنة.");
+      return false;
+    }
+    const guideAge = guideAgeProblem(guide.birthDate);
+    if (guideAge) {
+      setErrorMsg(guideAge);
       return false;
     }
     if (!guide.bio.trim() || guide.bio.trim().length < 15) {
@@ -360,6 +392,7 @@ function SignupPage() {
   const roles = [
     { id: "tourist" as const, label: "سائح", desc: "استكشاف وحجز الرحلات", emoji: <AppIcon name="luggage" /> },
     { id: "guide" as const, label: "مرشد سياحي", desc: "تقديم وإدارة الجولات", emoji: <AppIcon name="map" /> },
+    { id: "advertiser" as const, label: "شريك إعلاني", desc: "انشر عروضك وفعالياتك", emoji: <Megaphone className="w-6 h-6 text-[#D96B27]" aria-hidden="true" /> },
   ];
 
   return (
@@ -465,7 +498,7 @@ function SignupPage() {
 
             {/* Account Role Selector */}
             {!submitted && (
-              <div className="grid grid-cols-2 gap-3 mb-5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
                 {roles.map((r) => {
                   const isSelected = role === r.id;
                   return (
@@ -580,6 +613,58 @@ function SignupPage() {
                   </div>
                 )}
               </div>
+            ) : role === "advertiser" ? (
+            <form
+              className="space-y-3.5 text-right"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setErrorMsg("");
+                const a = advertiser;
+                if (a.organizerName.trim().length < 2) return setErrorMsg("اكتب اسم الجهة.");
+                if (!a.organizerType) return setErrorMsg("اختر نوع الجهة.");
+                if (!/^[\p{L}\s.\-]{3,}$/u.test(a.contactPerson.trim())) return setErrorMsg("اكتب اسم المسؤول بالحروف (3 أحرف على الأقل).");
+                if (!/^(09\d{8}|0[1-8]\d{7,8})$/.test(a.phone.trim())) return setErrorMsg("رقم الهاتف غير صحيح. مثال: 0912345678 أو 0213330044");
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email.trim())) return setErrorMsg("يرجى إدخال بريد إلكتروني صحيح للجهة.");
+                if (a.password.length < 8) return setErrorMsg("كلمة المرور يجب أن لا تقل عن 8 خانات.");
+                setAdvertiserSending(true);
+                const res = await apiRegisterAdvertiser({
+                  organizer_name: a.organizerName.trim(), organizer_type: a.organizerType, contact_person: a.contactPerson.trim(),
+                  contact_phone: a.phone.trim(), email: a.email, license_number: a.licenseNumber.trim() || undefined, password: a.password,
+                });
+                setAdvertiserSending(false);
+                if (res.status !== "success") return setErrorMsg(res.message || "تعذر إنشاء الحساب");
+                setAdvertiser(initialAdvertiserState);
+                navigate({ to: "/dashboard/advertiser", replace: true });
+              }}
+            >
+              <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold leading-relaxed flex gap-2">
+                <Megaphone className="w-4 h-4 shrink-0 mt-0.5 text-[#D96B27]" aria-hidden="true" />
+                <span>حساب الشريك الإعلاني مخصّص لإضافة الإعلانات الترويجية (معارض، مهرجانات، حفلات، متاحف…). تُراجع إدارة دلّني كل إعلان قبل نشره للسياح. اسم الجهة ورقم الهاتف فقط يظهران للزوار.</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field label="اسم الجهة" value={advertiser.organizerName} onChange={(v) => setAdvertiser({ ...advertiser, organizerName: v })} onKeyDown={handleEnterKeyNext} placeholder="مثال: شركة الواحة للفعاليات" required icon={Building2} />
+                <div className="text-right">
+                  <label className="text-xs font-bold text-[#0F172A] mb-1.5 flex items-center gap-1.5">
+                    <Shield className="w-3.5 h-3.5 text-[#D96B27]" /><span>نوع الجهة</span><span className="text-red-500 font-black">*</span>
+                  </label>
+                  <select value={advertiser.organizerType} onChange={(e) => setAdvertiser({ ...advertiser, organizerType: e.target.value })} required
+                    className="w-full h-10 sm:h-11 px-3 rounded-xl border border-[#E2E8F0] bg-white text-xs sm:text-sm font-semibold outline-none focus:border-[#0B4F57] cursor-pointer">
+                    <option value="">اختر</option>
+                    {ORGANIZER_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+                <Field label="اسم المسؤول" value={advertiser.contactPerson} onChange={(v) => setAdvertiser({ ...advertiser, contactPerson: v })} onKeyDown={handleEnterKeyNext} placeholder="علي محمد" required icon={User} />
+                <Field label="رقم الهاتف" type="tel" value={advertiser.phone} onChange={(v) => setAdvertiser({ ...advertiser, phone: onlyPhoneDigits(v) })} onKeyDown={handleEnterKeyNext} placeholder="09xxxxxxxx" required icon={Phone} />
+                <Field label="البريد الإلكتروني (للدخول)" type="email" value={advertiser.email} onChange={(v) => setAdvertiser({ ...advertiser, email: v })} onKeyDown={handleEnterKeyNext} placeholder="info@company.ly" required icon={Mail} />
+                <Field label="رقم الترخيص أو السجل التجاري" value={advertiser.licenseNumber} onChange={(v) => setAdvertiser({ ...advertiser, licenseNumber: v })} onKeyDown={handleEnterKeyNext} placeholder="اختياري" icon={FileText} />
+              </div>
+              <Field label="كلمة المرور" type="password" value={advertiser.password} onChange={(v) => setAdvertiser({ ...advertiser, password: v })} onKeyDown={handleEnterKeyNext} placeholder="٨ أحرف على الأقل" required icon={Lock} />
+              <button type="submit" disabled={advertiserSending}
+                className="w-full h-12 rounded-2xl bg-[#D96B27] hover:bg-[#C2581A] disabled:opacity-60 text-white font-black text-sm sm:text-base shadow-lg hover:-translate-y-0.5 transition cursor-pointer mt-2 flex items-center justify-center gap-2">
+                <span>{advertiserSending ? "جارٍ إنشاء الحساب…" : "إنشاء حساب الشريك الإعلاني"}</span>
+                <span className="text-lg">←</span>
+              </button>
+            </form>
             ) : role === "tourist" ? (
             <form className="space-y-3.5 text-right" onSubmit={async (e) => {
               e.preventDefault();
@@ -593,6 +678,7 @@ function SignupPage() {
                   phone_number: tourist.phone,
                   email: tourist.email,
                   password: tourist.password,
+                  birth_date: tourist.birthDate,
                 });
                 if (res && (res.status === "success" || res.token)) {
                   setTourist(initialTouristState);
@@ -634,6 +720,14 @@ function SignupPage() {
                   icon={Shield}
                 />
               </div>
+              <BirthDateField
+                value={tourist.birthDate}
+                onChange={(v) => setTourist({ ...tourist, birthDate: v })}
+                min={birthBound(TOURIST_MAX_AGE, true)}
+                max={birthBound(TOURIST_MIN_AGE)}
+                problem={tourist.birthDate ? touristAgeProblem(tourist.birthDate) : null}
+                hint={`التسجيل متاح من ${TOURIST_MIN_AGE} إلى ${TOURIST_MAX_AGE} سنة.`}
+              />
               <Field
                 label="البريد الإلكتروني"
                 type="email"
@@ -816,6 +910,15 @@ function SignupPage() {
                     />
                   </div>
 
+                  <BirthDateField
+                    value={guide.birthDate}
+                    onChange={(v) => setGuide({ ...guide, birthDate: v })}
+                    min={birthBound(GUIDE_MAX_AGE, true)}
+                    max={birthBound(GUIDE_MIN_AGE)}
+                    problem={guide.birthDate ? guideAgeProblem(guide.birthDate) : null}
+                    hint={`يقبل التسجيل كمرشد من ${GUIDE_MIN_AGE} إلى ${GUIDE_MAX_AGE} سنة، ويُقيَّد الحساب بعد تجاوز ${GUIDE_MAX_AGE} سنة.`}
+                  />
+
                   {/* 2-Column: Daily Rate (Cost) + Years of Experience */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Field
@@ -926,6 +1029,7 @@ function SignupPage() {
                         bio: guide.bio,
                         place_ids: guide.placeIds,
                         license_expiry_date: guide.licenseExpiry,
+                        birth_date: guide.birthDate,
                         working_days: JSON.stringify(guide.workingDays),
                         speaks_english: guide.speaksEnglish,
                         speaks_french: guide.speaksFrench,
@@ -1293,6 +1397,30 @@ function SignupPage() {
 // Same input rules as the mobile app: a Libyan mobile is 10 digits; a passport / national ID is 6-10 letters and digits
 const onlyPhoneDigits = (v: string) => v.replace(/\D/g, "").slice(0, 10);
 const idChars = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
+
+/** Birth date with the age worked out under it, and the reason when the age is outside the allowed range. */
+function BirthDateField({ value, onChange, min, max, problem, hint }: {
+  value: string; onChange: (v: string) => void; min: string; max: string; problem: string | null; hint: string;
+}) {
+  const age = ageFrom(value);
+  return (
+    <div className="text-right">
+      <label className="text-xs font-bold text-[#0F172A] mb-1.5 flex items-center gap-1.5">
+        <CalendarDays className="w-3.5 h-3.5 text-[#D96B27]" />
+        <span>تاريخ الميلاد</span>
+        <span className="text-red-500 font-black">*</span>
+      </label>
+      <div className={`flex items-center rounded-xl border bg-white overflow-hidden shadow-xs focus-within:ring-2 transition ${problem ? "border-red-400 focus-within:ring-red-200" : "border-[#E2E8F0] focus-within:border-[#0B4F57] focus-within:ring-[#0B4F57]/15"}`}>
+        <input type="date" value={value} min={min} max={max} required onChange={(e) => onChange(e.target.value)}
+          className="flex-1 h-10 sm:h-11 px-3.5 bg-transparent outline-none text-xs sm:text-sm font-semibold text-[#0F172A] text-right" />
+        {age !== null && (
+          <span className={`px-3 text-[11px] font-black whitespace-nowrap ${problem ? "text-red-600" : "text-emerald-700"}`}>العمر: {yearsLabel(age)}</span>
+        )}
+      </div>
+      {problem ? <div className="text-[11px] text-red-600 font-bold mt-1">{problem}</div> : <div className="text-[11px] text-[#64748B] font-medium mt-1">{hint}</div>}
+    </div>
+  );
+}
 
 function Field({
   label,

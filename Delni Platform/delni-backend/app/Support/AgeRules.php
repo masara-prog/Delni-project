@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Notification;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Ages on Delni, worked out from the birth date (tourists.birth_date, tour_guides.birth_date):
+ *  - a tourist registers from 16 to 80; from 70 the platform shows a friendly caution before booking a trip;
+ *  - a guide registers from 25 to 55. A verified guide who passes 55 (turns 56) is told WARN_DAYS before,
+ *    then restricted («موقوف», age_suspended_at), and the admin is told. Nothing is deleted.
+ * The guide check runs from the scheduler (daily) and, at most once an hour, when notifications are loaded.
+ */
+class AgeRules
+{
+    public const TOURIST_MIN = 16;
+    public const TOURIST_MAX = 80;
+    public const TOURIST_CAUTION_FROM = 70;
+    public const GUIDE_MIN = 25;
+    public const GUIDE_MAX = 55;
+    private const WARN_DAYS = 30;
+
+    public static function ageOn(string $birthDate, ?Carbon $on = null): int
+    {
+        // Carbon 3 returns a fraction: the completed years are the whole part
+        return (int) floor(abs(Carbon::parse($birthDate)->diffInYears(($on ?? now('Africa/Tripoli'))->copy()->startOfDay())));
+    }
+
+    /** Arabic reason the birth date is refused, or null when it is accepted. */
+    public static function touristProblem(string $birthDate): ?string
+    {
+        $age = self::ageOn($birthDate);
+        if ($age < self::TOURIST_MIN) {
+            return 'عذراً، التسجيل في منصة «دلّني» متاح لمن أتمّ ' . self::TOURIST_MIN . ' سنة فأكثر. نتطلع لاستقبالك عند بلوغك السن المناسب.';
+        }
+        if ($age > self::TOURIST_MAX) {
+            return 'عذراً، التسجيل متاح حتى عمر ' . self::TOURIST_MAX . ' سنة حرصاً على سلامتكم في الرحلات.';
+        }
+        return null;
+    }
+
+    public static function guideProblem(string $birthDate): ?string
+    {
+        $age = self::ageOn($birthDate);
+        if ($age < self::GUIDE_MIN || $age > self::GUIDE_MAX) {
+            return 'التسجيل كمرشد سياحي متاح لمن تتراوح أعمارهم بين ' . self::GUIDE_MIN . ' و' . self::GUIDE_MAX . ' سنة.';
+        }
+        return null;
+    }
+
+    /** The day a guide passes the limit: their 56th birthday. */
+    private static function limitDay(string $birthDate): Carbon
+    {
+        return Carbon::parse($birthDate, 'Africa/Tripoli')->startOfDay()->addYears(self::GUIDE_MAX + 1);
+    }
+
+    public static function runHourly(): void
+    {
+        if (Cache::add('guide-age-check', true, now()->addHour())) {
+            self::checkGuides();
+        }
+    }
+
+    /** Warns, then restricts, verified guides who pass the age limit. Returns [warned, restricted]. */
+    public static function checkGuides(?string $onlyLicense = null): array
+    {
+        $today = now('Africa/Tripoli')->startOfDay();
+        $warned = $restricted = 0;
+        $guides = DB::table('tour_guides')->whereNotNull('birth_date')->where('verification_status', 'موثق')
+            ->whereNull('age_suspended_at')
+            ->when($onlyLicense, fn ($q) => $q->where('license_number', $onlyLicense))
+            ->get(['license_number', 'full_name', 'birth_date', 'age_warned_at']);
+
+        foreach ($guides as $g) {
+            $limit = self::limitDay((string) $g->birth_date);
+            if ($today->greaterThanOrEqualTo($limit)) {
+                DB::table('tour_guides')->where('license_number', $g->license_number)->update([
+                    'verification_status' => 'موقوف',
+                    'age_suspended_at' => now('Africa/Tripoli'),
+                ]);
+                self::send("guide-age-suspended-{$g->license_number}", 'guide', $g->license_number,
+                    'تم تقييد حسابك كمرشد سياحي',
+                    'نشكرك على مسيرتك مع «دلّني». بلغتَ ' . (self::GUIDE_MAX + 1) . ' سنة، وهو أكبر من العمر المسموح للمرشدين في المنصة (' . self::GUIDE_MIN . '–' . self::GUIDE_MAX . ' سنة)، لذلك قُيّد حسابك. بياناتك ورحلاتك السابقة محفوظة، ويمكنك التواصل مع الإدارة لأي استفسار.',
+                    '/dashboard/guide');
+                self::send("guide-age-suspended-admin-{$g->license_number}", 'admin', null,
+                    'تقييد مرشد لتجاوز العمر',
+                    "قُيّد حساب المرشد {$g->full_name} ({$g->license_number}) تلقائياً لأن عمره تجاوز " . self::GUIDE_MAX . ' سنة.',
+                    "/dashboard/admin?tab=guides&focus={$g->license_number}");
+                $restricted++;
+            } elseif ($g->age_warned_at === null && $today->diffInDays($limit, false) <= self::WARN_DAYS) {
+                $days = (int) $today->diffInDays($limit, false);
+                DB::table('tour_guides')->where('license_number', $g->license_number)->update(['age_warned_at' => now('Africa/Tripoli')]);
+                self::send("guide-age-warning-{$g->license_number}", 'guide', $g->license_number,
+                    'تنبيه: اقتراب تقييد حسابك',
+                    "سيُقيَّد حسابك كمرشد بعد {$days} يوماً (في {$limit->format('Y-m-d')}) لبلوغك " . (self::GUIDE_MAX + 1) . ' سنة، وهو أكبر من العمر المسموح للمرشدين (' . self::GUIDE_MIN . '–' . self::GUIDE_MAX . ' سنة). يرجى إنهاء رحلاتك القادمة قبل هذا التاريخ أو التواصل مع الإدارة.',
+                    '/dashboard/guide');
+                $warned++;
+            }
+        }
+        return [$warned, $restricted];
+    }
+
+    private static function send(string $key, string $role, ?string $recipientId, string $title, string $body, string $link): void
+    {
+        if (Notification::where('dedupe_key', $key)->exists()) {
+            return;
+        }
+        $recipient = Notification::recipientColumns($role, $recipientId);
+        if ($recipient === null) {
+            return;
+        }
+        Notification::create($recipient + [
+            'id' => 'notif-' . (int) (microtime(true) * 1000) . '-' . random_int(1000, 9999),
+            'type' => 'system',
+            'title' => $title,
+            'body' => $body,
+            'link' => $link,
+            'is_read' => false,
+            'created_at' => now('Africa/Tripoli'),
+            'dedupe_key' => $key,
+        ]);
+    }
+}

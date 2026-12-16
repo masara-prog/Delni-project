@@ -16,6 +16,7 @@ import 'detail_widgets.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/contact.dart';
 import 'trip_nearby_sheet.dart';
+import 'extras.dart';
 
 class TripDetailsScreen extends StatelessWidget {
   final Trip trip;
@@ -56,6 +57,15 @@ class TripDetailsScreen extends StatelessWidget {
                   const SizedBox(height: Gap.lg),
                   _FactsRow(trip: t),
                   _RouteCitiesLine(trip: t),
+                  const SizedBox(height: Gap.lg),
+                  // «ماذا تأخذ معك؟» and the expense calculator, next to booking
+                  TripExtrasButtons(
+                    tripType: t.type,
+                    tripId: t.id,
+                    seatPrice: offerNow ? t.offerPrice : t.price,
+                    days: t.isWeekly ? (t.durationDays < 1 ? 1 : t.durationDays) : 1,
+                    places: t.places.length,
+                  ),
                   if (t.activeOffer != null) ...[const SizedBox(height: Gap.lg), OfferCard(offer: t.activeOffer!)],
                   if (t.description.isNotEmpty) ...[
                     DetailSection(title: context.tr('عن الرحلة', 'About the trip')),
@@ -95,6 +105,8 @@ class TripDetailsScreen extends StatelessWidget {
                     DetailSection(title: context.tr('فريق الرحلة', 'Trip team')),
                     _TeamCard(trip: t),
                   ],
+                  const SizedBox(height: Gap.lg),
+                  ExperiencesTile(type: t.type, id: t.id, title: t.title),
                   _TripReviews(trip: t),
                   _NearbyPartners(trip: t),
                   const SizedBox(height: Gap.xl),
@@ -1220,8 +1232,12 @@ class _BookingSheetState extends State<_BookingSheet> {
   int _seats = 1;
   bool _sending = false;
   String? _error;
+  final int? _seniorAge = seniorTouristAge();
+  bool _cautionAccepted = false;
 
   Trip get _trip => widget.trip;
+
+  String get _tripText => [_trip.title, _trip.description, ..._trip.places.map((p) => '${p.name} ${p.city}'), ..._trip.routeCities, ..._trip.itinerary.map((s) => '${s.title} ${s.description}')].join(' ');
 
   @override
   void initState() {
@@ -1287,7 +1303,7 @@ class _BookingSheetState extends State<_BookingSheet> {
     final max = _maxSeats;
     final unit = _unitPrice;
     if (_seats > max && max > 0) _seats = max;
-    final canBook = max > 0 && (_trip.isWeekly || _date != null);
+    final canBook = max > 0 && (_trip.isWeekly || _date != null) && (_seniorAge == null || _cautionAccepted);
     return SingleChildScrollView(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.xl),
@@ -1404,6 +1420,16 @@ class _BookingSheetState extends State<_BookingSheet> {
               style: AppText.caption.copyWith(fontSize: 11),
             ),
             const SizedBox(height: Gap.lg),
+            if (_seniorAge != null) ...[
+              SeniorCautionCard(
+                age: _seniorAge,
+                text: _tripText,
+                days: _trip.isWeekly ? _trip.durationDays : 1,
+                accepted: _cautionAccepted,
+                onChanged: (v) => setState(() => _cautionAccepted = v),
+              ),
+              const SizedBox(height: Gap.lg),
+            ],
             if (_error != null) ...[InlineMessage(text: _error!), const SizedBox(height: Gap.lg)],
             AppButton(
               label: context.tr('تأكيد الحجز', 'Confirm booking'),

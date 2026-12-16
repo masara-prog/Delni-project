@@ -183,9 +183,16 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
                           tone: Tone.success,
                           onTap: () => _openLogin(AuthRole.driver),
                         )),
+                        const SizedBox(height: 10),
+                        Reveal(index: 6, child: _RoleTile(
+                          role: AuthRole.advertiser,
+                          subtitle: context.tr('أضف إعلانك الترويجي لجهتك', 'Promote your organisation with an ad'),
+                          tone: Tone.warning,
+                          onTap: () => _openLogin(AuthRole.advertiser),
+                        )),
                         const SizedBox(height: 12),
                         Reveal(
-                          index: 6,
+                          index: 7,
                           child: Pressable(
                             child: OutlinedButton.icon(
                               onPressed: _enterAsGuest,

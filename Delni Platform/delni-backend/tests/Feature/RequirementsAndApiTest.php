@@ -274,6 +274,8 @@ class RequirementsAndApiTest extends TestCase
             'email' => 'ahmed.new@delni.ly',
             'phone_number' => '0919998877',
             'password' => 'Secret99!',
+            // A tourist may register from 16 to 80 years old
+            'birth_date' => '1995-05-10',
         ]);
         $this->assertContains($reg->getStatusCode(), [200, 201]);
         $token = $reg->json('token');
@@ -1220,6 +1222,26 @@ class RequirementsAndApiTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->withoutToken();
         $this->postJson('/api/events/requests', ['proposed_discount' => 0] + $request)->assertStatus(422);
+
+        // Free entry (no tickets) has no discount, whatever was sent
+        $free = $this->postJson('/api/events/requests', ['sells_tickets' => false, 'ticket_types' => [], 'proposed_discount' => 0, 'title' => 'يوم مفتوح في الحديقة'] + $request)
+            ->assertStatus(201)->json('data.event_id');
+        $this->assertSame(0, (int) DB::table('events')->where('event_id', $free)->value('proposed_discount'));
+        DB::table('events')->where('event_id', $free)->update(['status' => 'مرفوض']);
+
+        // The admin adds an event with the same form: published at once, with a check-in key, no notification
+        $this->asToken($this->tourist1Token)->postJson('/api/events', $request)->assertStatus(403);
+        $added = $this->asToken($this->adminToken)->postJson('/api/events', ['title' => 'حفل الحديقة'] + $request)->assertStatus(201)->json('data');
+        $this->assertSame('منشور', $added['status']);
+        $this->assertSame(10, (int) $added['discount_percentage']);
+        $this->assertNotEmpty($added['checkin_code']);
+        $this->assertFalse(DB::table('notifications')->where('dedupe_key', "event-request-{$added['event_id']}")->exists());
+        DB::table('events')->where('event_id', $added['event_id'])->update(['status' => 'موقوف']);
+        foreach (array_merge(glob(base_path("../public/uploads/events/event-{$free}-*")), glob(base_path("../public/uploads/events/event-{$added['event_id']}-*"))) as $f) {
+            @unlink($f);
+        }
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
         $this->postJson('/api/events/requests', ['contact_phone' => '12345'] + $request)->assertStatus(422);
         $this->postJson('/api/events/requests', ['sells_tickets' => true, 'ticket_types' => []] + $request)->assertStatus(422);
         $id = $this->postJson('/api/events/requests', $request)->assertStatus(201)->json('data.event_id');
@@ -1233,7 +1255,9 @@ class RequirementsAndApiTest extends TestCase
         $this->assertSame([], $this->getJson('/api/events')->assertStatus(200)->json('data'));
         $this->asToken($this->tourist1Token)->postJson("/api/events/{$id}/review", ['action' => 'approve'])->assertStatus(403);
         $this->asToken($this->adminToken)->postJson("/api/events/{$id}/review", ['action' => 'reject'])->assertStatus(422);
+        // The admin publishes it with the organiser's discount; a discount sent by the admin is ignored
         $approved = $this->asToken($this->adminToken)->postJson("/api/events/{$id}/review", ['action' => 'approve', 'discount_percentage' => 15])->assertStatus(200);
+        $this->assertSame(10, (int) DB::table('events')->where('event_id', $id)->value('discount_percentage'));
         $key = $approved->json('data.checkin_code');
         $this->assertNotEmpty($key);
 
@@ -1258,7 +1282,7 @@ class RequirementsAndApiTest extends TestCase
         $book([['ticket_type_id' => $adult, 'quantity' => 4]])->assertStatus(422);
         $order = $book([['ticket_type_id' => $adult, 'quantity' => 2], ['ticket_type_id' => $child, 'quantity' => 1]])->assertStatus(201)->json('data');
         $this->assertEquals(50.0, $order['total_before_discount']);
-        $this->assertEquals(42.5, $order['total_price']);
+        $this->assertEquals(45.0, $order['total_price']);
         $this->assertSame(3, $order['tickets_count']);
         $left = $this->getJson("/api/events/{$id}/availability?date={$today}")->assertStatus(200)->json('data.types');
         $this->assertSame(1, collect($left)->firstWhere('name', 'بالغ')['remaining']);

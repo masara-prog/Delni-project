@@ -37,6 +37,7 @@ class TourGuide extends Model
         'digital_certificate_file',
         'license_expiry_date',
         'availability_status',
+        'birth_date',
     ];
 
     /**

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { platformNotify } from "@/components/PlatformAlert";
 import {
-  BadgePercent,
   Camera,
   Check,
   Clock3,
@@ -59,7 +59,7 @@ export function AdminMallsSection({
 
   const shown = useMemo(() => {
     const q = query.trim();
-    return (malls ?? []).filter((m) => !q || [m.name, m.city, m.address, m.id].some((v) => v.includes(q)));
+    return (malls ?? []).filter((m) => !q || [m.name, m.city, m.id].some((v) => v.includes(q)));
   }, [malls, query]);
 
   return (
@@ -123,7 +123,6 @@ export function AdminMallsSection({
                     <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-bold text-slate-600">
                       <span className="inline-flex items-center gap-1"><Clock3 className="w-3.5 h-3.5" aria-hidden="true" />{hoursLabel(m, true)}</span>
                       {m.storesCount ? <span className="inline-flex items-center gap-1"><Store className="w-3.5 h-3.5" aria-hidden="true" />{m.storesCount} محلاً</span> : null}
-                      <span className="inline-flex items-center gap-1"><BadgePercent className="w-3.5 h-3.5" aria-hidden="true" />{m.discountPct ? `خصم ${m.discountPct}%` : "بدون خصم"}</span>
                     </div>
                     <div className="text-[11px] text-slate-500">{m.services.length} خدمة · {m.photos.length} صور{m.contractEnd ? ` · العقد حتى ${m.contractEnd}` : ""}</div>
                     <button
@@ -149,7 +148,7 @@ export function AdminMallsSection({
           onClose={() => setEditing(null)}
           onSaved={(message) => {
             setEditing(null);
-            setNotice(message);
+            platformNotify(message);
             load();
           }}
         />
@@ -206,22 +205,18 @@ function MallFormModal({
     mall_id: mall?.id ?? "",
     mall_name: mall?.name ?? "",
     city: mall?.city ?? "",
-    address: mall?.address ?? "",
     phone_number: mall?.phone ?? "",
     description: mall?.description ?? "",
     opening_time: mall?.openingTime ?? "10:00",
     closing_time: mall?.closingTime ?? "22:00",
     closed_day: mall?.closedDay ?? "",
-    hours_note: mall?.hoursNote ?? "",
     stores_count: mall?.storesCount ? String(mall.storesCount) : "",
     floors_count: mall?.floorsCount ? String(mall.floorsCount) : "",
     google_maps_url: mall?.mapsUrl ?? "",
-    discount_percentage: mall ? String(mall.discountPct) : "",
     partnership_status: mall?.status === "موقوف" ? "موقوف" : "نشط",
     contract_end_date: mall?.contractEnd ?? "",
   }));
   const [services, setServices] = useState<string[]>(mall?.services ?? []);
-  const [customService, setCustomService] = useState("");
   // The stored photo paths; a new picture replaces its slot with a data URL until it is saved
   const [photos, setPhotos] = useState<string[]>(() => {
     const p = mall && !(mall.photos.length === 1 && mall.photos[0] === "/assets/dest-tripoli.jpg") ? [...mall.photos] : [];
@@ -266,8 +261,6 @@ function MallFormModal({
     if (f.description.length > 3000) return setError("النبذة أطول من 3000 حرف.");
     if (!TIME.test(f.opening_time) || !TIME.test(f.closing_time)) return setError("اكتب وقت الفتح والإغلاق بصيغة 10:00.");
     if (f.opening_time === f.closing_time) return setError("وقت الفتح ووقت الإغلاق متساويان. للعمل طوال اليوم اختر 00:00 إلى 23:59.");
-    const discount = f.discount_percentage === "" ? 0 : Number(f.discount_percentage);
-    if (!Number.isInteger(discount) || discount < 0 || discount > 100) return setError("نسبة الخصم بين 0 و100.");
 
     const body: Record<string, any> = {
       ...f,
@@ -276,7 +269,6 @@ function MallFormModal({
       closed_day: f.closed_day || "",
       stores_count: f.stores_count ? Number(f.stores_count) : null,
       floors_count: f.floors_count ? Number(f.floors_count) : null,
-      discount_percentage: discount,
       contract_end_date: f.contract_end_date || null,
       services,
     };
@@ -341,13 +333,14 @@ function MallFormModal({
 
           <FormSection n={2} title="الموقع" sub="يُستخدم لترتيب المولات حسب قربها من السائح">
             <div className="grid sm:grid-cols-2 gap-3">
-              <Field label="المدينة" required>
-                <select className={`${input} cursor-pointer`} value={f.city} onChange={set("city")}>
-                  <option value="">اختر المدينة</option>
-                  {[...new Set([...(f.city && !CITIES.includes(f.city) ? [f.city] : []), ...CITIES])].map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </Field>
-              <Field label="العنوان"><input className={input} value={f.address} onChange={set("address")} placeholder="مثال: طريق الشط، قرب برج طرابلس" /></Field>
+              <div className="sm:col-span-2">
+                <Field label="المدينة" required>
+                  <select className={`${input} cursor-pointer`} value={f.city} onChange={set("city")}>
+                    <option value="">اختر المدينة</option>
+                    {[...new Set([...(f.city && !CITIES.includes(f.city) ? [f.city] : []), ...CITIES])].map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </Field>
+              </div>
               <div className="sm:col-span-2">
                 <Field label="رابط الموقع على خرائط Google" hint="الأفضل اختيار الموقع من الخريطة، حتى تُحسب المسافة بدقة.">
                   <div className="flex gap-2">
@@ -373,9 +366,6 @@ function MallFormModal({
                   </select>
                 </Field>
               </div>
-              <div className="col-span-2 sm:col-span-4">
-                <Field label="ملاحظة على المواعيد" hint="اختياري، مثل: يوم الجمعة يفتح بعد صلاة العصر"><input className={input} value={f.hours_note} onChange={set("hours_note")} maxLength={200} /></Field>
-              </div>
             </div>
             <button type="button" onClick={() => setF((p) => ({ ...p, opening_time: "00:00", closing_time: "23:59" }))} className="text-xs font-black text-[#00736F] underline underline-offset-2 cursor-pointer">
               يعمل 24 ساعة
@@ -395,23 +385,9 @@ function MallFormModal({
                 );
               })}
             </div>
-            <div className="flex gap-2">
-              <input className={`${input} flex-1`} value={customService} onChange={(e) => setCustomService(e.target.value)} placeholder="خدمة أخرى غير موجودة في القائمة" maxLength={100}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    const v = customService.trim();
-                    if (v && !services.includes(v)) setServices((p) => [...p, v]);
-                    setCustomService("");
-                  }
-                }} />
-              <button type="button" onClick={() => { const v = customService.trim(); if (v && !services.includes(v)) setServices((p) => [...p, v]); setCustomService(""); }}
-                className="shrink-0 h-11 px-4 rounded-xl bg-white border border-slate-200 text-xs font-black cursor-pointer hover:bg-slate-50">إضافة</button>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <Field label="عدد المحلات"><span className="relative block"><Store className="w-4 h-4 absolute top-3.5 right-3 text-slate-400" aria-hidden="true" /><input type="number" min={1} max={2000} className={`${input} pr-9`} value={f.stores_count} onChange={set("stores_count")} /></span></Field>
               <Field label="عدد الطوابق"><span className="relative block"><Layers className="w-4 h-4 absolute top-3.5 right-3 text-slate-400" aria-hidden="true" /><input type="number" min={1} max={50} className={`${input} pr-9`} value={f.floors_count} onChange={set("floors_count")} /></span></Field>
-              <Field label="خصم رواد دلّني %"><span className="relative block"><BadgePercent className="w-4 h-4 absolute top-3.5 right-3 text-slate-400" aria-hidden="true" /><input type="number" min={0} max={100} className={`${input} pr-9`} value={f.discount_percentage} onChange={set("discount_percentage")} placeholder="0" /></span></Field>
               <Field label="نهاية عقد الترويج"><input type="date" className={input} value={f.contract_end_date} onChange={set("contract_end_date")} /></Field>
             </div>
           </FormSection>

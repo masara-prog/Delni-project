@@ -38,10 +38,15 @@ class RequireRole
             return $this->forbidden('حسابك كمرشد غير معتمد من إدارة المنصة');
         }
         if ($role === 'transport' && $user->verification_status === 'موقوفة') {
-            return $this->forbidden('حساب شركة النقل موقوف من قبل إدارة المنصة');
+            return $this->forbidden($user->licence_suspended_at
+                ? \App\Support\LicenceRules::blockedMessage('company', (string) $user->contract_end_date)
+                : 'حساب شركة النقل موقوف من قبل إدارة المنصة');
         }
         if ($role === 'driver' && ($blocked = $user->blockedReason())) {
             return $this->forbidden($blocked);
+        }
+        if ($role === 'advertiser' && $user->account_status === \App\Models\EventOrganizer::SUSPENDED) {
+            return $this->forbidden('حساب المعلن موقوف من قبل إدارة المنصة');
         }
 
         $id = Actor::id();

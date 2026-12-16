@@ -58,14 +58,18 @@ Route::prefix('auth')->group(function () {
     Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1,reset');
     Route::post('/register/tourist', [AuthController::class, 'registerTourist'])->middleware('throttle:10,1,register-tourist');
     Route::post('/register/guide', [AuthController::class, 'registerGuide'])->middleware('throttle:10,1,register-guide');
+    // Advertiser (an organiser that only sends promotional ads)
+    Route::post('/register/advertiser', [AuthController::class, 'registerAdvertiser'])->middleware('throttle:10,1,register-advertiser');
     Route::post('/guide/resubmit', [AuthController::class, 'resubmitGuide'])->middleware(['expiry.recheck', 'throttle:10,1,guide-resubmit']);
     Route::post('/tourist/update-profile', [AuthController::class, 'updateTouristProfile'])->middleware('role:tourist');
 });
 
 // --- The signed-in account (any role): who am I, and sign out (the token is expired on the server) ---
-Route::middleware('role:tourist,guide,transport,driver,admin')->group(function () {
+Route::middleware('role:tourist,guide,transport,driver,admin,advertiser')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+});
+Route::middleware('role:tourist,guide,transport,driver,admin')->group(function () {
     // Files as multipart/form-data (fields "file" and "kind"); which kinds a role may upload is checked in UploadController
     Route::post('/uploads', [UploadController::class, 'store'])->middleware('throttle:30,1,uploads');
 });
@@ -87,6 +91,12 @@ Route::get('/guides/{licenseNumber}', [GuideController::class, 'show']);
 Route::get('/hotels', [FacilityController::class, 'hotels']);
 Route::get('/restaurants', [FacilityController::class, 'restaurants']);
 Route::get('/malls', [FacilityController::class, 'malls']);
+// Libya's beaches and Libyan handicrafts (added by the admin)
+Route::get('/beaches', [\App\Http\Controllers\Api\ExploreController::class, 'beaches']);
+Route::get('/handicrafts', [\App\Http\Controllers\Api\ExploreController::class, 'handicrafts']);
+// Tourists' experiences (photos and comments) and the souvenirs of the landmarks a trip visits
+Route::get('/experiences', [\App\Http\Controllers\Api\ExperienceController::class, 'index']);
+Route::get('/souvenirs', [\App\Http\Controllers\Api\ExperienceController::class, 'souvenirs']);
 
 // --- Promotions and events (open request form; tickets paid in cash at the entrance) ---
 Route::get('/events', [EventController::class, 'index']);
@@ -99,6 +109,8 @@ Route::middleware('throttle:60,1,event-checkin')->group(function () {
     Route::get('/event-tickets/{code}', [EventController::class, 'findTicket']);
     Route::post('/event-tickets/{code}/checkin', [EventController::class, 'checkIn']);
 });
+// The staff of the place check a tourist's Delni discount pass (QR)
+Route::get('/discount-pass/{code}', [\App\Http\Controllers\Api\DiscountPassController::class, 'verify'])->middleware('throttle:60,1,discount-verify');
 Route::get('/reviews', [ReviewController::class, 'index']);
 Route::get('/transport/companies', [TransportController::class, 'companies']);
 Route::get('/transport/vehicles', [TransportController::class, 'vehicles']);
@@ -140,7 +152,16 @@ Route::middleware('role:tourist')->group(function () {
     Route::post('/auth/delete-account', [AuthController::class, 'deleteAccount']);
     Route::post('/events/{eventId}/tickets', [EventController::class, 'book']);
     Route::get('/my/event-tickets', [EventController::class, 'myTickets']);
+    // QR pass that proves the tourist uses Delni, for a hotel / restaurant / event discount
+    Route::post('/discount-pass', [\App\Http\Controllers\Api\DiscountPassController::class, 'issue'])->middleware('throttle:30,1,discount-pass');
+    Route::post('/experiences', [\App\Http\Controllers\Api\ExperienceController::class, 'store'])->middleware('throttle:20,1,experiences');
     Route::post('/my/event-tickets/{orderId}/cancel', [EventController::class, 'cancel']);
+});
+
+// --- Advertiser: their own promotional ads (sent for review; the organiser data comes from the account) ---
+Route::middleware('role:advertiser')->group(function () {
+    Route::get('/my/events', [EventController::class, 'myEvents']);
+    Route::post('/my/events', [EventController::class, 'advertiserCreate'])->middleware('throttle:10,60,advertiser-events');
 });
 
 // --- Guide ---
@@ -202,6 +223,11 @@ Route::middleware('role:admin')->group(function () {
     Route::post('/hotels', [FacilityController::class, 'saveHotel'])->middleware('expiry.recheck');
     Route::post('/restaurants', [FacilityController::class, 'saveRestaurant'])->middleware('expiry.recheck');
     Route::post('/malls', [FacilityController::class, 'saveMall'])->middleware('expiry.recheck');
+    Route::post('/beaches', [\App\Http\Controllers\Api\ExploreController::class, 'saveBeach']);
+    Route::post('/handicrafts', [\App\Http\Controllers\Api\ExploreController::class, 'saveHandicraft']);
+    Route::post('/experiences/{experienceId}/status', [\App\Http\Controllers\Api\ExperienceController::class, 'setStatus']);
+    Route::post('/souvenirs', [\App\Http\Controllers\Api\ExperienceController::class, 'saveSouvenir']);
+    Route::post('/events', [EventController::class, 'create']);
     Route::post('/events/{eventId}/review', [EventController::class, 'review']);
     Route::get('/events/{eventId}/orders', [EventController::class, 'orders']);
     Route::post('/transport/companies', [TransportController::class, 'saveCompany'])->middleware('expiry.recheck');

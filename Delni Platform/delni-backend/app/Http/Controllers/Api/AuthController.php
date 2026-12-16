@@ -7,6 +7,7 @@ use App\Models\Tourist;
 use App\Models\TourGuide;
 use App\Models\TransportationCompany;
 use App\Models\Driver;
+use App\Models\EventOrganizer;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -94,7 +95,7 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $validated = $request->validate([
-            'role' => 'required|string|in:tourist,guide,transport,driver,admin',
+            'role' => 'required|string|in:tourist,guide,transport,driver,admin,advertiser',
             'login' => 'required|email', // every account type signs in with its email only
             'password' => 'required|string',
         ]);
@@ -134,6 +135,28 @@ class AuthController extends Controller
                 $user = TourGuide::where('email', $login)->first();
 
                 if ($user && Passwords::matches($password, $user->password)) {
+                    // A guide who has just passed the age limit is restricted now, not at the next scheduled check
+                    \App\Support\AgeRules::checkGuides($user->license_number);
+                    $user->refresh();
+                    if ($user->verification_status === 'موقوف' && DB::table('tour_guides')->where('license_number', $user->license_number)->whereNotNull('age_suspended_at')->exists()) {
+                        return response()->json([
+                            'status' => 'error',
+                            'message' => 'تم تقييد حسابك كمرشد سياحي لأن عمرك تجاوز ' . \App\Support\AgeRules::GUIDE_MAX . ' سنة، وهو أكبر من العمر المسموح للمرشدين في المنصة (' . \App\Support\AgeRules::GUIDE_MIN . '–' . \App\Support\AgeRules::GUIDE_MAX . ' سنة). بياناتك محفوظة، ويمكنك التواصل مع الإدارة.',
+                            'verification_status' => 'موقوف',
+                            'can_resubmit' => false,
+                        ], 403);
+                    }
+                    // Restricted two weeks before the guide licence ends: may send the renewed licence (resubmit)
+                    $licenceLocked = $user->verification_status === 'موقوف'
+                        && DB::table('tour_guides')->where('license_number', $user->license_number)->whereNotNull('licence_suspended_at')->exists();
+                    if ($licenceLocked) {
+                        return response()->json([
+                            'status' => 'error',
+                            'message' => \App\Support\LicenceRules::blockedMessage('guide', (string) $user->license_expiry_date),
+                            'verification_status' => 'موقوف',
+                            'can_resubmit' => true,
+                        ], 403);
+                    }
                     // Only guides approved by the admin can sign in
                     if ($user->verification_status !== 'موثق') {
                         // A rejected guide is told here and can resubmit (POST /auth/guide/resubmit)
@@ -168,7 +191,9 @@ class AuthController extends Controller
                     if ($user->verification_status === 'موقوفة') {
                         return response()->json([
                             'status' => 'error',
-                            'message' => 'حساب شركة النقل موقوف من قبل إدارة المنصة. يرجى التواصل مع الإدارة.',
+                            'message' => $user->licence_suspended_at
+                                ? \App\Support\LicenceRules::blockedMessage('company', (string) $user->contract_end_date)
+                                : 'حساب شركة النقل موقوف من قبل إدارة المنصة. يرجى التواصل مع الإدارة.',
                         ], 403);
                     }
                     $token = $user->createToken('transport-token', ['role:transport'], self::tokenExpiresAt())->plainTextToken;
@@ -194,6 +219,27 @@ class AuthController extends Controller
                     return response()->json([
                         'status' => 'success',
                         'role' => 'driver',
+                        'user' => $user,
+                        'token' => $token,
+                        'expires_at' => self::tokenExpiresAt()->toIso8601String(),
+                    ]);
+                }
+                break;
+
+            case 'advertiser':
+                $user = EventOrganizer::where('email', strtolower($login))->whereNotNull('password')->first();
+
+                if ($user && Passwords::matches($password, $user->password)) {
+                    if ($user->account_status === EventOrganizer::SUSPENDED) {
+                        return response()->json([
+                            'status' => 'error',
+                            'message' => 'حساب المعلن موقوف من قبل إدارة المنصة. يرجى التواصل مع الإدارة.',
+                        ], 403);
+                    }
+                    $token = $user->createToken('advertiser-token', ['role:advertiser'], self::tokenExpiresAt())->plainTextToken;
+                    return response()->json([
+                        'status' => 'success',
+                        'role' => 'advertiser',
                         'user' => $user,
                         'token' => $token,
                         'expires_at' => self::tokenExpiresAt()->toIso8601String(),
@@ -234,7 +280,11 @@ class AuthController extends Controller
             'email' => 'required|email|max:100|unique:tourists,email',
             'phone_number' => ['required', 'string', 'regex:' . self::PHONE_RULE, 'unique:tourists,phone_number'],
             'password' => 'required|string|min:' . self::MIN_PASSWORD,
+            'birth_date' => 'required|date_format:Y-m-d|before:today',
         ], [
+            'birth_date.required' => 'تاريخ الميلاد مطلوب',
+            'birth_date.date_format' => 'تاريخ الميلاد غير صحيح',
+            'birth_date.before' => 'تاريخ الميلاد غير صحيح',
             'tourist_id.required' => 'رقم جواز السفر أو الرقم الوطني مطلوب',
             'tourist_id.regex' => 'رقم جواز السفر / الرقم الوطني يجب أن يتكون من 6 إلى 10 خانات (أحرف إنجليزية أو أرقام)',
             'tourist_id.unique' => 'رقم جواز السفر / الرقم الوطني مسجل مسبقاً',
@@ -250,12 +300,18 @@ class AuthController extends Controller
             'password.min' => 'كلمة المرور يجب ألا تقل عن 8 خانات',
         ]);
 
+        // From 16 to 80 years (App\Support\AgeRules); a younger or older visitor is told why
+        if ($problem = \App\Support\AgeRules::touristProblem($validated['birth_date'])) {
+            return response()->json(['status' => 'error', 'message' => $problem, 'errors' => ['birth_date' => [$problem]]], 422);
+        }
+
         $tourist = Tourist::create([
             'tourist_id' => strtoupper(trim($validated['tourist_id'])),
             'full_name' => trim($validated['full_name']),
             'email' => strtolower($validated['email']),
             'phone_number' => $validated['phone_number'],
             'password' => bcrypt($validated['password']),
+            'birth_date' => $validated['birth_date'],
         ]);
 
         $token = $tourist->createToken('tourist-token', ['role:tourist'], self::tokenExpiresAt())->plainTextToken;
@@ -282,7 +338,10 @@ class AuthController extends Controller
             'phone_number' => ['required', 'string', 'regex:' . self::PHONE_RULE, Rule::unique('tourists', 'phone_number')->ignore($touristId, 'tourist_id')],
             'password' => 'nullable|string|min:' . self::MIN_PASSWORD,
             'current_password' => 'required_with:password|nullable|string',
+            'birth_date' => 'nullable|date_format:Y-m-d|before:today',
         ], [
+            'birth_date.date_format' => 'تاريخ الميلاد غير صحيح',
+            'birth_date.before' => 'تاريخ الميلاد غير صحيح',
             'tourist_id.exists' => 'حساب السائح غير موجود',
             'full_name.required' => 'الاسم الكامل مطلوب',
             'full_name.min' => 'يرجى إدخال الاسم بالكامل (3 أحرف على الأقل)',
@@ -315,6 +374,12 @@ class AuthController extends Controller
 
         if (!empty($validated['password'])) {
             $updateData['password'] = bcrypt($validated['password']);
+        }
+        if (!empty($validated['birth_date'])) {
+            if ($problem = \App\Support\AgeRules::touristProblem($validated['birth_date'])) {
+                return response()->json(['status' => 'error', 'message' => $problem, 'errors' => ['birth_date' => [$problem]]], 422);
+            }
+            $updateData['birth_date'] = $validated['birth_date'];
         }
 
         $tourist->update($updateData);
@@ -356,7 +421,11 @@ class AuthController extends Controller
             'place_ids.*' => 'string|max:50|exists:places_tourist,place_id',
             'price_per_day' => 'nullable|numeric|min:0',
             'avatar' => 'nullable|string',
+            'birth_date' => 'required|date_format:Y-m-d|before:today',
         ], [
+            'birth_date.required' => 'تاريخ الميلاد مطلوب',
+            'birth_date.date_format' => 'تاريخ الميلاد غير صحيح',
+            'birth_date.before' => 'تاريخ الميلاد غير صحيح',
             'place_ids.required' => 'يرجى اختيار مكان عمل واحد على الأقل من المعالم السياحية المسجلة في المنصة',
             'place_ids.min' => 'يرجى اختيار مكان عمل واحد على الأقل من المعالم السياحية المسجلة في المنصة',
             'place_ids.*.exists' => 'أحد أماكن العمل المختارة غير مسجل ضمن معالم المنصة',
@@ -378,6 +447,11 @@ class AuthController extends Controller
             'license_expiry_date.date_format' => 'تاريخ انتهاء الترخيص غير صحيح',
             'license_expiry_date.after' => 'تاريخ انتهاء الترخيص يجب أن يكون تاريخاً قادماً؛ الترخيص المنتهي لا يُقبل',
         ]);
+
+        // A guide registers from 25 to 55 years (App\Support\AgeRules)
+        if ($problem = \App\Support\AgeRules::guideProblem($validated['birth_date'])) {
+            return response()->json(['status' => 'error', 'message' => $problem, 'errors' => ['birth_date' => [$problem]]], 422);
+        }
 
         // A guide is only assigned trips that fall on their working days, so at least one day is required (the site checks it too)
         if (ListInput::dayNames($validated['working_days'] ?? null) === []) {
@@ -406,6 +480,7 @@ class AuthController extends Controller
                 'license_expiry_date' => $validated['license_expiry_date'],
                 'availability_status' => TourGuide::AVAILABLE,
                 'avatar' => Base64Image::store($validated['avatar'] ?? null, "guide-{$lic}", 'guides'),
+                'birth_date' => $validated['birth_date'],
             ]);
             $guide->replaceWorkingDays($validated['working_days'] ?? null);
             $guide->replacePlaces($validated['place_ids'] ?? []);
@@ -422,6 +497,81 @@ class AuthController extends Controller
             'status' => 'success',
             'message' => 'تم إرسال طلب تسجيلك كمرشد سياحي بنجاح، وهو الآن قيد مراجعة وتدقيق الإدارة',
             'user' => $guide->fresh(),
+        ], 201);
+    }
+
+    /**
+     * Register an advertiser: an organiser (company, government body, association or person) that only sends
+     * promotional ads. The data are those of the "الجهة المنظِّمة" part of the ad form, plus the sign-in email and a
+     * password; the ads it sends still wait for the admin's review. An organiser that already sent the open form
+     * (same name and phone, no account yet) gets the account on its existing row.
+     */
+    public function registerAdvertiser(Request $request)
+    {
+        $data = $this->validateArabic($request, [
+            'organizer_name' => ['required', 'string', 'min:2', 'max:200', 'regex:/\p{L}{2,}/u'],
+            'organizer_type' => 'required|string|in:جهة حكومية,شركة خاصة,جمعية أهلية,فرد',
+            'contact_person' => ['required', 'string', 'min:3', 'max:150', 'regex:/^[\p{L}\s.\-]+$/u'],
+            'contact_phone' => ['required', 'string', 'regex:/^(09\d{8}|0[1-8]\d{7,8})$/'],
+            'email' => 'required|email:rfc|max:150|unique:event_organizers,email',
+            'license_number' => ['nullable', 'string', 'max:100', 'regex:/^[\p{L}\p{N}\s\/\-]+$/u'],
+            'password' => 'required|string|min:' . self::MIN_PASSWORD,
+        ], [
+            'organizer_name' => 'اسم الجهة', 'organizer_type' => 'نوع الجهة', 'contact_person' => 'اسم المسؤول',
+            'contact_phone' => 'رقم الهاتف', 'email' => 'البريد الإلكتروني', 'license_number' => 'رقم الترخيص أو السجل التجاري',
+            'password' => 'كلمة المرور',
+        ], [
+            'organizer_name.regex' => 'اكتب اسم الجهة بالحروف',
+            'contact_person.regex' => 'اسم المسؤول حروف فقط',
+            'contact_phone.regex' => 'رقم الهاتف غير صحيح. مثال: 0912345678 أو 0213330044',
+            'license_number.regex' => 'رقم الترخيص حروف وأرقام فقط',
+            'email.unique' => 'البريد الإلكتروني مسجل مسبقاً لحساب معلن آخر',
+            'password.min' => 'كلمة المرور يجب ألا تقل عن 8 خانات',
+        ]);
+        if ($data instanceof \Illuminate\Http\JsonResponse) {
+            return $data;
+        }
+        $email = strtolower(trim($data['email']));
+        if (Tourist::where('email', $email)->exists() || TourGuide::where('email', $email)->exists() || User::where('email', $email)->exists()) {
+            return $this->error('هذا البريد الإلكتروني مستخدم لحساب آخر في المنصة؛ استخدم بريد الجهة', 422);
+        }
+
+        $values = [
+            'organizer_type' => $data['organizer_type'],
+            'contact_person' => trim($data['contact_person']),
+            'contact_email' => $email,
+            'license_number' => $data['license_number'] ?? null,
+            'email' => $email,
+            'password' => Hash::make($data['password']),
+            'account_status' => EventOrganizer::ACTIVE,
+        ];
+        $organizer = DB::transaction(function () use ($data, $values) {
+            $existing = EventOrganizer::where('organizer_name', trim($data['organizer_name']))
+                ->where('contact_phone', $data['contact_phone'])->whereNull('password')->first();
+            if ($existing) {
+                $existing->update($values);
+                $organizer = $existing;
+            } else {
+                $organizer = EventOrganizer::create($values + [
+                    'organizer_name' => trim($data['organizer_name']),
+                    'contact_phone' => $data['contact_phone'],
+                    'created_at' => now('Africa/Tripoli'),
+                ]);
+            }
+            $this->notify("advertiser-reg-{$organizer->organizer_id}", 'admin', null, 'system', 'معلن جديد',
+                "سجّلت الجهة ({$organizer->organizer_name}) حساب معلن، ويمكنها الآن إرسال إعلانات ترويجية للمراجعة.",
+                '/dashboard/admin?tab=events');
+            return $organizer;
+        });
+
+        $token = $organizer->createToken('advertiser-token', ['role:advertiser'], self::tokenExpiresAt())->plainTextToken;
+        return response()->json([
+            'status' => 'success',
+            'message' => 'تم إنشاء حساب المعلن بنجاح. يمكنك الآن إضافة إعلانك الترويجي.',
+            'role' => 'advertiser',
+            'user' => $organizer->fresh(),
+            'token' => $token,
+            'expires_at' => self::tokenExpiresAt()->toIso8601String(),
         ], 201);
     }
 
@@ -446,8 +596,14 @@ class AuthController extends Controller
         if (!$guide || !Passwords::matches($data['password'], $guide->password)) {
             return $this->error('بيانات تسجيل الدخول غير صحيحة', 401);
         }
-        if ($guide->verification_status !== 'مرفوض') {
+        // A rejected application, or an account restricted because its licence is about to end (LicenceRules)
+        $licenceLocked = $guide->verification_status === 'موقوف'
+            && DB::table('tour_guides')->where('license_number', $guide->license_number)->whereNotNull('licence_suspended_at')->exists();
+        if ($guide->verification_status !== 'مرفوض' && !$licenceLocked) {
             return $this->error('إعادة تقديم الطلب متاحة للطلبات المرفوضة فقط', 409);
+        }
+        if ($licenceLocked && $data['license_expiry_date'] <= now('Africa/Tripoli')->addDays(\App\Support\LicenceRules::RESTRICT_DAYS)->toDateString()) {
+            return $this->error('تاريخ انتهاء الترخيص الجديد يجب أن يكون بعد أكثر من أسبوعين من اليوم', 422);
         }
 
         DB::transaction(function () use ($guide, $data) {
@@ -459,6 +615,7 @@ class AuthController extends Controller
             if (\App\Support\DataRetention::ready()) {
                 DB::table('tour_guides')->where('license_number', $guide->license_number)->update(['rejected_at' => null]);
             }
+            DB::table('tour_guides')->where('license_number', $guide->license_number)->update(['licence_suspended_at' => null]);
             $note = trim((string) ($data['note'] ?? ''));
             $this->notify("guide_resubmit_{$guide->license_number}_" . now('Africa/Tripoli')->format('YmdHis'), 'admin', null, 'system',
                 "أعاد مرشد تقديم طلبه",

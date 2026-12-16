@@ -10,6 +10,7 @@ import '../../widgets/contact.dart';
 import '../../widgets/delni_image.dart';
 import '../../widgets/favorite_heart.dart';
 import 'detail_widgets.dart';
+import 'extras.dart';
 import 'nearby_places.dart';
 import 'private_trip_screen.dart';
 import 'trip_details_screen.dart';
@@ -63,6 +64,9 @@ class _FacilityPage extends StatelessWidget {
   /// Hotels and restaurants near this place, under the contact card.
   final Widget? nearby;
 
+  /// Delni discount pass and tourist experiences, under the discount banner.
+  final List<Widget> extras;
+
   /// Quick facts shown as tiles (icon, label, value); empty values are skipped.
   final List<(IconData, String, String)> facts;
 
@@ -98,6 +102,7 @@ class _FacilityPage extends StatelessWidget {
     this.facts = const [],
     this.heart,
     this.nearby,
+    this.extras = const [],
     this.contactTitle,
     this.contactNote,
     this.featureIcon,
@@ -170,6 +175,7 @@ class _FacilityPage extends StatelessWidget {
                     const SizedBox(height: Gap.lg),
                   ],
                   if (discount > 0) _DiscountBanner(discount: discount),
+                  for (final w in extras) Padding(padding: const EdgeInsets.only(bottom: Gap.md), child: w),
                   if (description.isNotEmpty) ...[
                     DetailSection(title: aboutTitle),
                     ExpandableText(description),
@@ -372,6 +378,10 @@ class HotelDetailsScreen extends StatelessWidget {
       mapsUrl: h.mapsUrl,
       address: h.address,
       nearby: NearbyPlacesSection(kind: 'hotel', id: h.id, mapsUrl: h.mapsUrl, city: h.city),
+      extras: [
+        DiscountPassButton(kind: 'hotel', id: h.id, discount: h.discountPercentage),
+        ExperiencesTile(type: 'hotel', id: h.id, title: h.name),
+      ],
     );
   }
 }
@@ -408,7 +418,11 @@ class RestaurantDetailsScreen extends StatelessWidget {
       hours: r.workingHours,
       mapsUrl: r.mapsUrl,
       address: r.address,
-      nearby: NearbyPlacesSection(kind: 'restaurant', id: r.id, mapsUrl: r.mapsUrl, city: r.city),
+      // Nearby places show as location-based ads on the restaurants list instead (as on the platform)
+      extras: [
+        DiscountPassButton(kind: 'restaurant', id: r.id, discount: r.discountPercentage),
+        ExperiencesTile(type: 'restaurant', id: r.id, title: r.name),
+      ],
     );
   }
 }
@@ -434,7 +448,7 @@ class MallDetailsScreen extends StatelessWidget {
       city: m.city,
       ratingAvg: 0,
       reviewsCount: -1,
-      discount: m.discountPercentage,
+      discount: 0,
       tagline: context.tr('تسوّق ومطاعم وترفيه${m.city.isEmpty ? '' : ' في ${m.city}'}', 'Shopping, food and fun${m.city.isEmpty ? '' : ' in ${m.city}'}'),
       facts: [
         (Icons.schedule_rounded, context.tr('ساعات العمل', 'Hours'), m.hoursShort(ar)),
@@ -450,13 +464,12 @@ class MallDetailsScreen extends StatelessWidget {
       featureIcon: mallServiceIcon,
       phone: m.phone,
       hours: m.hoursLabel(ar),
-      hoursNote: [if (m.closedDay.isNotEmpty) days, if (m.hoursNote.isNotEmpty) m.hoursNote].join(' · '),
+      hoursNote: m.closedDay.isNotEmpty ? days : '',
       mapsUrl: m.mapsUrl,
-      address: m.address,
+      address: '',
       contactTitle: context.tr('معلومات الزيارة', 'Visiting'),
-      contactNote: context.tr('اعرض حسابك في دلّني أو تذكرة رحلتك عند المحلات المشاركة للاستفادة من الخصم.',
-          'Show your Delni account or trip ticket at participating stores to get the discount.'),
-      nearby: NearbyPlacesSection(kind: 'mall', id: m.id, mapsUrl: m.mapsUrl, city: m.city),
+      contactNote: context.tr('ساعات العمل ورقم التواصل وموقع المول على الخريطة.', 'Opening hours, phone number and the mall on the map.'),
+      extras: [ExperiencesTile(type: 'mall', id: m.id, title: m.name)],
     );
   }
 }

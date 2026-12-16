@@ -9,6 +9,7 @@ import { Ticket as TicketIcon, Calendar, Users, MapPin, Compass, ShieldCheck, Pr
 import type { PrivateTrip } from "@/lib/dbSchema";
 import { VehicleDetailsModal, type VehicleDetailsData } from "@/components/VehicleDetailsModal";
 import { getStoredSession, apiGetTouristBookings, apiUpdateTouristProfile, apiGetPrivateTrips, apiDecidePrivateTrip, apiCancelBooking, laravelRequest, clearStoredSession } from "@/lib/api";
+import { ageFrom, touristAgeProblem, yearsLabel } from "@/lib/age";
 import { submitTripReview, fetchMyTripReviews } from "@/lib/reviews";
 import { useFavorites } from "@/lib/favorites";
 import { FavoritesWishlist } from "@/components/FavoritesWishlist";
@@ -102,6 +103,7 @@ function TouristDashboard() {
       full_name: u.full_name || u.fullName || u.name || "",
       email: u.email || "",
       phone_number: u.phone_number || u.phone || "",
+      birth_date: String(u.birth_date || "").slice(0, 10),
       national_id_or_passport: u.national_id_or_passport || u.passport || tid || "",
       password: "",
       current_password: "",
@@ -221,6 +223,7 @@ function TouristDashboard() {
         full_name: u.full_name || u.fullName || u.name || "",
         email: u.email || "",
         phone_number: u.phone_number || u.phone || "",
+        birth_date: String(u.birth_date || "").slice(0, 10),
         national_id_or_passport: u.national_id_or_passport || u.passport || tid || "",
         password: "",
         current_password: "",
@@ -325,6 +328,13 @@ function TouristDashboard() {
       alert("الرجاء إدخال رقم هاتف ليبي صحيح (مثال: 0912345678)");
       return;
     }
+    if (touristInfo.birth_date) {
+      const problem = touristAgeProblem(touristInfo.birth_date);
+      if (problem) {
+        alert(problem);
+        return;
+      }
+    }
     const newPassword = touristInfo.password;
     if (newPassword && newPassword.length < 8) {
       alert("كلمة المرور الجديدة يجب ألا تقل عن 8 خانات");
@@ -339,6 +349,7 @@ function TouristDashboard() {
       full_name: touristInfo.full_name,
       email: touristInfo.email,
       phone_number: touristInfo.phone_number,
+      birth_date: touristInfo.birth_date || undefined,
       password: newPassword || undefined,
       current_password: newPassword ? touristInfo.current_password : undefined,
     });
@@ -1130,6 +1141,20 @@ function TouristDashboard() {
               value={touristInfo.phone_number}
               onChange={(v) => setTouristInfo({ ...touristInfo, phone_number: v.replace(/\D/g, "").slice(0, 10) })}
             />
+
+            <label className="block space-y-1.5 text-right">
+              <span className="text-xs font-bold text-slate-700">تاريخ الميلاد</span>
+              <input
+                type="date"
+                value={touristInfo.birth_date}
+                max={new Date().toISOString().slice(0, 10)}
+                onChange={(e) => setTouristInfo({ ...touristInfo, birth_date: e.target.value })}
+                className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none focus:border-[#00736F] focus:ring-2 focus:ring-[#00736F]/15"
+              />
+              {touristInfo.birth_date && ageFrom(touristInfo.birth_date) !== null && (
+                <span className="block text-[11px] text-slate-500">العمر: {yearsLabel(ageFrom(touristInfo.birth_date) as number)}</span>
+              )}
+            </label>
 
             <Field
               label="كلمة المرور الجديدة (اختياري)"

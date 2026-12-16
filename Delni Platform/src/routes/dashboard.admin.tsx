@@ -2,16 +2,18 @@ import { platformConfirm, platformNotify } from "@/components/PlatformAlert";
 import { searchParam } from "@/lib/searchParam";
 import { registrationRank, dateFromId, newestFirst } from "@/lib/registrationRank";
 import { RowNo } from "@/components/RowNo";
-import { RouteCitiesField, readRouteCities } from "@/components/RouteCities";
+import { RouteChangeNoteField, RouteCitiesField, readRouteCities } from "@/components/RouteCities";
 import { DriverListToolbar, EntityListToolbar, LicenceBadge, filterBy, filterDrivers, licenceRowClass, useScrollToRow } from "@/components/DriverListTools";
 import { licenceState } from "@/lib/licence";
 import { TimeGreeting } from "@/components/TimeGreeting";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useRef, type ReactNode } from "react";
-import { Printer, Megaphone, ShoppingBag, Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
+import { Camera as CameraIcon, Gem, Gift, Printer, Megaphone, ShoppingBag, Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
 import { AdminMallsSection } from "@/components/AdminMalls";
-import { AdminEventsSection } from "@/components/AdminEvents";
+import { AdminExploreSection } from "@/components/AdminExplore";
+import { AdminExperiencesSection, AdminSouvenirsSection } from "@/components/AdminContent";
+import { AddEventModal, AdminEventsSection } from "@/components/AdminEvents";
 import { BusTrackerModal } from "@/components/BusTrackerModal";
 import { EventTicket } from "@/components/EventDetailsModal";
 import { apiCheckinEventTicket, apiFindEventTicket, apiGetEvents, type EventOrder } from "@/lib/events";
@@ -755,6 +757,8 @@ function AdminDashboard() {
   const navigate = useNavigate();
   const [active, setActive] = useState("overview");
   const [mallNewRequest, setMallNewRequest] = useState(0);
+  // The quick action opens the ad form in a dialog over the dashboard (blurred background), like adding a hotel
+  const [showAddEvent, setShowAddEvent] = useState(false);
 
   useEffect(() => {
     const session = getStoredSession();
@@ -1278,6 +1282,7 @@ function AdminDashboard() {
         restaurant_id: (updated as any).restaurant_id || null,
         itinerary_steps: (updated as any).itinerary_steps ? (typeof (updated as any).itinerary_steps === 'string' ? (updated as any).itinerary_steps : JSON.stringify((updated as any).itinerary_steps)) : null,
         route_cities: readRouteCities((updated as any).route_cities),
+        route_change_note: (updated as any).route_change_note || undefined,
       };
       const res = await apiUpdateDailyTrip(tripId, payload);
       if (res.status === "error") {
@@ -1325,6 +1330,7 @@ function AdminDashboard() {
         restaurant_id: (updated as any).restaurant_id || null,
         itinerary_steps: (updated as any).itinerary_steps ? (typeof (updated as any).itinerary_steps === 'string' ? (updated as any).itinerary_steps : JSON.stringify((updated as any).itinerary_steps)) : null,
         route_cities: readRouteCities((updated as any).route_cities),
+        route_change_note: (updated as any).route_change_note || undefined,
         place_ids: (updated as any).place_ids || [],
         destinations: (updated as any).destinations || [],
         is_active: (updated as any).is_active !== undefined ? Boolean((updated as any).is_active) : true,
@@ -1548,10 +1554,12 @@ function AdminDashboard() {
       const row = mapDailyOfferRow(res.offer);
       setDailyOffers(prev => isNew ? [row, ...prev] : prev.map(x => (x.offer_daily_id || x.id) === row.offer_daily_id ? row : x));
       if (isNew) setShowAddDailyOffer(false); else setEditingDailyOffer(null);
+      platformNotify(isNew ? "تمت إضافة عرض الرحلة اليومية بنجاح." : "تم حفظ تعديلات العرض اليومي بنجاح.");
     } else {
       const row = mapWeeklyOfferRow(res.offer);
       setWeeklyOffers(prev => isNew ? [row, ...prev] : prev.map(x => (x.offer_weekly_id || x.id) === row.offer_weekly_id ? row : x));
       if (isNew) setShowAddWeeklyOffer(false); else setEditingWeeklyOffer(null);
+      platformNotify(isNew ? "تمت إضافة عرض الرحلة متعددة الأيام بنجاح." : "تم حفظ تعديلات عرض الرحلة متعددة الأيام بنجاح.");
     }
   };
   const endOffer = async (kind: "daily" | "weekly", id: string) => {
@@ -1798,6 +1806,10 @@ function AdminDashboard() {
     { id: "malls", label: isAr ? "المولات والمراكز التجارية" : "Malls", icon: <ShoppingBag className="w-[18px] h-[18px]" aria-hidden="true" /> },
     { id: "events", label: isAr ? "العروض والفعاليات" : "Events", icon: <Megaphone className="w-[18px] h-[18px]" aria-hidden="true" />, badge: pendingEvents || undefined },
     { id: "landmarks", label: isAr ? "المعالم السياحية" : "Landmarks", icon: <AppIcon name="landmark" /> },
+    { id: "beaches", label: isAr ? "شواطئ ليبيا" : "Beaches", icon: <Waves className="w-[18px] h-[18px]" aria-hidden="true" /> },
+    { id: "crafts", label: isAr ? "الحرف اليدوية" : "Handicrafts", icon: <Gem className="w-[18px] h-[18px]" aria-hidden="true" /> },
+    { id: "souvenirs", label: isAr ? "ماذا تأخذ من المعالم" : "Souvenirs", icon: <Gift className="w-[18px] h-[18px]" aria-hidden="true" /> },
+    { id: "experiences", label: isAr ? "تجارب السياح" : "Tourist experiences", icon: <CameraIcon className="w-[18px] h-[18px]" aria-hidden="true" /> },
     { id: "reviews", label: isAr ? "التقييمات والمراجعات" : "Reviews & Ratings", icon: <AppIcon name="star" /> },
     { id: "analytics", label: isAr ? "إحصائيات الأكثر حجزاً وتقييماً" : "Analytics & Stats", icon: <AppIcon name="chart" /> },
     { id: "inquiries_chat", label: isAr ? "الاستفسارات والشات بوت" : "Inquiries & AI Chat", icon: <AppIcon name="chat" />, badge: chatSessions.filter(s => s.unread).length || undefined },
@@ -1948,7 +1960,7 @@ function AdminDashboard() {
                 <QuickAction
                   icon={<Megaphone className="w-5 h-5 text-[#00736F]" aria-hidden="true" />}
                   label="إضافة إعلان ترويجي"
-                  onClick={() => window.open("/events/request", "_blank", "noopener")}
+                  onClick={() => setShowAddEvent(true)}
                 />
                 <QuickAction
                   icon={<ShoppingBag className="w-5 h-5 text-[#00736F]" aria-hidden="true" />}
@@ -3508,6 +3520,20 @@ function AdminDashboard() {
       )}
 
       {active === "events" && <AdminEventsSection onPendingCount={setPendingEvents} />}
+      {active === "beaches" && <AdminExploreSection key="beach" kind="beach" />}
+      {active === "crafts" && <AdminExploreSection key="craft" kind="craft" />}
+      {active === "souvenirs" && <AdminSouvenirsSection />}
+      {active === "experiences" && <AdminExperiencesSection />}
+      {showAddEvent && (
+        <AddEventModal
+          onClose={() => setShowAddEvent(false)}
+          onAdded={(_e, message) => {
+            setShowAddEvent(false);
+            platformNotify(message || "تم نشر الإعلان الترويجي بنجاح.");
+            setActive("events");
+          }}
+        />
+      )}
       {trackingTrip && <BusTrackerModal kind={trackingTrip.kind} tripId={trackingTrip.id} onClose={() => setTrackingTrip(null)} />}
 
       {active === "malls" && (
@@ -7856,6 +7882,10 @@ function DailyTripEditModal({
 }) {
   const [title, setTitle] = useState(trip.trip_title || trip.title || "");
   const [routeCities, setRouteCities] = useState<string[]>(readRouteCities((trip as any).route_cities));
+  // A changed route needs the admin's reason; it is sent in the notice to the guide, driver and booked tourists
+  const originalRoute = useMemo(() => readRouteCities((trip as any).route_cities), [trip]);
+  const [routeNote, setRouteNote] = useState("");
+  const routeChanged = originalRoute.length > 0 && originalRoute.join("|") !== routeCities.join("|");
   const [multiDestinations, setMultiDestinations] = useState<string[]>(() => {
     if (Array.isArray(trip.destinations) && trip.destinations.length > 0) return trip.destinations;
     if (Array.isArray((trip as any).places) && (trip as any).places.length > 0) {
@@ -7987,9 +8017,14 @@ function DailyTripEditModal({
           }
           const selectedAttractionObjects = (attractions || []).filter(a => multiDestinations.includes(a.name || a.place_name || ""));
           const selectedPlaceIds = selectedAttractionObjects.map(a => a.id || a.place_id);
+          if (routeChanged && routeNote.trim().length < 5) {
+            alert("غيّرت مسار الرحلة: اكتب سبب التغيير (5 أحرف على الأقل)، لأنه يُرسل في الإشعار للمرشد والسائق والسياح.");
+            return;
+          }
           onSave({
             ...trip,
             route_cities: routeCities,
+            route_change_note: routeChanged ? routeNote.trim() : undefined,
             trip_title: title,
             title,
             description: title,
@@ -8020,6 +8055,7 @@ function DailyTripEditModal({
       >
         <Field label="عنوان الرحلة" value={title} onChange={setTitle} />
         <RouteCitiesField value={routeCities} onChange={setRouteCities} />
+        {routeChanged && <RouteChangeNoteField value={routeNote} onChange={setRouteNote} />}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
             <label className="text-xs font-bold mb-1 block">مدينة الانطلاق</label>
@@ -8256,6 +8292,10 @@ function WeeklyTripEditModal({
 }) {
   const [title, setTitle] = useState(trip.trip_title || trip.title || "");
   const [routeCities, setRouteCities] = useState<string[]>(readRouteCities((trip as any).route_cities));
+  // A changed route needs the admin's reason; it is sent in the notice to the guide, driver and booked tourists
+  const originalRoute = useMemo(() => readRouteCities((trip as any).route_cities), [trip]);
+  const [routeNote, setRouteNote] = useState("");
+  const routeChanged = originalRoute.length > 0 && originalRoute.join("|") !== routeCities.join("|");
   const [multiDestinations, setMultiDestinations] = useState<string[]>(trip.destinations || (trip.destination ? trip.destination.split(" + ") : ["أوباري"]));
   const [departureCity, setDepartureCity] = useState(trip.departure_city || "طرابلس");
   const [price, setPrice] = useState(String(trip.seat_per_price));
@@ -8425,9 +8465,14 @@ function WeeklyTripEditModal({
             })
             .map(a => a.id || (a as any).place_id);
 
+          if (routeChanged && routeNote.trim().length < 5) {
+            alert("غيّرت مسار الرحلة: اكتب سبب التغيير (5 أحرف على الأقل)، لأنه يُرسل في الإشعار للمرشد والسائق والسياح.");
+            return;
+          }
           onSave({
             ...trip,
             route_cities: routeCities,
+            route_change_note: routeChanged ? routeNote.trim() : undefined,
             trip_title: title,
             title,
             destinations: multiDestinations,
@@ -8458,6 +8503,7 @@ function WeeklyTripEditModal({
       >
         <Field label="عنوان الرحلة متعددة الأيام" value={title} onChange={setTitle} />
         <RouteCitiesField value={routeCities} onChange={setRouteCities} />
+        {routeChanged && <RouteChangeNoteField value={routeNote} onChange={setRouteNote} />}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
             <label className="text-xs font-bold mb-1 block">مدينة الانطلاق</label>

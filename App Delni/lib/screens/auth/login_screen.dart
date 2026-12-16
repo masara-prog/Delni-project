@@ -5,6 +5,7 @@ import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import 'auth_widgets.dart';
+import '../advertiser/advertiser_screens.dart';
 import 'forgot_password_screen.dart';
 import 'guide_resubmit_box.dart';
 import 'guide_signup_screen.dart';
@@ -80,6 +81,7 @@ class _LoginScreenState extends State<LoginScreen> {
       AuthRole.tourist => context.tr('سجّل دخولك لحجز الرحلات ومتابعة تذاكرك.', 'Sign in to book trips and follow your tickets.'),
       AuthRole.guide => context.tr('ادخل إلى لوحة المرشد لمتابعة رحلاتك المسندة.', 'Open your guide dashboard and assigned trips.'),
       AuthRole.driver => context.tr('ادخل إلى لوحة السائق لمتابعة مركبتك ورحلاتك.', 'Open your driver dashboard, vehicle and trips.'),
+      AuthRole.advertiser => context.tr('ادخل لإضافة إعلاناتك الترويجية ومتابعة مراجعتها.', 'Add your promotional ads and follow their review.'),
     };
     return AuthScaffold(
       photo: role.photo,
@@ -118,7 +120,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ],
           ),
         ),
-        Align(
+        if (role != AuthRole.advertiser) Align(
           alignment: AlignmentDirectional.centerEnd,
           child: TextButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ForgotPasswordScreen(role: role))),
@@ -170,11 +172,17 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text(context.tr('ليس لديك حساب؟', "Don't have an account?"), style: AppText.bodyMuted),
                 TextButton(
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => role == AuthRole.guide ? const GuideSignupScreen() : const TouristSignupScreen(),
+                    builder: (_) => switch (role) {
+                      AuthRole.guide => const GuideSignupScreen(),
+                      AuthRole.advertiser => const AdvertiserSignupScreen(),
+                      _ => const TouristSignupScreen(),
+                    },
                   )),
-                  child: Text(role == AuthRole.guide
-                      ? context.tr('قدّم طلب اعتماد كمرشد', 'Apply as a guide')
-                      : context.tr('أنشئ حساباً جديداً', 'Create an account')),
+                  child: Text(switch (role) {
+                    AuthRole.guide => context.tr('قدّم طلب اعتماد كمرشد', 'Apply as a guide'),
+                    AuthRole.advertiser => context.tr('أنشئ حساب شريك إعلاني', 'Create a partner account'),
+                    _ => context.tr('أنشئ حساباً جديداً', 'Create an account'),
+                  }),
                 ),
               ],
             ),

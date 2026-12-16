@@ -16,7 +16,8 @@ use Illuminate\Support\Str;
  * Promotions and events from organisers, and their tickets.
  *
  *  - An organiser sends a request through an open form (no account). It waits for the admin.
- *  - The admin approves it with a discount for Delni users (the platform's return), or rejects it with a reason.
+ *  - The admin approves it with the discount the organiser offered (the platform's return; none when entry is free
+ *    and no tickets are sold), or rejects it with a reason. The admin may also add an event, published at once.
  *    An approved event gets a private check-in link for the venue's staff.
  *  - A published event shows to tourists until its end date. If it sells tickets, a tourist books them for one
  *    visit date and pays in cash at the entrance; the venue (check-in link) or the admin confirms entry by the code.
@@ -108,8 +109,56 @@ class EventController extends Controller
     /** The open request form: anyone may propose a promotion or an event; it waits for the admin. */
     public function submitRequest(Request $request): JsonResponse
     {
+        return $this->storeEvent($request, false);
+    }
+
+    /** The admin adds an event with the same form; it is published at once. */
+    public function create(Request $request): JsonResponse
+    {
+        return $this->storeEvent($request, true);
+    }
+
+    /**
+     * An advertiser sends a promotional ad from their dashboard. The "الجهة المنظِّمة" part is not in their form:
+     * it is taken from their account. The ad waits for the admin's review like the open form.
+     */
+    public function advertiserCreate(Request $request): JsonResponse
+    {
+        $org = Actor::user();
+        $request->merge([
+            'organizer_name' => $org->organizer_name,
+            'organizer_type' => $org->organizer_type,
+            'contact_person' => $org->contact_person,
+            'contact_phone' => $org->contact_phone,
+            'contact_email' => $org->contact_email ?: $org->email,
+            'license_number' => $org->license_number,
+            'website_check' => '',
+        ]);
+        return $this->storeEvent($request, false, (int) $org->organizer_id);
+    }
+
+    /** The advertiser's own ads, newest first, with their review status (and the reason when refused). */
+    public function myEvents(): JsonResponse
+    {
+        $orgId = (int) Actor::user()->organizer_id;
+        $today = $this->today();
+        $events = $this->events()->where('e.organizer_id', $orgId)->orderByDesc('e.created_at')->get();
+        $types = DB::table('event_ticket_types')->whereIn('event_id', $events->pluck('event_id'))->orderBy('price')->get()->groupBy('event_id');
+        return $this->listResponse($events->map(function ($e) use ($types, $today) {
+            $row = $this->eventRow($e, $types->get($e->event_id, collect()), false, $today);
+            // The owner sees their own review details (not the private check-in key)
+            $row['status'] = $e->status;
+            $row['rejection_reason'] = $e->rejection_reason;
+            $row['created_at'] = $e->created_at;
+            $row['proposed_discount'] = (int) $e->proposed_discount;
+            return $row;
+        })->values());
+    }
+
+    private function storeEvent(Request $request, bool $byAdmin, ?int $ownOrganizerId = null): JsonResponse
+    {
         // A hidden field real visitors leave empty
-        if (trim((string) $request->input('website_check')) !== '') {
+        if (!$byAdmin && trim((string) $request->input('website_check')) !== '') {
             return $this->error('تعذّر إرسال الطلب', 422);
         }
         $time = fn (string $other) => ['nullable', 'string', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/', "required_with:{$other}"];
@@ -138,7 +187,7 @@ class EventController extends Controller
             'contact_phone' => ['required', 'string', 'regex:/^(09\d{8}|0[1-8]\d{7,8})$/'],
             'contact_email' => 'nullable|email:rfc|max:150',
             'license_number' => ['nullable', 'string', 'max:100', 'regex:/^[\p{L}\p{N}\s\/\-]+$/u'],
-            'proposed_discount' => 'required|integer|between:' . self::MIN_DISCOUNT . ',100',
+            'proposed_discount' => 'nullable|integer|between:0,100',
             'sells_tickets' => 'required|boolean',
             'ticket_types' => 'required_if:sells_tickets,true|array|max:5',
             'ticket_types.*.name' => ['required', 'string', 'min:2', 'max:100', 'distinct:ignore_case', $letters],
@@ -180,6 +229,12 @@ class EventController extends Controller
         if ($request->boolean('sells_tickets') && empty($data['ticket_types'])) {
             return $this->error('أضف نوع تذكرة واحداً على الأقل مع سعره وعدده في اليوم', 422);
         }
+        // The discount is taken off each ticket: an event that sells tickets gives at least MIN_DISCOUNT,
+        // and one with free entry (no tickets) has none
+        $discount = $request->boolean('sells_tickets') ? (int) ($data['proposed_discount'] ?? 0) : 0;
+        if ($request->boolean('sells_tickets') && $discount < self::MIN_DISCOUNT) {
+            return $this->error('الخصم لرواد دلّني بين ' . self::MIN_DISCOUNT . '% و100%؛ هو مقابل عرض فعاليتكم في المنصة', 422);
+        }
         $days = (strtotime($data['end_date']) - strtotime($data['start_date'])) / 86400;
         if ($days > 366) {
             return $this->error('مدة العرض لا تتجاوز سنة واحدة؛ يمكن تقديم طلب جديد بعدها', 422);
@@ -193,9 +248,10 @@ class EventController extends Controller
             }
         }
 
-        DB::transaction(function () use ($data, $id, $images, $request) {
-            // The organiser is its own row: a second request from the same organiser (same name and phone) reuses it
-            $organizer = DB::table('event_organizers')->where('organizer_name', trim($data['organizer_name']))
+        DB::transaction(function () use ($data, $id, $images, $request, $byAdmin, $discount, $ownOrganizerId) {
+            // The organiser is its own row: a second request from the same organiser (same name and phone) reuses it.
+            // An advertiser's ad always belongs to their own account row, whose data is not rewritten here.
+            $organizer = $ownOrganizerId ?? DB::table('event_organizers')->where('organizer_name', trim($data['organizer_name']))
                 ->where('contact_phone', $data['contact_phone'])->value('organizer_id');
             $contact = [
                 'organizer_type' => $data['organizer_type'],
@@ -203,7 +259,9 @@ class EventController extends Controller
                 'contact_email' => $data['contact_email'] ?? null,
                 'license_number' => $data['license_number'] ?? null,
             ];
-            if ($organizer) {
+            if ($ownOrganizerId) {
+                // nothing to update: the advertiser edits their data in their account
+            } elseif ($organizer) {
                 DB::table('event_organizers')->where('organizer_id', $organizer)->update($contact);
             } else {
                 $organizer = DB::table('event_organizers')->insertGetId($contact + [
@@ -212,7 +270,7 @@ class EventController extends Controller
                     'created_at' => now('Africa/Tripoli'),
                 ], 'organizer_id');
             }
-            DB::table('events')->insert([
+            DB::table('events')->insert(array_merge([
                 'event_id' => $id,
                 'title' => trim($data['title']),
                 'event_type' => $data['event_type'],
@@ -226,12 +284,18 @@ class EventController extends Controller
                 'closing_time' => $data['closing_time'] ?? null,
                 'closed_day' => $data['closed_day'] ?? null,
                 'organizer_id' => $organizer,
-                'proposed_discount' => (int) $data['proposed_discount'],
+                'proposed_discount' => $discount,
                 'sells_tickets' => $request->boolean('sells_tickets'),
                 'status' => self::PENDING,
                 'show_on_home' => true,
                 'created_at' => now('Africa/Tripoli'),
-            ]);
+            ], $byAdmin ? [
+                // Added by the admin: published at once
+                'status' => self::PUBLISHED,
+                'discount_percentage' => $discount,
+                'reviewed_at' => now('Africa/Tripoli'),
+                'checkin_code' => Str::upper(Str::random(12)),
+            ] : []));
             PhotoSlots::replace('event', $id, $images);
             if ($request->boolean('sells_tickets')) {
                 foreach ($data['ticket_types'] as $t) {
@@ -243,12 +307,20 @@ class EventController extends Controller
                     ]);
                 }
             }
+            if ($byAdmin) {
+                return;
+            }
             $this->notify("event-request-{$id}", 'admin', null, 'system',
                 'طلب عرض جديد',
                 Str::limit("{$data['organizer_name']}: {$data['title']} ({$data['event_type']}) في {$data['city']}.", 120),
                 '/dashboard/admin?tab=events');
         });
 
+        if ($byAdmin) {
+            $types = DB::table('event_ticket_types')->where('event_id', $id)->orderBy('price')->get();
+            return response()->json(['success' => true, 'message' => 'أُضيف العرض ونُشر للسياح. أرسل رابط تأكيد الدخول للجهة المنظمة.',
+                'data' => $this->eventRow($this->events()->where('e.event_id', $id)->first(), $types, true, $this->today())], 201);
+        }
         return response()->json(['success' => true, 'message' => 'ستراجعه إدارة دلّني وتتواصل معكم على رقم الهاتف المسجّل خلال أيام العمل.',
             'data' => ['event_id' => $id]], 201);
     }
@@ -263,11 +335,10 @@ class EventController extends Controller
         }
         $data = $this->validateArabic($request, [
             'action' => 'required|in:approve,reject,suspend,resume,update',
-            'discount_percentage' => 'nullable|integer|between:' . self::MIN_DISCOUNT . ',100',
             'show_on_home' => 'nullable|boolean',
             'rejection_reason' => 'required_if:action,reject|nullable|string|min:5|max:500',
             'admin_notes' => 'nullable|string|max:500',
-        ], ['discount_percentage' => 'نسبة الخصم لرواد دلّني', 'rejection_reason' => 'سبب الرفض', 'admin_notes' => 'ملاحظات الإدارة'],
+        ], ['rejection_reason' => 'سبب الرفض', 'admin_notes' => 'ملاحظات الإدارة'],
             ['rejection_reason.required_if' => 'اكتب سبب الرفض حتى تبلغه للجهة']);
         if ($data instanceof JsonResponse) {
             return $data;
@@ -289,7 +360,8 @@ class EventController extends Controller
                 }
                 $values += [
                     'status' => self::PUBLISHED,
-                    'discount_percentage' => (int) ($data['discount_percentage'] ?? $event->proposed_discount),
+                    // The discount is the one the organiser offered; the admin does not change it
+                    'discount_percentage' => (int) $event->proposed_discount,
                     'rejection_reason' => null,
                     'reviewed_at' => now('Africa/Tripoli'),
                     'checkin_code' => $event->checkin_code ?: Str::upper(Str::random(12)),
@@ -318,9 +390,6 @@ class EventController extends Controller
                 $message = 'عاد العرض للظهور للسياح.';
                 break;
             default:
-                if (isset($data['discount_percentage'])) {
-                    $values['discount_percentage'] = (int) $data['discount_percentage'];
-                }
                 $message = 'حُفظت التعديلات.';
         }
         DB::table('events')->where('event_id', $eventId)->update($values);

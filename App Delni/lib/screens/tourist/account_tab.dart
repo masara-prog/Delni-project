@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../api_service.dart';
+import '../../core/age.dart';
 import '../../core/app_state.dart';
+import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../models.dart';
@@ -194,8 +196,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   final _current = TextEditingController();
+  late DateTime? _birth = DateTime.tryParse(_session.birthDate);
   bool _saving = false;
   String? _error;
+
+  Future<void> _pickBirth() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _birth ?? DateTime(now.year - 30, now.month, now.day),
+      firstDate: DateTime(now.year - 100),
+      lastDate: now,
+      initialDatePickerMode: DatePickerMode.year,
+      helpText: context.tr('تاريخ الميلاد', 'Date of birth'),
+    );
+    if (picked != null) setState(() => _birth = picked);
+  }
 
   @override
   void dispose() {
@@ -219,6 +235,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       error = context.tr('تأكيد كلمة المرور غير مطابق', 'Passwords do not match');
     } else if (_password.text.isNotEmpty && _current.text.isEmpty) {
       error = context.tr('يرجى إدخال كلمة المرور الحالية لتغيير كلمة المرور', 'Enter your current password to change it');
+    } else if (_birth != null && touristAgeProblem(_birth) != null) {
+      final p = touristAgeProblem(_birth)!;
+      error = context.tr(p.$1, p.$2);
     }
     if (error != null) {
       setState(() => _error = error);
@@ -235,6 +254,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       phone: normalizeDigits(_phone.text),
       newPassword: _password.text.isEmpty ? null : _password.text,
       currentPassword: _current.text,
+      birthDate: _birth == null ? null : isoDate(_birth!),
     );
     if (!mounted) return;
     setState(() => _saving = false);
@@ -298,6 +318,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   icon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
                   ltr: true,
+                ),
+                const SizedBox(height: Gap.lg),
+                AppTextField(
+                  label: context.tr('تاريخ الميلاد', 'Date of birth'),
+                  controller: TextEditingController(text: _birth == null ? '' : context.date(isoDate(_birth!))),
+                  icon: Icons.cake_outlined,
+                  hint: context.tr('اختر التاريخ', 'Choose a date'),
+                  helper: _birth == null ? null : context.tr('العمر: ${ageOn(_birth!)} سنة', 'Age: ${ageOn(_birth!)}'),
+                  readOnly: true,
+                  onTap: _pickBirth,
                 ),
               ],
             ),

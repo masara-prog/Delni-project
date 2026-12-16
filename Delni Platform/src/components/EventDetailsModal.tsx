@@ -1,4 +1,6 @@
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
+import { ExperiencesButton } from "@/components/TouristExperiences";
+import { DiscountPassButton } from "@/components/DiscountPass";
 import { Link } from "@tanstack/react-router";
 import {
   BadgePercent,
@@ -262,15 +264,17 @@ export function EventDetailsModal({ event, onClose }: { event: DelniEvent | null
 
           {/* Tickets */}
           <aside className="rounded-3xl border border-slate-200 p-4 sm:p-5 h-fit lg:sticky lg:top-4 space-y-4">
+            <ExperiencesButton type="event" id={event.event_id} title={event.title} />
             {!event.sells_tickets ? (
               <div className="space-y-2">
                 <Building2 className="w-6 h-6 text-[#00736F]" aria-hidden="true" />
                 <h3 className="font-black text-[#0F172A]">{isAr ? "الحضور" : "Attending"}</h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
                   {isAr
-                    ? `لا تُباع تذاكر هذه الفعالية عبر دلّني. للاستفسار اتصل بالجهة المنظمة${discount > 0 ? `، واذكر أنك من رواد دلّني للحصول على خصم ${discount}%` : ""}.`
-                    : `Tickets are not sold through Delni. Call the organiser${discount > 0 ? ` and mention Delni for ${discount}% off` : ""}.`}
+                    ? `لا تُباع تذاكر هذه الفعالية عبر دلّني. للاستفسار اتصل بالجهة المنظمة${discount > 0 ? `، واعرض بطاقة خصم دلّني عند الدخول للحصول على خصم ${discount}%` : ""}.`
+                    : `Tickets are not sold through Delni. Call the organiser${discount > 0 ? ` and show your Delni pass for ${discount}% off` : ""}.`}
                 </p>
+                <DiscountPassButton kind="event" id={event.event_id} discount={discount} />
               </div>
             ) : (
               <>

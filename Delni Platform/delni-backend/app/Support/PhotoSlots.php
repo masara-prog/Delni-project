@@ -22,6 +22,8 @@ class PhotoSlots
         'restaurant' => ['restaurant_photos', 'facility_id', 'facility_image_', 5],
         'mall' => ['mall_photos', 'mall_id', 'mall_image_', 5],
         'event' => ['event_photos', 'event_id', null, 4],
+        'beach' => ['beach_photos', 'beach_id', 'beach_image_', 5],
+        'craft' => ['handicraft_photos', 'craft_id', 'craft_image_', 5],
     ];
 
     public static function slots(string $kind): int

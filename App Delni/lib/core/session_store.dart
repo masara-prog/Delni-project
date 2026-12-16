@@ -18,6 +18,7 @@ class SessionStore {
         'identifier': s.identifier,
         'token': s.token,
         'isGuest': s.isGuest,
+        'birthDate': s.birthDate,
       }));
     } catch (_) {
       // storage unavailable: the session still works until the app is closed
@@ -38,6 +39,7 @@ class SessionStore {
         identifier: j['identifier']?.toString(),
         token: j['token']?.toString(),
         isGuest: j['isGuest'] == true,
+        birthDate: (j['birthDate'] ?? '').toString(),
       );
     } catch (_) {
       return null;

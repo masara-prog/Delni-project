@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
-  BadgePercent,
-  ChevronLeft,
+  ArrowLeft,
   Clock3,
+  Images,
+  Layers,
   Loader2,
   LocateFixed,
   MapPin,
@@ -17,9 +18,10 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { MallDetailsModal } from "@/components/MallDetailsModal";
+import { NearbyPromoAds } from "@/components/NearbyPromoAds";
 import { useLanguage } from "@/lib/i18n";
 import { apiGetMalls } from "@/lib/api";
-import { formatDistance, LIBYA_CITIES, orderByDistance, useNearby } from "@/lib/nearby";
+import { formatDistance, LIBYA_CITIES, orderByDistance, useNearby, type Distance } from "@/lib/nearby";
 import { hoursLabel, mapMall, openState, serviceInfo, MALL_SERVICES, type Mall } from "@/lib/malls";
 
 export const Route = createFileRoute("/malls")({
@@ -103,7 +105,7 @@ function MallsPage() {
       if (city !== "all" && m.city.trim() !== city) return false;
       if (service && !m.services.includes(service)) return false;
       if (onlyOpen && !openState(m, isAr).open) return false;
-      if (q && ![m.name, m.city, m.address, m.description, ...m.services].some((v) => v.toLowerCase().includes(q))) return false;
+      if (q && ![m.name, m.city, m.description, ...m.services].some((v) => v.toLowerCase().includes(q))) return false;
       return true;
     });
   }, [malls, query, city, service, onlyOpen, isAr]);
@@ -291,91 +293,159 @@ function MallsPage() {
             </button>
           </div>
         ) : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {list.map((m, i) => {
-              const state = openState(m, isAr);
-              const d = near.distances.get(m.id);
-              return (
-                <article
-                  key={m.id}
-                  onClick={() => setSelected(m)}
-                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setSelected(m))}
-                  role="button"
-                  tabIndex={0}
-                  style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}
-                  className="animate-fade-up group bg-white rounded-3xl overflow-hidden cursor-pointer flex flex-col outline-none focus-visible:ring-4 focus-visible:ring-[#00736F]/30 shadow-[0_1px_0_rgba(15,23,42,0.04)] hover:shadow-[0_22px_44px_-28px_rgba(11,20,36,0.55)] transition-shadow"
-                >
-                  <div className="relative h-52 overflow-hidden bg-slate-900">
-                    <img src={m.photos[0]} alt={m.name} loading="lazy" className="w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-700" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
-                    <span className={`absolute top-3 start-3 inline-flex items-center gap-1.5 text-[11px] font-black px-2.5 py-1 rounded-full ${state.open ? "bg-emerald-500 text-white" : "bg-white/95 text-slate-800"}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${state.open ? "bg-white" : "bg-rose-500"}`} />
-                      {state.label}
-                    </span>
-                    {m.discountPct > 0 && (
-                      <span className="absolute top-3 end-3 inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-1 rounded-full bg-[#D96B27] text-white">
-                        <BadgePercent className="w-3.5 h-3.5" aria-hidden="true" />
-                        {isAr ? `خصم ${m.discountPct}%` : `${m.discountPct}% off`}
-                      </span>
-                    )}
-                    {d && (
-                      <span className="absolute bottom-3 start-3 text-[11px] font-black px-2.5 py-1 rounded-full bg-white/95 text-[#00736F]" dir="ltr">
-                        {d.approx && d.km < 1 ? (isAr ? "في مدينتك" : "In your city") : formatDistance(d.km, d.approx, isAr)}
-                      </span>
-                    )}
-                  </div>
-                  <div className="p-5 flex-1 flex flex-col">
-                    <h2 className="text-xl font-black text-[#0F172A] group-hover:text-[#00736F] transition-colors">{m.name}</h2>
-                    <p className="mt-1 text-sm text-slate-600 inline-flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-[#00736F] shrink-0" aria-hidden="true" />
-                      <span className="truncate">{[m.city, m.address].filter(Boolean).join(" · ")}</span>
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] font-bold text-slate-700">
-                      <span className="inline-flex items-center gap-1.5"><Clock3 className="w-4 h-4 text-slate-400" aria-hidden="true" />{hoursLabel(m, isAr)}</span>
-                      {m.storesCount ? (
-                        <span className="inline-flex items-center gap-1.5"><Store className="w-4 h-4 text-slate-400" aria-hidden="true" />{isAr ? `${m.storesCount} محلاً` : `${m.storesCount} stores`}</span>
-                      ) : null}
-                    </div>
-                    {m.services.length > 0 && (
-                      <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={isAr ? "الخدمات" : "Services"}>
-                        {m.services.slice(0, 4).map((s) => {
-                          const info = serviceInfo(s);
-                          return (
-                            <li key={s} className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-[#F4F6F8] px-2 py-1 rounded-lg">
-                              <info.icon className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" />
-                              {info.label(isAr)}
-                            </li>
-                          );
-                        })}
-                        {m.services.length > 4 && (
-                          <li className="text-[11px] font-black text-slate-500 bg-[#F4F6F8] px-2 py-1 rounded-lg">+{m.services.length - 4}</li>
-                        )}
-                      </ul>
-                    )}
-                    <div className="mt-auto pt-4 flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-500">{state.hint}</span>
-                      <span className="inline-flex items-center gap-1 text-[13px] font-black text-[#D96B27]">
-                        {isAr ? "التفاصيل" : "Details"}
-                        <ChevronLeft className={`w-4 h-4 transition-transform group-hover:-translate-x-0.5 ${isAr ? "" : "rotate-180"}`} aria-hidden="true" />
-                      </span>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {list.map((m, i) => (
+              <MallCard key={m.id} mall={m} index={i} isAr={isAr} distance={near.distances.get(m.id)} onOpen={() => setSelected(m)} />
+            ))}
           </div>
         )}
       </main>
 
-      <MallDetailsModal
-        mall={selected}
-        onClose={() => setSelected(null)}
-        onOpenNearby={(id) => {
-          const found = malls?.find((m) => m.id === id);
-          if (found) setSelected(found);
-        }}
-      />
+      <MallDetailsModal mall={selected} onClose={() => setSelected(null)} />
+
+      {/* Hotels and restaurants near the tourist, as a rotating promotion */}
+      <NearbyPromoAds page="mall" origin={origin} isAr={isAr} />
       <Footer />
     </div>
+  );
+}
+
+/**
+ * One mall in the list: the photo fills the top with the name over it; hovering plays the mall's photos like a story,
+ * the key numbers sit in small coloured tiles, then the services and the details button.
+ */
+function MallCard({ mall: m, index, isAr, distance: d, onOpen }: { mall: Mall; index: number; isAr: boolean; distance?: Distance; onOpen: () => void }) {
+  const [photo, setPhoto] = useState(0);
+  const [hover, setHover] = useState(false);
+  const state = openState(m, isAr);
+  const count = m.photos.length;
+
+  // The photos change on their own (faster under the mouse); each card starts a little later than the one before it
+  useEffect(() => {
+    if (count <= 1) return;
+    let t: ReturnType<typeof setInterval>;
+    const start = setTimeout(() => {
+      t = setInterval(() => setPhoto((p) => (p + 1) % count), hover ? 1500 : 3500);
+    }, hover ? 0 : 600 * (index % 4));
+    return () => {
+      clearTimeout(start);
+      clearInterval(t);
+    };
+  }, [hover, count, index, photo]);
+
+  const tiles = [
+    { icon: Clock3, tone: "bg-amber-50 text-amber-700", label: isAr ? "الدوام" : "Hours", value: hoursLabel(m, isAr) },
+    m.storesCount ? { icon: Store, tone: "bg-violet-50 text-violet-700", label: isAr ? "المحلات" : "Stores", value: isAr ? `${m.storesCount} محلاً` : `${m.storesCount}` } : null,
+    m.floorsCount ? { icon: Layers, tone: "bg-sky-50 text-sky-700", label: isAr ? "الطوابق" : "Floors", value: isAr ? `${m.floorsCount} طوابق` : `${m.floorsCount}` } : null,
+  ].filter(Boolean) as { icon: typeof Clock3; tone: string; label: string; value: string }[];
+
+  return (
+    <article
+      onClick={onOpen}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      role="button"
+      tabIndex={0}
+      style={{ animationDelay: `${Math.min(index, 8) * 70}ms` }}
+      className="animate-fade-up group relative bg-white rounded-[28px] overflow-hidden cursor-pointer flex flex-col outline-none ring-1 ring-slate-200/80 hover:ring-[#00736F]/40 focus-visible:ring-4 focus-visible:ring-[#00736F]/30 shadow-[0_2px_10px_-6px_rgba(15,23,42,0.15)] hover:shadow-[0_30px_60px_-30px_rgba(0,115,111,0.55)] hover:-translate-y-1.5 transition-[transform,box-shadow] duration-500"
+    >
+      {/* Photos */}
+      <div className="relative h-64 overflow-hidden bg-slate-900">
+        {m.photos.map((src, i) => (
+          <img
+            key={src + i}
+            src={src}
+            alt={i === 0 ? m.name : ""}
+            loading="lazy"
+            className={`absolute inset-0 w-full h-full object-cover transition-[opacity,transform] duration-[900ms] ease-out ${i === photo ? "opacity-100" : "opacity-0"} ${hover ? "scale-110" : "scale-100"}`}
+          />
+        ))}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#06121F]/90 via-[#06121F]/25 to-black/20" />
+
+        {count > 1 && (
+          <div className="absolute top-2.5 inset-x-4 flex gap-1" dir="ltr">
+            {m.photos.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPhoto(i);
+                }}
+                aria-label={isAr ? `الصورة ${i + 1}` : `Photo ${i + 1}`}
+                className="flex-1 py-1.5 cursor-pointer group/bar"
+              >
+                <span className={`block h-1 rounded-full transition-colors duration-300 ${i === photo ? "bg-white" : "bg-white/40 group-hover/bar:bg-white/70"}`} />
+              </button>
+            ))}
+          </div>
+        )}
+
+        <span className={`absolute top-5 start-4 inline-flex items-center gap-1.5 text-[11px] font-black px-2.5 py-1 rounded-full backdrop-blur-md ${state.open ? "bg-emerald-500/95 text-white" : "bg-white/90 text-slate-800"}`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${state.open ? "bg-white animate-pulse" : "bg-rose-500"}`} />
+          {state.label}
+        </span>
+        {count > 1 && (
+          <span className="absolute top-5 end-4 inline-flex items-center gap-1 text-[11px] font-black px-2 py-1 rounded-full bg-black/45 text-white backdrop-blur-md tabular-nums">
+            <Images className="w-3.5 h-3.5" aria-hidden="true" />
+            {count}
+          </span>
+        )}
+
+        <div className="absolute bottom-0 inset-x-0 p-4 text-white">
+          <h2 className="text-2xl font-black leading-tight drop-shadow-md">{m.name}</h2>
+          <div className="mt-1.5 flex items-center gap-2 text-[13px] font-bold">
+            <span className="inline-flex items-center gap-1 text-white/85 min-w-0">
+              <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{m.city}</span>
+            </span>
+            {d && (
+              <span className="shrink-0 text-[11px] font-black px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-md" dir="ltr">
+                {d.approx && d.km < 1 ? (isAr ? "في مدينتك" : "In your city") : formatDistance(d.km, d.approx, isAr)}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="p-4 flex-1 flex flex-col gap-3.5">
+        <div className={`grid gap-2 ${tiles.length === 3 ? "grid-cols-3" : tiles.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+          {tiles.map((t) => (
+            <div key={t.label} className={`rounded-2xl px-2.5 py-2 ${t.tone}`}>
+              <div className="flex items-center gap-1 text-[10.5px] font-black opacity-80">
+                <t.icon className="w-3.5 h-3.5" aria-hidden="true" />
+                {t.label}
+              </div>
+              <div className="mt-0.5 text-[12.5px] font-black text-[#0F172A] truncate" dir="auto">{t.value}</div>
+            </div>
+          ))}
+        </div>
+
+        {m.services.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5" aria-label={isAr ? "الخدمات" : "Services"}>
+            {m.services.slice(0, 4).map((s) => {
+              const info = serviceInfo(s);
+              return (
+                <li key={s} className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 px-2 py-1 rounded-full">
+                  <info.icon className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" />
+                  {info.label(isAr)}
+                </li>
+              );
+            })}
+            {m.services.length > 4 && <li className="text-[11px] font-black text-[#00736F] bg-[#00736F]/10 px-2 py-1 rounded-full">+{m.services.length - 4}</li>}
+          </ul>
+        )}
+
+        <div className="mt-auto pt-3 border-t border-dashed border-slate-200 flex items-center justify-between gap-3">
+          <span className={`text-xs font-bold ${state.open ? "text-emerald-700" : "text-slate-500"}`}>{state.hint}</span>
+          <span className="inline-flex items-center gap-1.5 h-9 ps-4 pe-3 rounded-full bg-[#0F172A] group-hover:bg-[#D96B27] text-white text-[13px] font-black transition-colors duration-300">
+            {isAr ? "التفاصيل" : "Details"}
+            <ArrowLeft className={`w-4 h-4 transition-transform duration-300 ${isAr ? "group-hover:-translate-x-1" : "rotate-180 group-hover:translate-x-1"}`} aria-hidden="true" />
+          </span>
+        </div>
+      </div>
+    </article>
   );
 }
