@@ -1,7 +1,7 @@
 import { platformConfirm } from "@/components/PlatformAlert";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Banknote, BusFront, Megaphone, ShoppingBag, Ticket } from "lucide-react";
+import { Banknote, BusFront, Gem, Megaphone, ShoppingBag, Ticket, Waves } from "lucide-react";
 import heroImg from "@/assets/hero-leptis.jpg";
 import destTripoli from "@/assets/dest-tripoli.jpg";
 import destTripoliOldCity from "@/assets/dest-tripoli-old-city.jpg";
@@ -366,6 +366,8 @@ function SearchCard() {
     { id: "restaurants", label: isAr ? "المطاعم" : "Dining", icon: <Icon.Utensils className="w-4 h-4" />, to: "/restaurants", hint: isAr ? "اسم المطعم أو المدينة..." : "Restaurant or city..." },
     { id: "events", label: isAr ? "الفعاليات" : "Events", icon: <Megaphone className="w-4 h-4" />, to: "/events", hint: isAr ? "معرض، مهرجان، حفل أو مدينة..." : "Exhibition, festival, concert or city..." },
     { id: "malls", label: isAr ? "المولات" : "Malls", icon: <ShoppingBag className="w-4 h-4" />, to: "/malls", hint: isAr ? "اسم المول أو خدمة..." : "Mall or service..." },
+    { id: "beaches", label: isAr ? "الشواطئ" : "Beaches", icon: <Waves className="w-4 h-4" />, to: "/beaches", hint: isAr ? "اسم الشاطئ أو المدينة..." : "Beach or city..." },
+    { id: "crafts", label: isAr ? "الحرف" : "Crafts", icon: <Gem className="w-4 h-4" />, to: "/handicrafts", hint: isAr ? "اسم الحرفة أو المعلم..." : "Craft or landmark..." },
     { id: "guides", label: isAr ? "المرشدون" : "Guides", icon: <Icon.Users className="w-4 h-4" />, to: "/guides", hint: isAr ? "اسم المرشد، مدينة، أو لغة..." : "Guide, city or language..." },
     { id: "cars", label: isAr ? "النقل" : "Transport", icon: <Icon.Car className="w-4 h-4" />, to: "/transport", hint: isAr ? "نوع المركبة أو الشركة..." : "Vehicle or company..." },
   ] as const;

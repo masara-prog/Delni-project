@@ -461,6 +461,13 @@ html[dir="ltr"] select:not([dir]) { text-align: left; }
    The numbers count down (last row = 1): DashboardShell sets each tbody's start; a paginated table gives
    the number of its first row with data-count-from on <tbody>.
    Rows made of one wide cell (e.g. "no results") get no number. */
+/* Wide tables: every table fills its card, the cells are a little tighter so all the columns (the actions too) fit on
+   a laptop screen, and a table that is still wider than the screen scrolls inside its card instead of being cut off. */
+.dash-content div:has(> table) { overflow-x: auto; max-width: 100%; }
+.dash-content table { width: 100%; min-width: 100%; }
+.dash-content table th, .dash-content table td { padding-inline: 0.55rem; }
+.dash-content table td:last-child { white-space: nowrap; }
+.dash-content table td:last-child button, .dash-content table td:last-child a { white-space: nowrap; }
 .dash-content table { counter-reset: dash-row; }
 .dash-content table th { white-space: nowrap; font-size: 11.5px; line-height: 1.35; }
 .dash-content table td { font-size: 12px; line-height: 1.45; vertical-align: middle; }
@@ -512,7 +519,11 @@ html[dir="ltr"] select:not([dir]) { text-align: left; }
   to { opacity: 0; transform: translateY(-40px) scale(0.92); }
 }
 .offer-ad-leave { animation: offer-ad-leave 420ms cubic-bezier(0.4, 0, 0.6, 1) forwards; }
-@media (prefers-reduced-motion: reduce) { .offer-ad, .offer-ad-leave { animation: none; } }
+/* The single ad card's bar: fills up until the next ad */
+@keyframes offer-ad-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.offer-ad-progress { transform-origin: right; animation-name: offer-ad-progress; animation-timing-function: linear; animation-fill-mode: forwards; }
+[dir="ltr"] .offer-ad-progress { transform-origin: left; }
+@media (prefers-reduced-motion: reduce) { .offer-ad, .offer-ad-leave { animation: none; } .offer-ad-progress { animation: none; transform: scaleX(1); } }
 
 /* Delni discount welcome card (hotels and restaurants) */
 @keyframes dw-pop { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }

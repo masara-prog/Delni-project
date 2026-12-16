@@ -25,6 +25,7 @@ function HandicraftsPage() {
           id: String(c.craft_id),
           name: String(c.craft_name || ""),
           place: String(c.place_name || ""),
+          city: c.place_name || undefined,
           tag: c.place_name || undefined,
           group: c.place_name || undefined,
           description: c.description || undefined,

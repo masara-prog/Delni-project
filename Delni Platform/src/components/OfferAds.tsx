@@ -40,9 +40,8 @@ const oneLine = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim();
 const SNOOZE_MS = 5 * 60 * 1000; // a closed ad comes back after five minutes
 const FIRST_DELAY = 2200;
 const STEP_DELAY = 900; // the cards come up one after another
-const ROTATE_EVERY = 4500; // with more ads than places, the cards move on: the top one leaves, a new one comes in below
+const ROTATE_EVERY = 5000; // one card at a time: it changes to the next ad on its own
 const LEAVE_MS = 420;
-const CARD_SPACE = 345; // height of a card with its gap, to know how many fit on the screen
 const SNOOZE_KEY = "delni_ad_snoozed";
 
 const KIND_LABEL: Record<OfferAd["kind"], { ar: string; en: string; icon: typeof BedDouble; tone: string }> = {
@@ -194,8 +193,8 @@ const PAGE_KIND: Record<string, OfferAd["kind"]> = { "/hotels": "hotel", "/resta
 const HIDDEN = /^\/(dashboard|auth|login|signup|events\/(checkin|request))/;
 
 /**
- * Offers and discounts as small cards in the bottom right corner of the public pages: they come up from the bottom one
- * after another and stack upwards (scrolling when there are more than the screen holds). Each page shows its own kind;
+ * Offers and discounts as ONE card in the bottom right corner of the public pages that keeps changing to the next ad
+ * (a progress bar shows when; arrows, dots and a counter let the tourist move through them; the pointer pauses it). Each page shows its own kind;
  * the home page shows every discounted offer. A click opens the offer's details; ✕ hides that card for five minutes,
  * then it comes back. On the trips page the places near the open trip come first; elsewhere places near the tourist.
  */
@@ -255,14 +254,9 @@ export function OfferAds() {
     return [...nearTrip, ...rest].filter((a) => !snoozed[a.key] && !seen.has(a.key) && (seen.add(a.key), true));
   }, [ads, context, origin, pageKind, snoozed]);
 
-  // How many cards fit on the screen at once
-  const [slots, setSlots] = useState(2);
-  useEffect(() => {
-    const fit = () => setSlots(Math.max(1, Math.min(3, Math.floor((window.innerHeight - 130) / CARD_SPACE))));
-    fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, []);
+  // One card at a time (the user asked for a single changing box instead of a stack)
+  const slots = 1;
+  const [hover, setHover] = useState(false);
 
   // The order the cards take turns in: kept across updates, new ads join at the end, closed ones leave
   const [queue, setQueue] = useState<string[]>([]);
@@ -297,7 +291,7 @@ export function OfferAds() {
     let leaveTimer = 0;
     const t = window.setInterval(() => {
       if (paused.current || document.hidden) return;
-      setLeaving(queue[slots - 1] ?? null);
+      setLeaving(queue[0] ?? null);
       leaveTimer = window.setTimeout(() => {
         before.current = new Map([...cardEls.current].map(([k, el]) => [k, el.getBoundingClientRect().top]));
         setQueue((q) => {
@@ -314,6 +308,16 @@ export function OfferAds() {
       clearTimeout(leaveTimer);
     };
   }, [rotating, slots, queue]);
+
+  // Arrows and dots: move to another ad at once (the timer starts again from there)
+  const step = (by: number) => {
+    setLeaving(null);
+    setQueue((q) => (q.length < 2 ? q : by > 0 ? [...q.slice(1), q[0]] : [q[q.length - 1], ...q.slice(0, -1)]));
+  };
+  const goTo = (key: string) => setQueue((q) => {
+    const i = q.indexOf(key);
+    return i <= 0 ? q : [...q.slice(i), ...q.slice(0, i)];
+  });
 
   // The cards that stay glide to their new places (from where they were before the turn)
   useLayoutEffect(() => {
@@ -363,8 +367,14 @@ export function OfferAds() {
               if (el) cardEls.current.set(ad.key, el);
               else cardEls.current.delete(ad.key);
             }}
-            onMouseEnter={() => (paused.current = true)}
-            onMouseLeave={() => (paused.current = false)}
+            onMouseEnter={() => {
+              paused.current = true;
+              setHover(true);
+            }}
+            onMouseLeave={() => {
+              paused.current = false;
+              setHover(false);
+            }}
             role="button"
             tabIndex={0}
             onClick={() => open(ad)}
@@ -381,6 +391,29 @@ export function OfferAds() {
                 className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-700"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
+              {/* Time until the next ad (paused under the pointer) */}
+              {queue.length > 1 && (
+                <span className="absolute top-0 inset-x-0 h-1 bg-white/25" aria-hidden="true">
+                  <span
+                    key={ad.key}
+                    className="block h-full bg-[#D96B27] offer-ad-progress"
+                    style={{ animationDuration: `${ROTATE_EVERY}ms`, animationPlayState: hover ? "paused" : "running" }}
+                  />
+                </span>
+              )}
+              {queue.length > 1 && (
+                <div className="absolute bottom-2.5 end-2.5 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                  <button type="button" onClick={() => step(-1)} aria-label={isAr ? "الإعلان السابق" : "Previous"} className="w-7 h-7 rounded-full bg-white/90 hover:bg-white text-slate-700 grid place-items-center shadow cursor-pointer">
+                    {isAr ? <ChevronRight className="w-4 h-4" aria-hidden="true" /> : <ChevronLeft className="w-4 h-4" aria-hidden="true" />}
+                  </button>
+                  <span className="h-7 px-2 rounded-full bg-black/45 text-white text-[11px] font-black grid place-items-center tabular-nums backdrop-blur" dir="ltr">
+                    {ordered.findIndex((a) => a.key === ad.key) + 1} / {ordered.length}
+                  </span>
+                  <button type="button" onClick={() => step(1)} aria-label={isAr ? "الإعلان التالي" : "Next"} className="w-7 h-7 rounded-full bg-white/90 hover:bg-white text-slate-700 grid place-items-center shadow cursor-pointer">
+                    {isAr ? <ChevronLeft className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
+                  </button>
+                </div>
+              )}
               <span className={`absolute top-2.5 start-2.5 inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-1 rounded-full bg-white/95 shadow-sm ${look.tone.split(" ")[0]}`}>
                 <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                 {isAr ? look.ar : look.en}
@@ -424,6 +457,20 @@ export function OfferAds() {
                 </span>
               </div>
             </div>
+
+            {queue.length > 1 && (
+              <div className="flex justify-center gap-1 pb-2.5 -mt-1" onClick={(e) => e.stopPropagation()}>
+                {ordered.slice(0, 8).map(({ key: k }, i) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => goTo(k)}
+                    aria-label={isAr ? `الإعلان ${i + 1}` : `Ad ${i + 1}`}
+                    className={`h-1.5 rounded-full transition-all cursor-pointer ${k === ad.key ? "w-5 bg-[#D96B27]" : "w-1.5 bg-slate-300 hover:bg-slate-400"}`}
+                  />
+                ))}
+              </div>
+            )}
 
             <button
               type="button"

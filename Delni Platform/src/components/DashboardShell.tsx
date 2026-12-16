@@ -410,7 +410,7 @@ export function DashboardShell({
         </aside>
 
         {/* Main */}
-        <main ref={mainRef} className="dash-content flex-1 min-w-0 p-4 pb-28 md:p-8 md:pb-28">{children}</main>
+        <main ref={mainRef} className="dash-content flex-1 min-w-0 p-4 pb-28 md:p-6 md:pb-28 2xl:p-8 2xl:pb-28">{children}</main>
       </div>
 
     </div>

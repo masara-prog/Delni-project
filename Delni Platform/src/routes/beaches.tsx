@@ -25,6 +25,7 @@ function BeachesPage() {
           id: String(b.beach_id),
           name: String(b.beach_name || ""),
           place: String(b.city || ""),
+          city: b.city || undefined,
           tag: b.beach_type ? `شاطئ ${b.beach_type}` : undefined,
           group: b.city || undefined,
           description: b.description || undefined,
