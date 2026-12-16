@@ -1,4 +1,5 @@
 import { platformConfirm, platformNotify } from "@/components/PlatformAlert";
+import { AccountEditModal, AdminAdvertisersSection, EditAccountButton, driverEdit, guideEdit, touristEdit, type AccountEdit } from "@/components/AdminAccountEdit";
 import { searchParam } from "@/lib/searchParam";
 import { registrationRank, dateFromId, newestFirst } from "@/lib/registrationRank";
 import { RowNo } from "@/components/RowNo";
@@ -196,7 +197,9 @@ type Driver = {
   operational_status?: string | null;
 };
 
-type Guide = { 
+type Guide = {
+  gender?: string;
+  birth_date?: string; 
   license_number: string; 
   full_name: string; 
   title?: string;
@@ -470,6 +473,8 @@ function mapGuideRow(g: any): Guide {
     total_tours_completed: Number(g.total_tours_completed) || 0,
     license_expiry_date: g.license_expiry_date ? String(g.license_expiry_date).slice(0, 10) : null,
     availability_status: g.availability_status || "متاح",
+    gender: g.gender || "",
+    birth_date: g.birth_date ? String(g.birth_date).slice(0, 10) : "",
     // From /guides: a guide on a daily or weekly trip is not offered for private trips
     available_for_private: g.available_for_private !== false,
     created_at: g.created_at ? String(g.created_at) : "",
@@ -957,6 +962,8 @@ function AdminDashboard() {
   /* ---- MODAL STATES ---- */
   const [showAddCompany, setShowAddCompany] = useState(false);
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
+  // Admin edit of a tourist / guide / driver (private data stays locked)
+  const [editingAccount, setEditingAccount] = useState<AccountEdit | null>(null);
   const [viewingGuide, setViewingGuide] = useState<Guide | null>(null);
   // ?review=1 with ?focus=<licence> (new guide registered / documents resubmitted): open that guide's review window once
   // per clicked notification (?n=<notification id>), as soon as the guides are loaded
@@ -1808,6 +1815,7 @@ function AdminDashboard() {
     { id: "malls", label: isAr ? "المولات والمراكز التجارية" : "Malls", icon: <ShoppingBag className="w-[18px] h-[18px]" aria-hidden="true" /> },
     { id: "events", label: isAr ? "العروض والفعاليات" : "Events", icon: <Megaphone className="w-[18px] h-[18px]" aria-hidden="true" />, badge: pendingEvents || undefined },
     { id: "landmarks", label: isAr ? "المعالم السياحية" : "Landmarks", icon: <AppIcon name="landmark" /> },
+    { id: "advertisers", label: isAr ? "الشركاء الإعلانيون" : "Ad partners", icon: <Megaphone className="w-[18px] h-[18px]" aria-hidden="true" /> },
     { id: "beaches", label: isAr ? "شواطئ ليبيا" : "Beaches", icon: <Waves className="w-[18px] h-[18px]" aria-hidden="true" /> },
     { id: "crafts", label: isAr ? "الحرف اليدوية" : "Handicrafts", icon: <Gem className="w-[18px] h-[18px]" aria-hidden="true" /> },
     { id: "souvenirs", label: isAr ? "ماذا تأخذ من المعالم" : "Souvenirs", icon: <Gift className="w-[18px] h-[18px]" aria-hidden="true" /> },
@@ -2241,16 +2249,15 @@ function AdminDashboard() {
       {/* DRIVERS TAB */}
       {active === "drivers" && (
         <SectionCard title="السائقون المسجلون في المنصة عبر الشركات">
-          <div className="mb-4 p-3 rounded-xl bg-primary/5 border border-primary/20 text-xs text-muted-foreground font-semibold text-right"><AppIcon name="pushpin" /> إضافة السائق وتعيين المركبات من صلاحيات شركات النقل. هنا يطلع الأدمن على الجميع.</div>
           <DriverListToolbar drivers={drivers} search={driverSearch} onSearch={setDriverSearch} />
           <div className="overflow-x-auto text-right">
             <table className="w-full text-sm">
               <thead><tr className="text-right text-xs text-muted-foreground border-b border-border">
-                <th className="pb-3 font-bold">اسم السائق</th><th className="pb-3 font-bold">رقم الرخصة</th><th className="pb-3 font-bold">صلاحية الرخصة</th><th className="pb-3 font-bold">الهاتف</th><th className="pb-3 font-bold">شركة النقل</th><th className="pb-3 font-bold">المركبة</th><th className="pb-3 font-bold">الحالة</th>
+                <th className="pb-3 font-bold">اسم السائق</th><th className="pb-3 font-bold">رقم الرخصة</th><th className="pb-3 font-bold">صلاحية الرخصة</th><th className="pb-3 font-bold">الهاتف</th><th className="pb-3 font-bold">شركة النقل</th><th className="pb-3 font-bold">المركبة</th><th className="pb-3 font-bold">الحالة</th><th className="pb-3 font-bold">الإجراءات</th>
               </tr></thead>
               <tbody className="divide-y divide-border">
                 {filterDrivers(drivers, driverSearch).length === 0 && (
-                  <tr><td colSpan={7} className="py-8 text-center text-xs font-bold text-slate-400">{driverSearch ? "لا يوجد سائق يطابق البحث." : "لا يوجد سائقون مسجلون."}</td></tr>
+                  <tr><td colSpan={8} className="py-8 text-center text-xs font-bold text-slate-400">{driverSearch ? "لا يوجد سائق يطابق البحث." : "لا يوجد سائقون مسجلون."}</td></tr>
                 )}
                 {filterDrivers(drivers, driverSearch).map((d) => (
                   <tr
@@ -2268,6 +2275,7 @@ function AdminDashboard() {
                       {d.current_trip_stage && <div className="text-[11px] font-bold text-primary mt-0.5"><AppIcon name="compass" /> {d.current_trip_stage}</div>}
                     </td>
                     <td className="py-3"><Badge tone={d.account_status === "نشط" ? "green" : "red"}>{d.account_status}</Badge></td>
+                    <td className="py-3"><EditAccountButton onClick={() => setEditingAccount(driverEdit(d))} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -2291,10 +2299,6 @@ function AdminDashboard() {
             </div>
           }
         >
-          <div className="mb-4 p-3 rounded-xl bg-sun-soft/30 border border-sun/20 text-xs text-muted-foreground font-semibold text-right flex flex-wrap justify-between items-center gap-2">
-            <span><AppIcon name="pushpin" /> جدول تفصيلي شامل لكافة المرشدين السياحيين المسجلين في قاعدة بيانات دِلني (سواء تم اعتمادهم وتوثيقهم أو بانتظار موافقة الإدارة).</span>
-          </div>
-
           <EntityListToolbar
             search={guideSearch}
             onSearch={(v) => { setGuideSearch(v); setGuidePage(1); }}
@@ -2441,6 +2445,7 @@ function AdminDashboard() {
                             <span>فحص واعتماد</span>
                             <span><AppIcon name="file" /></span>
                           </button>
+                          <EditAccountButton onClick={() => setEditingAccount(guideEdit(g))} />
                           {g.verification_status !== "موثق" && (
                             <button
                               onClick={() => handleVerifyGuide(g.license_number, "موثق")}
@@ -2481,24 +2486,6 @@ function AdminDashboard() {
       {/* TOURISTS TAB (إدارة وتقييد حسابات السياح) */}
       {active === "tourists" && (
         <div className="space-y-6 text-right">
-          {/* Information & Privacy Notice */}
-          <div className="p-4 rounded-2xl border border-teal-200 bg-teal-50/70 text-xs font-semibold text-teal-950 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="text-3xl flex-shrink-0"><AppIcon name="users" /></span>
-              <div>
-                <span className="font-black block text-sm mb-0.5 text-[#00736F]">
-                  إدارة ورقابة حسابات السياح المسجلين في منصة دلّني:
-                </span>
-                البحث الفوري بالاسم الكامل أو برقم الجواز، متابعة سجل الحجوزات والتقييمات، مع إمكانية تقييد الحساب فورياً لمنع الحجز غير الجاد وحماية خصوصية بيانات المرور وكلمات السر 100%.
-              </div>
-            </div>
-            <div className="flex gap-2 flex-shrink-0">
-              <span className="px-3 py-1 rounded-xl bg-white border border-teal-200 text-[#00736F] font-black text-xs">
-                إجمالي السياح: {tourists.length}
-              </span>
-            </div>
-          </div>
-
           {/* Quick Stats Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-4 rounded-2xl border border-border bg-white shadow-2xs flex items-center justify-between">
@@ -2626,6 +2613,7 @@ function AdminDashboard() {
                                   <span><AppIcon name="eye" /></span>
                                   <span>عرض الحجوزات والملف</span>
                                 </button>
+                                <EditAccountButton onClick={() => setEditingAccount(touristEdit(t))} />
                                 {t.account_status !== "محذوف" && <button
                                   onClick={() => handleToggleTouristStatus(t.tourist_id, t.account_status || "نشط")}
                                   className={`px-3 py-1.5 rounded-xl border font-black text-xs transition cursor-pointer ${
@@ -2875,13 +2863,6 @@ function AdminDashboard() {
       {/* BOOKINGS TAB (DelniDB bookings_daily & bookings_weekly) */}
       {active === "bookings" && (
         <div className="space-y-6 text-right">
-          <div className="p-4 rounded-2xl border border-teal-200 bg-teal-50/70 text-xs font-semibold text-teal-950 flex items-center gap-3">
-            <span className="text-2xl"><AppIcon name="ticket" /></span>
-            <div>
-              <span className="font-black block text-sm mb-0.5">سجل الحجوزات الميدانية (حجوزات الرحلات اليومية ومتعددة الأيام):</span>
-              متابعة مباشرة لمدفوعات السياح وحالة الحضور والتأكيد لجميع الرحلات اليومية ومتعددة الأيام.
-            </div>
-          </div>
 
           {/* Filters: pick one trip to see only its bookings, then narrow by payment / attendance / status */}
           <div className="p-4 rounded-2xl border border-border bg-white space-y-3">
@@ -3150,12 +3131,6 @@ function AdminDashboard() {
       {/* OFFERS TAB */}
       {active === "offers" && (
         <div className="space-y-6 text-right">
-          <div className="p-4 rounded-2xl border border-primary/20 bg-primary/5 text-xs font-semibold text-muted-foreground flex items-center justify-between">
-            <span><AppIcon name="target" /> إدارة العروض الترويجية والخصومات الحصرية — ربط العروض بالرحلات اليومية ومتعددة الأيام مع نسبة الخصم وتاريخ الصلاحية.</span>
-            <span className="px-3 py-1 bg-primary text-white rounded-xl text-xs font-black">
-              {dailyOffers.length + weeklyOffers.length} عرض نشط
-            </span>
-          </div>
 
           {/* Daily Offers */}
           <SectionCard title="عروض الرحلات اليومية" action={<button onClick={() => setShowAddDailyOffer(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة عرض يومي</button>}>
@@ -3532,6 +3507,17 @@ function AdminDashboard() {
       )}
 
       {active === "events" && <AdminEventsSection onPendingCount={setPendingEvents} />}
+      {active === "advertisers" && <AdminAdvertisersSection />}
+      {editingAccount && (
+        <AccountEditModal
+          edit={editingAccount}
+          onClose={() => setEditingAccount(null)}
+          onSaved={() => {
+            setEditingAccount(null);
+            reloadDirectory();
+          }}
+        />
+      )}
       {active === "beaches" && <AdminExploreSection key="beach" kind="beach" openNew={exploreNew === "beach"} onOpened={() => setExploreNew(null)} />}
       {active === "crafts" && <AdminExploreSection key="craft" kind="craft" openNew={exploreNew === "craft"} onOpened={() => setExploreNew(null)} />}
       {active === "souvenirs" && <AdminSouvenirsSection />}
@@ -3560,16 +3546,6 @@ function AdminDashboard() {
       {/* ENTITIES */}
       {(active === "hotels" || active === "restaurants" || active === "landmarks") && (
         <div className="space-y-6 text-right">
-          {/* Information Notice (hotels and restaurants) */}
-          {active !== "landmarks" && (
-          <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/70 text-xs font-semibold text-amber-900 flex items-center gap-3">
-            <span className="text-2xl flex-shrink-0"><AppIcon name="landmark" /></span>
-            <div>
-              <span className="font-black block text-sm mb-0.5">تنويه هام بشأن الفنادق والمطاعم والمعالم:</span>
-              الفنادق والمطاعم في منصة دلّني هي أدلة استكشافية وتعريفية فقط (عرض المنشأة ونوع الطعام والتواصل المباشر مع المنشأة)، وهي غير قابلة للحجز المباشر للغرف أو الطاولات عبر المنصة. المعالم السياحية تظهر بصورة رئيسية واحدة مع خرائط Google Maps.
-            </div>
-          </div>
-          )}
 
           {active === "hotels" && (
           <SectionCard

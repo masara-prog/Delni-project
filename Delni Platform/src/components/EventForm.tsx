@@ -345,7 +345,7 @@ export function EventForm({ admin = false, advertiser, onDone, onCancel }: {
                 </div>
               </div>
               <div className="flex items-center gap-4">
-                <input type="range" min={5} max={50} step={5} value={f.proposed_discount} onChange={(e) => setF((p) => ({ ...p, proposed_discount: Number(e.target.value) }))} className="flex-1 accent-[#D96B27]" aria-label="نسبة الخصم" />
+                <input type="range" min={admin ? 0 : 5} max={50} step={5} value={f.proposed_discount} onChange={(e) => setF((p) => ({ ...p, proposed_discount: Number(e.target.value) }))} className="flex-1 accent-[#D96B27]" aria-label="نسبة الخصم" />
                 <span className="w-16 h-12 rounded-xl bg-white text-[#B4541A] grid place-items-center text-xl font-black tabular-nums" dir="ltr">{f.proposed_discount}%</span>
               </div>
             </div>

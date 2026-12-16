@@ -109,7 +109,6 @@ export function AdminSouvenirsSection() {
       action={<button type="button" onClick={() => setEditing("new")} className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#D96B27] hover:opacity-90 text-white rounded-xl text-xs font-black cursor-pointer"><Plus className="w-4 h-4" /> إضافة منتج</button>}
     >
       <div className="space-y-4 text-right">
-        <p className="text-xs text-slate-500">صور لما يميّز كل معلم (هدايا، منتجات محلية…). تظهر للسائح في تفاصيل الرحلات التي تزور هذا المعلم، تحت زر الحجز.</p>
         <select value={place} onChange={(e) => setPlace(e.target.value)} className={`${input} sm:w-64 cursor-pointer`}>
           <option value="">كل المعالم</option>
           {places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

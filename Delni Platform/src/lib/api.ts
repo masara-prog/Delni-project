@@ -1541,3 +1541,19 @@ export async function apiSaveSouvenir(body: Record<string, unknown>): Promise<{ 
   const res = await laravelRequest<any>("POST", "/souvenirs", body, 60000);
   return res.ok ? { ok: true, message: res.body?.message } : { ok: false, error: res.error || "تعذر الحفظ" };
 }
+
+/* ---------- Admin: edit any account's data (not the password, sign-in e-mail or identity numbers) ---------- */
+export type AdminAccountRole = "tourist" | "guide" | "driver" | "advertiser";
+
+export async function apiAdminUpdateAccount(role: AdminAccountRole, id: string, data: Record<string, unknown>) {
+  const res = await laravelRequest("PUT", `/admin/accounts/${role}/${encodeURIComponent(id)}`, data);
+  if (!res.ok) return { ok: false as const, error: res.error };
+  return { ok: true as const, message: String(res.body?.message || "تم حفظ التعديلات بنجاح"), data: res.body?.data };
+}
+
+export async function apiGetAdvertisers(): Promise<any[]> {
+  const res = await laravelRequest("GET", "/admin/advertisers");
+  if (!res.ok) return [];
+  const list = Array.isArray(res.body?.data) ? res.body.data : Array.isArray(res.data) ? res.data : [];
+  return list;
+}

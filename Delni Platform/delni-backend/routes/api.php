@@ -227,6 +227,10 @@ Route::middleware('role:admin')->group(function () {
     Route::post('/handicrafts', [\App\Http\Controllers\Api\ExploreController::class, 'saveHandicraft']);
     Route::post('/experiences/{experienceId}/status', [\App\Http\Controllers\Api\ExperienceController::class, 'setStatus']);
     Route::post('/souvenirs', [\App\Http\Controllers\Api\ExperienceController::class, 'saveSouvenir']);
+    // The admin edits any account's data (not the password, sign-in e-mail or identity numbers)
+    Route::get('/admin/advertisers', [\App\Http\Controllers\Api\AdminAccountController::class, 'advertisers']);
+    Route::put('/admin/accounts/{role}/{id}', [\App\Http\Controllers\Api\AdminAccountController::class, 'update'])
+        ->whereIn('role', ['tourist', 'guide', 'driver', 'advertiser'])->middleware('expiry.recheck');
     Route::post('/events', [EventController::class, 'create']);
     Route::post('/events/{eventId}/review', [EventController::class, 'review']);
     Route::get('/events/{eventId}/orders', [EventController::class, 'orders']);
