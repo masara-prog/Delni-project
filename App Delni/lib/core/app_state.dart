@@ -183,11 +183,15 @@ class AppState extends ChangeNotifier {
         return;
       }
     }
-    session = saved;
-    ApiService.currentSession = saved;
+    // The birth date may be missing (saved before it existed) or changed on the platform: take the server's
+    final birth = ApiService.lastCheckedBirthDate;
+    final restored = saved.isTourist && birth != null && birth != saved.birthDate ? saved.copyWith(birthDate: birth) : saved;
+    if (!identical(restored, saved)) SessionStore.save(restored);
+    session = restored;
+    ApiService.currentSession = restored;
     notifyListeners();
     refreshUnread();
-    if (saved.isTourist) favorites.load();
+    if (restored.isTourist) favorites.load();
   }
 
   Future<void> refreshUnread() async {

@@ -486,14 +486,25 @@ class ApiService {
     return _send('POST', '/transport/drivers/${Uri.encodeComponent(id)}/trip-stage', {'stage': stage});
   }
 
+  /// The tourist's birth date as the server returned it on the last token check (null: not known).
+  static String? lastCheckedBirthDate;
+
   /// true: the token is accepted; false: the server rejected it (401/403); null: the server could not be reached.
   static Future<bool?> isTokenValid(String token) async {
+    lastCheckedBirthDate = null;
     try {
       final res = await http.get(Uri.parse('$baseUrl/auth/me'), headers: {
         'Accept': 'application/json',
         'Authorization': 'Bearer $token',
       }).timeout(const Duration(seconds: 6));
-      if (res.statusCode == 200) return true;
+      if (res.statusCode == 200) {
+        try {
+          final user = jMap(jMap(json.decode(res.body))['user']);
+          final birth = jStr(user['birth_date']);
+          lastCheckedBirthDate = birth.length >= 10 ? birth.substring(0, 10) : '';
+        } catch (_) {}
+        return true;
+      }
       if (res.statusCode == 401 || res.statusCode == 403) return false;
       return null;
     } catch (_) {
