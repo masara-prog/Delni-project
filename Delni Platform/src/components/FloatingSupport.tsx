@@ -11,6 +11,7 @@ const ROLE_LABEL: Record<string, string> = {
   guide: "مرشد سياحي",
   transport: "شركة نقل",
   driver: "سائق",
+  advertiser: "شريك إعلاني",
 };
 
 type Who = { role: string; name: string; label: string };
@@ -20,7 +21,7 @@ function currentWho(): Who | null {
   // Only a signed-in account can write to the administration; the admin answers from the dashboard
   if (!token || !role || !ROLE_LABEL[role]) return null;
   const u = (user || {}) as Record<string, any>;
-  const name = u.full_name || u.company_name || u.name || u.fullName || ROLE_LABEL[role];
+  const name = u.full_name || u.company_name || u.organizer_name || u.name || u.fullName || ROLE_LABEL[role];
   return { role, name: String(name), label: ROLE_LABEL[role] };
 }
 

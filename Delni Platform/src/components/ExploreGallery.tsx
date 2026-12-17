@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Images, Loader2, LocateFixed, MapPin, Navigation, Search, SearchX, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Images, Ticket, Loader2, LocateFixed, MapPin, Navigation, Search, SearchX, X, type LucideIcon } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { formatDistance, LIBYA_CITIES, orderByDistance, useNearby, type Distance } from "@/lib/nearby";
+import { CoastStrip, CraftLoom, SoonShowcase } from "@/components/ExploreSignatures";
 
 /** One beach or handicraft as the public pages show it */
 export type ExploreItem = {
@@ -23,6 +24,8 @@ export type ExploreItem = {
   /** coloured fact boxes (cards and details window) */
   facts: { icon: LucideIcon; label: string; value?: string | null }[];
   chips?: string[];
+  /** beaches: free or paid entry, shown on the card and in the details */
+  entry?: { free: boolean; label: string };
 };
 
 const TINTS = ["bg-sky-50 text-sky-700", "bg-amber-50 text-amber-700", "bg-emerald-50 text-emerald-700", "bg-rose-50 text-rose-700"];
@@ -60,6 +63,8 @@ export function ExploreGallery({
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("all");
   const [chip, setChip] = useState<string | null>(null);
+  // Handicrafts: the craft family picked on the loom, and the words that find it
+  const [family, setFamily] = useState<{ key: string; words: string[] } | null>(null);
   const [open, setOpen] = useState<ExploreItem | null>(null);
   const unit = active === "beaches" ? "شاطئ" : "حرفة";
 
@@ -91,20 +96,30 @@ export function ExploreGallery({
     return (items ?? []).filter((i) => {
       if (group !== "all" && i.group?.trim() !== group) return false;
       if (chip && !(i.chips ?? []).includes(chip)) return false;
+      if (family && !family.words.some((w) => [i.name, i.description ?? "", ...(i.chips ?? [])].join(" ").includes(w))) return false;
       if (q && ![i.name, i.place, i.tag ?? "", i.description ?? "", ...(i.chips ?? [])].some((v) => v.toLowerCase().includes(q))) return false;
       return true;
     });
-  }, [items, query, group, chip]);
+  }, [items, query, group, chip, family]);
 
   const near = useMemo(() => orderByDistance(matching, (i) => i.id, (i) => ({ mapsUrl: i.mapsUrl, city: i.city ?? i.place }), origin, false), [matching, origin]);
   const list = useMemo(() => (origin ? near.items : [...near.items].sort((a, b) => a.name.localeCompare(b.name, "ar"))), [near, origin]);
 
-  const activeFilters = [!!query.trim(), group !== "all", !!chip].filter(Boolean).length;
+  const activeFilters = [!!query.trim(), group !== "all", !!chip, !!family].filter(Boolean).length;
   const clearFilters = () => {
     setQuery("");
     setGroup("all");
     setChip(null);
+    setFamily(null);
   };
+
+  // The signature pieces read the records: beaches by city, crafts by their texts
+  const beachesByCity = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const i of items ?? []) if (i.group?.trim()) m.set(i.group.trim(), [...(m.get(i.group.trim()) ?? []), i.name]);
+    return m;
+  }, [items]);
+  const craftTexts = useMemo(() => (items ?? []).map((i) => [i.name, i.description ?? "", ...(i.chips ?? [])].join(" ")), [items]);
 
   const heroImages = useMemo(() => {
     const photos = (items ?? []).map((i) => i.photos[0]).filter(Boolean);
@@ -222,6 +237,15 @@ export function ExploreGallery({
         </div>
       </div>
 
+      {/* The page's signature: the coast for beaches, the loom of crafts for handicrafts */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+        {active === "beaches" ? (
+          <CoastStrip counts={beachesByCity} active={group} onPick={setGroup} />
+        ) : (
+          <CraftLoom texts={craftTexts} active={family?.key ?? null} onPick={(key, words) => setFamily(key ? { key, words } : null)} />
+        )}
+      </div>
+
       {/* Results */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28">
         {items === null ? (
@@ -237,15 +261,13 @@ export function ExploreGallery({
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="flex flex-col sm:flex-row items-center gap-5 p-6 sm:p-8 rounded-3xl text-center sm:text-start" style={{ background: `${accent}14` }}>
-            <span className="w-16 h-16 shrink-0 rounded-2xl bg-white grid place-items-center" style={{ color: accent }}>
-              <BadgeIcon className="w-8 h-8" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-[#0F172A]">{active === "beaches" ? "تُضاف الشواطئ قريباً" : "تُضاف الحرف اليدوية قريباً"}</h2>
-              <p className="mt-1.5 text-[15px] text-slate-600">{emptyText}</p>
-            </div>
-          </div>
+          <SoonShowcase
+            icon={BadgeIcon}
+            accent={accent}
+            title={active === "beaches" ? "شواطئ ليبيا في طريقها إليك" : "الحرف الليبية في طريقها إليك"}
+            text={emptyText}
+            photos={heroFallback.map((src, k) => ({ src, label: active === "beaches" ? ["ساحل صبراتة", "ساحل لبدة", "ساحل المتوسط", "ميناء طرابلس"][k] ?? "" : ["من أسواق ليبيا", "صنعة يدوية", "تراث ليبي", "سوق قديم"][k] ?? "" }))}
+          />
         ) : list.length === 0 ? (
           <div className="text-center py-14 px-4 bg-white rounded-3xl">
             <SearchX className="w-10 h-10 mx-auto mb-3 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
@@ -317,6 +339,9 @@ function ExploreCard({ item, index, accent, distance: d, onOpen }: { item: Explo
           />
         ))}
         <div className="absolute inset-0 bg-gradient-to-t from-[#06121F]/90 via-[#06121F]/25 to-black/20" />
+        {item.entry && (
+          <span className={`absolute bottom-[4.6rem] end-3 z-10 text-[11px] font-black px-2.5 py-1 rounded-full text-white shadow ${item.entry.free ? "bg-emerald-500" : "bg-amber-500"}`}>{item.entry.label}</span>
+        )}
 
         {count > 1 && (
           <div className="absolute top-2.5 inset-x-4 flex gap-1" dir="ltr">
@@ -427,73 +452,118 @@ function ExploreDetails({ item, accent, onClose }: { item: ExploreItem; accent: 
   }, [onClose]);
   useEffect(() => {
     if (paused || photos.length < 2) return;
-    const t = setInterval(next, 4000);
+    const t = setInterval(next, 4500);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paused, photos.length]);
+  }, [paused, photos.length, idx]);
 
   const facts = item.facts.filter((f) => f.value);
   const tints = ["bg-sky-50 text-sky-700", "bg-amber-50 text-amber-700", "bg-emerald-50 text-emerald-700", "bg-rose-50 text-rose-700"];
 
   return (
-    <div className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto" dir="rtl" onClick={onClose}>
-      <div className="relative w-full max-w-3xl my-auto bg-white rounded-3xl overflow-hidden shadow-2xl animate-in zoom-in-95" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={item.name}>
-        <div className="text-white px-5 py-2.5 text-xs font-black flex items-center justify-between" style={{ background: accent }}>
-          <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" aria-hidden="true" />{item.place}</span>
-          {item.tag && <span className="bg-white/20 px-3 py-0.5 rounded-full">{item.tag}</span>}
-        </div>
+    <div className="fixed inset-0 z-[100] bg-[#06121F]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in" dir="rtl" onClick={onClose}>
+      <div
+        className="xd-card relative w-full max-w-5xl my-auto bg-white rounded-[30px] overflow-hidden shadow-[0_50px_120px_-40px_rgba(0,0,0,.8)] grid md:grid-cols-[1.1fr_1fr]"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={item.name}
+        style={{ ["--accent" as string]: accent }}
+      >
+        {/* Photos: one large with a slow zoom, thumbnails under it */}
+        <div className="relative bg-slate-950 min-h-[300px] md:min-h-[560px] overflow-hidden" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+          {photos.map((src, n) => (
+            <img
+              key={src + n}
+              src={src}
+              alt={n === idx ? item.name : ""}
+              onClick={next}
+              className={`absolute inset-0 w-full h-full object-cover cursor-pointer transition-opacity duration-700 ${n === idx ? "opacity-100 xd-ken" : "opacity-0"}`}
+            />
+          ))}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/30 pointer-events-none" />
 
-        <div className="relative h-72 sm:h-96 bg-black overflow-hidden" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-          <img src={photos[idx]} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-60" />
-          <img key={idx} src={photos[idx]} alt={item.name} onClick={next} className="relative z-10 w-full h-full object-contain cursor-pointer animate-in fade-in duration-500" />
+          <div className="absolute top-4 inset-x-4 z-20 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black text-white px-3 py-1.5 rounded-full bg-black/30 backdrop-blur-md ring-1 ring-white/20">
+              <MapPin className="w-3.5 h-3.5" aria-hidden="true" />{item.place}
+            </span>
+            {item.tag && <span className="text-xs font-black text-white px-3 py-1.5 rounded-full ring-1 ring-white/25" style={{ background: accent }}>{item.tag}</span>}
+          </div>
+
           {photos.length > 1 && (
             <>
-              <div className="absolute top-3 inset-x-4 z-20 flex gap-1">
-                {photos.map((_, n) => (
-                  <button key={n} type="button" aria-label={`الصورة ${n + 1}`} onClick={() => setIdx(n)} className={`h-1 flex-1 rounded-full cursor-pointer ${n === idx ? "bg-white" : "bg-white/40"}`} />
+              <button type="button" onClick={prev} aria-label="الصورة السابقة" className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white/15 hover:bg-white text-white hover:text-slate-900 backdrop-blur-md ring-1 ring-white/30 grid place-items-center cursor-pointer transition active:scale-90"><ChevronRight className="w-5 h-5" aria-hidden="true" /></button>
+              <button type="button" onClick={next} aria-label="الصورة التالية" className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white/15 hover:bg-white text-white hover:text-slate-900 backdrop-blur-md ring-1 ring-white/30 grid place-items-center cursor-pointer transition active:scale-90"><ChevronLeft className="w-5 h-5" aria-hidden="true" /></button>
+              <div className="absolute bottom-4 inset-x-4 z-20 flex gap-2 justify-center">
+                {photos.map((src, n) => (
+                  <button key={n} type="button" onClick={() => setIdx(n)} aria-label={`الصورة ${n + 1}`}
+                    className={`relative w-14 h-10 rounded-lg overflow-hidden cursor-pointer transition ${n === idx ? "ring-2 ring-white scale-105" : "opacity-60 hover:opacity-100"}`}>
+                    <img src={src} alt="" className="w-full h-full object-cover" />
+                    {n === idx && !paused && <span key={idx} className="xd-bar absolute bottom-0 start-0 h-0.5 bg-white" />}
+                  </button>
                 ))}
               </div>
-              <button type="button" onClick={prev} aria-label="السابقة" className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 text-white grid place-items-center cursor-pointer"><ChevronRight className="w-5 h-5" /></button>
-              <button type="button" onClick={next} aria-label="التالية" className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 text-white grid place-items-center cursor-pointer"><ChevronLeft className="w-5 h-5" /></button>
             </>
           )}
-          <button type="button" onClick={onClose} aria-label="إغلاق" className="absolute top-7 left-3 z-30 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-700 grid place-items-center shadow cursor-pointer"><X className="w-5 h-5" /></button>
-          <div className="absolute bottom-0 inset-x-0 z-20 p-5 bg-gradient-to-t from-black/80 to-transparent text-white pointer-events-none">
-            <h2 className="text-2xl sm:text-3xl font-black drop-shadow">{item.name}</h2>
-          </div>
         </div>
 
-        <div className="p-5 sm:p-6 space-y-5 max-h-[45vh] overflow-y-auto">
-          {facts.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {facts.map((f, n) => (
-                <div key={f.label} className={`rounded-2xl p-3 ${tints[n % tints.length]}`}>
-                  <f.icon className="w-5 h-5" aria-hidden="true" />
-                  <div className="mt-1.5 text-[11px] font-bold opacity-80">{f.label}</div>
-                  <div className="text-sm font-black text-slate-900 leading-snug">{f.value}</div>
+        {/* Text side */}
+        <div className="relative flex flex-col max-h-none md:max-h-[560px]">
+          <button type="button" onClick={onClose} aria-label="إغلاق" className="absolute top-4 left-4 z-10 w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 grid place-items-center cursor-pointer transition hover:rotate-90 duration-300"><X className="w-5 h-5" aria-hidden="true" /></button>
+          <div className="p-6 sm:p-7 pb-4 space-y-5 overflow-y-auto">
+            <div className="xd-in pe-10" style={{ animationDelay: "80ms" }}>
+              <h2 className="text-[26px] sm:text-3xl font-black text-slate-900 leading-tight tracking-[-0.02em]">{item.name}</h2>
+              {item.entry && (
+                <div className={`mt-3 inline-flex items-center gap-2.5 ps-1.5 pe-4 py-1.5 rounded-full ${item.entry.free ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200" : "bg-amber-50 text-amber-900 ring-1 ring-amber-200"}`}>
+                  <span className={`w-7 h-7 rounded-full grid place-items-center text-white ${item.entry.free ? "bg-emerald-500" : "bg-amber-500"}`}><Ticket className="w-3.5 h-3.5" aria-hidden="true" /></span>
+                  <span className="text-sm font-black">{item.entry.label}</span>
                 </div>
-              ))}
+              )}
             </div>
-          )}
-          {item.description && <p className="text-sm text-slate-700 leading-loose whitespace-pre-line">{item.description}</p>}
-          {item.chips && item.chips.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {item.chips.map((c) => (
-                <span key={c} className="text-xs font-bold px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 text-slate-700">{c}</span>
-              ))}
+
+            {facts.length > 0 && (
+              <div className="grid grid-cols-3 gap-2.5">
+                {facts.map((f, n) => (
+                  <div key={f.label} className={`xd-in rounded-2xl p-3 ${tints[n % tints.length]} transition hover:-translate-y-0.5`} style={{ animationDelay: `${160 + n * 70}ms` }}>
+                    <f.icon className="w-5 h-5" aria-hidden="true" />
+                    <div className="mt-1.5 text-[11px] font-bold opacity-80">{f.label}</div>
+                    <div className="text-sm font-black text-slate-900 leading-snug">{f.value}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {item.description && (
+              <p className="xd-in text-[14.5px] text-slate-700 leading-8 whitespace-pre-line" style={{ animationDelay: "320ms" }}>{item.description}</p>
+            )}
+
+            {item.chips && item.chips.length > 0 && (
+              <div className="xd-in" style={{ animationDelay: "400ms" }}>
+                <p className="text-xs font-black text-slate-500 mb-2">ماذا تجد هناك</p>
+                <div className="flex flex-wrap gap-2">
+                  {item.chips.map((c) => (
+                    <span key={c} className="inline-flex items-center gap-1.5 text-xs font-black ps-1.5 pe-3 py-1.5 rounded-full bg-slate-50 ring-1 ring-slate-200 text-slate-700">
+                      <span className="w-5 h-5 rounded-full grid place-items-center text-white" style={{ background: accent }}><Check className="w-3 h-3" strokeWidth={3} aria-hidden="true" /></span>
+                      {c}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {item.mapsUrl && (
+            <div className="mt-auto p-5 sm:p-6 pt-3 border-t border-slate-100">
+              <a href={item.mapsUrl} target="_blank" rel="noopener noreferrer"
+                className="group relative overflow-hidden h-12 w-full rounded-2xl text-white text-sm font-black inline-flex items-center justify-center gap-2 transition active:scale-[0.98] shadow-[0_14px_30px_-16px_var(--accent)]" style={{ background: accent }}>
+                <span aria-hidden className="budget-shine absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+                <Navigation className="relative w-4 h-4 transition-transform group-hover:-rotate-12" aria-hidden="true" />
+                <span className="relative">الاتجاهات على خرائط Google</span>
+              </a>
             </div>
           )}
         </div>
-
-        {item.mapsUrl && (
-          <div className="border-t border-slate-100 p-4 flex justify-end bg-slate-50">
-            <a href={item.mapsUrl} target="_blank" rel="noopener noreferrer" className="h-11 px-5 rounded-2xl text-white text-sm font-black inline-flex items-center gap-2 hover:opacity-90 transition" style={{ background: accent }}>
-              <Navigation className="w-4 h-4" aria-hidden="true" /> الاتجاهات على الخريطة
-            </a>
-          </div>
-        )}
       </div>
     </div>
   );
 }
-

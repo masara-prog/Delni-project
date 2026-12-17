@@ -24,7 +24,8 @@ class ExperienceController extends Controller
     public const HIDDEN = 'مخفي';
     private const MAX_PHOTOS = 6;
 
-    // item type => [table, id column, name column, label]
+    // item type => [table, id column, name column, label]. tourist_experiences keeps the item in a foreign key
+    // column of the same name as the item's key (daily_trip_id, hotel_id, ...): exactly one of them is filled.
     private const ITEMS = [
         'daily' => ['daily_trips', 'daily_trip_id', 'trip_title', 'الرحلة'],
         'weekly' => ['multi_day_trips', 'weekly_trip_id', 'trip_title', 'الرحلة'],
@@ -44,12 +45,24 @@ class ExperienceController extends Controller
             return $this->error('حدد العنصر المطلوب', 422);
         }
         $isSqlite = DB::getDriverName() === 'sqlite';
+        $itemCols = array_map(fn ($i) => 'e.' . $i[1], self::ITEMS);
         $rows = DB::table('tourist_experiences as e')->leftJoin('tourists as t', 't.tourist_id', '=', 'e.tourist_id')
-            ->when(!$all, fn ($q) => $q->where('e.status', self::PUBLISHED)->where('e.item_type', $type)->where('e.item_id', $id))
-            ->when($all && isset(self::ITEMS[$type]), fn ($q) => $q->where('e.item_type', $type))
+            ->when(!$all, fn ($q) => $q->where('e.status', self::PUBLISHED)->where('e.' . self::ITEMS[$type][1], $id))
+            ->when($all && isset(self::ITEMS[$type]), fn ($q) => $q->whereNotNull('e.' . self::ITEMS[$type][1]))
             ->orderByDesc('e.created_at')
-            ->get(['e.experience_id', 'e.tourist_id', 'e.item_type', 'e.item_id', 'e.comment_text', 'e.status', 't.full_name',
-                $isSqlite ? 'e.created_at' : DB::raw('CONVERT(VARCHAR(19), e.created_at, 120) as created_at')]);
+            ->get(array_merge(['e.experience_id', 'e.tourist_id', 'e.comment_text', 'e.status', 't.full_name',
+                $isSqlite ? 'e.created_at' : DB::raw('CONVERT(VARCHAR(19), e.created_at, 120) as created_at')], array_values($itemCols)))
+            ->map(function ($e) {
+                // Which item column is filled gives the type
+                foreach (self::ITEMS as $t => [, $key]) {
+                    if ($e->{$key} !== null) {
+                        $e->item_type = $t;
+                        $e->item_id = (string) $e->{$key};
+                        break;
+                    }
+                }
+                return $e;
+            });
         $photos = DB::table('tourist_experience_photos')->whereIn('experience_id', $rows->pluck('experience_id'))
             ->orderBy('photo_order')->get()->groupBy('experience_id');
         // The admin's list names each item
@@ -111,8 +124,7 @@ class ExperienceController extends Controller
             DB::table('tourist_experiences')->insert([
                 'experience_id' => $id,
                 'tourist_id' => Actor::id(),
-                'item_type' => $data['type'],
-                'item_id' => $data['item_id'],
+                self::ITEMS[$data['type']][1] => $data['item_id'],
                 'comment_text' => $comment !== '' ? $comment : null,
                 'status' => self::PUBLISHED,
                 'created_at' => now('Africa/Tripoli'),

@@ -77,7 +77,7 @@ export function Footer() {
             <p className="text-white/95 text-xs sm:text-sm font-medium leading-relaxed drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">
               {isAr
                 ? "دَلِّني هي منصتكم المعتمدة لاكتشاف سحر التاريخ، الآثار الخالدة، والتراث الطبيعي في ليبيا برفقة نخبة المرشدين السياحيين والمحترفين."
-                : "Dallani is your official platform to discover Libya's heritage and natural wonders with top certified guides."}
+                : "Delni is your official platform to discover Libya's heritage and natural wonders with top certified guides."}
             </p>
           </div>
 
@@ -110,7 +110,7 @@ export function Footer() {
 
         {/* Bottom Copyright */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-bold text-white/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-          <p>© {new Date().getFullYear()} {isAr ? "دَلِّني للسياحة والسفر. جميع الحقوق محفوظة." : "Dallani Travel & Tourism. All rights reserved."}</p>
+          <p>© {new Date().getFullYear()} {isAr ? "دَلِّني للسياحة والسفر. جميع الحقوق محفوظة." : "Delni Travel & Tourism. All rights reserved."}</p>
           <div className="flex items-center gap-3">
             <span>{isAr ? "الأمان والخصوصية" : "Security & Privacy"}</span>
             <span>•</span>

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AttractionsRouteImport } from './routes/attractions'
 import { Route as BeachesRouteImport } from './routes/beaches'
+import { Route as BudgetRouteImport } from './routes/budget'
 import { Route as GuidesRouteImport } from './routes/guides'
 import { Route as HandicraftsRouteImport } from './routes/handicrafts'
 import { Route as HotelsRouteImport } from './routes/hotels'
@@ -48,6 +49,11 @@ const AttractionsRoute = AttractionsRouteImport.update({
 const BeachesRoute = BeachesRouteImport.update({
   id: '/beaches',
   path: '/beaches',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BudgetRoute = BudgetRouteImport.update({
+  id: '/budget',
+  path: '/budget',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GuidesRoute = GuidesRouteImport.update({
@@ -165,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/attractions': typeof AttractionsRoute
   '/beaches': typeof BeachesRoute
+  '/budget': typeof BudgetRoute
   '/guides': typeof GuidesRoute
   '/handicrafts': typeof HandicraftsRoute
   '/hotels': typeof HotelsRoute
@@ -192,6 +199,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/attractions': typeof AttractionsRoute
   '/beaches': typeof BeachesRoute
+  '/budget': typeof BudgetRoute
   '/guides': typeof GuidesRoute
   '/handicrafts': typeof HandicraftsRoute
   '/hotels': typeof HotelsRoute
@@ -220,6 +228,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/attractions': typeof AttractionsRoute
   '/beaches': typeof BeachesRoute
+  '/budget': typeof BudgetRoute
   '/guides': typeof GuidesRoute
   '/handicrafts': typeof HandicraftsRoute
   '/hotels': typeof HotelsRoute
@@ -249,6 +258,7 @@ export interface FileRouteTypes {
     | '/'
     | '/attractions'
     | '/beaches'
+    | '/budget'
     | '/guides'
     | '/handicrafts'
     | '/hotels'
@@ -276,6 +286,7 @@ export interface FileRouteTypes {
     | '/'
     | '/attractions'
     | '/beaches'
+    | '/budget'
     | '/guides'
     | '/handicrafts'
     | '/hotels'
@@ -303,6 +314,7 @@ export interface FileRouteTypes {
     | '/'
     | '/attractions'
     | '/beaches'
+    | '/budget'
     | '/guides'
     | '/handicrafts'
     | '/hotels'
@@ -331,6 +343,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AttractionsRoute: typeof AttractionsRoute
   BeachesRoute: typeof BeachesRoute
+  BudgetRoute: typeof BudgetRoute
   GuidesRoute: typeof GuidesRoute
   HandicraftsRoute: typeof HandicraftsRoute
   HotelsRoute: typeof HotelsRoute
@@ -376,6 +389,13 @@ declare module '@tanstack/react-router' {
       path: '/beaches'
       fullPath: '/beaches'
       preLoaderRoute: typeof BeachesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/budget': {
+      id: '/budget'
+      path: '/budget'
+      fullPath: '/budget'
+      preLoaderRoute: typeof BudgetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/guides': {
@@ -539,6 +559,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AttractionsRoute: AttractionsRoute,
   BeachesRoute: BeachesRoute,
+  BudgetRoute: BudgetRoute,
   GuidesRoute: GuidesRoute,
   HandicraftsRoute: HandicraftsRoute,
   HotelsRoute: HotelsRoute,

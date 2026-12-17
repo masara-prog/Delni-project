@@ -6,9 +6,10 @@ import { Footer } from "@/components/Footer";
 import { useLanguage } from "@/lib/i18n";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { RestaurantDetailsModal } from "@/components/RestaurantDetailsModal";
+import { restaurantBranches, branchesByDistance, type Branch } from "@/lib/branches";
 import { NearbyPromoAds } from "@/components/NearbyPromoAds";
 import { apiGetRestaurants } from "@/lib/api";
-import { Search, MapPin, X, UtensilsCrossed, Clock, Heart, Phone, ChevronLeft, SearchX, ArrowUpDown, LocateFixed, BadgePercent, Star, Loader2 } from "lucide-react";
+import { Search, MapPin, X, UtensilsCrossed, Clock, Heart, Phone, ChevronLeft, SearchX, ArrowUpDown, LocateFixed, BadgePercent, Star, Loader2, Store, Navigation } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { formatDistance, orderByDistance, useNearby, LIBYA_CITIES } from "@/lib/nearby";
 
@@ -47,6 +48,7 @@ type Restaurant = {
   whatsapp?: string;
   contract_start_date?: string;
   contract_end_date?: string;
+  branches: Branch[];
 };
 
 function getRestaurants(): Restaurant[] { return []; }
@@ -179,7 +181,7 @@ function RestaurantDetailsView({
           {/* VIP Perk Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-black shadow-lg">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-            <span>{isAr ? "خصم 20% لرواد منصة دلّني" : "20% Dallani Guest Perk"}</span>
+            <span>{isAr ? "خصم 20% لرواد منصة دلّني" : "20% Delni Guest Perk"}</span>
           </div>
         </div>
       </div>
@@ -204,7 +206,7 @@ function RestaurantDetailsView({
                 {/* Verified Partner */}
                 <span className="px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 font-black flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>✓ {isAr ? "مطعم معتمد في دلّني" : "Verified Dallani Partner"}</span>
+                  <span>✓ {isAr ? "مطعم معتمد في دلّني" : "Verified Delni Partner"}</span>
                 </span>
 
                 {/* City Tag */}
@@ -557,7 +559,7 @@ function RestaurantDetailsView({
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-black border border-amber-400/30">
                   <span><AppIcon name="tag" /></span>
-                  <span>{isAr ? "ضيافة خاصة لرواد دلّني" : "Exclusive Dallani Perk"}</span>
+                  <span>{isAr ? "ضيافة خاصة لرواد دلّني" : "Exclusive Delni Perk"}</span>
                 </div>
                 <div className="text-xl sm:text-2xl font-black text-white">
                   {(restaurant.discountPct ?? 0) > 0
@@ -755,7 +757,7 @@ function mapAdminRestaurantToPublic(r: any, isAr: boolean): Restaurant {
     );
   }
 
-  return {
+  const result = {
     id: r.facility_id || r.id || `REST-CUSTOM-${Math.random()}`,
     name,
     category: category,
@@ -779,7 +781,10 @@ function mapAdminRestaurantToPublic(r: any, isAr: boolean): Restaurant {
     photos: photos,
     signatureDishes: [],
     features: Array.isArray(r.features) ? r.features : [],
+    branches: [] as Branch[],
   };
+  result.branches = restaurantBranches(result, r.branches);
+  return result;
 }
 
 function RestaurantsPage() {
@@ -868,9 +873,9 @@ function RestaurantsPage() {
   const cities = useMemo(() => {
     const counts = new Map<string, number>();
     for (const r of restaurants) {
-      if (r.partnership_status === "موقوف" || !r.city.trim()) continue;
-      const c = r.city.trim();
-      counts.set(c, (counts.get(c) || 0) + 1);
+      if (r.partnership_status === "موقوف") continue;
+      // A restaurant counts once in every city where it has a branch
+      for (const c of new Set(r.branches.map((b) => b.city.trim()).filter(Boolean))) counts.set(c, (counts.get(c) || 0) + 1);
     }
     return [...counts.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "ar")).map(([name, count]) => ({ name, count }));
   }, [restaurants]);
@@ -888,11 +893,11 @@ function RestaurantsPage() {
       // Suspended restaurants are not shown on the platform
       if (r.partnership_status === "موقوف") return false;
       if (selectedCategory !== "all" && r.category !== selectedCategory) return false;
-      if (city !== "all" && r.city.trim() !== city) return false;
+      if (city !== "all" && !r.branches.some((b) => b.city.trim() === city)) return false;
       if (onlyDiscount && !((r.discountPct ?? 0) > 0)) return false;
       if (
         q &&
-        ![r.name, r.city, r.address, r.specialty, r.type].some((v) => String(v || "").toLowerCase().includes(q))
+        ![r.name, r.city, r.address, r.specialty, r.type, ...r.branches.flatMap((b) => [b.name, b.city, b.address])].some((v) => String(v || "").toLowerCase().includes(q))
       )
         return false;
       return true;
@@ -903,12 +908,26 @@ function RestaurantsPage() {
   // order or a filter needs it
   const wantsLocation = !!selectedCategory && (sortBy === "near" || onlyNearMe);
   const nearby = useNearby(!!selectedCategory);
-  const origin = wantsLocation && nearby.status === "ready" ? nearby.origin : null;
-  const near = useMemo(
-    () => orderByDistance(matching, (r) => String(r.id), (r) => ({ mapsUrl: r.mapsQuery, city: r.city }), origin, false),
-    [matching, origin],
-  );
   const NEAR_ME_KM = 50;
+  const origin = wantsLocation && nearby.status === "ready" ? nearby.origin : null;
+  // A restaurant with several branches is as near as its nearest branch (inside the chosen city, when one is chosen)
+  const nearestBranch = useMemo(() => {
+    const m = new Map<string, { branch: Branch; km: number; approx: boolean }>();
+    const from = nearby.status === "ready" ? nearby.origin : null;
+    if (!from) return m;
+    for (const r of matching) {
+      const pool = city === "all" ? r.branches : r.branches.filter((b) => b.city.trim() === city);
+      const best = branchesByDistance(pool.length ? pool : r.branches, from)[0];
+      if (best && best.km !== null) m.set(String(r.id), { branch: best.branch, km: best.km, approx: best.approx });
+    }
+    return m;
+  }, [matching, nearby.status, nearby.origin, city]);
+  const near = useMemo(() => {
+    if (!origin) return orderByDistance(matching, (r) => String(r.id), (r) => ({ mapsUrl: r.mapsQuery, city: r.city }), null, false);
+    const distances = new Map([...nearestBranch].map(([id, d]) => [id, { km: d.km, approx: d.approx }]));
+    const km = (r: Restaurant) => distances.get(String(r.id))?.km ?? Number.POSITIVE_INFINITY;
+    return { items: [...matching].sort((a, b) => km(a) - km(b)), distances, widened: false, radiusKm: NEAR_ME_KM };
+  }, [matching, origin, nearestBranch]);
   const filtered = useMemo(() => {
     let list = near.items;
     if (onlyNearMe && origin) list = list.filter((r) => (near.distances.get(String(r.id))?.km ?? Infinity) <= NEAR_ME_KM);
@@ -1378,16 +1397,26 @@ function RestaurantsPage() {
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-2 text-sm text-slate-600">
+                          <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
                             <span className="inline-flex items-center gap-1 text-[#00736F] font-bold"><MapPin className="w-4 h-4" aria-hidden="true" /> {r.city}</span>
                             {near.distances.has(String(r.id)) && (
                               <span className="px-2 py-0.5 rounded-full bg-teal-50 text-[#00736F] text-xs font-black shrink-0">
                                 {formatDistance(near.distances.get(String(r.id))!.km, near.distances.get(String(r.id))!.approx, isAr)}
                               </span>
                             )}
-                            <span>·</span>
-                            <span>{r.address}</span>
+                            {r.address && <><span>·</span><span>{r.address}</span></>}
+                            {r.branches.length > 1 && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#0B4F57] text-white text-xs font-black shrink-0">
+                                <Store className="w-3.5 h-3.5" aria-hidden="true" /> {r.branches.length} {isAr ? "فروع" : "branches"}
+                              </span>
+                            )}
                           </div>
+                          {r.branches.length > 1 && nearestBranch.has(String(r.id)) && (
+                            <div className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-bold text-[#0B4F57] bg-amber-50 border border-amber-200 rounded-full px-2.5 py-1">
+                              <Navigation className="w-3.5 h-3.5 text-[#D96B27]" aria-hidden="true" />
+                              {isAr ? "أقرب فرع لك:" : "Nearest branch:"} {(() => { const n = nearestBranch.get(String(r.id))!; return `${n.branch.main ? (isAr ? "الفرع الرئيسي" : "Main branch") : n.branch.name} · ${n.branch.city} · ${formatDistance(n.km, n.approx, isAr)}`; })()}
+                            </div>
+                          )}
 
                           <div className="mt-3 p-3.5 bg-[#F4F6F8] rounded-2xl space-y-1">
                             <div className="text-[13px] font-black text-[#0F172A]">
@@ -1406,7 +1435,7 @@ function RestaurantsPage() {
                               <>
                                 <span>·</span>
                                 <span className="text-emerald-700 font-black bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
-                                  ✓ {isAr ? `خصم ${r.discountPct}% لرواد دلّني` : `${r.discountPct}% Dallani Perk`}
+                                  ✓ {isAr ? `خصم ${r.discountPct}% لرواد دلّني` : `${r.discountPct}% Delni Perk`}
                                 </span>
                               </>
                             )}

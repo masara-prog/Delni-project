@@ -120,7 +120,7 @@ function HotelOffersSpotlight({
             <div className="flex items-center gap-3 pt-2">
               <span className="px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-black flex items-center gap-1.5">
                 <Tag className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isAr ? "خصم معتمد 20% لرواد منصة دلّني · حجز واستفسار مباشر" : "20% Verified Perk for Dallani Guests · Direct Concierge"}</span>
+                <span>{isAr ? "خصم معتمد 20% لرواد منصة دلّني · حجز واستفسار مباشر" : "20% Verified Perk for Delni Guests · Direct Concierge"}</span>
               </span>
             </div>
 
@@ -228,7 +228,7 @@ function HotelDetailsView({
 
   const bio = hotelBio[hotel.id] || (isAr
     ? `${hotel.name} هو أحد أماكن الإقامة المعتمدة لدى منصة دلّني في مدينة ${hotel.city}. يتميز بمستوى خدمات راقٍ وموقع استراتيجي قريب من المعالم والخدمات، ويوفر لرواد المنصة خصومات حصرية وتجربة إقامة نموذجية ومريحة.`
-    : `${hotel.name} is a verified partner stay on Dallani in ${hotel.city}.`);
+    : `${hotel.name} is a verified partner stay on Delni in ${hotel.city}.`);
 
   const nextPhoto = () => setActivePhoto((prev) => (prev + 1) % photos.length);
   const prevPhoto = () => setActivePhoto((prev) => (prev - 1 + photos.length) % photos.length);
@@ -261,7 +261,7 @@ function HotelDetailsView({
           {/* VIP Dallani Perk Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-black shadow-lg">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-            <span>{isAr ? "خصم 20% حصري لرواد منصة دلّني" : "20% Exclusive Dallani Perk"}</span>
+            <span>{isAr ? "خصم 20% حصري لرواد منصة دلّني" : "20% Exclusive Delni Perk"}</span>
           </div>
         </div>
       </div>
@@ -707,7 +707,7 @@ function HotelDetailsView({
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-black border border-amber-400/30">
                   <Crown className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{isAr ? "بطاقة الضيافة الحصرية" : "Dallani VIP Pass"}</span>
+                  <span>{isAr ? "بطاقة الضيافة الحصرية" : "Delni VIP Pass"}</span>
                 </div>
                 <div className="text-xl sm:text-2xl font-black text-white">
                   {isAr ? "خصم معتمد 20% لرواد دلّني" : "Exclusive 20% Guest Perk"}
@@ -715,7 +715,7 @@ function HotelDetailsView({
                 <p className="text-xs text-slate-300 leading-relaxed font-medium">
                   {isAr
                     ? "أبلغ موظف الاستقبال أو أرسل استفسارك عبر واتساب موضحاً أنك من رواد (منصة دلّني) للاستفادة الفورية من الخصم المعتمد."
-                    : "Mention Dallani upon reservation to claim your exclusive 20% hospitality perk directly."}
+                    : "Mention Delni upon reservation to claim your exclusive 20% hospitality perk directly."}
                 </p>
               </div>
 
@@ -1433,7 +1433,7 @@ function HotelsPage() {
                     <div className="text-xs text-white/90 font-bold flex items-center gap-2 pt-1">
                       <span className="inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" aria-hidden="true" /> {activeCat.count}</span>
                       <span>·</span>
-                      <span className="text-amber-400 font-bold inline-flex items-center gap-1"><Tag className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "خصم معتمد 15% لرواد منصة دلّني" : "Verified 15% Dallani Perk"}</span>
+                      <span className="text-amber-400 font-bold inline-flex items-center gap-1"><Tag className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "خصم معتمد 15% لرواد منصة دلّني" : "Verified 15% Delni Perk"}</span>
                     </div>
                   </div>
                 </div>

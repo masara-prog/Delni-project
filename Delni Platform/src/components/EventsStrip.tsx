@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { BadgePercent, CalendarDays, ChevronLeft, ChevronRight, Hourglass, MapPin, Megaphone, Plus, Sparkles, X } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
+import { AdRequestButton } from "@/components/AdRequestGate";
 import { apiGetEvents, eventDates, eventTypeInfo, libyaToday, money, type DelniEvent } from "@/lib/events";
 
 const MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
@@ -230,11 +231,11 @@ export function EventsStrip() {
           <span className="w-12 h-12 shrink-0 rounded-2xl bg-white/10 grid place-items-center"><Megaphone className="w-6 h-6" aria-hidden="true" /></span>
           <div className="flex-1">
             <h2 className="text-lg font-black">{isAr ? "لديك معرض أو مهرجان أو حفل؟" : "Organising an exhibition, festival or concert?"}</h2>
-            <p className="text-sm text-white/75 mt-0.5">{isAr ? "اعرضه لزوار دلّني وبِع تذاكره عبر المنصة، مقابل خصم بسيط لرواد دلّني. الطلب متاح للجميع، بحساب أو بدون حساب." : "Show it to Delni visitors and sell tickets, in return for a small discount for Delni users. Anyone can apply, with or without an account."}</p>
+            <p className="text-sm text-white/75 mt-0.5">{isAr ? "اعرضه لزوار دلّني وبِع تذاكره عبر المنصة، مقابل خصم بسيط لرواد دلّني. أضفه من حساب شريك إعلاني." : "Show it to Delni visitors and sell tickets, for a small discount for Delni users. Add it from an advertiser account."}</p>
           </div>
-          <Link to="/events/request" className="press h-11 px-5 rounded-full bg-[#D96B27] hover:bg-[#C45C1C] text-white text-sm font-black inline-flex items-center transition-colors">
+          <AdRequestButton className="press h-11 px-5 rounded-full bg-[#D96B27] hover:bg-[#C45C1C] text-white text-sm font-black inline-flex items-center transition-colors">
             {isAr ? "اطلب عرضاً ترويجياً" : "Request a promotion"}
-          </Link>
+          </AdRequestButton>
         </div>
       </section>
     );
@@ -313,9 +314,8 @@ export function EventsStrip() {
               </div>
             </a>
           ))}
-        <Link
-          to="/events/request"
-          data-card
+        <AdRequestButton
+          card
           className="ev-cta group snap-start shrink-0 w-[82%] sm:w-[260px] rounded-[28px] border-2 border-dashed border-[#D96B27]/40 hover:border-[#D96B27] bg-white/70 p-6 flex flex-col justify-center gap-3 text-center transition-colors"
         >
           <span className="ev-float relative mx-auto w-14 h-14 rounded-2xl bg-[#FFF4EC] text-[#D96B27] grid place-items-center">
@@ -325,12 +325,12 @@ export function EventsStrip() {
             </span>
           </span>
           <span className="text-base font-black text-[#0F172A]">{isAr ? "لديك فعالية؟" : "Have an event?"}</span>
-          <span className="text-[13px] text-slate-600">{isAr ? "اطلب عرضها في دلّني وبِع تذاكرها عبر المنصة. متاح للجميع، بحساب أو بدون حساب." : "Ask to list it on Delni and sell its tickets. Open to everyone, with or without an account."}</span>
+          <span className="text-[13px] text-slate-600">{isAr ? "أنشئ حساب شريك إعلاني وأضف إعلانك من لوحتك، وبِع تذاكرها عبر المنصة." : "Create an advertiser account, add your ad from your dashboard and sell tickets."}</span>
           <span className="mx-auto mt-1 h-10 px-4 rounded-full bg-[#D96B27] group-hover:bg-[#C45C1C] text-white text-[13px] font-black inline-flex items-center gap-1 transition-colors">
             {isAr ? "اطلب عرضاً ترويجياً" : "Request a promotion"}
             <ChevronLeft className={`w-4 h-4 transition-transform ${isAr ? "group-hover:-translate-x-0.5" : "rotate-180 group-hover:translate-x-0.5"}`} aria-hidden="true" />
           </span>
-        </Link>
+        </AdRequestButton>
       </div>
 
       {count > 1 && (

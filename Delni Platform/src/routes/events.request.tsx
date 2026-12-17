@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { BadgePercent, Check, Megaphone, PhoneCall, ShieldCheck, Ticket, Users } from "lucide-react";
 import { Header } from "@/components/Header";
@@ -6,6 +6,7 @@ import { Footer } from "@/components/Footer";
 import { EventForm } from "@/components/EventForm";
 import { platformNotify } from "@/components/PlatformAlert";
 import { getStoredSession } from "@/lib/api";
+import { AdRequestModal, ADD_AD_URL } from "@/components/AdRequestGate";
 
 export const Route = createFileRoute("/events/request")({
   head: () => ({
@@ -22,10 +23,18 @@ function EventRequestPage() {
   // Only a signed-in advertiser (شريك إعلاني) sends ads; the organiser data come from the account.
   // Read after mounting (the server render has no session).
   const [advertiser, setAdvertiser] = useState<{ organizer_name: string; contact_phone: string } | null | undefined>(undefined);
+  const navigate = useNavigate();
+  const [gate, setGate] = useState(false);
   useEffect(() => {
+    // Ads are added from the advertiser's dashboard now; this old address leads there
     const s = getStoredSession();
-    setAdvertiser(s.token && s.role === "advertiser" && s.user ? { organizer_name: String(s.user.organizer_name || ""), contact_phone: String(s.user.contact_phone || "") } : null);
-  }, []);
+    if (s.token && s.role === "advertiser") {
+      navigate({ href: ADD_AD_URL, replace: true });
+      return;
+    }
+    setAdvertiser(null);
+    setGate(true);
+  }, [navigate]);
 
   if (done) {
     return (
@@ -79,8 +88,8 @@ function EventRequestPage() {
             <h2 className="text-2xl font-black text-[#0F172A]">الإعلانات الترويجية لشركاء دلّني</h2>
             <p className="text-slate-600 leading-relaxed">لإضافة إعلان ترويجي أنشئ حساب «شريك إعلاني» مرة واحدة ببيانات جهتكم، ثم أضف إعلاناتكم وتابع حالة مراجعتها من لوحتكم.</p>
             <div className="flex flex-wrap justify-center gap-2 pt-2">
-              <Link to="/auth/signup" search={{ role: "advertiser" } as any} className="h-11 px-6 rounded-full bg-[#00736F] text-white font-black text-sm inline-flex items-center">إنشاء حساب شريك إعلاني</Link>
-              <Link to="/auth/login" className="h-11 px-6 rounded-full bg-[#F4F6F8] font-black text-sm inline-flex items-center">لدي حساب، تسجيل الدخول</Link>
+              <Link to="/auth/signup" search={{ role: "advertiser", next: "add-ad" } as any} className="h-11 px-6 rounded-full bg-[#00736F] text-white font-black text-sm inline-flex items-center">إنشاء حساب شريك إعلاني</Link>
+              <Link to="/auth/login" search={{ role: "advertiser", next: "add-ad" } as any} className="h-11 px-6 rounded-full bg-[#F4F6F8] font-black text-sm inline-flex items-center">لدي حساب، تسجيل الدخول</Link>
             </div>
           </div>
         ) : (
@@ -94,6 +103,7 @@ function EventRequestPage() {
         />
         )}
       </main>
+      <AdRequestModal open={gate} onClose={() => setGate(false)} />
       <Footer />
     </div>
   );

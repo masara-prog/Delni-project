@@ -37,6 +37,13 @@ class InMemorySchema
             $t->string('password');
             $t->rememberToken();
             $t->timestamps();
+            $t->boolean('is_super_admin')->default(false);
+        });
+
+        Schema::create('admin_permissions', function (Blueprint $t) {
+            $t->unsignedBigInteger('user_id');
+            $t->string('permission', 60);
+            $t->primary(['user_id', 'permission']);
         });
 
         Schema::create('personal_access_tokens', function (Blueprint $t) {
@@ -197,6 +204,32 @@ class InMemorySchema
             $t->string('partnership_status', 50)->nullable();
         });
 
+        Schema::create('restaurant_branches', function (Blueprint $t) {
+            $t->increments('branch_id');
+            $t->string('facility_id', 50);
+            $t->string('branch_name', 150);
+            $t->string('city', 100);
+            $t->string('address', 255)->nullable();
+            $t->string('google_maps_url', 500)->nullable();
+            $t->string('phone_number', 20)->nullable();
+            $t->string('working_hours', 100)->nullable();
+            $t->smallInteger('branch_order')->default(1);
+            $t->unique(['facility_id', 'branch_name']);
+        });
+
+        Schema::create('trip_highlights', function (Blueprint $t) {
+            $t->increments('highlight_id');
+            $t->string('daily_trip_id', 50)->nullable();
+            $t->string('weekly_trip_id', 50)->nullable();
+            $t->string('category', 30);
+            $t->string('title', 150);
+            $t->string('description', 600)->nullable();
+            $t->string('location_name', 150)->nullable();
+            $t->string('photo_url', 500)->nullable();
+            $t->smallInteger('highlight_order')->default(1);
+            $t->dateTime('created_at')->nullable();
+        });
+
         Schema::create('restaurant_features', function (Blueprint $t) {
             $t->string('facility_id', 50);
             $t->string('feature', 100);
@@ -319,6 +352,10 @@ class InMemorySchema
             $t->string('contact_email', 150)->nullable();
             $t->string('license_number', 100)->nullable();
             $t->timestamp('created_at')->nullable();
+            // Advertiser sign-in (شريك إعلاني)
+            $t->string('email', 150)->nullable()->unique();
+            $t->string('password', 255)->nullable();
+            $t->string('account_status', 20)->default('نشط');
             $t->unique(['organizer_name', 'contact_phone']);
         });
 
@@ -328,7 +365,6 @@ class InMemorySchema
             $t->decimal('price_per_seat', 10, 2);
             $t->boolean('is_active')->default(true);
             $t->integer('max_capacity');
-            $t->integer('available_seats');
             $t->string('guide_license_number', 50);
             $t->string('departure_city', 100)->nullable();
             $t->string('vehicle_plate', 50)->nullable();
@@ -371,7 +407,8 @@ class InMemorySchema
             $t->date('start_date');
             $t->date('end_date');
             $t->integer('max_capacity');
-            $t->integer('available_seats');
+            // On SQL Server a computed column (dbo.fn_multi_day_seats_left); here the triggers below keep it the same
+            $t->integer('available_seats')->default(0);
             $t->decimal('seat_per_price', 10, 2);
             $t->string('guide_license_number', 50);
             $t->boolean('is_active')->default(true);
@@ -430,6 +467,15 @@ class InMemorySchema
             $t->string('payment_status', 30);
             $t->boolean('attended')->default(false);
         });
+
+        // Free seats of a multi-day trip = capacity - seats of its bookings that were not cancelled, as on SQL Server
+        $seats = "UPDATE multi_day_trips SET available_seats = MAX(0, max_capacity - COALESCE((SELECT SUM(b.number_of_seats)
+            FROM bookings_multi_day b WHERE b.weekly_trip_id = multi_day_trips.weekly_trip_id AND b.booking_status NOT LIKE 'ملغ%'), 0))";
+        DB::unprepared("CREATE TRIGGER seats_trip_ins AFTER INSERT ON multi_day_trips BEGIN {$seats} WHERE weekly_trip_id = NEW.weekly_trip_id; END");
+        DB::unprepared("CREATE TRIGGER seats_trip_upd AFTER UPDATE OF max_capacity ON multi_day_trips BEGIN {$seats} WHERE weekly_trip_id = NEW.weekly_trip_id; END");
+        DB::unprepared("CREATE TRIGGER seats_book_ins AFTER INSERT ON bookings_multi_day BEGIN {$seats} WHERE weekly_trip_id = NEW.weekly_trip_id; END");
+        DB::unprepared("CREATE TRIGGER seats_book_upd AFTER UPDATE ON bookings_multi_day BEGIN {$seats} WHERE weekly_trip_id IN (NEW.weekly_trip_id, OLD.weekly_trip_id); END");
+        DB::unprepared("CREATE TRIGGER seats_book_del AFTER DELETE ON bookings_multi_day BEGIN {$seats} WHERE weekly_trip_id = OLD.weekly_trip_id; END");
 
         Schema::create('private_trips', function (Blueprint $t) {
             $t->string('private_trip_id', 50)->primary();
@@ -541,6 +587,7 @@ class InMemorySchema
             $t->string('guide_license_number', 50)->nullable();
             $t->string('driver_license_number', 50)->nullable();
             $t->string('company_contract_number', 50)->nullable();
+            $t->unsignedBigInteger('organizer_id')->nullable();
             $t->string('recipient_id', 50)->nullable();
         });
 
@@ -551,6 +598,7 @@ class InMemorySchema
             $t->string('guide_license_number', 50)->nullable();
             $t->string('driver_license_number', 50)->nullable();
             $t->string('company_contract_number', 50)->nullable();
+            $t->unsignedBigInteger('organizer_id')->nullable();
             $t->timestamp('created_at')->nullable();
         });
 

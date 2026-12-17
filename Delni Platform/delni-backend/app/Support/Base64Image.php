@@ -38,6 +38,19 @@ class Base64Image
     }
 
     /** Writes image bytes under public/uploads/<folder> and returns the site path. */
+    /** Removes an uploaded picture that is no longer used (only files under /uploads/). */
+    public static function forget(?string $url): void
+    {
+        $url = (string) $url;
+        if (!str_starts_with($url, '/uploads/') || str_contains($url, '..')) {
+            return;
+        }
+        $path = base_path('../public/' . ltrim($url, '/'));
+        if (is_file($path)) {
+            @unlink($path);
+        }
+    }
+
     public static function save(string $bytes, string $ext, string $prefix, string $folder): string
     {
         $dir = base_path('../public/uploads/' . $folder);

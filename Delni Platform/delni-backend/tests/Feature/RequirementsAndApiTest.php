@@ -311,7 +311,6 @@ class RequirementsAndApiTest extends TestCase
             'price_per_seat' => 50,
             'is_active' => true,
             'max_capacity' => 10,
-            'available_seats' => 10,
             'guide_license_number' => 'G-1',
             'guide_approval_status' => DailyTrip::GUIDE_PENDING,
         ]);
@@ -433,7 +432,6 @@ class RequirementsAndApiTest extends TestCase
             'price_per_seat' => 100,
             'is_active' => true,
             'max_capacity' => 20,
-            'available_seats' => 20,
             'guide_license_number' => 'G-1',
             'vehicle_plate' => 'PLT-100',
             'guide_approval_status' => DailyTrip::GUIDE_APPROVED,
@@ -508,7 +506,6 @@ class RequirementsAndApiTest extends TestCase
             'price_per_seat' => 120,
             'is_active' => true,
             'max_capacity' => 10,
-            'available_seats' => 10,
             'guide_license_number' => 'G-2',
             'vehicle_plate' => 'PLT-100',
             'guide_approval_status' => DailyTrip::GUIDE_APPROVED,
@@ -589,7 +586,6 @@ class RequirementsAndApiTest extends TestCase
             'start_date' => $start,
             'end_date' => $end,
             'max_capacity' => 4,
-            'available_seats' => 4,
             'seat_per_price' => 500,
             'guide_license_number' => 'G-1',
             'is_active' => true,
@@ -734,7 +730,7 @@ class RequirementsAndApiTest extends TestCase
         DB::table('multi_day_trips')->insert([
             'weekly_trip_id' => 'WT-FLEET', 'trip_title' => 'رحلة غدامس الأسبوعية',
             'start_date' => now('Africa/Tripoli')->addDays(5)->toDateString(), 'end_date' => now('Africa/Tripoli')->addDays(7)->toDateString(),
-            'max_capacity' => 15, 'available_seats' => 15, 'seat_per_price' => 500, 'guide_license_number' => 'G-1',
+            'max_capacity' => 15, 'seat_per_price' => 500, 'guide_license_number' => 'G-1',
             'is_active' => true, 'vehicle_plate' => 'PLT-100', 'guide_approval_status' => WeeklyTrip::GUIDE_APPROVED,
         ]);
         $company = (array) DB::table('transportation_companies')->where('contract_number', 'COMP-1')->first();
@@ -796,7 +792,6 @@ class RequirementsAndApiTest extends TestCase
             'start_date' => $today,
             'end_date' => now('Africa/Tripoli')->addDays(2)->toDateString(),
             'max_capacity' => 10,
-            'available_seats' => 8,
             'seat_per_price' => 200,
             'guide_license_number' => 'G-1',
             'is_active' => true,
@@ -827,7 +822,6 @@ class RequirementsAndApiTest extends TestCase
             'price_per_seat' => 50,
             'is_active' => true,
             'max_capacity' => 10,
-            'available_seats' => 10,
             'guide_license_number' => 'G-1',
             'guide_approval_status' => DailyTrip::GUIDE_PENDING,
             'guide_requested_at' => now('Africa/Tripoli')->subHours(25)->format('Y-m-d H:i:s'),
@@ -848,7 +842,6 @@ class RequirementsAndApiTest extends TestCase
             'price_per_seat' => 90,
             'is_active' => true,
             'max_capacity' => 15,
-            'available_seats' => 15,
             'guide_license_number' => 'G-1',
             'guide_approval_status' => DailyTrip::GUIDE_APPROVED,
         ]);
@@ -1054,7 +1047,7 @@ class RequirementsAndApiTest extends TestCase
         DB::table('tourists')->where('tourist_id', 'T-1')->update(['last_login_at' => $at('-1 day')]);
         DB::table('multi_day_trips')->insert([
             'weekly_trip_id' => 'WT-OLD', 'trip_title' => 'رحلة قديمة', 'seat_per_price' => 100, 'is_active' => false,
-            'max_capacity' => 10, 'available_seats' => 9, 'guide_license_number' => 'G-1',
+            'max_capacity' => 10, 'guide_license_number' => 'G-1',
             'start_date' => now()->subYears(2)->toDateString(), 'end_date' => now()->subYears(2)->addDays(3)->toDateString(),
         ]);
         DB::table('bookings_multi_day')->insert([
@@ -1118,7 +1111,7 @@ class RequirementsAndApiTest extends TestCase
         // A weekly trip still to come blocks the deletion
         DB::table('multi_day_trips')->insert([
             'weekly_trip_id' => 'WT-NEXT', 'trip_title' => 'رحلة قادمة', 'seat_per_price' => 100, 'is_active' => true,
-            'max_capacity' => 10, 'available_seats' => 9, 'guide_license_number' => 'G-1',
+            'max_capacity' => 10, 'guide_license_number' => 'G-1',
             'start_date' => now()->addDays(20)->toDateString(), 'end_date' => now()->addDays(23)->toDateString(),
         ]);
         DB::table('bookings_multi_day')->insert([
@@ -1319,7 +1312,7 @@ class RequirementsAndApiTest extends TestCase
         $today = now('Africa/Tripoli')->toDateString();
         DB::table('multi_day_trips')->insert([
             'weekly_trip_id' => 'WT-LIVE', 'trip_title' => 'رحلة التتبع', 'start_date' => $today,
-            'end_date' => now('Africa/Tripoli')->addDays(2)->toDateString(), 'max_capacity' => 10, 'available_seats' => 9,
+            'end_date' => now('Africa/Tripoli')->addDays(2)->toDateString(), 'max_capacity' => 10,
             'seat_per_price' => 200, 'guide_license_number' => 'G-1', 'is_active' => true, 'vehicle_plate' => 'PLT-100',
             'guide_approval_status' => WeeklyTrip::GUIDE_APPROVED, 'departure_city' => 'طرابلس',
         ]);
@@ -1407,5 +1400,142 @@ class RequirementsAndApiTest extends TestCase
         }
         $this->asToken($this->adminToken)->postJson('/api/malls', $mall)->assertStatus(201);
         $this->assertSame('/assets/dest-tripoli.jpg', DB::table('mall_photos')->where('mall_id', 'MALL-V')->value('photo_url'));
+    }
+
+    public function test_advertiser_support_chat_and_review_notifications_reach_both_sides_with_links(): void
+    {
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
+        $this->postJson('/api/auth/register/advertiser', [
+            'organizer_name' => 'شركة الواحة للفعاليات', 'organizer_type' => 'شركة خاصة', 'contact_person' => 'علي محمد',
+            'contact_phone' => '0912223344', 'email' => 'ads@wa7a.ly', 'password' => 'secret123',
+        ])->assertStatus(201);
+        $orgId = (string) DB::table('event_organizers')->where('email', 'ads@wa7a.ly')->value('organizer_id');
+        $token = $this->loginAs('advertiser', 'ads@wa7a.ly', 'secret123');
+
+        // The advertiser writes to support: stored in their own conversation, the admin is told once, with a link to it
+        foreach (['عندي سؤال عن الإعلان', 'وسؤال آخر'] as $text) {
+            $this->asToken($token)->postJson('/api/support/messages', ['body' => $text])->assertStatus(201);
+        }
+        $session = "advertiser-{$orgId}";
+        $this->assertSame((string) $orgId, (string) DB::table('support_conversations')->where('session_id', $session)->value('organizer_id'));
+        $toAdmin = DB::table('notifications')->where('recipient_role', 'admin')->where('type', 'chat')->get();
+        $this->assertCount(1, $toAdmin);
+        $this->assertStringContainsString('شركة الواحة للفعاليات', $toAdmin[0]->title);
+        $this->assertStringContainsString('chat=' . $session, $toAdmin[0]->link);
+        $sessions = $this->asToken($this->adminToken)->getJson('/api/support/sessions')->assertStatus(200)->json('data');
+        $this->assertSame('شركة الواحة للفعاليات', collect($sessions)->firstWhere('session_id', $session)['owner_name']);
+
+        // The admin answers: the advertiser gets a notification that opens the support chat in their dashboard
+        $this->asToken($this->adminToken)->postJson("/api/support/sessions/{$session}/reply", ['body' => 'أهلاً، تفضل'])->assertStatus(201);
+        $reply = DB::table('notifications')->where('organizer_id', $orgId)->where('type', 'chat')->first();
+        $this->assertNotNull($reply);
+        $this->assertSame('advertiser', $reply->recipient_role);
+        $this->assertSame('/dashboard/advertiser?tab=support', $reply->link);
+        $mine = $this->asToken($token)->getJson('/api/support/messages')->assertStatus(200)->json('data');
+        $this->assertCount(3, $mine);
+
+        // A new ad tells the admin (link to the ad); approving and refusing tell the advertiser (link to their ad)
+        $png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+        $ad = $this->asToken($token)->postJson('/api/my/events', [
+            'title' => 'معرض الواحة للكتاب', 'event_type' => 'معرض', 'description' => 'معرض كتب للعائلات مع ورش قراءة للأطفال كل مساء.',
+            'city' => 'طرابلس', 'venue_name' => 'معرض طرابلس الدولي', 'start_date' => now('Africa/Tripoli')->addDays(3)->toDateString(),
+            'end_date' => now('Africa/Tripoli')->addDays(6)->toDateString(), 'cover_image' => $png, 'proposed_discount' => 10,
+            'sells_tickets' => false, 'ticket_types' => [],
+        ])->assertStatus(201)->json('data.event_id');
+        $this->assertStringContainsString('event=' . $ad, (string) DB::table('notifications')->where('dedupe_key', "event-request-{$ad}")->value('link'));
+
+        $this->asToken($this->adminToken)->postJson("/api/events/{$ad}/review", ['action' => 'reject', 'rejection_reason' => 'أضف صورة أوضح للغلاف'])->assertStatus(200);
+        $refused = DB::table('notifications')->where('organizer_id', $orgId)->where('title', 'إعلانك يحتاج تعديلاً')->first();
+        $this->assertNotNull($refused);
+        $this->assertStringContainsString('أضف صورة أوضح للغلاف', $refused->body);
+        $this->assertSame('/dashboard/advertiser?tab=offers&ad=' . $ad, $refused->link);
+
+        DB::table('events')->where('event_id', $ad)->update(['status' => 'بانتظار المراجعة']);
+        $this->asToken($this->adminToken)->postJson("/api/events/{$ad}/review", ['action' => 'approve'])->assertStatus(200);
+        $this->assertTrue(DB::table('notifications')->where('organizer_id', $orgId)->where('title', 'نُشر إعلانك للسياح')->exists());
+        // Other accounts never see the advertiser's notifications
+        $this->assertFalse(DB::table('notifications')->where('tourist_id', 'T-1')->where('title', 'like', '%إعلانك%')->exists());
+        foreach (glob(base_path("../public/uploads/events/event-{$ad}-*")) as $f) {
+            @unlink($f);
+        }
+    }
+
+    public function test_restaurant_branches_and_trip_highlights_are_saved_validated_and_public(): void
+    {
+        // Branches: the admin adds two, a duplicate name and a bad phone are refused, and the public list carries them
+        $this->asToken($this->adminToken)->postJson('/api/restaurants/RS-1/branches', [
+            'branch_name' => 'فرع حي الأندلس', 'city' => 'طرابلس', 'google_maps_url' => 'https://maps.google.com/?q=32.88,13.15', 'phone_number' => '0912345678',
+        ])->assertStatus(201);
+        $this->asToken($this->adminToken)->postJson('/api/restaurants/RS-1/branches', ['branch_name' => 'فرع بنغازي', 'city' => 'بنغازي'])->assertStatus(201);
+        $this->asToken($this->adminToken)->postJson('/api/restaurants/RS-1/branches', ['branch_name' => 'فرع بنغازي', 'city' => 'بنغازي'])
+            ->assertStatus(422)->assertJsonFragment(['error' => 'يوجد فرع بهذا الاسم لهذا المطعم']);
+        $this->asToken($this->adminToken)->postJson('/api/restaurants/RS-1/branches', ['branch_name' => 'فرع مصراتة', 'city' => 'مصراتة', 'phone_number' => '123'])->assertStatus(422);
+        $this->asToken($this->adminToken)->postJson('/api/restaurants/NOPE/branches', ['branch_name' => 'فرع', 'city' => 'طرابلس'])->assertStatus(404);
+        $this->asToken($this->tourist1Token)->postJson('/api/restaurants/RS-1/branches', ['branch_name' => 'فرع سائح', 'city' => 'طرابلس'])->assertStatus(403);
+
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
+        $rest = collect($this->getJson('/api/restaurants')->assertStatus(200)->json('data'))->firstWhere('facility_id', 'RS-1');
+        $this->assertSame(['فرع حي الأندلس', 'فرع بنغازي'], array_column($rest['branches'], 'branch_name'));
+        $this->assertSame([1, 2], array_map('intval', array_column($rest['branches'], 'branch_order')));
+        $branchId = $rest['branches'][1]['branch_id'];
+        $this->asToken($this->adminToken)->deleteJson("/api/restaurant-branches/{$branchId}")->assertStatus(200);
+        $this->assertSame(1, DB::table('restaurant_branches')->where('facility_id', 'RS-1')->count());
+
+        // «لا تفوّتها»: the admin adds suggestions to a daily trip; bad input is refused; anyone can read them in order
+        DB::table('daily_trips')->insert([
+            'daily_trip_id' => 'DT-HL', 'trip_title' => 'جولة لبدة', 'price_per_seat' => 80, 'is_active' => true,
+            'max_capacity' => 10, 'guide_license_number' => 'G-1', 'guide_approval_status' => DailyTrip::GUIDE_PENDING,
+        ]);
+        $this->asToken($this->adminToken)->postJson('/api/trips/daily/DT-HL/highlights', [
+            'category' => 'أكلة', 'title' => 'البازين في الخمس', 'description' => 'جرّبه في مطعم شعبي قرب السوق', 'location_name' => 'الخمس',
+        ])->assertStatus(201);
+        $this->asToken($this->adminToken)->postJson('/api/trips/daily/DT-HL/highlights', ['category' => 'أثر', 'title' => 'تمثال سبتيموس سيفيروس'])->assertStatus(201);
+        $this->asToken($this->adminToken)->postJson('/api/trips/daily/DT-HL/highlights', ['category' => 'سيارة', 'title' => 'شيء ما'])->assertStatus(422);
+        $this->asToken($this->adminToken)->postJson('/api/trips/daily/DT-HL/highlights', ['category' => 'منظر', 'title' => '12'])->assertStatus(422);
+        $this->asToken($this->adminToken)->postJson('/api/trips/daily/NOPE/highlights', ['category' => 'منظر', 'title' => 'منظر البحر'])->assertStatus(404);
+        $this->asToken($this->tourist1Token)->postJson('/api/trips/daily/DT-HL/highlights', ['category' => 'منظر', 'title' => 'منظر البحر'])->assertStatus(403);
+
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
+        $list = $this->getJson('/api/trips/daily/DT-HL/highlights')->assertStatus(200)->json('data');
+        $this->assertSame(['البازين في الخمس', 'تمثال سبتيموس سيفيروس'], array_column($list, 'title'));
+        $this->assertSame([], $this->getJson('/api/trips/weekly/DT-HL/highlights')->assertStatus(200)->json('data'));
+
+        // Editing keeps the row; deleting the trip removes its suggestions on SQL Server (cascade), here we delete directly
+        $first = $list[0]['highlight_id'];
+        $this->asToken($this->adminToken)->postJson('/api/trips/daily/DT-HL/highlights', ['highlight_id' => $first, 'category' => 'أكلة', 'title' => 'البازين والعصيدة'])->assertStatus(200);
+        $this->assertSame('البازين والعصيدة', DB::table('trip_highlights')->where('highlight_id', $first)->value('title'));
+        $this->asToken($this->adminToken)->deleteJson("/api/trip-highlights/{$first}")->assertStatus(200);
+        $this->assertSame(1, DB::table('trip_highlights')->where('daily_trip_id', 'DT-HL')->count());
+    }
+
+    public function test_admin_permissions_are_one_row_per_section(): void
+    {
+        DB::table('users')->where('email', 'admin@delni.ly')->update(['is_super_admin' => true]);
+
+        // A new admin with three sections: three rows, read back as a list (a repeated section is kept once)
+        $res = $this->asToken($this->adminToken)->postJson('/api/admin/admins', [
+            'name' => 'مشرف الحجوزات', 'email' => 'bookings@delni.ly', 'password' => 'Bookings123!',
+            'permissions' => ['bookings', 'trips', 'hotels', 'trips', 'not-a-section'],
+        ])->assertStatus(201);
+        $id = $res->json('data.id');
+        $this->assertEqualsCanonicalizing(['bookings', 'trips', 'hotels'], $res->json('data.permissions'));
+        $this->assertSame(3, DB::table('admin_permissions')->where('user_id', $id)->count());
+
+        // Changing them replaces the rows
+        $this->asToken($this->adminToken)->putJson("/api/admin/admins/{$id}/permissions", ['permissions' => ['reviews']])
+            ->assertStatus(200)->assertJsonPath('data.permissions', ['reviews']);
+        $this->assertSame(['reviews'], DB::table('admin_permissions')->where('user_id', $id)->pluck('permission')->all());
+
+        // The sign-in answer still carries them as a list
+        $login = $this->postJson('/api/auth/login', ['role' => 'admin', 'login' => 'bookings@delni.ly', 'password' => 'Bookings123!']);
+        $this->assertSame(['reviews'], $login->json('user.permissions'));
+
+        // The original admin has no rows: null means every section (an empty list would lock them all)
+        $main = $this->postJson('/api/auth/login', ['role' => 'admin', 'login' => 'admin@delni.ly', 'password' => 'AdminPass123!']);
+        $this->assertSame(0, DB::table('admin_permissions')->where('user_id', DB::table('users')->where('email', 'admin@delni.ly')->value('id'))->count());
+        $this->assertNull($main->json('user.permissions'));
     }
 }

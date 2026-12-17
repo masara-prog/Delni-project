@@ -311,9 +311,9 @@ class EventController extends Controller
                 return;
             }
             $this->notify("event-request-{$id}", 'admin', null, 'system',
-                'طلب عرض جديد',
+                $ownOrganizerId ? 'إعلان جديد من شريك إعلاني' : 'طلب عرض جديد',
                 Str::limit("{$data['organizer_name']}: {$data['title']} ({$data['event_type']}) في {$data['city']}.", 120),
-                '/dashboard/admin?tab=events');
+                '/dashboard/admin?tab=events&event=' . rawurlencode($id));
         });
 
         if ($byAdmin) {
@@ -393,6 +393,7 @@ class EventController extends Controller
                 $message = 'حُفظت التعديلات.';
         }
         DB::table('events')->where('event_id', $eventId)->update($values);
+        $this->notifyAdvertiser($event, $data['action'], $data['rejection_reason'] ?? null);
 
         $types = DB::table('event_ticket_types')->where('event_id', $eventId)->orderBy('price')->get();
         return response()->json(['success' => true, 'message' => $message,
@@ -713,5 +714,27 @@ class EventController extends Controller
             $row['total_before_discount'] = round(array_sum(array_map(fn ($i) => $i['quantity'] * $i['unit_price'], $row['items'])), 2);
             return $row;
         })->values();
+    }
+
+    /** Tells the advertiser who sent the ad what the administration decided; the link opens that ad in their dashboard. */
+    private function notifyAdvertiser(object $event, string $action, ?string $reason): void
+    {
+        $organizer = DB::table('event_organizers')->where('organizer_id', $event->organizer_id)->whereNotNull('email')->value('organizer_id');
+        if (!$organizer) {
+            return; // an organiser without an account is told by phone
+        }
+        $title = Str::limit((string) $event->title, 60);
+        [$head, $body] = match ($action) {
+            'approve' => ['نُشر إعلانك للسياح', "«{$title}» يظهر الآن في المنصة والتطبيق."],
+            'reject' => ['إعلانك يحتاج تعديلاً', Str::limit("«{$title}»: " . trim((string) $reason), 160)],
+            'suspend' => ['أُوقف إعلانك مؤقتاً', "«{$title}» مخفي عن السياح الآن. تواصل مع الدعم للاستفسار."],
+            'resume' => ['عاد إعلانك للظهور', "«{$title}» يظهر للسياح من جديد."],
+            default => [null, null],
+        };
+        if ($head === null) {
+            return;
+        }
+        $this->notify("advertiser-{$action}-{$event->event_id}-" . now('Africa/Tripoli')->format('YmdHis'), 'advertiser', (string) $organizer,
+            'system', $head, $body, '/dashboard/advertiser?tab=offers&ad=' . rawurlencode((string) $event->event_id));
     }
 }

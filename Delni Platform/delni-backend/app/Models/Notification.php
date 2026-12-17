@@ -24,6 +24,7 @@ class Notification extends Model
         'guide' => ['guide_license_number', 'tour_guides', 'license_number'],
         'driver' => ['driver_license_number', 'drivers', 'driver_license_number'],
         'company' => ['company_contract_number', 'transportation_companies', 'contract_number'],
+        'advertiser' => ['organizer_id', 'event_organizers', 'organizer_id'],
     ];
 
     protected $fillable = [
@@ -36,6 +37,7 @@ class Notification extends Model
         'guide_license_number',
         'driver_license_number',
         'company_contract_number',
+        'organizer_id',
         'link',
         'is_read',
         'created_at',

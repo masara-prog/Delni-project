@@ -102,8 +102,17 @@ class FacilityController extends Controller
         $restaurants = $this->publicOnly(RestaurantCafe::query(), $request)
             ->with('features')
             ->orderBy('facility_name')
-            ->get()
-            ->map(fn (RestaurantCafe $r) => $this->withList($r, 'features', 'feature'));
+            ->get();
+        // Every branch, so the site shows each tourist the branch nearest to them
+        $branches = DB::table('restaurant_branches')->whereIn('facility_id', $restaurants->pluck('facility_id')->all() ?: ['-'])
+            ->orderBy('branch_order')->orderBy('branch_id')
+            ->get(['branch_id', 'facility_id', 'branch_name', 'city', 'address', 'google_maps_url', 'phone_number', 'working_hours', 'branch_order'])
+            ->groupBy('facility_id');
+        $restaurants = $restaurants->map(function (RestaurantCafe $r) use ($branches) {
+            $row = $this->withList($r, 'features', 'feature');
+            $row['branches'] = array_values(($branches[$r->facility_id] ?? collect())->all());
+            return $row;
+        });
 
         return $this->listResponse($restaurants);
     }

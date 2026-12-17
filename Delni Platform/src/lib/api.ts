@@ -254,7 +254,7 @@ const LARAVEL_UNREACHABLE_ERROR =
  */
 // timeoutMs: 15 s for platform data; longer only for slow calls such as the AI assistant
 // baseUrl: another Laravel server for the same API (the AI assistant's own server)
-export async function laravelRequest<T = any>(method: "GET" | "POST" | "PUT", path: string, payload?: any, timeoutMs = 15000, baseUrl = LARAVEL_API_URL): Promise<LaravelResult<T>> {
+export async function laravelRequest<T = any>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload?: any, timeoutMs = 15000, baseUrl = LARAVEL_API_URL): Promise<LaravelResult<T>> {
   if (typeof window === "undefined") return { ok: false, error: LARAVEL_UNREACHABLE_ERROR };
   // Reading data: when the server could not be reached (busy for a moment, or restarting), try again twice
   // before giving up, so a page keeps its data instead of showing empty lists and zeros.
@@ -271,7 +271,7 @@ export async function laravelRequest<T = any>(method: "GET" | "POST" | "PUT", pa
   return laravelRequestOnce<T>(method, path, payload, timeoutMs, baseUrl);
 }
 
-async function laravelRequestOnce<T = any>(method: "GET" | "POST" | "PUT", path: string, payload: any, timeoutMs: number, baseUrl: string): Promise<LaravelResult<T>> {
+async function laravelRequestOnce<T = any>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload: any, timeoutMs: number, baseUrl: string): Promise<LaravelResult<T>> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -1540,4 +1540,53 @@ export async function apiGetAllSouvenirs(): Promise<Souvenir[]> {
 export async function apiSaveSouvenir(body: Record<string, unknown>): Promise<{ ok: boolean; message?: string; error?: string }> {
   const res = await laravelRequest<any>("POST", "/souvenirs", body, 60000);
   return res.ok ? { ok: true, message: res.body?.message } : { ok: false, error: res.error || "تعذر الحفظ" };
+}
+
+/** «لا تفوّتها»: what the admin suggests on a trip (rows of trip_highlights). */
+export type TripHighlightCategory = "غرض" | "أثر" | "أكلة" | "لباس" | "تجربة" | "منظر" | "هدية";
+export type TripHighlight = {
+  highlight_id: number;
+  category: TripHighlightCategory;
+  title: string;
+  description?: string | null;
+  location_name?: string | null;
+  photo_url?: string | null;
+  highlight_order: number;
+};
+export async function apiGetTripHighlights(tripType: "daily" | "weekly", tripId: string): Promise<TripHighlight[]> {
+  const res = await laravelRequest<TripHighlight[]>("GET", `/trips/${tripType}/${encodeURIComponent(tripId)}/highlights`);
+  return res.ok && Array.isArray(res.data) ? res.data : [];
+}
+export async function apiSaveTripHighlight(tripType: "daily" | "weekly", tripId: string, body: Record<string, unknown>): Promise<{ ok: boolean; message?: string; error?: string; errors?: Record<string, string[]> }> {
+  const res = await laravelRequest<any>("POST", `/trips/${tripType}/${encodeURIComponent(tripId)}/highlights`, body, 60000);
+  return res.ok ? { ok: true, message: res.body?.message } : { ok: false, error: res.error || "تعذر الحفظ", errors: (res.body as any)?.errors };
+}
+export async function apiDeleteTripHighlight(highlightId: number): Promise<{ ok: boolean; error?: string }> {
+  const res = await laravelRequest<any>("DELETE", `/trip-highlights/${highlightId}`);
+  return res.ok ? { ok: true } : { ok: false, error: res.error || "تعذر الحذف" };
+}
+
+/** A restaurant's other branches (rows of restaurant_branches); its own city and map link are the main branch. */
+export type RestaurantBranch = {
+  branch_id: number;
+  facility_id: string;
+  branch_name: string;
+  city: string;
+  address?: string | null;
+  google_maps_url?: string | null;
+  phone_number?: string | null;
+  working_hours?: string | null;
+  branch_order: number;
+};
+export async function apiGetRestaurantBranches(facilityId: string): Promise<RestaurantBranch[]> {
+  const res = await laravelRequest<RestaurantBranch[]>("GET", `/restaurants/${encodeURIComponent(facilityId)}/branches`);
+  return res.ok && Array.isArray(res.data) ? res.data : [];
+}
+export async function apiSaveRestaurantBranch(facilityId: string, body: Record<string, unknown>): Promise<{ ok: boolean; message?: string; error?: string; errors?: Record<string, string[]> }> {
+  const res = await laravelRequest<any>("POST", `/restaurants/${encodeURIComponent(facilityId)}/branches`, body);
+  return res.ok ? { ok: true, message: res.body?.message } : { ok: false, error: res.error || "تعذر الحفظ", errors: (res.body as any)?.errors };
+}
+export async function apiDeleteRestaurantBranch(branchId: number): Promise<{ ok: boolean; error?: string }> {
+  const res = await laravelRequest<any>("DELETE", `/restaurant-branches/${branchId}`);
+  return res.ok ? { ok: true } : { ok: false, error: res.error || "تعذر الحذف" };
 }

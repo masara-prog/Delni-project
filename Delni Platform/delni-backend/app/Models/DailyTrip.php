@@ -32,7 +32,6 @@ class DailyTrip extends Model
         'price_per_seat',
         'is_active',
         'max_capacity',
-        'available_seats',
         'guide_license_number',
         'departure_city',
         'vehicle_plate',
@@ -44,7 +43,7 @@ class DailyTrip extends Model
         'photo_5',
         'guide_approval_status',
     ];
-    // available_seats is not used for daily trips: seats are counted per run date (seatsLeft)
+    // Daily trips have no stored free seats: they are counted per run date (seatsLeft)
 
     protected $casts = [
         'is_active' => 'boolean',

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, CheckCircle2, Clock3, Megaphone, Plus, XCircle, X, BadgePercent, Building2, Phone, Mail } from "lucide-react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
@@ -34,6 +34,10 @@ function AdvertiserDashboard() {
   const [active, setActive] = useState("overview");
   const [ads, setAds] = useState<MyAd[] | null>(null);
   const [adding, setAdding] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  const [focusAd, setFocusAd] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const searchStr = useRouterState({ select: (st) => st.location.searchStr });
   const user = (getStoredSession().user ?? {}) as Record<string, any>;
   const orgName = String(user.organizer_name || "الشريك الإعلاني");
   const phone = String(user.contact_phone || "");
@@ -42,6 +46,18 @@ function AdvertiserDashboard() {
   useEffect(() => {
     load();
   }, []);
+  // Runs on first load and whenever the address changes inside the dashboard (a notification clicked from the bell).
+  useEffect(() => {
+    const q = new URLSearchParams(searchStr);
+    // «?ad=<id>» (a notification) lights up that ad; «?add=1» (the "add an ad" button on the site) opens the form.
+    // The address then becomes «?tab=offers», which the dashboard shell turns into the ads section.
+    const ad = q.get("ad");
+    const add = q.get("add") === "1";
+    if (ad) setFocusAd(ad);
+    if (add) setAdding(true);
+    if (ad) load();
+    if (ad || add) navigate({ href: "/dashboard/advertiser?tab=offers", replace: true });
+  }, [searchStr]);
 
   const counts = useMemo(() => {
     const all = ads ?? [];
@@ -94,7 +110,7 @@ function AdvertiserDashboard() {
         </div>
       )}
 
-      {active === "offers" && <AdsList ads={ads} onAdd={() => setAdding(true)} action={addButton} />}
+      {active === "offers" && <AdsList ads={ads} focus={focusAd} onAdd={() => setAdding(true)} action={addButton} />}
 
       {active === "profile" && (
         <SectionCard title="بيانات الجهة">
@@ -122,7 +138,7 @@ function AdvertiserDashboard() {
 
       {adding && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl" onClick={() => setAdding(false)}>
-          <div className="w-full max-w-3xl bg-[#F4F6F8] rounded-3xl overflow-hidden my-6 animate-dialog-in text-right" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="إضافة إعلان ترويجي">
+          <div className="w-full max-w-5xl bg-[#F4F6F8] rounded-[28px] overflow-hidden my-4 animate-dialog-in text-right shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="إضافة إعلان ترويجي">
             <div className="p-5 bg-[#0B1424] text-white flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="w-11 h-11 rounded-2xl bg-white/10 grid place-items-center"><Megaphone className="w-5 h-5" aria-hidden="true" /></span>
@@ -140,7 +156,7 @@ function AdvertiserDashboard() {
               onCancel={() => setAdding(false)}
               onDone={(message) => {
                 setAdding(false);
-                platformNotify(message || "تم إرسال إعلانك للمراجعة بنجاح.");
+                setSent(message || "وصل إعلانك إلى إدارة دلّني وهو الآن قيد المراجعة.");
                 setActive("offers");
                 load();
               }}
@@ -148,12 +164,17 @@ function AdvertiserDashboard() {
           </div>
         </div>
       )}
+      {sent && <SentModal message={sent} onClose={() => setSent(null)} />}
     </DashboardShell>
   );
 }
 
-function AdsList({ ads, limit, onAdd, action }: { ads: MyAd[] | null; limit?: number; onAdd: () => void; action?: React.ReactNode }) {
+function AdsList({ ads, limit, onAdd, action, focus }: { ads: MyAd[] | null; limit?: number; onAdd: () => void; action?: React.ReactNode; focus?: string | null }) {
   const list = limit ? (ads ?? []).slice(0, limit) : ads ?? [];
+  useEffect(() => {
+    if (!focus || !ads) return;
+    document.getElementById(`ad-${focus}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focus, ads]);
   return (
     <SectionCard title={limit ? "آخر إعلاناتي" : "إعلاناتي"} action={action}>
       {ads === null ? (
@@ -172,7 +193,7 @@ function AdsList({ ads, limit, onAdd, action }: { ads: MyAd[] | null; limit?: nu
             const photo = eventPhotos(a)[0];
             const disc = a.discount_percentage ?? a.proposed_discount ?? 0;
             return (
-              <li key={a.event_id} className="p-4 flex gap-4 items-start">
+              <li key={a.event_id} id={`ad-${a.event_id}`} className={`p-4 flex gap-4 items-start transition-colors duration-700 ${focus === a.event_id ? "bg-amber-50 ring-2 ring-inset ring-[#D96B27]/40 rounded-2xl" : ""}`}>
                 <div className="w-24 h-20 sm:w-32 sm:h-24 rounded-2xl overflow-hidden bg-slate-100 shrink-0">
                   {photo ? <img src={photo} alt="" className="w-full h-full object-cover" loading="lazy" /> : <div className="w-full h-full grid place-items-center text-slate-400"><Megaphone className="w-6 h-6" /></div>}
                 </div>
@@ -198,5 +219,57 @@ function AdsList({ ads, limit, onAdd, action }: { ads: MyAd[] | null; limit?: nu
         </ul>
       )}
     </SectionCard>
+  );
+}
+
+/** Shown after an ad is sent: a short celebration and what happens next. */
+function SentModal({ message, onClose }: { message: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[60] grid place-items-center p-4" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="ad-sent-title">
+      <button type="button" aria-label="إغلاق" onClick={onClose} className="absolute inset-0 bg-[#0B1424]/55 backdrop-blur-sm cursor-default" />
+      <div className="relative w-full max-w-[380px] bg-white rounded-[32px] p-7 text-center shadow-2xl" style={{ animation: "dw-pop .45s cubic-bezier(.2,.9,.3,1.2) both" }}>
+        <span className="relative mx-auto block w-20 h-20">
+          <span className="absolute inset-0 rounded-full bg-emerald-400/40" style={{ animation: "dw-ping 1.6s ease-out infinite" }} />
+          <span className="relative w-20 h-20 rounded-full bg-gradient-to-br from-emerald-400 to-[#00736F] text-white grid place-items-center shadow-lg">
+            <CheckCircle2 className="w-10 h-10" aria-hidden="true" />
+          </span>
+          {[0, 1, 2, 3, 4, 5].map((k) => (
+            <span
+              key={k}
+              aria-hidden="true"
+              className="absolute w-2 h-2 rounded-full"
+              style={{
+                background: k % 2 ? "#D96B27" : "#F5B841",
+                top: `${50 + 58 * Math.sin((k * Math.PI) / 3)}%`,
+                left: `${50 + 58 * Math.cos((k * Math.PI) / 3)}%`,
+                animation: `dw-twinkle 1.8s ease-in-out ${k * 0.15}s infinite`,
+              }}
+            />
+          ))}
+        </span>
+        <h3 id="ad-sent-title" className="mt-5 text-xl font-black text-[#0F172A]" style={{ animation: "dw-rise .4s ease-out .15s both" }}>تم إرسال إعلانك</h3>
+        <p className="mt-1.5 text-sm text-slate-600 leading-relaxed" style={{ animation: "dw-rise .4s ease-out .2s both" }}>{message}</p>
+        <ol className="mt-5 space-y-2 text-start text-[13px]">
+          {[
+            { i: Clock3, t: "قيد المراجعة الآن", c: "text-amber-600 bg-amber-50" },
+            { i: CheckCircle2, t: "يصلك إشعار عند القبول أو إن كانت هناك ملاحظات", c: "text-[#00736F] bg-[#00736F]/10" },
+            { i: Megaphone, t: "بعد القبول يظهر للسياح في المنصة والتطبيق", c: "text-[#D96B27] bg-[#FFF4EC]" },
+          ].map((r, k) => (
+            <li key={r.t} className="flex items-center gap-2.5 p-2 rounded-2xl bg-slate-50" style={{ animation: `dw-rise .4s ease-out ${0.3 + k * 0.1}s both` }}>
+              <span className={`w-8 h-8 rounded-xl grid place-items-center shrink-0 ${r.c}`}><r.i className="w-4 h-4" aria-hidden="true" /></span>
+              <span className="font-bold text-slate-700">{r.t}</span>
+            </li>
+          ))}
+        </ol>
+        <button type="button" onClick={onClose} className="press mt-5 w-full h-12 rounded-2xl bg-[#00736F] hover:bg-[#005f5b] text-white font-black text-sm cursor-pointer transition-colors">
+          متابعة إعلاناتي
+        </button>
+      </div>
+    </div>
   );
 }

@@ -228,7 +228,6 @@ class TripCatalogController extends Controller
         }
         if (isset($data['max_capacity'])) {
             $values['max_capacity'] = (int) $data['max_capacity'];
-            $values['available_seats'] = $this->seatsAfterCapacityChange($existing, (int) $data['max_capacity']);
         }
         if (array_key_exists('is_active', $data) && $data['is_active'] !== null) {
             $values['is_active'] = (bool) $data['is_active'];
@@ -541,7 +540,6 @@ class TripCatalogController extends Controller
         }
         if (isset($data['max_capacity'])) {
             $values['max_capacity'] = (int) $data['max_capacity'];
-            $values['available_seats'] = $this->seatsAfterCapacityChange($existing, (int) $data['max_capacity']);
         }
         if (array_key_exists('is_active', $data) && $data['is_active'] !== null) {
             $values['is_active'] = (bool) $data['is_active'];

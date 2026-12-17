@@ -42,6 +42,13 @@ const LANDMARK_SLIDES = [
 function LoginPage() {
   const navigate = useNavigate();
   const [role, setRole] = useState<Role>("tourist");
+  // «?role=advertiser&next=add-ad»: opened from "add a promotional ad"; preselect the advertiser card
+  const [next, setNext] = useState<string | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("role") === "advertiser") setRole("advertiser");
+    setNext(q.get("next"));
+  }, []);
   const [showPass, setShowPass] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -125,7 +132,7 @@ function LoginPage() {
         } else if (signedAs === "driver") {
           navigate({ to: "/dashboard/driver", replace: true });
         } else if (signedAs === "advertiser") {
-          navigate({ to: "/dashboard/advertiser" as any, replace: true });
+          navigate({ href: next === "add-ad" ? "/dashboard/advertiser?add=1" : "/dashboard/advertiser", replace: true });
         } else if (signedAs === "tourist") {
           // Open Home page directly for tourists
           navigate({ to: "/", replace: true });

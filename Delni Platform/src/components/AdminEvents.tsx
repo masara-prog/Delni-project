@@ -58,6 +58,16 @@ export function AdminEventsSection({ onPendingCount }: { onPendingCount?: (n: nu
     apiGetEvents(true).then((list) => {
       setEvents(list ?? []);
       onPendingCount?.((list ?? []).filter((e) => e.status === "بانتظار المراجعة").length);
+      // «&event=<id>» from a clicked notification: open that ad straight away
+      const wanted = new URLSearchParams(window.location.search).get("event");
+      const hit = wanted ? (list ?? []).find((e) => e.event_id === wanted) : undefined;
+      if (hit) {
+        setTab(hit.status === "بانتظار المراجعة" && !hit.ended ? "pending" : hit.status === "منشور" && !hit.ended ? "published" : "closed");
+        setOpen(hit);
+        const q = new URLSearchParams(window.location.search);
+        q.delete("event");
+        window.history.replaceState(null, "", `${window.location.pathname}?${q.toString()}`);
+      }
     });
   useEffect(() => {
     load();

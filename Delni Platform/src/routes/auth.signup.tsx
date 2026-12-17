@@ -10,7 +10,7 @@ import destAcacus from "@/assets/dest-acacus.jpg";
 import destTripoli from "@/assets/dest-tripoli.jpg";
 import { BackHome } from "@/components/BackHome";
 import { useLanguage } from "@/lib/i18n";
-import { MapPin, Award, FileText, Check, Clock, Camera, DollarSign, X, Trash2, Plus, User, Phone, Mail, Lock, Shield, Sparkles, UploadCloud, ChevronLeft, ChevronRight, Compass, CalendarDays, Megaphone, Building2 } from "lucide-react";
+import { MapPin, Award, FileText, Check, Clock, Camera, DollarSign, X, Trash2, Plus, User, Phone, Mail, Lock, Shield, Sparkles, UploadCloud, ChevronLeft, ChevronRight, Compass, CalendarDays, Megaphone, Building2, Eye, EyeOff } from "lucide-react";
 import { apiRegisterTourist, apiRegisterGuide, apiRegisterAdvertiser, LARAVEL_API_URL } from "@/lib/api";
 import { ageFrom, guideAgeProblem, touristAgeProblem, yearsLabel, GUIDE_MAX_AGE, GUIDE_MIN_AGE, TOURIST_MAX_AGE, TOURIST_MIN_AGE } from "@/lib/age";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
@@ -634,7 +634,8 @@ function SignupPage() {
                 setAdvertiserSending(false);
                 if (res.status !== "success") return setErrorMsg(res.message || "تعذر إنشاء الحساب");
                 setAdvertiser(initialAdvertiserState);
-                navigate({ to: "/dashboard/advertiser", replace: true });
+                const fromAdButton = new URLSearchParams(window.location.search).get("next") === "add-ad";
+                navigate({ href: fromAdButton ? "/dashboard/advertiser?add=1" : "/dashboard/advertiser", replace: true });
               }}
             >
               <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold leading-relaxed flex gap-2">
@@ -1448,6 +1449,8 @@ function Field({
   error?: string;
 }) {
   const isNumber = type === "number";
+  const isPassword = type === "password";
+  const [reveal, setReveal] = useState(false);
 
   const handleStep = (delta: number) => {
     const current = parseFloat(value) || 0;
@@ -1500,15 +1503,28 @@ function Field({
 
         {/* Input text / number */}
         <input
-          type={type}
+          type={isPassword && reveal ? "text" : type}
           value={value}
           required={required}
           min={min}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
-          className="flex-1 h-10 sm:h-11 px-3.5 bg-transparent outline-none text-xs sm:text-sm font-semibold text-[#0F172A] text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          autoComplete={isPassword ? "new-password" : undefined}
+          className="flex-1 min-w-0 h-10 sm:h-11 px-3.5 bg-transparent outline-none text-xs sm:text-sm font-semibold text-[#0F172A] text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setReveal((r) => !r)}
+            aria-label={reveal ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+            aria-pressed={reveal}
+            title={reveal ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+            className="shrink-0 px-3 grid place-items-center text-slate-400 hover:text-[#0B4F57] transition-colors cursor-pointer"
+          >
+            {reveal ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+          </button>
+        )}
       </div>
       {error && <div className="text-[11px] text-red-600 font-bold mt-1">{error}</div>}
     </div>

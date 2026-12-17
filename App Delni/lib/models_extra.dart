@@ -26,6 +26,14 @@ class ExploreEntry {
 
   static List<String> _list(dynamic v) => v is List ? v.map((e) => jStr(e)).where((e) => e.isNotEmpty).toList() : const [];
 
+  /// 0 or missing means free entry; otherwise the fee per person in dinars
+  static String _entry(dynamic v) {
+    final fee = double.tryParse('${v ?? ''}') ?? 0;
+    if (fee <= 0) return 'مجاني';
+    final text = fee == fee.roundToDouble() ? fee.toStringAsFixed(0) : fee.toStringAsFixed(1);
+    return '$text د.ل للشخص';
+  }
+
   factory ExploreEntry.beach(Map<String, dynamic> j) => ExploreEntry(
         id: jStr(j['beach_id']),
         name: jStr(j['beach_name']),
@@ -38,7 +46,7 @@ class ExploreEntry {
         facts: [
           ('المدينة', jStr(j['city'])),
           ('نوع الشاطئ', jStr(j['beach_type'])),
-          ('أفضل موسم', jStr(j['best_season'])),
+          ('الدخول', _entry(j['entry_fee'])),
         ].where((f) => f.$2.isNotEmpty).toList(),
       );
 

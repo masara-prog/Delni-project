@@ -47,16 +47,16 @@ class ExploreController extends Controller
             'city' => [...explode('|', $required), 'string', 'max:100', 'regex:/\p{L}{2,}/u'],
             'beach_type' => 'nullable|string|in:' . implode(',', self::BEACH_TYPES),
             'description' => 'nullable|string|max:3000',
-            'best_season' => 'nullable|string|max:100',
             'google_maps_url' => ['nullable', 'string', 'max:500', 'regex:' . EventController::MAPS_URL],
             'status' => 'nullable|string|in:' . self::STATUSES,
+            'entry_fee' => 'nullable|numeric|min:0|max:1000',
             'features' => 'nullable|array|max:15',
             'features.*' => 'string|min:2|max:100',
             'beach_image_1' => "{$required}|string",
         ] + $this->photoRules('beach_image_'), [
             'beach_name' => 'اسم الشاطئ', 'city' => 'المدينة', 'beach_type' => 'نوع الشاطئ', 'description' => 'الوصف',
-            'best_season' => 'أفضل موسم للزيارة', 'google_maps_url' => 'رابط خرائط Google', 'status' => 'الحالة',
-            'features' => 'المميزات', 'beach_image_1' => 'الصورة الرئيسية',
+            'google_maps_url' => 'رابط خرائط Google', 'status' => 'الحالة',
+            'features' => 'المميزات', 'beach_image_1' => 'الصورة الرئيسية', 'entry_fee' => 'رسوم الدخول',
         ], [
             'beach_name.regex' => 'اكتب اسم الشاطئ بالحروف',
             'city.regex' => 'اختر المدينة',
@@ -67,7 +67,11 @@ class ExploreController extends Controller
             return $data;
         }
         $id = $existing ? $id : 'BCH-' . now('Africa/Tripoli')->format('ymdHis') . '-' . random_int(100, 999);
-        $values = $this->pick($data, ['beach_name', 'city', 'beach_type', 'description', 'best_season', 'google_maps_url', 'status']);
+        $values = $this->pick($data, ['beach_name', 'city', 'beach_type', 'description', 'google_maps_url', 'status']);
+        // 0 means free entry; a missing value keeps the beach free
+        if (array_key_exists('entry_fee', $data) || !$existing) {
+            $values['entry_fee'] = round((float) ($data['entry_fee'] ?? 0), 2);
+        }
         $photos = $this->photos($request, $data, 'beach_image_', "beach-{$id}", 'beaches');
 
         DB::transaction(function () use ($id, $existing, $values, $photos, $request, $data) {
@@ -100,10 +104,18 @@ class ExploreController extends Controller
             ->orderBy('h.craft_name')
             ->get(['h.*', 'p.city as place_city', 'p.region as place_region', 'p.category as place_category']);
         $photos = PhotoSlots::load('craft', $rows->pluck('craft_id'));
-        return $this->listResponse($rows->map(fn ($c) => $this->withPhotos((array) $c, 'craft', $photos[$c->craft_id] ?? []) + [
-            // A landmark is a tourist city on Delni: its name is its city
-            'place_name' => $c->place_city,
-        ]));
+        // Materials live one per row in handicraft_materials; the pages read them as a list and as one line
+        $materials = DB::table('handicraft_materials')->whereIn('craft_id', $rows->pluck('craft_id'))
+            ->orderBy('material_order')->get()->groupBy('craft_id');
+        return $this->listResponse($rows->map(function ($c) use ($photos, $materials) {
+            $list = ($materials[$c->craft_id] ?? collect())->pluck('material_name')->values()->all();
+            return $this->withPhotos((array) $c, 'craft', $photos[$c->craft_id] ?? []) + [
+                // A landmark is a tourist city on Delni: its name is its city
+                'place_name' => $c->place_city,
+                'materials' => $list ? implode('، ', $list) : null,
+                'materials_list' => $list,
+            ];
+        }));
     }
 
     public function saveHandicraft(Request $request): JsonResponse
@@ -134,14 +146,22 @@ class ExploreController extends Controller
             return $data;
         }
         $id = $existing ? $id : 'CRF-' . now('Africa/Tripoli')->format('ymdHis') . '-' . random_int(100, 999);
-        $values = $this->pick($data, ['craft_name', 'place_id', 'description', 'materials', 'market_name', 'google_maps_url', 'status']);
+        $values = $this->pick($data, ['craft_name', 'place_id', 'description', 'market_name', 'google_maps_url', 'status']);
         $photos = $this->photos($request, $data, 'craft_image_', "craft-{$id}", 'crafts');
+        // «طين، ماء، ألوان» is kept as one row per material (null = not sent, so the saved list stays)
+        $materials = array_key_exists('materials', $data) ? self::splitList((string) ($data['materials'] ?? '')) : null;
 
-        DB::transaction(function () use ($id, $existing, $values, $photos) {
+        DB::transaction(function () use ($id, $existing, $values, $photos, $materials) {
             $existing
                 ? ($values ? DB::table('handicrafts')->where('craft_id', $id)->update($values) : null)
                 : DB::table('handicrafts')->insert($values + ['craft_id' => $id, 'status' => $values['status'] ?? 'نشط', 'created_at' => now('Africa/Tripoli')]);
             PhotoSlots::replace('craft', $id, $photos);
+            if ($materials !== null) {
+                DB::table('handicraft_materials')->where('craft_id', $id)->delete();
+                foreach ($materials as $i => $name) {
+                    DB::table('handicraft_materials')->insert(['craft_id' => $id, 'material_order' => $i + 1, 'material_name' => $name]);
+                }
+            }
         });
 
         return response()->json(['success' => true,
@@ -150,6 +170,19 @@ class ExploreController extends Controller
     }
 
     /* ===================== Helpers ===================== */
+
+    /** "طين، ماء ، ألوان طبيعية" -> ['طين', 'ماء', 'ألوان طبيعية'] (Arabic or Latin commas, no repeats, 20 at most) */
+    public static function splitList(string $text): array
+    {
+        $out = [];
+        foreach (preg_split('/\s*[،,؛;\n]\s*/u', $text) ?: [] as $p) {
+            $p = mb_substr(trim($p), 0, 80);
+            if ($p !== '' && !in_array($p, $out, true)) {
+                $out[] = $p;
+            }
+        }
+        return array_slice($out, 0, 20);
+    }
 
     private function withPhotos(array $row, string $kind, array $byOrder): array
     {

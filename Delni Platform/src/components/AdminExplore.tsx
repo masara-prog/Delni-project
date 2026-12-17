@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Camera, Gem, ImagePlus, Loader2, MapPin, Pencil, Plus, Search, Trash2, Waves, X } from "lucide-react";
+import {
+  Anchor, Bath, Camera, Check, CloudUpload, Droplet, Droplets, Eye, EyeOff, Fish, Gem, ImagePlus, Landmark, Loader2, MapPin, Mountain, Pencil, Plus,
+  Sailboat, Search, ShieldCheck, Sparkles, SquareParking, Sun, Tent, Ticket, Trash2, TreePalm, Umbrella, Users, UtensilsCrossed, Waves, X, type LucideIcon,
+} from "lucide-react";
 import { SectionCard } from "@/components/DashboardShell";
 import { platformNotify } from "@/components/PlatformAlert";
 import { apiGetBeaches, apiGetHandicrafts, apiGetPlaces, apiSaveBeach, apiSaveHandicraft } from "@/lib/api";
@@ -117,35 +120,62 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
   );
 }
 
-function Field({ label, hint, required, children }: { label: string; hint?: string; required?: boolean; children: ReactNode }) {
+function Field({ label, hint, required, error, children }: { label: string; hint?: string; required?: boolean; error?: string; children: ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-xs font-black text-slate-700">{label}{required && <span className="text-rose-600"> *</span>}</span>
+      <span className="text-[12.5px] font-black text-slate-700">{label}{required && <span className="text-rose-600"> *</span>}</span>
       {children}
-      {hint && <span className="block text-[11px] text-slate-500">{hint}</span>}
+      {error ? <span className="block text-[11px] font-bold text-rose-600">{error}</span> : hint && <span className="block text-[11px] text-slate-500">{hint}</span>}
     </label>
   );
 }
 
+// Each beach type and feature with its own icon, so the admin picks by sight
+const TYPE_ICONS: Record<string, LucideIcon> = { رملي: Sun, صخري: Mountain, خليج: Anchor, جزيرة: TreePalm, بحيرة: Droplets };
+const FEATURE_ICONS: Record<string, LucideIcon> = {
+  "مياه صافية": Droplet, "مناسب للعائلات": Users, "سباحة آمنة": ShieldCheck, غوص: Waves, صيد: Fish, "مظلات وكراسي": Umbrella,
+  "مطاعم قريبة": UtensilsCrossed, "موقف سيارات": SquareParking, "دورات مياه": Bath, "إطلالة أثرية": Landmark, "رياضات مائية": Sailboat, تخييم: Tent,
+};
+
+function Section({ n, title, done, children }: { n: number; title: string; done: boolean; children: ReactNode }) {
+  return (
+    <section className="ex-sec bg-white rounded-3xl p-4 sm:p-5 ring-1 ring-slate-200/70" style={{ animationDelay: `${n * 60}ms` }}>
+      <div className="flex items-center gap-2.5 mb-4">
+        <span className={`w-7 h-7 rounded-full grid place-items-center text-xs font-black transition-colors ${done ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-500"}`}>
+          {done ? <Check className="w-4 h-4" strokeWidth={3} aria-hidden="true" /> : n}
+        </span>
+        <h4 className="text-sm font-black text-slate-900">{title}</h4>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const FIX_MSG = "راجع الحقول المحددة باللون الأحمر";
+
 function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind; row: any | null; places: { id: string; name: string }[]; onClose: () => void; onSaved: (message: string) => void }) {
   const c = CONF[kind];
   const isNew = !row;
+  const beach = kind === "beach";
   const [f, setF] = useState<Record<string, string>>(() => ({
     name: row?.[c.nameKey] ?? "",
     city: row?.city ?? "",
     beach_type: row?.beach_type ?? "",
-    best_season: row?.best_season ?? "",
     place_id: row?.place_id ?? "",
     materials: row?.materials ?? "",
     market_name: row?.market_name ?? "",
     description: row?.description ?? "",
     google_maps_url: row?.google_maps_url ?? "",
     status: row?.status ?? "نشط",
+    entry_fee: Number(row?.entry_fee) > 0 ? String(Number(row.entry_fee)) : "",
   }));
+  const [paid, setPaid] = useState<boolean>(Number(row?.entry_fee) > 0);
   const [features, setFeatures] = useState<string[]>(row?.features ?? []);
   const [photos, setPhotos] = useState<string[]>(row?.photos ?? []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [tried, setTried] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const set = (k: string) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value }));
 
@@ -157,21 +187,28 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
 
   const addFiles = async (files: FileList | null) => {
     if (!files) return;
-    const picked = Array.from(files).slice(0, 5 - photos.length);
+    const picked = Array.from(files).filter((x) => x.type.startsWith("image/")).slice(0, 5 - photos.length);
     const data = await Promise.all(picked.map((file) => fileToCompressedDataUrl(file).catch(() => "")));
     setPhotos((p) => [...p, ...data.filter(Boolean)].slice(0, 5));
   };
 
+  // Field errors, shown under each field once the admin has tried to save
+  const mapsBad = !!f.google_maps_url.trim() && !MAPS.test(f.google_maps_url.trim());
+  const errs = {
+    name: f.name.trim().length < 3 ? (beach ? "اكتب اسم الشاطئ (3 أحرف على الأقل)" : "اكتب اسم الحرفة (3 أحرف على الأقل)") : "",
+    where: beach ? (!f.city ? "اختر المدينة" : "") : !f.place_id ? "اختر المعلم السياحي" : "",
+    photos: photos.length === 0 ? "أضف صورة واحدة على الأقل" : "",
+    maps: mapsBad ? "يجب أن يكون رابطاً من خرائط Google" : "",
+    fee: beach && paid && !(Number(f.entry_fee) > 0 && Number(f.entry_fee) <= 1000) ? "اكتب رسوم الدخول بالدينار (من 1 إلى 1000)" : "",
+  };
+  const steps = [!errs.name && !errs.where, beach ? (!!f.beach_type || features.length > 0) && !(paid && !(Number(f.entry_fee) > 0)) : !!f.materials.trim() || !!f.market_name.trim(), photos.length > 0, !!f.description.trim() && !mapsBad];
+  const doneCount = steps.filter(Boolean).length;
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const missing = [
-      f.name.trim().length < 3 && (kind === "beach" ? "اسم الشاطئ" : "اسم الحرفة"),
-      kind === "beach" && !f.city && "المدينة",
-      kind === "craft" && !f.place_id && "المعلم السياحي",
-      photos.length === 0 && "صورة واحدة على الأقل",
-    ].filter(Boolean);
-    if (missing.length) return setError(`أكمل: ${missing.join("، ")}`);
-    if (f.google_maps_url.trim() && !MAPS.test(f.google_maps_url.trim())) return setError("رابط الموقع يجب أن يكون رابطاً من خرائط Google");
+    setTried(true);
+    const firstError = Object.values(errs).find(Boolean);
+    if (firstError) return setError(FIX_MSG);
     setError("");
     setSaving(true);
     const body: Record<string, unknown> = {
@@ -181,129 +218,253 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
       status: f.status,
     };
     if (!isNew) body[c.idKey] = row[c.idKey];
-    if (kind === "beach") Object.assign(body, { city: f.city, beach_type: f.beach_type || null, best_season: f.best_season.trim(), features });
+    if (beach) Object.assign(body, { city: f.city, beach_type: f.beach_type || null, features, entry_fee: paid ? Number(f.entry_fee) : 0 });
     else Object.assign(body, { place_id: f.place_id, materials: f.materials.trim(), market_name: f.market_name.trim() });
     for (let i = 0; i < 5; i++) body[`${c.img}${i + 1}`] = photos[i] ?? "";
-    const res = kind === "beach" ? await apiSaveBeach(body) : await apiSaveHandicraft(body);
+    const res = beach ? await apiSaveBeach(body) : await apiSaveHandicraft(body);
     setSaving(false);
     if (!res.ok) return setError(res.error || "تعذّر الحفظ");
     onSaved(res.message || "تم الحفظ بنجاح");
   };
 
+  const placeName = places.find((p) => p.id === f.place_id)?.name;
+  const ring = (bad: string) => (tried && bad ? "!border-rose-400 !ring-2 !ring-rose-100" : "");
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl" onClick={onClose}>
-      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-3xl bg-[#F4F6F8] rounded-3xl overflow-hidden my-6 animate-dialog-in text-right" aria-label={isNew ? c.add : "تعديل"}>
-        <div className="p-5 bg-[#0B1424] text-white flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="w-11 h-11 rounded-2xl bg-white/10 grid place-items-center"><c.icon className="w-5 h-5" aria-hidden="true" /></span>
-            <div>
-              <h3 className="text-lg font-black">{isNew ? c.add : `تعديل: ${row[c.nameKey]}`}</h3>
-              <p className="text-xs text-white/70">يظهر للسياح في {c.page} بالمنصة.</p>
+    <div className="fixed inset-0 z-50 bg-[#0B1424]/70 backdrop-blur-md grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl" onClick={onClose}>
+      <form onSubmit={submit} noValidate onClick={(e) => e.stopPropagation()} className="w-full max-w-5xl bg-[#F4F6F8] rounded-[28px] overflow-hidden my-6 animate-dialog-in text-right shadow-[0_40px_100px_-30px_rgba(0,0,0,.6)]" aria-label={isNew ? c.add : "تعديل"}>
+        {/* Header: the sea (or the clay) with the progress of the form */}
+        <div className="relative overflow-hidden text-white" style={{ background: beach ? "linear-gradient(120deg,#0B3B52,#0E7490 55%,#22B8CF)" : "linear-gradient(120deg,#3B1F0B,#B45309 60%,#E59A3C)" }}>
+          {beach && (
+            <svg aria-hidden className="ex-wave absolute -bottom-1 inset-x-0 w-[200%] h-10 opacity-30" viewBox="0 0 1200 40" preserveAspectRatio="none">
+              <path d="M0 20 Q 75 0 150 20 T 300 20 T 450 20 T 600 20 T 750 20 T 900 20 T 1050 20 T 1200 20 V40 H0z" fill="#fff" />
+            </svg>
+          )}
+          <div className="relative p-5 sm:p-6 flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3.5">
+              <span className="w-12 h-12 rounded-2xl bg-white/15 ring-1 ring-white/25 grid place-items-center"><c.icon className="w-6 h-6" aria-hidden="true" /></span>
+              <div>
+                <h3 className="text-xl font-black tracking-[-0.01em]">{isNew ? c.add : `تعديل: ${row[c.nameKey]}`}</h3>
+                <p className="text-xs text-white/75 mt-0.5">يظهر للسياح في {c.page} بالمنصة والتطبيق.</p>
+              </div>
+            </div>
+            <button type="button" onClick={onClose} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 grid place-items-center cursor-pointer transition"><X className="w-4 h-4" aria-hidden="true" /></button>
+          </div>
+          <div className="relative px-5 sm:px-6 pb-5">
+            <div className="flex items-center justify-between text-[11px] font-bold text-white/80 mb-1.5">
+              <span>اكتمل {doneCount} من 4</span>
+              <span>{doneCount === 4 ? "جاهز للحفظ" : "أكمل الأقسام لتظهر البطاقة كاملة"}</span>
+            </div>
+            <div className="h-1.5 rounded-full bg-white/20 overflow-hidden">
+              <div className="h-full rounded-full bg-white transition-[width] duration-500" style={{ width: `${(doneCount / 4) * 100}%` }} />
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center cursor-pointer"><X className="w-4 h-4" aria-hidden="true" /></button>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-4 max-h-[72vh] overflow-y-auto">
-          <div className="bg-white rounded-2xl p-4 grid sm:grid-cols-2 gap-3">
-            <Field label={kind === "beach" ? "اسم الشاطئ" : "اسم الحرفة"} required>
-              <input className={input} value={f.name} onChange={set("name")} maxLength={200} placeholder={kind === "beach" ? "مثال: شاطئ صبراتة الأثري" : "مثال: صناعة الفخار"} />
-            </Field>
-            {kind === "beach" ? (
-              <Field label="المدينة" required>
-                <select className={`${input} cursor-pointer`} value={f.city} onChange={set("city")}>
-                  <option value="">اختر المدينة</option>
-                  {[...new Set([...(f.city && !CITIES.includes(f.city) ? [f.city] : []), ...CITIES])].map((x) => <option key={x}>{x}</option>)}
-                </select>
-              </Field>
-            ) : (
-              <Field label="المعلم السياحي" required hint="الحرفة مرتبطة بأحد المعالم المسجلة في المنصة">
-                <select className={`${input} cursor-pointer`} value={f.place_id} onChange={set("place_id")}>
-                  <option value="">اختر المعلم</option>
-                  {places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
-              </Field>
-            )}
-            {kind === "beach" ? (
-              <>
-                <Field label="نوع الشاطئ">
-                  <select className={`${input} cursor-pointer`} value={f.beach_type} onChange={set("beach_type")}>
-                    <option value="">غير محدد</option>
-                    {BEACH_TYPES.map((x) => <option key={x}>{x}</option>)}
-                  </select>
+        <div className="grid lg:grid-cols-[1fr_300px] gap-4 p-4 sm:p-5 max-h-[68vh] overflow-y-auto">
+          <div className="space-y-4 min-w-0">
+            <Section n={1} title={beach ? "اسم الشاطئ ومكانه" : "اسم الحرفة ومكانها"} done={steps[0]}>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <Field label={beach ? "اسم الشاطئ" : "اسم الحرفة"} required error={tried ? errs.name : ""}>
+                  <input className={`${input} ${ring(errs.name)}`} value={f.name} onChange={set("name")} maxLength={200} placeholder={beach ? "مثال: شاطئ صبراتة الأثري" : "مثال: صناعة الفخار"} />
                 </Field>
-                <Field label="أفضل موسم للزيارة"><input className={input} value={f.best_season} onChange={set("best_season")} maxLength={100} placeholder="مثال: من يونيو إلى سبتمبر" /></Field>
-              </>
+                {beach ? (
+                  <Field label="المدينة" required error={tried ? errs.where : ""}>
+                    <select className={`${input} cursor-pointer ${ring(errs.where)}`} value={f.city} onChange={set("city")}>
+                      <option value="">اختر المدينة</option>
+                      {[...new Set([...(f.city && !CITIES.includes(f.city) ? [f.city] : []), ...CITIES])].map((x) => <option key={x}>{x}</option>)}
+                    </select>
+                  </Field>
+                ) : (
+                  <Field label="المعلم السياحي" required error={tried ? errs.where : ""} hint="الحرفة مرتبطة بأحد المعالم المسجلة في المنصة">
+                    <select className={`${input} cursor-pointer ${ring(errs.where)}`} value={f.place_id} onChange={set("place_id")}>
+                      <option value="">اختر المعلم</option>
+                      {places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    </select>
+                  </Field>
+                )}
+              </div>
+            </Section>
+
+            {beach ? (
+              <Section n={2} title="نوع الشاطئ ومميزاته" done={steps[1]}>
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                  {BEACH_TYPES.map((t) => {
+                    const on = f.beach_type === t;
+                    const Icon = TYPE_ICONS[t] ?? Waves;
+                    return (
+                      <button key={t} type="button" aria-pressed={on} onClick={() => setF((p) => ({ ...p, beach_type: on ? "" : t }))}
+                        className={`group relative h-[76px] rounded-2xl border-2 cursor-pointer transition active:scale-[0.97] flex flex-col items-center justify-center gap-1.5 ${on ? "border-[#0E7490] bg-[#ECFEFF] text-[#0E7490] shadow-[0_10px_24px_-14px_rgba(14,116,144,.8)]" : "border-slate-200 bg-white text-slate-600 hover:border-[#0E7490]/40"}`}>
+                        <Icon className={`w-6 h-6 transition-transform ${on ? "scale-110" : "group-hover:-translate-y-0.5"}`} aria-hidden="true" />
+                        <span className="text-xs font-black">{t}</span>
+                        {on && <span className="absolute top-1.5 start-1.5 w-4 h-4 rounded-full bg-[#0E7490] text-white grid place-items-center"><Check className="w-3 h-3" strokeWidth={3} aria-hidden="true" /></span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="mt-4 flex items-center justify-between">
+                  <span className="text-[12.5px] font-black text-slate-700">المميزات</span>
+                  <span className="text-[11px] font-bold text-slate-500">{features.length ? `${features.length} مختارة` : "اختر ما ينطبق"}</span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {[...new Set([...BEACH_FEATURES, ...features])].map((x) => {
+                    const on = features.includes(x);
+                    const Icon = FEATURE_ICONS[x] ?? Sparkles;
+                    return (
+                      <button key={x} type="button" aria-pressed={on} onClick={() => setFeatures((p) => (on ? p.filter((y) => y !== x) : [...p, x]))}
+                        className={`h-9 ps-2 pe-3 rounded-full text-xs font-black border cursor-pointer transition active:scale-[0.96] inline-flex items-center gap-1.5 ${on ? "text-white border-transparent bg-[#0E7490] shadow-[0_8px_18px_-10px_rgba(14,116,144,.9)]" : "bg-white border-slate-200 text-slate-700 hover:border-[#0E7490]/40"}`}>
+                        <span className={`w-6 h-6 rounded-full grid place-items-center ${on ? "bg-white/20" : "bg-slate-100 text-[#0E7490]"}`}>
+                          {on ? <Check className="w-3.5 h-3.5" strokeWidth={3} aria-hidden="true" /> : <Icon className="w-3.5 h-3.5" aria-hidden="true" />}
+                        </span>
+                        {x}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="mt-4 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200/70">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[12.5px] font-black text-slate-700 inline-flex items-center gap-1.5"><Ticket className="w-4 h-4 text-[#0E7490]" aria-hidden="true" /> الدخول إلى الشاطئ</span>
+                    <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white ring-1 ring-slate-200">
+                      {[{ v: false, t: "مجاني" }, { v: true, t: "برسوم" }].map((o) => (
+                        <button key={o.t} type="button" aria-pressed={paid === o.v} onClick={() => setPaid(o.v)}
+                          className={`h-8 px-4 rounded-lg text-xs font-black cursor-pointer transition ${paid === o.v ? (o.v ? "bg-amber-500 text-white" : "bg-emerald-500 text-white") : "text-slate-500 hover:text-slate-800"}`}>
+                          {o.t}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {paid && (
+                    <div className="ex-pop mt-3">
+                      <div className="relative max-w-[220px]">
+                        <input type="number" inputMode="decimal" min={1} max={1000} step="0.5" className={`${input} pe-12 ${ring(errs.fee)}`} value={f.entry_fee} onChange={set("entry_fee")} placeholder="مثال: 5" aria-label="رسوم الدخول" />
+                        <span className="absolute top-1/2 -translate-y-1/2 end-3 text-xs font-black text-slate-400">د.ل</span>
+                      </div>
+                      <p className={`mt-1.5 text-[11px] font-bold ${tried && errs.fee ? "text-rose-600" : "text-slate-500"}`}>{tried && errs.fee ? errs.fee : "سعر دخول الشخص الواحد."}</p>
+                    </div>
+                  )}
+                </div>
+              </Section>
             ) : (
-              <>
-                <Field label="المواد المستخدمة" hint="افصل بينها بفاصلة"><input className={input} value={f.materials} onChange={set("materials")} maxLength={300} placeholder="طين، جلد، صوف، فضة…" /></Field>
-                <Field label="مكان المشاهدة أو الشراء"><input className={input} value={f.market_name} onChange={set("market_name")} maxLength={200} placeholder="مثال: سوق المشير بالمدينة القديمة" /></Field>
-              </>
+              <Section n={2} title="المواد ومكان الشراء" done={steps[1]}>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <Field label="المواد المستخدمة" hint="افصل بينها بفاصلة، مثل: طين، صوف"><input className={input} value={f.materials} onChange={set("materials")} maxLength={300} placeholder="طين، جلد، صوف، فضة…" /></Field>
+                  <Field label="مكان المشاهدة أو الشراء"><input className={input} value={f.market_name} onChange={set("market_name")} maxLength={200} placeholder="مثال: سوق المشير بالمدينة القديمة" /></Field>
+                </div>
+              </Section>
             )}
-            <Field label="حالة الظهور">
-              <div className="grid grid-cols-2 gap-2">
+
+            <Section n={3} title="الصور" done={steps[2]}>
+              <div
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={(e) => { e.preventDefault(); setDragOver(false); addFiles(e.dataTransfer.files); }}
+                className={`rounded-2xl transition ${dragOver ? "ring-2 ring-offset-2 ring-[#0E7490] bg-cyan-50/60" : ""}`}
+              >
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+                  {photos.map((p, i) => (
+                    <div key={i} className="group relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-200 ring-1 ring-black/5">
+                      <img src={p} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                      {i === 0 && <span className="absolute bottom-1 start-1 text-[10px] font-black text-white px-1.5 py-0.5 rounded-md" style={{ background: c.color }}>الرئيسية</span>}
+                      <div className="absolute top-1 end-1 flex gap-1">
+                        {i > 0 && (
+                          <button type="button" onClick={() => setPhotos((x) => [x[i], ...x.filter((_, j) => j !== i)])} title="اجعلها الرئيسية" className="w-7 h-7 rounded-lg bg-white/95 text-slate-700 grid place-items-center cursor-pointer"><Camera className="w-3.5 h-3.5" aria-hidden="true" /></button>
+                        )}
+                        <button type="button" onClick={() => setPhotos((x) => x.filter((_, j) => j !== i))} title="حذف الصورة" className="w-7 h-7 rounded-lg bg-white/95 text-rose-600 grid place-items-center cursor-pointer"><Trash2 className="w-3.5 h-3.5" aria-hidden="true" /></button>
+                      </div>
+                    </div>
+                  ))}
+                  {photos.length < 5 && (
+                    <button type="button" onClick={() => fileRef.current?.click()}
+                      className={`aspect-[4/3] rounded-xl border-2 border-dashed grid place-items-center cursor-pointer transition ${tried && errs.photos ? "border-rose-300 bg-rose-50 text-rose-500" : "border-slate-300 hover:border-[#0E7490] bg-white text-slate-500 hover:text-[#0E7490]"} ${photos.length === 0 ? "col-span-3 sm:col-span-5 aspect-auto h-32" : ""}`}>
+                      <span className="text-center px-2">
+                        <CloudUpload className="w-7 h-7 mx-auto" aria-hidden="true" />
+                        <span className="block text-[12px] font-black mt-1">{photos.length === 0 ? "اسحب الصور إلى هنا أو اضغط للاختيار" : "إضافة صور"}</span>
+                        {photos.length === 0 && <span className="block text-[11px] font-bold opacity-70">حتى 5 صور، الأولى هي الرئيسية</span>}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+              {tried && errs.photos && <p className="mt-2 text-[11px] font-bold text-rose-600">{errs.photos}</p>}
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+            </Section>
+
+            <Section n={4} title="الوصف والموقع" done={steps[3]}>
+              <div className="space-y-3">
+                <Field label="الوصف" hint={`${f.description.length} / 3000`}>
+                  <textarea className={`${input} h-28 py-2.5 resize-y leading-7`} value={f.description} onChange={set("description")} maxLength={3000}
+                    placeholder={beach ? "صف الشاطئ للسائح: الرمال، المياه، ما يميّزه، وكيف يصل إليه." : "صف الحرفة: تاريخها، طريقة صنعها، وما يميّزها."} />
+                </Field>
+                <Field label="رابط الموقع على خرائط Google" error={tried ? errs.maps : ""}>
+                  <div className="relative">
+                    <MapPin className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 left-3" aria-hidden="true" />
+                    <input className={`${input} font-mono text-xs !pl-9 ${ring(errs.maps)}`} dir="ltr" value={f.google_maps_url} onChange={set("google_maps_url")} placeholder="https://maps.google.com/?q=…" />
+                  </div>
+                </Field>
+              </div>
+            </Section>
+          </div>
+
+          {/* Live preview: the card tourists will see, and whether it is shown */}
+          <aside className="lg:sticky lg:top-0 self-start space-y-3">
+            <p className="text-[11px] font-black text-slate-500 inline-flex items-center gap-1.5"><Eye className="w-3.5 h-3.5" aria-hidden="true" /> هكذا يراه السائح</p>
+            <article className="rounded-3xl bg-white overflow-hidden ring-1 ring-slate-200 shadow-[0_24px_50px_-30px_rgba(11,20,36,.55)]">
+              <div className="relative h-40 bg-gradient-to-br from-cyan-100 to-slate-100">
+                {photos[0] ? (
+                  <img key={photos[0].slice(-40)} src={photos[0]} alt="" className="ex-pop w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full grid place-items-center text-slate-400"><ImagePlus className="w-8 h-8" aria-hidden="true" /></div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                {beach && f.beach_type && (
+                  <span className="absolute top-2.5 start-2.5 inline-flex items-center gap-1 text-[11px] font-black px-2 py-1 rounded-full bg-white/95 text-[#0E7490]">
+                    {(() => { const I = TYPE_ICONS[f.beach_type] ?? Waves; return <I className="w-3 h-3" aria-hidden="true" />; })()}
+                    {f.beach_type}
+                  </span>
+                )}
+                {beach && (
+                  <span className={`absolute top-2.5 end-2.5 text-[11px] font-black px-2 py-1 rounded-full text-white ${paid ? "bg-amber-500" : "bg-emerald-500"}`}>
+                    {paid ? (Number(f.entry_fee) > 0 ? `دخول ${Number(f.entry_fee)} د.ل` : "دخول برسوم") : "دخول مجاني"}
+                  </span>
+                )}
+                <div className="absolute bottom-2.5 inset-x-3 text-white">
+                  <h5 className="font-black text-[17px] leading-tight truncate">{f.name.trim() || (beach ? "اسم الشاطئ" : "اسم الحرفة")}</h5>
+                  <p className="text-[11px] font-bold text-white/85 inline-flex items-center gap-1"><MapPin className="w-3 h-3" aria-hidden="true" />{(beach ? f.city : placeName) || "المكان"}</p>
+                </div>
+              </div>
+              <div className="p-3.5 space-y-2.5">
+                <p className="text-[12px] leading-6 text-slate-600 line-clamp-3 min-h-[3rem]">{f.description.trim() || "سيظهر الوصف هنا."}</p>
+                {beach && features.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {features.slice(0, 4).map((x) => <span key={x} className="text-[10.5px] font-black px-2 py-0.5 rounded-full bg-cyan-50 text-[#0E7490]">{x}</span>)}
+                    {features.length > 4 && <span className="text-[10.5px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">+{features.length - 4}</span>}
+                  </div>
+                )}
+                {!beach && f.materials.trim() && <p className="text-[11px] font-bold text-amber-700">{f.materials}</p>}
+              </div>
+            </article>
+
+            <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+              <p className="text-[12px] font-black text-slate-700 mb-2">حالة الظهور</p>
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100">
                 {(["نشط", "موقوف"] as const).map((s) => (
                   <button key={s} type="button" aria-pressed={f.status === s} onClick={() => setF((p) => ({ ...p, status: s }))}
-                    className={`h-11 rounded-xl text-sm font-black border cursor-pointer transition ${f.status === s ? (s === "نشط" ? "bg-emerald-600 border-emerald-600 text-white" : "bg-rose-600 border-rose-600 text-white") : "bg-white border-slate-200 text-slate-600"}`}>
-                    {s === "نشط" ? "نشط (ظاهر)" : "موقوف (مخفي)"}
+                    className={`h-9 rounded-lg text-xs font-black cursor-pointer transition inline-flex items-center justify-center gap-1.5 ${f.status === s ? (s === "نشط" ? "bg-white text-emerald-700 shadow-sm" : "bg-white text-rose-700 shadow-sm") : "text-slate-500"}`}>
+                    {s === "نشط" ? <Eye className="w-3.5 h-3.5" aria-hidden="true" /> : <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />}
+                    {s === "نشط" ? "ظاهر للسياح" : "مخفي"}
                   </button>
                 ))}
               </div>
-            </Field>
-            <Field label="رابط الموقع على خرائط Google"><input className={`${input} font-mono text-xs`} dir="ltr" value={f.google_maps_url} onChange={set("google_maps_url")} placeholder="https://maps.google.com/?q=…" /></Field>
-            <div className="sm:col-span-2">
-              <Field label="الوصف"><textarea className={`${input} h-24 py-2.5 resize-y`} value={f.description} onChange={set("description")} maxLength={3000} /></Field>
             </div>
-          </div>
-
-          {kind === "beach" && (
-            <div className="bg-white rounded-2xl p-4 space-y-2">
-              <div className="text-xs font-black text-slate-700">مميزات الشاطئ</div>
-              <div className="flex flex-wrap gap-2">
-                {[...new Set([...BEACH_FEATURES, ...features])].map((x) => {
-                  const on = features.includes(x);
-                  return (
-                    <button key={x} type="button" aria-pressed={on} onClick={() => setFeatures((p) => (on ? p.filter((y) => y !== x) : [...p, x]))}
-                      className={`h-9 px-3 rounded-full text-xs font-black border cursor-pointer transition ${on ? "text-white border-transparent" : "bg-white border-slate-200 text-slate-700"}`} style={on ? { background: c.color } : undefined}>
-                      {x}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          <div className="bg-white rounded-2xl p-4 space-y-2">
-            <div className="text-xs font-black text-slate-700">الصور <span className="text-rose-600">*</span> <span className="font-bold text-slate-500">(حتى 5، الأولى هي الرئيسية)</span></div>
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
-              {photos.map((p, i) => (
-                <div key={i} className="relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-200">
-                  <img src={p} alt="" className="w-full h-full object-cover" />
-                  {i === 0 && <span className="absolute bottom-1 start-1 text-[10px] font-black text-white px-1.5 py-0.5 rounded-md" style={{ background: c.color }}>الرئيسية</span>}
-                  <div className="absolute top-1 end-1 flex gap-1">
-                    {i > 0 && (
-                      <button type="button" onClick={() => setPhotos((x) => [x[i], ...x.filter((_, j) => j !== i)])} title="اجعلها الرئيسية" className="w-7 h-7 rounded-lg bg-white/95 text-slate-700 grid place-items-center cursor-pointer"><Camera className="w-3.5 h-3.5" aria-hidden="true" /></button>
-                    )}
-                    <button type="button" onClick={() => setPhotos((x) => x.filter((_, j) => j !== i))} title="حذف الصورة" className="w-7 h-7 rounded-lg bg-white/95 text-rose-600 grid place-items-center cursor-pointer"><Trash2 className="w-3.5 h-3.5" aria-hidden="true" /></button>
-                  </div>
-                </div>
-              ))}
-              {photos.length < 5 && (
-                <button type="button" onClick={() => fileRef.current?.click()} className="aspect-[4/3] rounded-xl border-2 border-dashed border-slate-300 hover:border-[#00736F] bg-white text-slate-500 grid place-items-center cursor-pointer transition">
-                  <span className="text-center"><ImagePlus className="w-6 h-6 mx-auto" aria-hidden="true" /><span className="text-[11px] font-black">إضافة صور</span></span>
-                </button>
-              )}
-            </div>
-            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-          </div>
+          </aside>
         </div>
 
         <div className="p-4 sm:p-5 bg-white border-t border-slate-200 space-y-3">
-          {error && <div role="alert" className="p-3 rounded-xl bg-rose-50 text-rose-800 text-xs font-bold">{error}</div>}
+          {error && (error !== FIX_MSG || Object.values(errs).some(Boolean)) && <div role="alert" className="p-3 rounded-xl bg-rose-50 text-rose-800 text-xs font-bold">{error}</div>}
           <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
             <button type="button" onClick={onClose} className="h-11 px-6 rounded-xl bg-[#F4F6F8] hover:bg-slate-200 text-slate-700 text-sm font-black cursor-pointer">إلغاء</button>
-            <button type="submit" disabled={saving} className="h-11 px-8 rounded-xl text-white text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 hover:opacity-90" style={{ background: c.color }}>
-              {saving && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+            <button type="submit" disabled={saving} className="h-11 px-8 rounded-xl text-white text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 hover:opacity-90 active:scale-[0.98] transition" style={{ background: c.color }}>
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Check className="w-4 h-4" strokeWidth={3} aria-hidden="true" />}
               {isNew ? c.add : "حفظ التعديلات"}
             </button>
           </div>

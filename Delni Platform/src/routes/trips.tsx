@@ -62,7 +62,8 @@ import {
   DetailsItem,
 } from "@/components/Modals";
 import { Header } from "@/components/Header";
-import { BudgetCalculatorButton, SouvenirsButton } from "@/components/TripExtras";
+import { BudgetCalculatorButton } from "@/components/TripExtras";
+import { TripHighlightsButton } from "@/components/TripHighlights";
 import { ExperiencesButton } from "@/components/TouristExperiences";
 import { TRIP_VIDEO_DATABASE, TripVideoTrailerModal } from "@/components/TripVideoShowcase";
 import { useLanguage } from "@/lib/i18n";
@@ -777,7 +778,7 @@ function TripDetailsView({
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#0F172A] pb-20 relative" dir={dir}>
       {/* 1. Hero: the trip's photographs full width, the title set over their lower edge */}
-      <header className="relative w-full h-[440px] sm:h-[520px] lg:h-[600px] bg-slate-950 overflow-hidden group">
+      <header className="relative w-full h-[340px] sm:h-[400px] lg:h-[440px] bg-slate-950 overflow-hidden group">
         {cityImages.map((imgSrc, idx) => (
           <div
             key={idx}
@@ -807,13 +808,19 @@ function TripDetailsView({
             <button
               type="button"
               onClick={onBack}
-              className="group inline-flex items-center gap-2.5 h-11 ps-1.5 pe-5 rounded-full bg-white/95 hover:bg-white text-[#0F172A] text-sm font-black shadow-lg shadow-black/20 ring-1 ring-white/60 hover:shadow-md transition-all duration-200 cursor-pointer"
+              className="trip-back group relative inline-flex items-center gap-2 h-12 ps-1.5 pe-5 rounded-full bg-white/15 hover:bg-white text-white hover:text-[#0F172A] backdrop-blur-xl ring-1 ring-white/35 hover:ring-white shadow-[0_12px_30px_-12px_rgba(0,0,0,.6)] text-sm font-black transition-all duration-300 cursor-pointer active:scale-[0.96]"
               aria-label={isAr ? "العودة إلى قائمة الرحلات" : "Back to tours"}
             >
-              <span className="w-8 h-8 rounded-full bg-[#00736F] text-white flex items-center justify-center transition-transform duration-200 group-hover:scale-110">
-                {dir === "rtl" ? <ArrowRight className="w-4 h-4" aria-hidden="true" /> : <ArrowLeft className="w-4 h-4" aria-hidden="true" />}
+              <span className="relative w-9 h-9 rounded-full bg-[#00736F] text-white grid place-items-center">
+                <span aria-hidden className="trip-back-ping absolute inset-0 rounded-full ring-2 ring-white/60" />
+                {dir === "rtl"
+                  ? <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true" />
+                  : <ArrowLeft className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-0.5" aria-hidden="true" />}
               </span>
-              <span>{isAr ? "كل الرحلات" : "All tours"}</span>
+              <span className="leading-tight text-start">
+                <span className="block">{isAr ? "كل الرحلات" : "All tours"}</span>
+                <span className="block text-[10.5px] font-bold opacity-75 max-w-0 max-h-0 group-hover:max-w-[140px] group-hover:max-h-4 overflow-hidden whitespace-nowrap transition-[max-width,max-height] duration-300">{isAr ? "ارجع واختر رحلة أخرى" : "Pick another tour"}</span>
+              </span>
             </button>
             <FavoriteButton
               itemType={trip.type === "weekly" ? "weekly_trip" : "daily_trip"}
@@ -934,12 +941,14 @@ function TripDetailsView({
           </div>
           {/* Under the booking: what to take home from the trip's cities, and an estimate of the money to carry */}
           {trip.type !== "private" && (
-            <div className="lg:col-span-12 flex flex-col sm:flex-row sm:justify-end gap-2 -mt-1">
-              <SouvenirsButton tripType={trip.type} tripId={trip.id} />
+            <div className="lg:col-span-12 flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2 -mt-1">
+              <TripHighlightsButton tripType={trip.type} tripId={trip.id} className="sm:me-auto" />
               <BudgetCalculatorButton
                 seatPrice={Number(info.offerPrice ?? info.basePrice) || 0}
                 days={trip.type === "weekly" ? Math.max(2, Math.round((new Date(trip.endDate).getTime() - new Date(trip.startDate).getTime()) / 86400000) + 1 || 2) : 1}
                 places={trip.attractions?.length || 1}
+                tripType={trip.type}
+                tripId={trip.id}
               />
             </div>
           )}

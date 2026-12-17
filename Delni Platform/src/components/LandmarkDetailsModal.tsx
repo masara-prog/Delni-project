@@ -321,7 +321,7 @@ export function LandmarkDetailsModal({
                         {isAr ? `عروض ترويجية حصرية للفنادق والمطاعم في ${city.shortName}` : `Exclusive Hotel & Dining Offers in ${city.shortNameEn}`}
                       </span>
                       <span className="text-amber-800 text-[11px] sm:text-xs font-medium">
-                        {isAr ? "خصم 20% على الإقامة والمأكولات بالتعاون مع حجز الفنادق والمطاعم لعملاء دلّني." : "20% discount on stays and local restaurants for Dallani travelers."}
+                        {isAr ? "خصم 20% على الإقامة والمأكولات بالتعاون مع حجز الفنادق والمطاعم لعملاء دلّني." : "20% discount on stays and local restaurants for Delni travelers."}
                       </span>
                     </div>
                   </div>
@@ -398,7 +398,7 @@ export function LandmarkDetailsModal({
                   <p className="text-xs text-slate-500 font-bold mt-1">
                     {isAr
                       ? "تقييمات وآراء السياح والزوار الحقيقيين الموثقة في منصة دلّني"
-                      : "Genuine verified visitor reviews and feedback on Dallani"}
+                      : "Genuine verified visitor reviews and feedback on Delni"}
                   </p>
                 </div>
 

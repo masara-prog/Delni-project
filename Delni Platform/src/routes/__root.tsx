@@ -20,6 +20,7 @@ import { LanguageProvider, useLanguage } from "@/lib/i18n";
 import { LanguageToggle } from "@/components/LanguageToggle";
 
 import { AppIcon } from "@/components/AppIcon";
+import { StatusScreen } from "@/components/StatusScreen";
 // ========= شريط جانبي مؤقت للوحات التحكم (Role Dashboards Sidebar) =========
 const GENERAL_LINKS = [
   { label: "الرئيسية", labelEn: "Home", to: "/", icon: Home },
@@ -161,22 +162,6 @@ function RoleDashboardsSidebar() {
 }
 
 // One simple screen for "page not found" and "page could not load": logo, icon, a short title and one action
-function StatusScreen({ dir, title, actions }: { dir: "rtl" | "ltr"; title: string; actions: ReactNode }) {
-  return (
-    <div dir={dir} className="relative min-h-screen overflow-hidden bg-[#F7F5F0] px-4 py-12 flex items-center justify-center">
-      <div aria-hidden className="pointer-events-none absolute -top-40 -start-32 h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(0,115,111,0.14),transparent_65%)]" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-48 -end-32 h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(217,107,39,0.12),transparent_65%)]" />
-      <div className="relative w-full max-w-[380px] text-center">
-        <div className="rounded-[28px] bg-white px-8 pt-8 pb-10 ring-1 ring-black/[0.05] shadow-[0_24px_60px_-28px_rgba(11,27,43,0.25)]">
-          <img src="/logo.png" alt="دلّني" className="mx-auto h-28 w-auto object-contain" />
-          <h1 className="mt-4 text-[22px] leading-snug font-extrabold text-[#0B1B2B]">{title}</h1>
-          <div className="mt-7 flex flex-col items-center gap-3">{actions}</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 const btnPrimary = "inline-flex h-12 min-w-[220px] items-center justify-center gap-2 rounded-full bg-[#00736F] px-7 text-[15px] font-bold text-white transition-[background-color,transform] hover:bg-[#0B4F57] active:scale-[0.97] cursor-pointer";
 const linkQuiet = "text-[13.5px] font-semibold text-[#5B6B70] hover:text-[#00736F] transition-colors";
 
@@ -191,7 +176,10 @@ function NotFoundComponent() {
   return (
     <StatusScreen
       dir={isAr ? "rtl" : "ltr"}
-      title={isAr ? "الصفحة غير متوفرة" : "Page not found"}
+      variant="notfound"
+      eyebrow={isAr ? "الصفحة غير متوفرة" : "Page not found"}
+      title={isAr ? "هذا الطريق لا يوصل إلى أي مكان" : "This road leads nowhere"}
+      text={isAr ? "ربما تغيّر رابط الصفحة أو حُذفت. ارجع إلى الرئيسية، أو اختر وجهتك من الأقسام أدناه." : "The link may have changed or the page was removed. Go back home, or pick a section below."}
       actions={
         <Link to="/" className={btnPrimary}>
           <Home className="h-[18px] w-[18px]" strokeWidth={2.25} />
@@ -213,7 +201,11 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <StatusScreen
       dir="rtl"
-      title="حدث خطأ، حاول مجدداً"
+      variant="error"
+      eyebrow="حدث خطأ أثناء فتح الصفحة"
+      title="توقّفت الرحلة قليلاً، لنحاول مجدداً"
+      text="لم تكتمل هذه الصفحة بسبب خطأ مؤقت. بياناتك وحجوزاتك محفوظة، وغالباً تكفي إعادة التحميل."
+      details={error?.message ? String(error.message).slice(0, 600) : undefined}
       actions={
         <>
           <button

@@ -1,3 +1,4 @@
+import { BudgetTeaser } from "@/components/BudgetTeaser";
 import { platformConfirm } from "@/components/PlatformAlert";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
@@ -114,6 +115,7 @@ function HomePage() {
         <Hero />
         <TrustStrip />
         <EventsStrip />
+        <BudgetTeaser />
         <HowItWorks />
         <WhyUs />
         <CTABanner />
@@ -316,7 +318,7 @@ function Hero() {
             ) : (
               <>
                 Your Journey Begins With
-                <span className="block text-[#D96B27] drop-shadow-md">Dallani</span>
+                <span className="block text-[#D96B27] drop-shadow-md">Delni</span>
               </>
             )}
           </h1>
@@ -391,12 +393,12 @@ function SearchCard() {
 
   return (
     <form onSubmit={submit} className="bg-white rounded-3xl shadow-card p-2 md:p-3">
-      <div className="flex gap-1.5 p-1.5 mb-2 overflow-x-auto no-scrollbar">
+      <div className="flex gap-1 p-1 mb-2 overflow-x-auto no-scrollbar">
         {tabs.map((tItem) => (
           <Link
             key={tItem.id}
             to={tItem.to}
-            className={`flex-1 lg:flex-auto justify-center flex items-center gap-2 px-4 lg:px-5 py-2.5 lg:py-3 rounded-full text-xs sm:text-sm lg:text-[15px] font-black whitespace-nowrap transition duration-300 cursor-pointer ${
+            className={`shrink-0 lg:shrink lg:flex-1 lg:min-w-0 justify-center flex items-center gap-1.5 px-3.5 lg:px-2 py-2.5 lg:py-3 rounded-full text-xs sm:text-sm lg:text-[14px] font-black whitespace-nowrap transition duration-300 cursor-pointer ${
               tab === tItem.id
                 ? "bg-[#00736F] text-white border border-[#00736F]"
                 : "text-slate-700 hover:text-[#00736F] hover:bg-slate-100/80 border border-transparent"
@@ -616,12 +618,12 @@ function WhyUs() {
     { icon: <Icon.Shield className="w-7 h-7" />, title: "حجز واضح بلا مفاجآت", desc: "رقم تذكرة فوري، وتلغي حجزك بنفسك قبل موعد الرحلة ما لم تسدّده." },
     { icon: <Icon.Car className="w-7 h-7" />, title: "شركات نقل موثوقة", desc: "أسطول متكامل من السيارات مع سائقين معتمدين ومقيمين." },
     { icon: <Icon.Star className="w-7 h-7" />, title: "تقييمات حقيقية", desc: "لا يقيّم الرحلة إلا من شارك فيها، فترى رأي من سبقك فعلاً." },
-    { icon: <Icon.Sparkle className="w-7 h-7" />, title: "خدمات ذكية بالذكاء الاصطناعي", desc: "توصيات مخصصة تناسب اهتماماتك وميزانيتك." },
+    { icon: <Icon.Sparkle className="w-7 h-7" />, title: "مساعد دلّني الذكي", desc: "يجيب عن أسئلتك ويقترح عليك رحلات وأماكن تناسب اهتماماتك وميزانيتك." },
   ] : [
     { icon: <Icon.Shield className="w-7 h-7" />, title: "Clear bookings", desc: "A ticket number at once, and you can cancel an unpaid booking yourself before the trip." },
     { icon: <Icon.Car className="w-7 h-7" />, title: "Reliable Transport", desc: "A full fleet of vehicles with certified resident drivers." },
     { icon: <Icon.Star className="w-7 h-7" />, title: "Real reviews", desc: "Only travellers who took part can rate a trip." },
-    { icon: <Icon.Sparkle className="w-7 h-7" />, title: "AI-Powered Services", desc: "Personalized recommendations to suit your interests and budget." },
+    { icon: <Icon.Sparkle className="w-7 h-7" />, title: "Delni AI assistant", desc: "Answers your questions and suggests trips and places that suit your interests and budget." },
   ];
   return (
     <section id="why" className="py-16 md:py-24 overflow-x-clip">
@@ -648,7 +650,7 @@ function WhyUs() {
             <p className="mt-4 text-muted-foreground text-lg leading-relaxed">
               {language === 'ar'
                 ? "دلّني منصة متكاملة تجمع لك أفضل مقدمي الخدمات السياحية في ليبيا — من الفنادق وشركات النقل إلى المرشدين المحليين، بواجهة سهلة وتجربة موثوقة. ونؤمن بأن ليبيا تستحق أن تُكتشف، فكل رحلة تحجزها معنا تدعم السياحة الليبية وأهلها من مرشدين وسائقين وأصحاب فنادق ومطاعم."
-                : "Dallani is an integrated platform bringing you the best tourism service providers in Libya — from hotels and transport to local guides, with an easy interface and reliable experience. We believe Libya deserves to be discovered, and every trip you book with us supports Libyan tourism and the guides, drivers, hotels and restaurants behind it."}
+                : "Delni is an integrated platform bringing you the best tourism service providers in Libya — from hotels and transport to local guides, with an easy interface and reliable experience. We believe Libya deserves to be discovered, and every trip you book with us supports Libyan tourism and the guides, drivers, hotels and restaurants behind it."}
             </p>
           </Reveal>
 
@@ -736,13 +738,13 @@ function CTABanner() {
                 {language === 'ar' ? "جاهز لاكتشاف ليبيا؟" : "Ready to discover Libya?"}
               </h2>
               <p className="mt-4 text-white/95 max-w-xl mx-auto text-lg font-bold drop-shadow-sm">
-                {language === 'ar' ? "رحلات يومية ومتعددة الأيام وخاصة، مرشدون معتمدون، ونقل موثوق — كلها في مكان واحد." : "Daily, weekly and private trips, certified guides and reliable transport — all in one place."}
+                {language === 'ar' ? "رحلات يومية ومتعددة الأيام وخاصة، مرشدون معتمدون، ونقل موثوق — كلها في مكان واحد." : "Daily, multi-day and private trips, certified guides and reliable transport — all in one place."}
               </p>
               <div className="mt-8 flex flex-wrap gap-4 justify-center">
                 <button
                   onClick={(e) => {
                     e.preventDefault();
-                    alert(language === 'ar' ? "تطبيق دلّني متوفر حالياً كنسخة ويب متجاوبة بالكامل. سيتم إطلاق تطبيقات الأندرويد والآيفون على المتاجر قريباً!" : "The Dallani app is currently available as a fully responsive web version. Android and iPhone apps will be launched in stores soon!");
+                    alert(language === 'ar' ? "تطبيق دلّني متوفر حالياً كنسخة ويب متجاوبة بالكامل. سيتم إطلاق تطبيقات الأندرويد والآيفون على المتاجر قريباً!" : "The Delni app is currently available as a fully responsive web version. Android and iPhone apps will be launched in stores soon!");
                   }}
                   className="press px-8 h-14 rounded-full bg-[#D96B27] hover:bg-[#C45C1C] text-white font-black text-sm sm:text-base transition-colors cursor-pointer flex items-center gap-2"
                 >

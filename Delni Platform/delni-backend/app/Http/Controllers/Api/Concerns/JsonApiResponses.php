@@ -49,7 +49,7 @@ trait JsonApiResponses
         'tickets_count', 'capacity_per_day', 'quantity', 'proposed_discount', 'ticket_type_id'];
     private const FLOAT_COLUMNS = ['price_per_seat', 'seat_per_price', 'quoted_price', 'additional_expenses', 'percent_discount',
         'discount_percentage', 'daily_rate', 'vehicle_daily_rate', 'guide_daily_rate', 'rating_avg', 'total_price', 'latitude', 'longitude',
-        'price', 'unit_price', 'total_before_discount'];
+        'price', 'unit_price', 'total_before_discount', 'entry_fee'];
     private const BOOL_COLUMNS = ['is_active', 'trip_is_active', 'attended', 'sells_tickets', 'show_on_home',
         'guide_speaks_english', 'guide_speaks_french', 'guide_speaks_italian'];
 

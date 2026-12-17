@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { SunMedium, MapPin, Shell, Waves } from "lucide-react";
+import { MapPin, Shell, Waves } from "lucide-react";
 import { ExploreGallery, type ExploreItem } from "@/components/ExploreGallery";
 import { apiGetBeaches } from "@/lib/api";
 
@@ -8,7 +8,7 @@ export const Route = createFileRoute("/beaches")({
   head: () => ({
     meta: [
       { title: "شواطئ ليبيا | منصة دلّني" },
-      { name: "description", content: "أجمل شواطئ ليبيا على ساحل المتوسط: الصور، نوع الشاطئ، أفضل موسم للزيارة، المميزات والموقع على الخريطة." },
+      { name: "description", content: "أجمل شواطئ ليبيا على ساحل المتوسط: الصور، نوع الشاطئ، المميزات والموقع على الخريطة." },
     ],
   }),
   component: BeachesPage,
@@ -32,10 +32,10 @@ function BeachesPage() {
           photos: Array.isArray(b.photos) ? b.photos : [],
           mapsUrl: b.google_maps_url || undefined,
           chips: Array.isArray(b.features) ? b.features : [],
+          entry: Number(b.entry_fee) > 0 ? { free: false, label: `الدخول ${Number(b.entry_fee)} د.ل للشخص` } : { free: true, label: "الدخول مجاني" },
           facts: [
             { icon: MapPin, label: "المدينة", value: b.city },
             { icon: Waves, label: "نوع الشاطئ", value: b.beach_type },
-            { icon: SunMedium, label: "أفضل موسم", value: b.best_season },
             { icon: Shell, label: "المميزات", value: Array.isArray(b.features) && b.features.length ? `${b.features.length} ميزة` : null },
           ],
         })),
@@ -48,12 +48,12 @@ function BeachesPage() {
       badge="ساحل ليبيا على المتوسط"
       badgeIcon={Waves}
       title="شواطئ ليبيا"
-      subtitle="قرابة ألفي كيلومتر من الساحل: رمال ذهبية، خلجان هادئة ومياه صافية. اختر شاطئك واعرف أفضل وقت لزيارته."
+      subtitle="نحو 1,770 كيلومتراً من الساحل: رمال ذهبية، خلجان هادئة ومياه صافية. اختر شاطئك واعرف مميزاته وطريقه على الخريطة."
       heroFallback={HERO}
       accent="#0E7490"
       items={items}
       groupLabel="المدينة"
-      emptyText="لم تُضف شواطئ بعد، تابعنا قريباً."
+      emptyText="نعمل على إضافة شواطئ الساحل الليبي من زوارة إلى طبرق، بصورها ومميزاتها وطريقها على الخريطة. جرّب خريطة الساحل أعلاه."
       searchPlaceholder="ابحث باسم الشاطئ أو المدينة…"
     />
   );

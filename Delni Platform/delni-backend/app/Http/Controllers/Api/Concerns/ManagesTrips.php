@@ -419,15 +419,6 @@ trait ManagesTrips
         return $days;
     }
 
-    // Changing the capacity moves the free seats by the same amount, so seats already booked stay booked
-    private function seatsAfterCapacityChange(?object $existing, int $capacity): int
-    {
-        if (!$existing) {
-            return $capacity;
-        }
-        return max(0, (int) $existing->available_seats + ($capacity - (int) $existing->max_capacity));
-    }
-
     // Notifies the guide, and the vehicle's driver and company, when they are newly assigned to a trip
     private function notifyAssignment(string $tripId, string $title, string $kind, ?string $guide, ?string $plate, ?object $existing): void
     {

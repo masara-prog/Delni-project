@@ -97,6 +97,9 @@ Route::get('/handicrafts', [\App\Http\Controllers\Api\ExploreController::class, 
 // Tourists' experiences (photos and comments) and the souvenirs of the landmarks a trip visits
 Route::get('/experiences', [\App\Http\Controllers\Api\ExperienceController::class, 'index']);
 Route::get('/souvenirs', [\App\Http\Controllers\Api\ExperienceController::class, 'souvenirs']);
+// «لا تفوّتها» on a trip, and a restaurant's branches (public)
+Route::get('/trips/{type}/{tripId}/highlights', [\App\Http\Controllers\Api\TripHighlightController::class, 'index'])->where('type', 'daily|weekly|multi_day');
+Route::get('/restaurants/{facilityId}/branches', [\App\Http\Controllers\Api\RestaurantBranchController::class, 'index']);
 
 // --- Promotions and events (open request form; tickets paid in cash at the entrance) ---
 Route::get('/events', [EventController::class, 'index']);
@@ -123,7 +126,7 @@ Route::post('/notifications', [NotificationController::class, 'store'])->middlew
 Route::post('/notifications/read', [NotificationController::class, 'markRead']);
 
 // --- Support chat (support_messages): only a signed-in account writes to the administration; the admin answers ---
-Route::middleware('role:tourist,guide,transport,driver')->group(function () {
+Route::middleware('role:tourist,guide,transport,driver,advertiser')->group(function () {
     Route::get('/support/messages', [SupportMessageController::class, 'index']);
     Route::post('/support/messages', [SupportMessageController::class, 'store'])->middleware('throttle:20,1,support');
 });
@@ -227,6 +230,10 @@ Route::middleware('role:admin')->group(function () {
     Route::post('/handicrafts', [\App\Http\Controllers\Api\ExploreController::class, 'saveHandicraft']);
     Route::post('/experiences/{experienceId}/status', [\App\Http\Controllers\Api\ExperienceController::class, 'setStatus']);
     Route::post('/souvenirs', [\App\Http\Controllers\Api\ExperienceController::class, 'saveSouvenir']);
+    Route::post('/trips/{type}/{tripId}/highlights', [\App\Http\Controllers\Api\TripHighlightController::class, 'save'])->where('type', 'daily|weekly|multi_day');
+    Route::delete('/trip-highlights/{highlightId}', [\App\Http\Controllers\Api\TripHighlightController::class, 'destroy'])->whereNumber('highlightId');
+    Route::post('/restaurants/{facilityId}/branches', [\App\Http\Controllers\Api\RestaurantBranchController::class, 'save']);
+    Route::delete('/restaurant-branches/{branchId}', [\App\Http\Controllers\Api\RestaurantBranchController::class, 'destroy'])->whereNumber('branchId');
     Route::post('/events', [EventController::class, 'create']);
     Route::post('/events/{eventId}/review', [EventController::class, 'review']);
     Route::get('/events/{eventId}/orders', [EventController::class, 'orders']);

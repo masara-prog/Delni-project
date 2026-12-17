@@ -5,6 +5,8 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { DiscountPassButton } from "@/components/DiscountPass";
 
 import { AppIcon } from "@/components/AppIcon";
+import { RestaurantBranches } from "@/components/RestaurantBranches";
+import type { Branch } from "@/lib/branches";
 export type RestaurantData = {
   id: string;
   name: string;
@@ -29,6 +31,7 @@ export type RestaurantData = {
   whatsapp?: string;
   contract_start_date?: string;
   contract_end_date?: string;
+  branches?: Branch[];
 };
 
 export function RestaurantDetailsModal({
@@ -342,6 +345,9 @@ export function RestaurantDetailsModal({
               </div>
             )}
           </div>
+
+          {/* Its branches, nearest to the tourist first */}
+          {restaurant.branches && restaurant.branches.length > 1 && <RestaurantBranches restaurantName={restaurant.name} branches={restaurant.branches} />}
 
           {/* Tourists' experiences: their photos and comments */}
           <div className="px-4 sm:px-6 pb-3">

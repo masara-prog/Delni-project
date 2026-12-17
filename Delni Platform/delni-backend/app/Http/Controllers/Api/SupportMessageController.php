@@ -28,6 +28,7 @@ class SupportMessageController extends Controller
         'guide' => ['tour_guides', 'license_number', 'full_name'],
         'transport' => ['transportation_companies', 'contract_number', 'company_name'],
         'driver' => ['drivers', 'driver_license_number', 'full_name'],
+        'advertiser' => ['event_organizers', 'organizer_id', 'organizer_name'],
     ];
 
     // Where each kind of account reads the administration's replies
@@ -36,6 +37,7 @@ class SupportMessageController extends Controller
         'guide' => '/dashboard/guide',
         'driver' => '/dashboard/driver',
         'transport' => '/dashboard/transport',
+        'advertiser' => '/dashboard/advertiser',
     ];
 
     // The conversation's owner column for each kind of account
@@ -44,6 +46,7 @@ class SupportMessageController extends Controller
         'guide' => 'guide_license_number',
         'driver' => 'driver_license_number',
         'transport' => 'company_contract_number',
+        'advertiser' => 'organizer_id',
     ];
 
     // The conversation the caller may use: their own for an account, a visitor id for a visitor; null = not allowed
@@ -65,7 +68,7 @@ class SupportMessageController extends Controller
         return DB::table('support_messages as m')
             ->join('support_conversations as c', 'c.session_id', '=', 'm.session_id')
             ->select('m.id', 'm.session_id', 'm.from_admin', 'm.admin_id', 'm.body', 'm.is_read', 'm.created_at', 'c.owner_role',
-                DB::raw('COALESCE(c.tourist_id, c.guide_license_number, c.driver_license_number, c.company_contract_number) as owner_id'));
+                DB::raw('COALESCE(c.tourist_id, c.guide_license_number, c.driver_license_number, c.company_contract_number, CAST(c.organizer_id AS VARCHAR(50))) as owner_id'));
     }
 
     private function row(object $m): array
@@ -174,7 +177,7 @@ class SupportMessageController extends Controller
             return $this->error('نص الرد مطلوب (2000 حرف كحد أقصى)', 422);
         }
         $conversation = DB::table('support_conversations')->where('session_id', $sessionId)
-            ->first(['owner_role', DB::raw('COALESCE(tourist_id, guide_license_number, driver_license_number, company_contract_number) as owner_id')]);
+            ->first(['owner_role', DB::raw('COALESCE(tourist_id, guide_license_number, driver_license_number, company_contract_number, CAST(organizer_id AS VARCHAR(50))) as owner_id')]);
         if (!$conversation) {
             return $this->error('المحادثة غير موجودة', 404);
         }

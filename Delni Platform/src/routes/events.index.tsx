@@ -231,29 +231,6 @@ function EventsPage() {
           ))}
         </section>
 
-        {/* For organisers */}
-        <section className="relative overflow-hidden rounded-[32px] bg-[#0B1424] text-white grid md:grid-cols-[1fr_0.8fr]">
-          <div className="p-7 sm:p-10">
-            <span className="text-xs font-black text-amber-300">{isAr ? "للجهات المنظِّمة" : "For organisers"}</span>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-black leading-tight">{isAr ? "لديك معرض أو مهرجان أو حفل؟ اعرضه لزوار دلّني" : "Show your event to Delni's visitors"}</h2>
-            <ol className="mt-6 space-y-3">
-              {(isAr ? ["املأ نموذج الطلب في دقائق", "تراجعه إدارة دلّني وتتصل بك", "يُنشر للسياح وتبيع تذاكرك عبر المنصة"] : ["Fill in the form", "Delni reviews and calls you", "It goes live and sells tickets"]).map((s, i) => (
-                <li key={s} className="flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-full bg-[#D96B27] grid place-items-center text-sm font-black shrink-0">{i + 1}</span>
-                  <span className="font-bold text-white/90">{s}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-5 text-sm text-white/60">{isAr ? "لا رسوم: المقابل الوحيد خصم تقدّمه لرواد دلّني." : "No fees: only a discount for Delni users."}</p>
-            <Link to="/events/request" className="press mt-6 h-12 px-6 rounded-full bg-[#D96B27] hover:bg-[#C45C1C] font-black text-sm inline-flex items-center gap-2 transition-colors">
-              <Megaphone className="w-4 h-4" aria-hidden="true" /> {isAr ? "اطلب عرضاً لجهتك" : "List your event"}
-            </Link>
-          </div>
-          <div className="relative min-h-[220px]">
-            <img src="/assets/dest-sabratha-theater.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-l from-transparent to-[#0B1424] md:to-[#0B1424]/90" />
-          </div>
-        </section>
       </main>
 
       <EventDetailsModal event={selected} onClose={() => setSelected(null)} />

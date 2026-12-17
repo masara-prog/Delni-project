@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Calculator, Coffee, Gift, Hotel, Info, Loader2, Minus, Plus, ShoppingBag, Users, UtensilsCrossed, Wallet, X, CalendarDays, Car } from "lucide-react";
+import { Calculator, Coffee, Gift, Hotel, Info, Loader2, Minus, Plus, ShoppingBag, Users, UtensilsCrossed, Wallet, X, CalendarDays, Car, ArrowLeft } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { apiGetTripSouvenirs, type Souvenir } from "@/lib/api";
 
 /* ------------------------------------------------------------------ */
@@ -109,7 +110,35 @@ const LOCAL_TRANSPORT_DAY = 35; // taxis inside a city, per group per day
 const ENTRY_PER_PLACE = 10; // a landmark ticket, per person
 const STEP = 0.1; // «زيدلي / نقصلي» change the estimate by 10%
 
-export function BudgetCalculatorButton(props: { seatPrice: number; days: number; places: number; className?: string }) {
+/** Opens the budget planner (/budget) with this trip already chosen: its price, days and stops fill the questions. */
+export function BudgetCalculatorButton(props: { seatPrice: number; days: number; places: number; className?: string; tripType?: "daily" | "weekly"; tripId?: string }) {
+  if (props.tripId) {
+    return (
+      <Link
+        to="/budget"
+        search={{ type: props.tripType || "daily", trip: props.tripId }}
+        className={`budget-cta group relative overflow-hidden h-14 ps-2 pe-4 rounded-2xl text-white inline-flex items-center gap-3 cursor-pointer transition active:scale-[0.98] hover:-translate-y-0.5 shadow-[0_16px_32px_-16px_rgba(0,115,111,.9)] ${props.className ?? ""}`}
+        style={{ background: "linear-gradient(120deg,#005A57,#00736F 55%,#14A39D)" }}
+      >
+        <span aria-hidden className="budget-shine absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+        <span className="relative w-10 h-10 rounded-xl bg-white/15 ring-1 ring-white/25 grid place-items-center">
+          <Wallet className="w-5 h-5" aria-hidden="true" />
+          <span aria-hidden className="budget-coin absolute -top-1.5 -end-1 w-4 h-4 rounded-full bg-[#F7C948] ring-2 ring-[#00736F] text-[9px] font-black text-[#7A4B00] grid place-items-center">د</span>
+        </span>
+        <span className="relative text-start leading-tight">
+          <span className="block text-[14px] font-black">هل يكفي مصروفي لهذه الرحلة؟</span>
+          <span className="block text-[11px] font-bold text-white/75">أجب عن أسئلة قصيرة واعرف المبلغ في دقيقة</span>
+        </span>
+        <span className="relative ms-auto w-8 h-8 rounded-full bg-white text-[#00736F] grid place-items-center transition-transform group-hover:-translate-x-1">
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+        </span>
+      </Link>
+    );
+  }
+  return <BudgetCalculatorModalButton {...props} />;
+}
+
+function BudgetCalculatorModalButton(props: { seatPrice: number; days: number; places: number; className?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>

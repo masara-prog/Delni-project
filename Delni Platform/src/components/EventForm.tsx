@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertCircle, BadgePercent, Building2, CalendarDays, Check, ImagePlus, Loader2, Plus, Ticket, Trash2, Users } from "lucide-react";
+import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
+import { AlertCircle, BadgePercent, Building2, CalendarDays, Check, ChevronLeft, ChevronRight, Eye, ImagePlus, Lightbulb, Loader2, MapPin, Plus, Send, ShieldCheck, Sparkles, Ticket, Trash2, Users } from "lucide-react";
 import { EventCard } from "@/components/EventsStrip";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
 import { apiAdvertiserCreateEvent, apiCreateEvent, apiSubmitEventRequest, EVENT_TYPES, libyaToday, ORGANIZER_TYPES, type DelniEvent } from "@/lib/events";
@@ -32,7 +32,8 @@ function Field({ label, hint, error, required, children, className = "" }: { lab
   );
 }
 
-function Section({ admin, id, n, title, sub, done, children }: { admin: boolean; id: string; n: number; title: string; sub: string; done: boolean; children: ReactNode }) {
+function Section({ admin, bare, id, n, title, sub, done, children }: { admin: boolean; bare?: boolean; id: string; n: number; title: string; sub: string; done: boolean; children: ReactNode }) {
+  if (bare) return <div id={id} className="space-y-5">{children}</div>;
   return admin ? (
     <section id={id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4">
       <div className="flex items-start gap-3">
@@ -96,6 +97,11 @@ export function EventForm({ admin = false, advertiser, onDone, onCancel }: {
   const [sending, setSending] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // A signed-in advertiser fills the form one step at a time
+  const wizard = !!advertiser && !admin;
+  const [step, setStep] = useState(0);
+  const [shake, setShake] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   // Smaller fields and cards inside the admin's dialog, like the other add forms there
   const input = (bad?: string) =>
@@ -230,9 +236,8 @@ export function EventForm({ admin = false, advertiser, onDone, onCancel }: {
     ticket_types: [], min_price: sells && tickets.some((t) => t.price !== "") ? Math.min(...tickets.filter((t) => t.price !== "").map((t) => Number(t.price))) : null,
   };
 
-  const fields = (
-    <>
-      <Section admin={admin} id="s1" n={1} title="الفعالية" sub="ما الذي يُقدَّم للزوار؟" done={sections.s1}>
+  const parts: ReactNode[] = [
+      <Section admin={admin} bare={wizard} id="s1" n={1} title="الفعالية" sub="ما الذي يُقدَّم للزوار؟" done={sections.s1}>
         <Field label="اسم الفعالية" required error={err("title")}>
           <input data-field="title" className={input(err("title"))} value={f.title} onChange={set("title")} onBlur={touch("title")} placeholder="مثال: حفل المالوف في قصر الملك" maxLength={200} />
         </Field>
@@ -254,9 +259,9 @@ export function EventForm({ admin = false, advertiser, onDone, onCancel }: {
             <span className={`absolute bottom-2 end-3 text-[11px] font-bold tabular-nums ${f.description.trim().length < 20 ? "text-rose-500" : "text-slate-400"}`}>{f.description.length}/3000</span>
           </div>
         </Field>
-      </Section>
+      </Section>,
 
-      <Section admin={admin} id="s2" n={2} title="المكان والموعد" sub="أين ومتى؟" done={sections.s2}>
+      <Section admin={admin} bare={wizard} id="s2" n={2} title="المكان والموعد" sub="أين ومتى؟" done={sections.s2}>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="المدينة" required error={err("city")}>
             <select data-field="city" className={`${input(err("city"))} cursor-pointer`} value={f.city} onChange={set("city")} onBlur={touch("city")}>
@@ -281,9 +286,9 @@ export function EventForm({ admin = false, advertiser, onDone, onCancel }: {
             </select>
           </Field>
         </div>
-      </Section>
+      </Section>,
 
-      <Section admin={admin} id="s3" n={3} title="الصور" sub={`حتى 4 صور، JPG أو PNG أو WEBP بحجم أقل من ${MAX_IMAGE_MB} ميغابايت. الأولى صورة الغلاف`} done={sections.s3}>
+      <Section admin={admin} bare={wizard} id="s3" n={3} title="الصور" sub={`حتى 4 صور، JPG أو PNG أو WEBP بحجم أقل من ${MAX_IMAGE_MB} ميغابايت. الأولى صورة الغلاف`} done={sections.s3}>
         <div data-field="photos" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {photos.map((p, i) => (
             <div key={i} className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-200">
@@ -302,9 +307,9 @@ export function EventForm({ admin = false, advertiser, onDone, onCancel }: {
         </div>
         {err("photos") && <span role="alert" className="flex items-center gap-1 text-xs font-bold text-rose-600"><AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />{err("photos")}</span>}
         <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-      </Section>
+      </Section>,
 
-      <Section admin={admin} id="s4" n={4} title="الدخول والتذاكر" sub={sells ? "الدفع نقداً عند الدخول، ويُخصم منه خصم رواد دلّني" : "الدخول مجاني بلا تذاكر، فلا يوجد خصم"} done={sections.s4}>
+      <Section admin={admin} bare={wizard} id="s4" n={4} title="الدخول والتذاكر" sub={sells ? "الدفع نقداً عند الدخول، ويُخصم منه خصم رواد دلّني" : "الدخول مجاني بلا تذاكر، فلا يوجد خصم"} done={sections.s4}>
         <div className="grid grid-cols-2 gap-2">
           {[true, false].map((v) => (
             <button key={String(v)} type="button" aria-pressed={sells === v} onClick={() => setSells(v)}
@@ -351,9 +356,9 @@ export function EventForm({ admin = false, advertiser, onDone, onCancel }: {
             </div>
           </div>
         )}
-      </Section>
+      </Section>,
 
-      {!advertiser && <Section admin={admin} id="s5" n={5} title="الجهة المنظِّمة" sub="لا يظهر للزوار إلا اسم الجهة ورقم الهاتف" done={sections.s5}>
+      !advertiser && <Section admin={admin} bare={wizard} id="s5" n={5} title="الجهة المنظِّمة" sub="لا يظهر للزوار إلا اسم الجهة ورقم الهاتف" done={sections.s5}>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="اسم الجهة" required error={err("organizer_name")}><input data-field="organizer_name" className={input(err("organizer_name"))} value={f.organizer_name} onChange={set("organizer_name")} onBlur={touch("organizer_name")} maxLength={200} /></Field>
           <Field label="نوع الجهة" required error={err("organizer_type")}>
@@ -369,13 +374,167 @@ export function EventForm({ admin = false, advertiser, onDone, onCancel }: {
           <Field label="البريد الإلكتروني" error={err("contact_email")}><input data-field="contact_email" type="email" className={input(err("contact_email"))} dir="ltr" value={f.contact_email} onChange={set("contact_email")} onBlur={touch("contact_email")} maxLength={150} /></Field>
           <Field label="رقم الترخيص أو السجل التجاري" error={err("license_number")}><input data-field="license_number" className={input(err("license_number"))} value={f.license_number} onChange={set("license_number")} onBlur={touch("license_number")} maxLength={100} /></Field>
         </div>
-      </Section>}
-    </>
-  );
+      </Section>,
+  ];
+  const fields = <>{parts.map((p, i) => <Fragment key={i}>{p}</Fragment>)}</>;
 
   const remaining = touched._all && Object.keys(live).length > 0 && (
     <div role="alert" className="p-3 rounded-xl bg-amber-50 text-amber-900 text-xs font-bold">بقي {Object.keys(live).length} {Object.keys(live).length <= 10 ? "حقول تحتاج" : "حقلاً يحتاج"} تصحيحاً؛ هي مظللة بالأحمر أعلاه.</div>
   );
+
+  if (wizard) {
+    const STEPS = [
+      { key: "s1", label: "الفعالية", sub: "ما الذي تقدّمونه للزوار؟", icon: Sparkles, fields: ["title", "event_type", "description"] },
+      { key: "s2", label: "المكان والموعد", sub: "أين ومتى؟", icon: MapPin, fields: ["city", "venue_name", "google_maps_url", "start_date", "end_date", "opening_time", "closing_time"] },
+      { key: "s3", label: "الصور", sub: `حتى 4 صور، الأولى صورة الغلاف (أقل من ${MAX_IMAGE_MB} ميغابايت للصورة)`, icon: ImagePlus, fields: ["photos"] },
+      { key: "s4", label: "الدخول والتذاكر", sub: sells ? "الدفع نقداً عند الدخول، مع خصم لرواد دلّني" : "الدخول مجاني بلا تذاكر", icon: Ticket, fields: ["tickets"] },
+      { key: "review", label: "المراجعة والإرسال", sub: "راجع إعلانك كما سيراه السياح", icon: Send, fields: [] as string[] },
+    ];
+    const last = STEPS.length - 1;
+    const stepErrors = (i: number) =>
+      Object.keys(live).filter((k) => (STEPS[i].fields.includes("tickets") ? k.startsWith("t") : STEPS[i].fields.includes(k)));
+    const stepDone = (i: number) => i < last && stepErrors(i).length === 0;
+    const canReach = (i: number) => STEPS.slice(0, i).every((_, j) => stepDone(j));
+    const next = () => {
+      const bad = stepErrors(step);
+      if (bad.length) {
+        setTouched((t) => ({ ...t, ...Object.fromEntries(bad.map((k) => [k, true])) }));
+        setShake(true);
+        window.setTimeout(() => setShake(false), 450);
+        const target = document.querySelector(`[data-field="${bad[0].startsWith("t") ? "tickets" : bad[0]}"]`);
+        target?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      setStep((x) => Math.min(last, x + 1));
+      bodyRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    const back = () => {
+      setStep((x) => Math.max(0, x - 1));
+      bodyRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    const cur = STEPS[step];
+    const doneCount = STEPS.slice(0, last).filter((_, i) => stepDone(i)).length;
+    const pct = Math.round((doneCount / last) * 100);
+    const summary = [
+      { i: 0, label: "الفعالية", value: f.title ? `${f.title}${f.event_type ? ` · ${f.event_type}` : ""}` : "—" },
+      { i: 1, label: "المكان", value: f.city || f.venue_name ? `${f.venue_name || "—"} · ${f.city || "—"}` : "—" },
+      { i: 1, label: "الموعد", value: f.start_date === f.end_date ? f.start_date : `${f.start_date} ← ${f.end_date}` },
+      { i: 2, label: "الصور", value: photos.length ? `${photos.length} ${photos.length === 1 ? "صورة" : photos.length === 2 ? "صورتان" : "صور"}` : "—" },
+      { i: 3, label: "الدخول", value: sells ? `${tickets.length} ${tickets.length === 1 ? "نوع تذكرة" : "أنواع تذاكر"} · خصم ${f.proposed_discount}%` : "مجاني، بدون تذاكر" },
+    ];
+
+    return (
+      <form onSubmit={submit} noValidate className="flex flex-col max-h-[calc(100dvh-9rem)]">
+        <input type="text" tabIndex={-1} autoComplete="off" value={f.website_check} onChange={set("website_check")} className="hidden" aria-hidden="true" />
+
+        {/* Stepper */}
+        <div className="px-4 sm:px-6 pt-4 pb-3 bg-white border-b border-slate-200/80">
+          <ol className="flex items-center gap-1 sm:gap-2" aria-label="خطوات الإعلان">
+            {STEPS.map((st, i) => {
+              const done = stepDone(i);
+              const here = i === step;
+              const reachable = i <= step || canReach(i);
+              return (
+                <li key={st.key} className="flex-1 min-w-0 flex items-center gap-1 sm:gap-2">
+                  <button
+                    type="button"
+                    disabled={!reachable}
+                    onClick={() => setStep(i)}
+                    aria-current={here ? "step" : undefined}
+                    className={`group flex items-center gap-2 min-w-0 rounded-2xl px-1.5 sm:px-2.5 py-1.5 transition-colors ${here ? "bg-[#00736F]/10" : reachable ? "hover:bg-slate-100 cursor-pointer" : "opacity-50 cursor-not-allowed"}`}
+                  >
+                    <span className={`relative w-9 h-9 shrink-0 rounded-xl grid place-items-center transition-all duration-300 ${here ? "bg-[#00736F] text-white scale-110 shadow-[0_8px_18px_-8px_rgba(0,115,111,0.9)]" : done ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-500"}`}>
+                      {done && !here ? <Check className="w-4 h-4" aria-hidden="true" /> : <st.icon className="w-4 h-4" aria-hidden="true" />}
+                    </span>
+                    <span className={`hidden md:block text-[12px] font-black truncate ${here ? "text-[#00736F]" : "text-slate-600"}`}>{st.label}</span>
+                  </button>
+                  {i < last && <span className={`hidden sm:block flex-1 h-0.5 rounded-full transition-colors duration-500 ${done ? "bg-emerald-400" : "bg-slate-200"}`} />}
+                </li>
+              );
+            })}
+          </ol>
+          <div className="mt-3 h-1.5 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="اكتمال الإعلان">
+            <div className="h-full rounded-full bg-gradient-to-l from-[#00736F] to-emerald-400 transition-all duration-500" style={{ width: `${Math.max(pct, 4)}%` }} />
+          </div>
+        </div>
+
+        {/* Body */}
+        <div ref={bodyRef} className="flex-1 overflow-y-auto">
+          <div className="p-4 sm:p-6 grid lg:grid-cols-[1fr_290px] gap-5 items-start">
+            <div key={step} className={`bg-white rounded-[24px] p-5 sm:p-6 space-y-5 ${shake ? "ef-shake" : ""}`} style={{ animation: "dw-rise .35s ease-out both" }}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="text-[11px] font-black text-[#D96B27]">الخطوة {step + 1} من {STEPS.length}</span>
+                  <h3 className="text-xl font-black text-[#0F172A] mt-0.5">{cur.label}</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">{cur.sub}</p>
+                </div>
+                <span className="w-12 h-12 shrink-0 rounded-2xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><cur.icon className="w-6 h-6" aria-hidden="true" /></span>
+              </div>
+
+              {step < last ? (
+                parts[step]
+              ) : (
+                <div className="space-y-4">
+                  <ul className="rounded-2xl border border-slate-200 divide-y divide-slate-100">
+                    {summary.map((row) => (
+                      <li key={row.label} className="flex items-center gap-3 px-4 py-3">
+                        <span className="w-20 shrink-0 text-xs font-bold text-slate-500">{row.label}</span>
+                        <span className="flex-1 min-w-0 text-sm font-black text-slate-800 truncate" dir="auto">{row.value}</span>
+                        <button type="button" onClick={() => setStep(row.i)} className="shrink-0 text-xs font-black text-[#00736F] hover:underline cursor-pointer">تعديل</button>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="rounded-2xl bg-[#F6F4EF] p-4 flex gap-3 text-sm">
+                    <ShieldCheck className="w-5 h-5 text-[#00736F] shrink-0 mt-0.5" aria-hidden="true" />
+                    <p className="text-slate-700 leading-relaxed">
+                      يُرسل الإعلان باسم <b>{advertiser!.organizer_name || "جهتكم"}</b> ورقم <b dir="ltr">{advertiser!.contact_phone || "—"}</b>. تراجعه إدارة دلّني، ويصلك إشعار بالقبول أو بالملاحظات.
+                    </p>
+                  </div>
+                  {serverError && <div role="alert" className="p-4 rounded-2xl bg-rose-50 text-rose-800 text-sm font-bold flex items-start gap-2"><AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />{serverError}</div>}
+                </div>
+              )}
+            </div>
+
+            {/* Live preview */}
+            <aside className="space-y-3 lg:sticky lg:top-0">
+              <div className="text-xs font-black text-slate-500 px-1 flex items-center gap-1.5"><Eye className="w-3.5 h-3.5" aria-hidden="true" />هكذا يراه السياح</div>
+              <div className="pointer-events-none" aria-hidden="true" inert><EventCard event={preview} onOpen={() => undefined} /></div>
+              <div className="rounded-2xl bg-white p-3.5 text-[12px] text-slate-600 leading-relaxed flex gap-2">
+                <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{[
+                  "اسم قصير وواضح يجذب الانتباه أكثر، مثل «ليلة المالوف في قصر الملك».",
+                  "رابط خرائط Google يساعد السائح على الوصول بسهولة.",
+                  "صورة غلاف أفقية واضحة تجعل إعلانك يبرز بين الإعلانات.",
+                  "الخصم يظهر على بطاقة إعلانك ويشجّع السياح على الحجز.",
+                  "راجع البيانات؛ يمكنك الرجوع لأي خطوة قبل الإرسال.",
+                ][step]}</span>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="px-4 sm:px-6 py-3.5 bg-white border-t border-slate-200 flex items-center gap-2">
+          <button type="button" onClick={step === 0 ? onCancel : back} className="h-12 px-5 rounded-2xl bg-[#F4F6F8] hover:bg-slate-200 text-slate-700 text-sm font-black inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+            {step === 0 ? "إلغاء" : <><ChevronRight className="w-4 h-4" aria-hidden="true" />السابق</>}
+          </button>
+          <span className="flex-1 text-center text-[12px] font-bold text-rose-600 truncate" role="status">
+            {touched._all && Object.keys(live).length > 0 ? `بقي ${Object.keys(live).length} من الحقول تحتاج تصحيحاً` : stepErrors(step).some((k) => touched[k]) ? "أكمل الحقول المظللة بالأحمر" : ""}
+          </span>
+          {step < last ? (
+            <button key="next" type="button" onClick={next} className="press h-12 px-6 rounded-2xl bg-[#00736F] hover:bg-[#005f5b] text-white text-sm font-black inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-[0_12px_24px_-14px_rgba(0,115,111,0.9)]">
+              التالي<ChevronLeft className="w-4 h-4" aria-hidden="true" />
+            </button>
+          ) : (
+            <button key="send" type="submit" disabled={sending} className="press h-12 px-6 rounded-2xl bg-[#D96B27] hover:bg-[#C45C1C] disabled:opacity-60 text-white text-sm font-black inline-flex items-center gap-2 cursor-pointer transition-colors shadow-[0_14px_28px_-14px_rgba(217,107,39,0.95)]">
+              {sending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}
+              إرسال الإعلان للمراجعة
+            </button>
+          )}
+        </div>
+      </form>
+    );
+  }
 
   if (admin) {
     return (
@@ -435,7 +594,7 @@ export function EventForm({ admin = false, advertiser, onDone, onCancel }: {
         </div>
         <div>
           <div className="text-xs font-black text-slate-500 mb-2 px-1">هكذا تظهر فعاليتكم للسياح</div>
-          <div className="pointer-events-none"><EventCard event={preview} onOpen={() => undefined} /></div>
+          <div className="pointer-events-none" aria-hidden="true" inert><EventCard event={preview} onOpen={() => undefined} /></div>
         </div>
       </aside>
     </div>

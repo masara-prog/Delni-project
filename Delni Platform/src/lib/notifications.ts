@@ -28,7 +28,7 @@ export type NotificationItem = {
   body: string;
   time: string;
   read: boolean;
-  recipientRole?: "all" | "admin" | "tourist" | "driver" | "guide" | "company";
+  recipientRole?: "all" | "admin" | "tourist" | "driver" | "guide" | "company" | "advertiser";
   recipientId?: string; // target user id, tourist_id, passport, license_number, or contract_number
   link?: string;
   dedupeKey?: string;
@@ -64,6 +64,7 @@ export function recipientIdFor(session: ReturnType<typeof getStoredSession>): st
     driver: u.driver_license_number,
     transport: u.contract_number,
     admin: u.id,
+    advertiser: u.organizer_id,
   };
   const id = byRole[session.role || ""];
   return id === undefined || id === null || id === "" ? undefined : String(id);

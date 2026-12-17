@@ -128,7 +128,7 @@ export function DashboardShell({
       return;
     }
     if (tab === "support") {
-      if (role !== "admin" && role !== "advertiser") openSupport();
+      if (role !== "admin") openSupport();
     }
     else if (nav.some((item) => item.id === tab) && tab !== active) onNavigate(tab);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -223,7 +223,7 @@ export function DashboardShell({
               </button>
             )}
             <LanguageToggle variant="light" />
-            {role !== "advertiser" && <NotificationBell />}
+            <NotificationBell />
             <div className="flex items-center gap-2.5 px-3 border-x border-border">
               {userAvatar ? (
                 <img src={userAvatar} alt={userName} className="w-9 h-9 rounded-full object-cover shadow-soft ring-2 ring-white" />
@@ -403,7 +403,7 @@ export function DashboardShell({
             {/* Version */}
             <div className="pt-3 text-center">
               <span className="text-[11px] font-bold" style={{ color: "rgba(255,255,255,0.32)" }}>
-                {isAr ? "منصة دَلِّني · v1.0.0" : "Dallani Platform · v1.0.0"}
+                {isAr ? "منصة دَلِّني · v1.0.0" : "Delni Platform · v1.0.0"}
               </span>
             </div>
           </div>

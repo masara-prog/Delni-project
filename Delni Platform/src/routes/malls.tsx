@@ -19,6 +19,7 @@ import { Footer } from "@/components/Footer";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { MallDetailsModal } from "@/components/MallDetailsModal";
 import { NearbyPromoAds } from "@/components/NearbyPromoAds";
+import { MallPulse, SoonShowcase } from "@/components/ExploreSignatures";
 import { useLanguage } from "@/lib/i18n";
 import { apiGetMalls } from "@/lib/api";
 import { formatDistance, LIBYA_CITIES, orderByDistance, useNearby, type Distance } from "@/lib/nearby";
@@ -132,6 +133,18 @@ function MallsPage() {
   }, [malls]);
 
   const openNow = (malls ?? []).filter((m) => openState(m, isAr).open).length;
+  // The city line: each city with its malls and how many are open now
+  const cityLine = useMemo(() => {
+    const m = new Map<string, { name: string; count: number; open: number }>();
+    for (const x of malls ?? []) {
+      const c = m.get(x.city) ?? { name: x.city, count: 0, open: 0 };
+      c.count += 1;
+      if (openState(x, isAr).open) c.open += 1;
+      m.set(x.city, c);
+    }
+    return [...m.values()].sort((a, b) => b.count - a.count);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [malls, isAr, openNow]);
 
   return (
     <div className="min-h-screen bg-[#F7F8FA]" dir={dir}>
@@ -260,6 +273,11 @@ function MallsPage() {
         </div>
       </div>
 
+      {/* The page's signature: Libya's clock and the line of cities */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+        <MallPulse total={malls?.length ?? 0} open={openNow} cities={cityLine} active={city} onPick={setCity} isAr={isAr} />
+      </div>
+
       {/* Results */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28">
         {malls === null ? (
@@ -275,15 +293,17 @@ function MallsPage() {
             ))}
           </div>
         ) : malls.length === 0 ? (
-          <div className="flex flex-col sm:flex-row items-center gap-5 p-6 sm:p-8 bg-[#EAF4F3] rounded-3xl text-center sm:text-start">
-            <span className="w-16 h-16 shrink-0 rounded-2xl bg-white text-[#00736F] grid place-items-center">
-              <ShoppingBag className="w-8 h-8" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-[#0F172A]">{isAr ? "تُضاف المولات قريباً" : "Malls are coming soon"}</h2>
-              <p className="mt-1.5 text-[15px] text-slate-600">{isAr ? "تعمل إدارة دلّني على إضافة المراكز التجارية في المدن الليبية." : "Delni is adding shopping centres across Libyan cities."}</p>
-            </div>
-          </div>
+          <SoonShowcase
+            icon={ShoppingBag}
+            accent="#00736F"
+            title={isAr ? "مولات ليبيا في طريقها إليك" : "Libya's malls are on their way"}
+            text={isAr ? "نعمل على إضافة المراكز التجارية في المدن الليبية: مواعيدها، وخدماتها، وأقربها إليك، وهل هي مفتوحة الآن." : "We are adding the shopping centres of Libyan cities: hours, services, the nearest to you and whether they are open now."}
+            photos={[
+              { src: HERO_FALLBACK[0], label: isAr ? "بنغازي" : "Benghazi" },
+              { src: HERO_FALLBACK[2], label: isAr ? "سوق المدينة القديمة" : "Old city souq" },
+              { src: HERO_FALLBACK[1], label: isAr ? "السوق المسقوف" : "Covered market" },
+            ]}
+          />
         ) : list.length === 0 ? (
           <div className="text-center py-14 px-4 bg-white rounded-3xl">
             <SearchX className="w-10 h-10 mx-auto mb-3 text-slate-400" strokeWidth={1.75} aria-hidden="true" />

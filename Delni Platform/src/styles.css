@@ -572,3 +572,150 @@ html[dir="ltr"] select:not([dir]) { text-align: left; }
   0%, 100% { transform: translateY(0); opacity: 0.2; }
   50% { transform: translateY(176px); opacity: 1; }
 }
+
+/* Advertiser ad form: a step with a missing field shakes once */
+@keyframes ef-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.ef-shake { animation: ef-shake .42s ease-in-out !important; }
+@media (prefers-reduced-motion: reduce) { .ef-shake { animation: none !important; } }
+
+/* «لا تفوّتها» deck */
+@keyframes hl-sheen { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
+@keyframes hl-fade-in { from { opacity: 0; } to { opacity: .4; } }
+@keyframes hl-zoom-in { from { transform: scale(1.12); } to { transform: scale(1); } }
+.hl-fade { animation: hl-fade-in .6s ease-out both; }
+.hl-zoom { animation: hl-zoom-in 6s cubic-bezier(.2,.7,.2,1) both; }
+.hl-card { transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .4s ease, filter .4s ease; will-change: transform; }
+@media (prefers-reduced-motion: reduce) {
+  .hl-fade, .hl-zoom { animation: none; }
+  .hl-card { transition: opacity .2s ease; }
+}
+
+/* Budget planner */
+@keyframes bp-in-next { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@keyframes bp-in-prev { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes bp-draw { from { stroke-dasharray: 0 400; } }
+.bp-seg { animation: bp-draw 1.1s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes bp-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--r, 0deg)); } }
+.bp-float { animation: bp-float 5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .bp-seg, .bp-float { animation: none; }
+  [style*="bp-in-next"], [style*="bp-in-prev"] { animation: none !important; }
+}
+@keyframes bt-bar { from { transform: scaleX(0); transform-origin: right; } to { transform: scaleX(1); transform-origin: right; } }
+@media (prefers-reduced-motion: reduce) { [style*="bt-bar"] { animation: none !important; } }
+
+/* «ماذا تأخذ معك؟»: the bag counter bumps when something is added, the bag slides in from the side */
+@keyframes bag-bump { 0% { transform: scale(1); } 40% { transform: scale(1.45) rotate(-8deg); } 100% { transform: scale(1); } }
+@keyframes bag-in { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { [style*="bag-bump"], [style*="bag-in"] { animation: none !important; } }
+
+/* Beaches: the coast map — waves drift, the coastline draws itself, cities with beaches pulse */
+@keyframes cs-wave { from { transform: translateX(0); } to { transform: translateX(200px); } }
+.cs-wave { animation: cs-wave 10s linear infinite; }
+@keyframes cs-draw { from { stroke-dasharray: 0 3000; } to { stroke-dasharray: 3000 0; } }
+.cs-draw { animation: cs-draw 2.2s cubic-bezier(.4,0,.2,1) both; }
+@keyframes cs-pulse { 0% { r: 7; opacity: .7; } 100% { r: 20; opacity: 0; } }
+.cs-pulse { animation: cs-pulse 1.8s ease-out infinite; }
+/* Handicrafts: a woven band of triangles and diamonds */
+.cl-band {
+  background:
+    linear-gradient(135deg, #D97706 25%, transparent 25%) -10px 0 / 20px 20px,
+    linear-gradient(225deg, #D97706 25%, transparent 25%) -10px 0 / 20px 20px,
+    linear-gradient(315deg, #0F766E 25%, transparent 25%) 0 0 / 20px 20px,
+    linear-gradient(45deg, #0F766E 25%, transparent 25%) 0 0 / 20px 20px,
+    #7C2D12;
+}
+/* Empty pages: the preview cards rise one after the other and float */
+@keyframes ss-in { from { opacity: 0; transform: translateY(30px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes ss-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+.ss-card { animation: ss-in .7s cubic-bezier(.2,.8,.2,1) both, ss-float 6s 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .cs-wave, .cs-draw, .cs-pulse, .ss-card { animation: none !important; } }
+
+/* ===== Error / not-found screen (components/StatusScreen.tsx) ===== */
+@keyframes st-in { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes st-blob { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(24px, 18px) scale(1.08); } }
+@keyframes st-ken { from { transform: scale(1.04); } to { transform: scale(1.14) translateX(-2%); } }
+@keyframes st-caption { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes st-dash { to { stroke-dashoffset: -36; } }
+@keyframes st-ping { 0% { transform: scale(.6); opacity: .5; } 100% { transform: scale(2.2); opacity: 0; } }
+@keyframes st-drive { 0% { offset-distance: 0%; } 70%, 100% { offset-distance: 100%; } }
+@keyframes st-idle { 0%, 100% { translate: 0 0; } 50% { translate: 0 -1.5px; } }
+@keyframes st-sign { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-6deg); } 40% { transform: rotate(5deg); } 60% { transform: rotate(-3deg); } 80% { transform: rotate(0); } }
+@keyframes st-flag { 0%, 100% { transform: skewY(0) scaleX(1); } 50% { transform: skewY(-6deg) scaleX(.9); } }
+@keyframes st-spin { 0%, 100% { transform: rotate(-25deg); } 50% { transform: rotate(35deg); } }
+@keyframes st-chip { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.st-in { animation: st-in .7s cubic-bezier(.2, .8, .2, 1) both; }
+.st-blob { animation: st-blob 14s ease-in-out infinite; }
+.st-blob-b { animation-duration: 18s; animation-direction: reverse; }
+.st-photo { animation: st-ken 14s ease-out infinite alternate; }
+.st-caption { animation: st-caption .6s ease-out both; }
+.st-draw { animation: st-dash 1.6s linear infinite; }
+.st-draw-b { opacity: .45; }
+.st-ping { transform-box: fill-box; transform-origin: center; animation: st-ping 1.8s ease-out infinite; }
+.st-bus { offset-path: path("M20 66 C 70 66, 80 30, 135 34"); offset-rotate: 0deg; offset-distance: 100%;
+  animation: st-drive 2.6s cubic-bezier(.45, 0, .2, 1) .3s both, st-idle .9s ease-in-out 2.4s infinite; }
+.st-sign { transform-box: fill-box; transform-origin: 50% 100%; animation: st-sign 2.2s ease-in-out 2.2s infinite; }
+.st-flag { transform-box: fill-box; transform-origin: 0 50%; animation: st-flag 1.4s ease-in-out infinite; }
+.st-spin { animation: st-spin 3s ease-in-out infinite; }
+.st-chip { animation: st-chip .5s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .st-in, .st-blob, .st-photo, .st-caption, .st-draw, .st-ping, .st-bus, .st-sign, .st-flag, .st-spin, .st-chip { animation: none !important; }
+  .st-bus { offset-distance: 100%; }
+}
+
+/* Admin beach / craft form (components/AdminExplore.tsx) */
+@keyframes ex-sec { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes ex-wave { to { transform: translateX(-50%); } }
+@keyframes ex-pop { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+.ex-sec { animation: ex-sec .45s cubic-bezier(.2, .8, .2, 1) both; }
+.ex-wave { animation: ex-wave 9s linear infinite; }
+.ex-pop { animation: ex-pop .5s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .ex-sec, .ex-wave, .ex-pop { animation: none !important; } }
+
+/* Booking confirmation ticket (components/Modals.tsx → BookingDoneTicket) */
+@keyframes bk-draw { to { stroke-dashoffset: 0; } }
+@keyframes bk-rise { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes bk-ken { from { transform: scale(1.12); } to { transform: scale(1); } }
+@keyframes bk-fall { 0% { transform: translateY(-20px) rotate(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(210px) rotate(320deg); opacity: 0; } }
+@keyframes bk-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0,115,111,.45); } 60% { box-shadow: 0 0 0 9px rgba(0,115,111,0); } }
+.bk-ring { stroke-dasharray: 190; stroke-dashoffset: 190; animation: bk-draw .7s ease-out .1s forwards; }
+.bk-tick { stroke-dasharray: 48; stroke-dashoffset: 48; animation: bk-draw .45s ease-out .65s forwards; }
+.bk-ken { animation: bk-ken 6s ease-out both; }
+.bk-ticket { animation: bk-rise .6s cubic-bezier(.2,.8,.2,1) .25s both; }
+.bk-pulse { animation: bk-pulse 2.2s ease-out infinite; }
+.bk-confetti { position: absolute; inset: 0; pointer-events: none; }
+.bk-confetti i { position: absolute; top: 0; left: calc(var(--i) * 7% + 3%); width: 7px; height: 11px; border-radius: 2px;
+  background: hsl(calc(var(--i) * 47deg) 85% 62%); animation: bk-fall 2.4s cubic-bezier(.3,.6,.4,1) calc(var(--i) * 90ms + .5s) both; }
+
+/* «كل الرحلات» back button and the budget button on a trip page */
+@keyframes trip-back-ping { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.6); opacity: 0; } }
+.trip-back-ping { animation: trip-back-ping 2.4s ease-out infinite; }
+.trip-back:hover .trip-back-ping { animation: none; opacity: 0; }
+@keyframes budget-shine { 0% { left: -40%; } 55%, 100% { left: 130%; } }
+@keyframes budget-coin { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px) rotate(-12deg); } }
+.budget-shine { animation: budget-shine 3.6s ease-in-out infinite; }
+.budget-coin { animation: budget-coin 1.8s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bk-ring, .bk-tick { stroke-dashoffset: 0; animation: none; }
+  .bk-ken, .bk-ticket, .bk-pulse, .bk-confetti i, .trip-back-ping, .budget-shine, .budget-coin { animation: none !important; }
+  .bk-confetti { display: none; }
+}
+
+/* Beach / craft details window (components/ExploreGallery.tsx → ExploreDetails) */
+@keyframes xd-card { from { opacity: 0; transform: translateY(24px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes xd-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes xd-ken { from { transform: scale(1); } to { transform: scale(1.1); } }
+@keyframes xd-bar { from { width: 0; } to { width: 100%; } }
+.xd-card { animation: xd-card .5s cubic-bezier(.2,.8,.2,1) both; }
+.xd-in { animation: xd-in .5s cubic-bezier(.2,.8,.2,1) both; }
+.xd-ken { animation: xd-ken 9s ease-out both; }
+.xd-bar { animation: xd-bar 4.5s linear both; }
+@media (prefers-reduced-motion: reduce) { .xd-card, .xd-in, .xd-ken, .xd-bar { animation: none !important; } }
+
+/* Admin «create trip» page in steps (routes/dashboard.admin.tsx → CreateTripModal) */
+@keyframes ct-step { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@keyframes ct-shake { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.ct-step { animation: ct-step .35s cubic-bezier(.2,.8,.2,1) both; }
+.ct-shake { animation: ct-shake .4s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .ct-step, .ct-shake { animation: none !important; } }

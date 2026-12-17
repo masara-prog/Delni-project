@@ -84,6 +84,7 @@ class BookingController extends Controller
         $result = DB::transaction(function () use ($table, $key, $tripTable, $tripKey, $trip, $seats, $total, $id, $tourist, $label, $tripDate) {
             // Lock the trip row so two bookings can't take the same seats, then count what is left
             $locked = DB::table($tripTable)->where($tripKey, $trip->{$tripKey})->lockForUpdate()->first();
+            // available_seats of a multi-day trip is computed from its bookings (capacity - seats not cancelled)
             $free = $tripDate ? $trip->seatsLeft($tripDate) : (int) $locked->available_seats;
             if ($free < $seats) {
                 return $this->error("عذراً، عدد المقاعد المطلوبة ({$seats}) يتجاوز المقاعد المتبقية في هذه الرحلة ({$free}).", 422);
@@ -99,9 +100,6 @@ class BookingController extends Controller
                 'payment_status' => self::UNPAID,
                 'attended' => false,
             ] + ($tripDate ? ['trip_date' => $tripDate] : []));
-            if (!$tripDate) {
-                DB::table($tripTable)->where($tripKey, $trip->{$tripKey})->decrement('available_seats', $seats);
-            }
 
             $when = $tripDate ? " يوم {$tripDate}" : '';
             $this->notify("booking-created-{$id}", 'tourist', $tourist->tourist_id, 'booking',
@@ -247,9 +245,6 @@ class BookingController extends Controller
 
         DB::transaction(function () use ($table, $key, $tripTable, $tripKey, $booking, $bookingId, $kind, $trip, $label) {
             DB::table($table)->where($key, $bookingId)->update(['booking_status' => self::CANCELLED_BY_TOURIST]);
-            if ($kind === 'weekly') {
-                DB::table($tripTable)->where($tripKey, $booking->{$tripKey})->increment('available_seats', (int) $booking->number_of_seats);
-            }
             $this->notify("admin-booking-cancel-{$bookingId}", 'admin', null, 'booking',
                 "إلغاء حجز",
                 "ألغى سائح حجزه ({$booking->number_of_seats} " . ($booking->number_of_seats == 1 ? 'مقعد' : 'مقاعد') . ") في " . ($trip?->trip_title ?? 'رحلة') . '.',

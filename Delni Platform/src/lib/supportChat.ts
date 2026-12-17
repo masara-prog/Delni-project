@@ -253,7 +253,7 @@ export async function pullUserSession(localId: string, userName: string, userRol
   saveChatSessions([merged, ...sessions.filter((s) => s !== local)]);
 }
 
-const ROLE_LABELS: Record<string, string> = { tourist: "سائح", guide: "مرشد سياحي", transport: "شركة نقل", driver: "سائق", visitor: "زائر" };
+const ROLE_LABELS: Record<string, string> = { tourist: "سائح", guide: "مرشد سياحي", transport: "شركة نقل", driver: "سائق", advertiser: "شريك إعلاني", visitor: "زائر" };
 
 /** Admin: every conversation, from the server only (one entry per conversation, no browser-only copies). */
 export async function pullAdminSessions(): Promise<void> {

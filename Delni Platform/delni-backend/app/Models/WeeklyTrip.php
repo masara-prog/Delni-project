@@ -32,7 +32,6 @@ class WeeklyTrip extends Model
         'start_date',
         'end_date',
         'max_capacity',
-        'available_seats',
         'seat_per_price',
         'guide_license_number',
         'is_active',

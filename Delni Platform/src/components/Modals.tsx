@@ -1,7 +1,7 @@
 import { sessionGet, sessionSet, sessionRemove } from "@/lib/session";
 import { useEffect, useState, useMemo, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
-import { MapPin, Check, Search, CalendarDays, X, Loader2, Lock, Bus, User, AlertTriangle, Clock, CheckCircle2, Landmark, Compass, ArrowLeft, ArrowRight, Camera, Car, UtensilsCrossed, ExternalLink, Phone, Star, ChevronUp, ChevronDown, PenLine, Bell, Tag, ShieldAlert, Ticket, Minus, Plus, Sun, Sparkles } from "lucide-react";
+import { MapPin, Check, Search, CalendarDays, X, Loader2, Lock, Bus, User, AlertTriangle, Clock, CheckCircle2, Landmark, Compass, ArrowLeft, ArrowRight, Camera, Car, UtensilsCrossed, ExternalLink, Phone, Star, ChevronUp, ChevronDown, PenLine, Bell, Tag, ShieldAlert, Ticket, Minus, Plus, Sun, Sparkles, Flag } from "lucide-react";
 import heroImg from "@/assets/hero-leptis.jpg";
 import destCyrene from "@/assets/dest-cyrene.jpg";
 import destGhadames from "@/assets/dest-ghadames.jpg";
@@ -1890,56 +1890,126 @@ export function TripScheduleModal({
       )}
 
       {step === "done" && selectedTrip && (
-        <div className="p-8 sm:p-10 text-center" dir={dir}>
-          <div className="w-20 h-20 mx-auto rounded-full bg-emerald-100 text-emerald-600 grid place-items-center shadow-inner">
-            <CheckCircle2 className="w-10 h-10" />
-          </div>
-          <h3 className="mt-5 text-2xl font-black text-[#0B132B]">
-            {isAr ? "تمت عملية الحجز بنجاح" : "Booking Completed Successfully"}
-          </h3>
-          <p className="mt-3 text-sm sm:text-base leading-relaxed max-w-md mx-auto font-bold text-slate-700">
-            {isAr
-              ? "الرجاء استكمال الدفع بموقع الشركة قبل 24 ساعة من الانطلاق على الأقل لضمان موقعك."
-              : "Please complete payment at the company office at least 24 hours prior to departure to guarantee your seat."}
-          </p>
-
-          <div className="mt-5 p-4 rounded-2xl bg-stone-50 border border-stone-200 max-w-md mx-auto text-right space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500 font-bold">{isAr ? "رقم الحجز والتذكرة:" : "Booking Code:"}</span>
-              <span className="font-mono text-[#00736F] font-black text-sm">{bookingConfirmedCode}</span>
-            </div>
-            <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-200">
-              <span className="text-slate-500 font-bold">{isAr ? "المقاعد المحجوزة:" : "Booked Seats:"}</span>
-              <span className="font-black text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">
-                {isAr ? `حجز عدد ${seats} مقاعد` : `${seats} Seats`}
-              </span>
-            </div>
-            {priorBookedSeats > 0 && (
-              <div className="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5"><AlertTriangle className="w-3.5 h-3.5 text-amber-700" /><span>{isAr ? "تنبيه (حجز مسبق):" : "Notice (Prior Booking):"}</span></span>
-                <span>{isAr ? `إجمالي حجزك الآن: حجز عدد ${priorBookedSeats + (parseInt(seats, 10) || 1)} مقاعد` : `Total booked: ${priorBookedSeats + (parseInt(seats, 10) || 1)} seats`}</span>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <button
-              onClick={onClose}
-              className="w-full sm:w-auto px-8 h-12 rounded-xl bg-[#D96B27] hover:bg-[#C25B1E] text-white font-black shadow-soft cursor-pointer transition text-sm"
-            >
-              {isAr ? "تم" : "Done"}
-            </button>
-            <a
-              href="/dashboard/tourist"
-              className="w-full sm:w-auto px-6 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm inline-flex items-center justify-center gap-1.5 transition"
-            >
-              <Ticket className="w-4 h-4" />
-              <span>{isAr ? "عرض تذكرتي الإلكترونية" : "View My E-Ticket"}</span>
-            </a>
-          </div>
-        </div>
+        <BookingDoneTicket
+          dir={dir}
+          isAr={isAr}
+          photo={slideshowImages[0]}
+          title={kindLabel}
+          date={selectedTrip.date}
+          time={selectedTrip.time}
+          seats={parseInt(seats, 10) || 1}
+          total={total}
+          code={bookingConfirmedCode}
+          priorSeats={priorBookedSeats}
+          onClose={onClose}
+        />
       )}
     </Modal>
+  );
+}
+
+/** The confirmation after a trip is booked: a boarding-pass ticket that settles in with a drawn check and a little confetti. */
+function BookingDoneTicket(p: { dir: "rtl" | "ltr"; isAr: boolean; photo?: string; title: string; date: string; time: string; seats: number; total: number; code: string; priorSeats: number; onClose: () => void }) {
+  const { isAr } = p;
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard?.writeText(p.code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }).catch(() => {});
+  };
+  const seatsText = isAr ? (p.seats === 1 ? "مقعد واحد" : p.seats === 2 ? "مقعدان" : p.seats <= 10 ? `${p.seats} مقاعد` : `${p.seats} مقعداً`) : `${p.seats} seat${p.seats > 1 ? "s" : ""}`;
+  // A multi-day run carries both dates in one text («الانطلاق: … — العودة: …»): show them as two cells
+  const dates = (p.date || "").match(/\d{4}-\d{2}-\d{2}/g) || [];
+  const rows = dates.length >= 2
+    ? [
+        { icon: CalendarDays, label: isAr ? "الانطلاق" : "Departs", value: dates[0] },
+        { icon: Flag, label: isAr ? "العودة" : "Returns", value: dates[1] },
+        { icon: User, label: isAr ? "المقاعد" : "Seats", value: seatsText },
+      ]
+    : [
+        { icon: CalendarDays, label: isAr ? "التاريخ" : "Date", value: p.date || "—" },
+        { icon: Clock, label: isAr ? "الانطلاق" : "Departs", value: p.time || "—" },
+        { icon: User, label: isAr ? "المقاعد" : "Seats", value: seatsText },
+      ];
+  return (
+    <div className="bk-done relative overflow-hidden" dir={p.dir}>
+      {/* Photo of the trip with the check drawn over it */}
+      <div className="relative h-44 sm:h-48 overflow-hidden">
+        <img src={p.photo || heroImg} alt="" className="bk-ken w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#00736F]/70 via-[#0B132B]/55 to-[#0B132B]/85" />
+        <span aria-hidden className="bk-confetti">{Array.from({ length: 14 }).map((_, i) => <i key={i} style={{ ["--i" as string]: i }} />)}</span>
+        <div className="absolute inset-0 grid place-items-center text-center text-white px-6">
+          <div>
+            <svg viewBox="0 0 64 64" className="w-16 h-16 mx-auto drop-shadow-[0_8px_20px_rgba(0,0,0,.35)]" aria-hidden>
+              <circle cx="32" cy="32" r="29" fill="rgba(255,255,255,.14)" stroke="#fff" strokeWidth="3" className="bk-ring" />
+              <path d="M20 33 l8 8 l16 -18" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" className="bk-tick" />
+            </svg>
+            <h3 className="mt-3 text-2xl sm:text-[28px] font-black tracking-[-0.01em]">{isAr ? "تم حجزك بنجاح" : "You're booked"}</h3>
+            <p className="mt-1 text-sm text-white/85 font-bold line-clamp-1">{p.title}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* The ticket */}
+      <div className="px-5 sm:px-8 -mt-6 relative">
+        <div className="bk-ticket bg-white rounded-3xl shadow-[0_24px_50px_-24px_rgba(11,19,43,.45)] ring-1 ring-slate-200/80">
+          <div className="grid grid-cols-3 divide-x divide-x-reverse divide-slate-100 p-4">
+            {rows.map((r) => (
+              <div key={r.label} className="px-2 text-center">
+                <r.icon className="w-4 h-4 mx-auto text-[#00736F]" aria-hidden="true" />
+                <p className="mt-1 text-[11px] font-bold text-slate-500">{r.label}</p>
+                <p className="text-sm font-black text-[#0B132B] truncate">{r.value}</p>
+              </div>
+            ))}
+          </div>
+          <div className="relative h-5" aria-hidden>
+            <span className="absolute top-1/2 -translate-y-1/2 -start-2.5 w-5 h-5 rounded-full bg-[#F1F4F7]" />
+            <span className="absolute top-1/2 -translate-y-1/2 -end-2.5 w-5 h-5 rounded-full bg-[#F1F4F7]" />
+            <span className="absolute top-1/2 inset-x-4 border-t-2 border-dashed border-slate-200" />
+          </div>
+          <div className="p-4 pt-2 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold text-slate-500">{isAr ? "رمز الحجز والتذكرة" : "Booking code"}</p>
+              <p className="font-mono text-base sm:text-lg font-black text-[#00736F] tracking-wider truncate" dir="ltr">{p.code}</p>
+            </div>
+            <button type="button" onClick={copy} className={`shrink-0 h-9 px-3 rounded-xl text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition active:scale-95 ${copied ? "bg-emerald-500 text-white" : "bg-[#00736F]/10 text-[#00736F] hover:bg-[#00736F]/15"}`}>
+              {copied ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Ticket className="w-3.5 h-3.5" aria-hidden="true" />}
+              {copied ? (isAr ? "نُسخ" : "Copied") : (isAr ? "نسخ الرمز" : "Copy")}
+            </button>
+          </div>
+          {p.total > 0 && (
+            <div className="mx-4 mb-4 px-4 py-3 rounded-2xl bg-[#FFF7ED] flex items-center justify-between">
+              <span className="text-xs font-black text-[#9A4A12]">{isAr ? "المبلغ عند الدفع" : "To pay"}</span>
+              <span className="text-xl font-black text-[#D96B27]">{p.total.toLocaleString()} <span className="text-xs font-bold text-[#9A4A12]">{isAr ? "د.ل" : "LYD"}</span></span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="px-5 sm:px-8 pt-4 space-y-2.5">
+        <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-[#EEF7F6] text-[#0F4F4C]">
+          <span className="bk-pulse mt-0.5 w-7 h-7 shrink-0 rounded-full bg-[#00736F] text-white grid place-items-center"><Clock className="w-3.5 h-3.5" aria-hidden="true" /></span>
+          <p className="text-[13px] font-bold leading-6">
+            {isAr ? "ادفع في مكتب الشركة قبل الانطلاق بـ24 ساعة على الأقل حتى يبقى مقعدك محجوزاً." : "Pay at the company office at least 24 hours before departure to keep your seat."}
+          </p>
+        </div>
+        {p.priorSeats > 0 && (
+          <div className="flex items-center gap-2.5 p-3 rounded-2xl bg-amber-50 text-amber-900 text-[13px] font-black">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
+            {isAr ? `لديك حجز سابق في هذه الرحلة، فصار مجموع مقاعدك ${p.priorSeats + p.seats}.` : `With your earlier booking you now have ${p.priorSeats + p.seats} seats.`}
+          </div>
+        )}
+      </div>
+
+      <div className="p-5 sm:p-8 pt-5 flex flex-col-reverse sm:flex-row gap-2.5">
+        <button type="button" onClick={p.onClose} className="sm:w-32 h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm cursor-pointer transition active:scale-[0.98]">
+          {isAr ? "تم" : "Done"}
+        </button>
+        <a href="/dashboard/tourist" className="group flex-1 h-12 rounded-2xl bg-[#D96B27] hover:bg-[#C25B1E] text-white font-black text-sm inline-flex items-center justify-center gap-2 shadow-[0_14px_28px_-14px_rgba(217,107,39,.9)] transition active:scale-[0.98]">
+          <Ticket className="w-4 h-4 transition-transform group-hover:-rotate-12" aria-hidden="true" />
+          {isAr ? "افتح تذكرتي الإلكترونية" : "Open my e-ticket"}
+          {p.dir === "rtl" ? <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" aria-hidden="true" /> : <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />}
+        </a>
+      </div>
+    </div>
   );
 }
 

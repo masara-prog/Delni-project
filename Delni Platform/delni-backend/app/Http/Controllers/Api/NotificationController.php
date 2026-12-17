@@ -236,7 +236,7 @@ class NotificationController extends Controller
             $q->orWhere(function ($all) use ($roles, $isSqlite) {
                 if ($isSqlite) {
                     $all->whereNull('tourist_id')->whereNull('guide_license_number')
-                        ->whereNull('driver_license_number')->whereNull('company_contract_number');
+                        ->whereNull('driver_license_number')->whereNull('company_contract_number')->whereNull('organizer_id');
                 } else {
                     $all->whereNull('recipient_id');
                 }
