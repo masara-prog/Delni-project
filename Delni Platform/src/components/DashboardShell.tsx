@@ -180,7 +180,7 @@ export function DashboardShell({
   if (!allowed) return <div className="min-h-screen bg-gradient-sand" dir={dir} aria-busy="true" />;
 
   return (
-    <div className="min-h-screen bg-gradient-sand" dir={dir}>
+    <div className="min-h-screen bg-gradient-sand" dir={dir} data-dash-role={role}>
       {/* Top bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-border shadow-soft">
         <div className="flex items-center justify-between px-4 md:px-6 h-16">

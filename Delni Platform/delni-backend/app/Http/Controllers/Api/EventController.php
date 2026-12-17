@@ -229,10 +229,11 @@ class EventController extends Controller
         if ($request->boolean('sells_tickets') && empty($data['ticket_types'])) {
             return $this->error('أضف نوع تذكرة واحداً على الأقل مع سعره وعدده في اليوم', 422);
         }
-        // The discount is taken off each ticket: an event that sells tickets gives at least MIN_DISCOUNT,
-        // and one with free entry (no tickets) has none
+        // The discount is taken off each ticket: an organiser's request with tickets gives at least MIN_DISCOUNT
+        // (the platform's only return); the admin may publish an event with no discount (0%).
+        // An event with free entry (no tickets) has none.
         $discount = $request->boolean('sells_tickets') ? (int) ($data['proposed_discount'] ?? 0) : 0;
-        if ($request->boolean('sells_tickets') && $discount < self::MIN_DISCOUNT) {
+        if ($request->boolean('sells_tickets') && !$byAdmin && $discount < self::MIN_DISCOUNT) {
             return $this->error('الخصم لرواد دلّني بين ' . self::MIN_DISCOUNT . '% و100%؛ هو مقابل عرض فعاليتكم في المنصة', 422);
         }
         $days = (strtotime($data['end_date']) - strtotime($data['start_date'])) / 86400;

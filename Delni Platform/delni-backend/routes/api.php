@@ -234,6 +234,10 @@ Route::middleware('role:admin')->group(function () {
     Route::delete('/trip-highlights/{highlightId}', [\App\Http\Controllers\Api\TripHighlightController::class, 'destroy'])->whereNumber('highlightId');
     Route::post('/restaurants/{facilityId}/branches', [\App\Http\Controllers\Api\RestaurantBranchController::class, 'save']);
     Route::delete('/restaurant-branches/{branchId}', [\App\Http\Controllers\Api\RestaurantBranchController::class, 'destroy'])->whereNumber('branchId');
+    // The admin edits any account's data (not the password, sign-in e-mail or identity numbers)
+    Route::get('/admin/advertisers', [\App\Http\Controllers\Api\AdminAccountController::class, 'advertisers']);
+    Route::put('/admin/accounts/{role}/{id}', [\App\Http\Controllers\Api\AdminAccountController::class, 'update'])
+        ->whereIn('role', ['tourist', 'guide', 'driver', 'advertiser'])->middleware('expiry.recheck');
     Route::post('/events', [EventController::class, 'create']);
     Route::post('/events/{eventId}/review', [EventController::class, 'review']);
     Route::get('/events/{eventId}/orders', [EventController::class, 'orders']);

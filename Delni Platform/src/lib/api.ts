@@ -1590,3 +1590,19 @@ export async function apiDeleteRestaurantBranch(branchId: number): Promise<{ ok:
   const res = await laravelRequest<any>("DELETE", `/restaurant-branches/${branchId}`);
   return res.ok ? { ok: true } : { ok: false, error: res.error || "تعذر الحذف" };
 }
+
+/* ---------- Admin: edit any account's data (not the password, sign-in e-mail or identity numbers) ---------- */
+export type AdminAccountRole = "tourist" | "guide" | "driver" | "advertiser";
+
+export async function apiAdminUpdateAccount(role: AdminAccountRole, id: string, data: Record<string, unknown>) {
+  const res = await laravelRequest("PUT", `/admin/accounts/${role}/${encodeURIComponent(id)}`, data);
+  if (!res.ok) return { ok: false as const, error: res.error };
+  return { ok: true as const, message: String(res.body?.message || "تم حفظ التعديلات بنجاح"), data: res.body?.data };
+}
+
+export async function apiGetAdvertisers(): Promise<any[]> {
+  const res = await laravelRequest("GET", "/admin/advertisers");
+  if (!res.ok) return [];
+  const list = Array.isArray(res.body?.data) ? res.body.data : Array.isArray(res.data) ? res.data : [];
+  return list;
+}
