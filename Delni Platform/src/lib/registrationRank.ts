@@ -21,6 +21,11 @@ export function registrationRank<T>(
   return ranks;
 }
 
+/** The list in the order the records were added: #1 on top, the newest last (the platform's order for every list) */
+export function inAddedOrder<T>(items: T[], ranks: Map<string, number>, idOf: (item: T) => string): T[] {
+  return [...items].sort((a, b) => (ranks.get(idOf(a)) ?? 0) - (ranks.get(idOf(b)) ?? 0));
+}
+
 /** The list in registration order, newest on top: its "#" numbers then run down neatly to 1 at the bottom */
 export function newestFirst<T>(items: T[], ranks: Map<string, number>, idOf: (item: T) => string): T[] {
   return [...items].sort((a, b) => (ranks.get(idOf(b)) ?? 0) - (ranks.get(idOf(a)) ?? 0));

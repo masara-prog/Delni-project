@@ -4,6 +4,7 @@ import {
   CornerDownLeft, Sailboat, Search, ShieldCheck, Sparkles, SquareParking, Sun, Tent, Ticket, Trash2, TreePalm, Umbrella, Users, UtensilsCrossed, Waves, X, type LucideIcon,
 } from "lucide-react";
 import { SectionCard } from "@/components/DashboardShell";
+import { ChipFiltered } from "@/components/ChipFilters";
 import { platformNotify } from "@/components/PlatformAlert";
 import { apiGetBeaches, apiGetHandicrafts, apiGetPlaces, apiSaveBeach, apiSaveHandicraft } from "@/lib/api";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
@@ -36,7 +37,7 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<any | "new" | null>(null);
 
-  const load = () => (kind === "beach" ? apiGetBeaches(true) : apiGetHandicrafts(true)).then(setRows).catch(() => setRows([]));
+  const load = () => (kind === "beach" ? apiGetBeaches(true) : apiGetHandicrafts(true)).then((list) => setRows([...list].reverse())) /* newest on top in the admin */.catch(() => setRows([]));
   useEffect(() => {
     setRows(null);
     load();
@@ -85,8 +86,9 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
         ) : shown.length === 0 ? (
           <div className="py-10 text-center text-sm text-slate-500">{rows.length === 0 ? `لا توجد سجلات بعد. اضغط «${c.add}».` : "لا توجد نتائج لهذا البحث."}</div>
         ) : (
+          <ChipFiltered items={shown} groups={[{ key: "city", label: kind === "beach" ? "المدينة" : "المعلم", of: (r: any) => (kind === "beach" ? r.city : r.place_name || r.city) }, { key: "status", label: "الحالة", of: (r: any) => (r.status === "موقوف" ? "موقوف" : "نشط"), known: ["نشط", "موقوف"] }]}>{(chipped) => (
           <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
-            {shown.map((r) => {
+            {chipped.map((r) => {
               const stopped = r.status === "موقوف";
               return (
                 <article key={r[c.idKey]} className={`rounded-2xl border bg-white overflow-hidden ${stopped ? "border-rose-200 opacity-75" : "border-slate-200"}`}>
@@ -106,6 +108,7 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
               );
             })}
           </div>
+          )}</ChipFiltered>
         )}
       </div>
       {editing && (

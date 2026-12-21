@@ -130,7 +130,8 @@ SQL);
 
         // 4a. Daily trips: seats are counted per run date, the stored number was never read
         if (DB::selectOne("SELECT COL_LENGTH('daily_trips', 'available_seats') AS l")->l !== null) {
-            DB::unprepared('ALTER TABLE daily_trips DROP CONSTRAINT chk_daily_seats; ALTER TABLE daily_trips DROP COLUMN available_seats;');
+            // Some copies of DelniDB never had chk_daily_seats, so drop it only when it is there
+            DB::unprepared("IF OBJECT_ID('dbo.chk_daily_seats', 'C') IS NOT NULL ALTER TABLE daily_trips DROP CONSTRAINT chk_daily_seats; ALTER TABLE daily_trips DROP COLUMN available_seats;");
         }
 
         // 4b. Multi-day trips: free seats = capacity - seats of the bookings that were not cancelled, computed on read
@@ -147,7 +148,7 @@ SQL);
         $computed = DB::selectOne("SELECT is_computed FROM sys.columns WHERE object_id = OBJECT_ID('multi_day_trips') AND name = 'available_seats'");
         if ($computed && !(int) $computed->is_computed) {
             DB::unprepared(<<<'SQL'
-ALTER TABLE multi_day_trips DROP CONSTRAINT chk_weekly_seats;
+IF OBJECT_ID('dbo.chk_weekly_seats', 'C') IS NOT NULL ALTER TABLE multi_day_trips DROP CONSTRAINT chk_weekly_seats;
 ALTER TABLE multi_day_trips DROP COLUMN available_seats;
 ALTER TABLE multi_day_trips ADD available_seats AS dbo.fn_multi_day_seats_left(weekly_trip_id, max_capacity);
 SQL);

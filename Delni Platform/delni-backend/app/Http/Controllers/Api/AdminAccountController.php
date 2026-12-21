@@ -27,7 +27,7 @@ class AdminAccountController extends Controller
     /** The advertisers («شريك إعلاني») with a sign-in account, newest first, with how many ads each sent. */
     public function advertisers(): JsonResponse
     {
-        $rows = EventOrganizer::query()->whereNotNull('email')->orderByDesc('created_at')->get()
+        $rows = EventOrganizer::query()->whereNotNull('email')->orderBy('created_at')->get()
             ->map(fn (EventOrganizer $o) => [
                 'organizer_id' => $o->organizer_id,
                 'organizer_name' => $o->organizer_name,

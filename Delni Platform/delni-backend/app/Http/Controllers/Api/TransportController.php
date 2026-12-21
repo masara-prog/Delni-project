@@ -46,7 +46,7 @@ class TransportController extends Controller
         // The email is the company's sign-in account: shown only to the admin and to the company itself
         $role = \App\Support\Actor::role();
         $ownId = \App\Support\Actor::id();
-        $companies = TransportationCompany::orderBy('company_name')->get()->map(function (TransportationCompany $c) use ($role, $ownId) {
+        $companies = TransportationCompany::orderBy('created_at')->orderBy('contract_number')->get()->map(function (TransportationCompany $c) use ($role, $ownId) {
             $row = $c->toArray();
             if ($role !== 'admin' && !($role === 'transport' && $ownId === (string) $c->contract_number)) {
                 unset($row['email']);
@@ -275,7 +275,7 @@ class TransportController extends Controller
             ->leftJoin('transportation_companies as c', 'vehicles.contract_number', '=', 'c.contract_number')
             ->select('vehicles.*', 'c.company_name', 'c.city as company_city', 'c.city as city',
                 'c.verification_status as company_status', DB::raw('CONVERT(VARCHAR(10), c.contract_end_date, 23) as company_contract_end'))
-            ->orderBy('vehicles.plate_number');
+            ->orderBy('vehicles.created_at')->orderBy('vehicles.plate_number');
         if ($request->filled('contract_number')) {
             $query->where('vehicles.contract_number', $request->input('contract_number'));
         }
@@ -411,7 +411,7 @@ class TransportController extends Controller
         $query = Driver::query()
             ->leftJoin('transportation_companies as c', 'drivers.contract_number', '=', 'c.contract_number')
             ->select('drivers.*', 'c.company_name')
-            ->orderBy('drivers.full_name');
+            ->orderBy('drivers.created_at')->orderBy('drivers.driver_license_number');
         if ($request->filled('contract_number')) {
             $query->where('drivers.contract_number', $request->input('contract_number'));
         }

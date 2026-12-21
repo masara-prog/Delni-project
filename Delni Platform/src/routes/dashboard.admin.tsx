@@ -3,6 +3,7 @@ import { platformConfirm, platformNotify } from "@/components/PlatformAlert";
 import { AccountEditModal, AdminAdvertisersSection, EditAccountButton, driverEdit, guideEdit, touristEdit, type AccountEdit } from "@/components/AdminAccountEdit";
 import { searchParam } from "@/lib/searchParam";
 import { registrationRank, dateFromId, newestFirst } from "@/lib/registrationRank";
+import { ChipFiltered, type ChipGroup } from "@/components/ChipFilters";
 import { RowNo } from "@/components/RowNo";
 import { RouteChangeNoteField, RouteCitiesField, readRouteCities } from "@/components/RouteCities";
 import { DriverListToolbar, EntityListToolbar, LicenceBadge, filterBy, filterDrivers, licenceRowClass, useScrollToRow } from "@/components/DriverListTools";
@@ -399,6 +400,7 @@ function mapHotelRow(h: any): Hotel {
   return {
     id: h.hotel_id,
     hotel_id: h.hotel_id,
+    created_at: h.created_at,
     name: h.hotel_name,
     city: h.city,
     address: "",
@@ -428,6 +430,7 @@ function mapRestaurantRow(r: any): Restaurant {
   return {
     id: r.facility_id,
     facility_id: r.facility_id,
+    created_at: r.created_at,
     name: r.facility_name,
     type: r.facility_type || "مطعم",
     city: r.city,
@@ -490,6 +493,7 @@ function mapPlaceRow(p: any): Attraction {
   return {
     id: p.place_id,
     place_id: p.place_id,
+    created_at: p.created_at,
     municipality_code: p.place_id,
     name: p.place_name,
     place_name: p.place_name,
@@ -527,6 +531,7 @@ function mapDailyTripRow(d: any): any {
   return {
     id: d.daily_trip_id,
     daily_trip_id: d.daily_trip_id,
+    created_at: d.created_at,
     title: d.trip_title,
     trip_title: d.trip_title,
     price_per_seat: Number(d.price_per_seat) || 0,
@@ -584,6 +589,7 @@ function mapWeeklyTripRow(w: any): any {
   return {
     id: w.weekly_trip_id,
     weekly_trip_id: w.weekly_trip_id,
+    created_at: w.created_at,
     title: w.trip_title,
     trip_title: w.trip_title,
     seat_per_price: Number(w.seat_per_price) || 0,
@@ -705,12 +711,12 @@ function toRestaurantPayload(r: any) {
   };
 }
 
-type Hotel = { id: string; hotel_id?: string; name: string; city: string; address: string; phone: string; stars: number; bookings_count: number; rating_avg: number; partnership_status: "نشط" | "معلق" | "موقوف" | string; hotel_photo_1: string; hotel_photo_2: string; hotel_photo_3: string; hotel_photo_4: string; hotel_photo_5: string; description?: string; google_maps_url?: string; working_hours?: string; property_type?: "hotel" | "resort" | "apartment" | "heritage" | string; discount_percentage?: number; whatsapp?: string; amenities?: string[]; contract_start_date?: string; contract_end_date?: string };
-type Restaurant = { id: string; facility_id?: string; name: string; type: string; category?: string; city: string; address: string; phone: string; rating_avg: number; facility_image_1: string; facility_image_2: string; facility_image_3: string; facility_image_4: string; facility_image_5: string; description?: string; google_maps_url?: string; working_hours?: string; discount_percentage?: number; whatsapp?: string; partnership_status?: "نشط" | "معلق" | "موقوف" | string; contract_start_date?: string; contract_end_date?: string; features?: string | string[] };
+type Hotel = { id: string; created_at?: string; hotel_id?: string; name: string; city: string; address: string; phone: string; stars: number; bookings_count: number; rating_avg: number; partnership_status: "نشط" | "معلق" | "موقوف" | string; hotel_photo_1: string; hotel_photo_2: string; hotel_photo_3: string; hotel_photo_4: string; hotel_photo_5: string; description?: string; google_maps_url?: string; working_hours?: string; property_type?: "hotel" | "resort" | "apartment" | "heritage" | string; discount_percentage?: number; whatsapp?: string; amenities?: string[]; contract_start_date?: string; contract_end_date?: string };
+type Restaurant = { id: string; created_at?: string; facility_id?: string; name: string; type: string; category?: string; city: string; address: string; phone: string; rating_avg: number; facility_image_1: string; facility_image_2: string; facility_image_3: string; facility_image_4: string; facility_image_5: string; description?: string; google_maps_url?: string; working_hours?: string; discount_percentage?: number; whatsapp?: string; partnership_status?: "نشط" | "معلق" | "موقوف" | string; contract_start_date?: string; contract_end_date?: string; features?: string | string[] };
 // Names joined by the Laravel bookings list (tourist and trip)
 type BookingNames = { tourist_name?: string; tourist_phone?: string; trip_title?: string };
 
-type Attraction = { 
+type Attraction = { created_at?: string; 
   id: string; 
   place_id?: string; // رقم البلدية / المفتاح الرئيسي Primary Key
   municipality_code?: string;
@@ -727,6 +733,152 @@ type Attraction = {
   google_maps_url?: string; 
   highlights?: string | string[];
 };
+/* ---------- Overview card: the newest tourist reviews (rating summary, star filter, show more) ---------- */
+const REVIEW_AVATAR_COLORS = ["bg-teal-600", "bg-amber-500", "bg-rose-500", "bg-indigo-500", "bg-emerald-600", "bg-orange-500"];
+
+function reviewAgo(createdAt: string): string {
+  const t = new Date(createdAt.replace(" ", "T")).getTime();
+  if (!Number.isFinite(t)) return "";
+  const minutes = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (minutes < 60) return minutes <= 1 ? "الآن" : `منذ ${minutes} دقيقة`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return hours === 1 ? "منذ ساعة" : `منذ ${hours} ساعة`;
+  const days = Math.round(hours / 24);
+  if (days < 30) return days === 1 ? "أمس" : days === 2 ? "منذ يومين" : `منذ ${days} يوم`;
+  const months = Math.round(days / 30);
+  return months === 1 ? "منذ شهر" : `منذ ${months} أشهر`;
+}
+
+function ReviewStars({ value, size = "w-3.5 h-3.5" }: { value: number; size?: string }) {
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-label={`${value} من 5`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star key={n} className={`${size} ${n <= value ? "text-amber-400 fill-amber-400" : "text-slate-200 fill-slate-200"}`} aria-hidden="true" />
+      ))}
+    </span>
+  );
+}
+
+function OverviewReviews({ reviews, onOpen }: { reviews: ItemReview[]; onOpen: () => void }) {
+  const [starFilter, setStarFilter] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  if (reviews.length === 0) {
+    return <p className="p-4 rounded-xl bg-muted/40 text-center text-xs font-bold text-muted-foreground">لا توجد تقييمات من السياح بعد.</p>;
+  }
+  const avg = reviews.reduce((sum, r) => sum + r.stars_rating, 0) / reviews.length;
+  const perStar = [5, 4, 3, 2, 1].map((n) => ({ n, count: reviews.filter((r) => r.stars_rating === n).length }));
+  const filtered = starFilter ? reviews.filter((r) => r.stars_rating === starFilter) : reviews;
+  const shown = filtered.slice(0, expanded ? 6 : 3);
+
+  return (
+    <div className="space-y-4">
+      {/* Summary: the average and one bar per star (a bar filters the list below) */}
+      <div className="flex flex-col sm:flex-row gap-4 p-4 rounded-2xl bg-gradient-to-l from-amber-50 to-white border border-amber-100">
+        <div className="flex sm:flex-col items-center justify-center gap-2 sm:min-w-[110px]">
+          <span className="text-4xl font-black text-foreground leading-none">{avg.toFixed(1)}</span>
+          <div className="flex flex-col items-center gap-1">
+            <ReviewStars value={Math.round(avg)} size="w-4 h-4" />
+            <span className="text-[11px] font-bold text-muted-foreground">من {reviews.length} تقييم</span>
+          </div>
+        </div>
+        <div className="flex-1 space-y-1.5">
+          {perStar.map(({ n, count }) => {
+            const selected = starFilter === n;
+            return (
+              <button
+                key={n}
+                type="button"
+                disabled={count === 0}
+                onClick={() => { setStarFilter(selected ? null : n); setExpanded(false); }}
+                className={`w-full flex items-center gap-2 text-[11px] font-black rounded-lg px-1.5 py-0.5 transition ${count === 0 ? "opacity-40 cursor-default" : "cursor-pointer hover:bg-amber-100/70"} ${selected ? "bg-amber-100 ring-1 ring-amber-300" : ""}`}
+                aria-pressed={selected}
+                title={count ? `عرض تقييمات ${n} نجوم` : undefined}
+              >
+                <span className="w-6 text-foreground">{n}★</span>
+                <span className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <span className="block h-full rounded-full bg-amber-400 transition-all duration-500" style={{ width: `${(count / reviews.length) * 100}%` }} />
+                </span>
+                <span className="w-5 text-muted-foreground">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {starFilter && (
+        <div className="flex items-center justify-between text-xs font-bold">
+          <span className="text-muted-foreground">تقييمات {starFilter} نجوم ({filtered.length})</span>
+          <button type="button" onClick={() => setStarFilter(null)} className="text-primary hover:underline cursor-pointer">عرض الكل</button>
+        </div>
+      )}
+
+      <div className="space-y-2.5">
+        {shown.map((r, i) => {
+          const tags = r.comment_text.split(/\s*[•،,]\s*/).map((x) => x.trim()).filter(Boolean);
+          const short = tags.length > 1 && tags.every((x) => x.length <= 24);
+          return (
+            <button
+              key={r.id}
+              type="button"
+              onClick={onOpen}
+              style={{ animationDelay: `${i * 70}ms` }}
+              className="group w-full text-right p-3.5 rounded-xl border border-border bg-white hover:border-primary/40 hover:shadow-md hover:-translate-y-0.5 transition duration-200 cursor-pointer animate-in fade-in slide-in-from-bottom-1 fill-mode-both"
+            >
+              <div className="flex items-start gap-3">
+                <span className={`shrink-0 w-9 h-9 rounded-full ${REVIEW_AVATAR_COLORS[[...r.tourist_name].reduce((h, ch) => h + ch.charCodeAt(0), 0) % REVIEW_AVATAR_COLORS.length]} text-white font-black text-sm flex items-center justify-center shadow-sm`}>
+                  {r.tourist_name.trim().charAt(0) || "س"}
+                </span>
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-black text-foreground text-xs truncate">{r.tourist_name}</span>
+                    <ReviewStars value={r.stars_rating} />
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
+                    <span className="truncate">عن {r.target_type}: <span className="text-primary group-hover:underline">{r.target_name}</span></span>
+                    {reviewAgo(r.created_at) && <span className="shrink-0">· {reviewAgo(r.created_at)}</span>}
+                  </div>
+                  {r.comment_text.trim() && (short ? (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {tags.map((tag) => (
+                        <span key={tag} className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-black">{tag}</span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2 pt-0.5">“{r.comment_text}”</p>
+                  ))}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {filtered.length > 3 && (
+        <button
+          type="button"
+          onClick={() => setExpanded((x) => !x)}
+          className="w-full py-2 rounded-xl border border-dashed border-border text-xs font-black text-muted-foreground hover:text-primary hover:border-primary/40 transition cursor-pointer"
+        >
+          {expanded ? "عرض أقل" : `عرض المزيد (${Math.min(filtered.length, 6) - 3})`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// a row of GET /reviews (trip reviews: target_type daily | weekly)
+function mapReviewRow(r: any): ItemReview {
+  return {
+    id: String(r.review_id),
+    target_type: r.target_type === "weekly" ? "رحلة متعددة الأيام" : "رحلة يومية",
+    target_name: String(r.target_name || r.target_id || ""),
+    tourist_name: String(r.tourist_name || "سائح"),
+    stars_rating: Number(r.stars_rating) || 0,
+    comment_text: String(r.comment_text || ""),
+    created_at: String(r.created_at || ""),
+  };
+}
+
 type ItemReview = { id: string; target_type: "رحلة يومية" | "رحلة متعددة الأيام" | "فندق" | "مطعم/مقهى" | "مرشد سياحي" | "شركة نقل"; target_name: string; tourist_name: string; stars_rating: number; comment_text: string; created_at: string };
 type SupportTicket = { id: string; user_name: string; user_role: "سائح" | "مرشد" | "سائق" | "شركة نقل"; subject: string; message: string; status: "جديد" | "تم الرد" | "مغلق"; reply?: string; created_at: string };
 type ChatMessage = { id: string; from: "user" | "bot" | "admin"; text: string; time: string };
@@ -1097,7 +1249,7 @@ function AdminDashboard() {
 
   // Transport directory, hotels and restaurants are read from DelniDB through Laravel only
   const reloadDirectory = async () => {
-    const [comp, veh, drv, hotelRows, restaurantRows, guideRows, touristRows, placeRows] = await Promise.all([
+    const [comp, veh, drv, hotelRows, restaurantRows, guideRows, touristRows, placeRows, reviewRows] = await Promise.all([
       laravelRequest<any[]>("GET", "/transport/companies"),
       laravelRequest<any[]>("GET", "/transport/vehicles"),
       laravelRequest<any[]>("GET", "/transport/drivers"),
@@ -1106,8 +1258,11 @@ function AdminDashboard() {
       laravelRequest<any[]>("GET", "/guides"),
       laravelRequest<any[]>("GET", "/tourists"),
       apiGetPlaces(),
+      // tourists' trip reviews, newest first (the overview card «أحدث التقييمات» and the reviews section)
+      laravelRequest<any[]>("GET", "/reviews"),
     ]);
     if (comp.ok && Array.isArray(comp.data)) setCompanies(comp.data.map(mapCompanyRow));
+    if (reviewRows.ok && Array.isArray(reviewRows.data)) setReviews(reviewRows.data.map(mapReviewRow));
     if (veh.ok && Array.isArray(veh.data)) setVehicles(veh.data.map(mapVehicleRow));
     if (drv.ok && Array.isArray(drv.data)) setDrivers(drv.data.map(mapDriverRow));
     // these helpers answer [] when the server could not be reached: an empty answer does not wipe what is shown
@@ -1481,8 +1636,20 @@ function AdminDashboard() {
     window.addEventListener("dalni_chat_sync", handleChatSync);
     window.addEventListener("storage", handleStorageSync);
     // Conversations are stored in DelniDB (support_messages): load them and keep them fresh
-    pullAdminSessions();
-    const chatPoll = window.setInterval(() => pullAdminSessions(), 10000);
+    // Only while the tab is in view, and never a second request before the first came back: the local server answers
+    // one request at a time, and hidden tabs or piled-up polls kept it busy so that saves timed out
+    let chatBusy = false;
+    const pullChats = async () => {
+      if (chatBusy || document.visibilityState !== "visible") return;
+      chatBusy = true;
+      try {
+        await pullAdminSessions();
+      } finally {
+        chatBusy = false;
+      }
+    };
+    pullChats();
+    const chatPoll = window.setInterval(pullChats, 10000);
 
     return () => {
       window.clearInterval(chatPoll);
@@ -1660,13 +1827,13 @@ function AdminDashboard() {
   // "#" column = registration order (first registered = 1), fixed per record whatever the search, filter or sort
   // Same order as the guides table's default "newest first" (undated guides last, by licence number), so the numbers run neatly
   const guideNo = useMemo(() => registrationRank(guides, (g) => (g as any).created_at, (g) => String(g.license_number), (a, b) => String(a.license_number).localeCompare(String(b.license_number))), [guides]);
-  const dailyTripNo = useMemo(() => registrationRank(dailyTrips, (d) => dateFromId(d.id), (d) => String(d.id)), [dailyTrips]);
-  const weeklyTripNo = useMemo(() => registrationRank(weeklyTrips, (w) => dateFromId(w.id), (w) => String(w.id)), [weeklyTrips]);
+  const dailyTripNo = useMemo(() => registrationRank(dailyTrips, (d) => (d as any).created_at || dateFromId(d.id), (d) => String(d.id)), [dailyTrips]);
+  const weeklyTripNo = useMemo(() => registrationRank(weeklyTrips, (w) => (w as any).created_at || dateFromId(w.id), (w) => String(w.id)), [weeklyTrips]);
   const privateTripNo = useMemo(() => registrationRank(privateTrips, (pt) => (pt as any).created_at, (pt) => String(pt.private_trip_id)), [privateTrips]);
   const reviewNo = useMemo(() => registrationRank(reviews, (r) => r.created_at, (r) => String(r.id)), [reviews]);
-  const vehicleNo = useMemo(() => registrationRank(vehicles, (v) => dateFromId((v as any).vehicle_image || (v as any).photo || ""), (v) => String(v.plate_number)), [vehicles]);
+  const vehicleNo = useMemo(() => registrationRank(vehicles, (v) => (v as any).created_at || dateFromId((v as any).vehicle_image || (v as any).photo || ""), (v) => String(v.plate_number)), [vehicles]);
   const touristNo = useMemo(() => registrationRank(tourists, (t) => t.created_at, (t) => String(t.tourist_id)), [tourists]);
-  const companyNo = useMemo(() => registrationRank(companies, (c) => (c as any).contract_start_date, (c) => String(c.contract_number)), [companies]);
+  const companyNo = useMemo(() => registrationRank(companies, (c) => (c as any).created_at || (c as any).contract_start_date, (c) => String(c.contract_number)), [companies]);
   const dailyNo = useMemo(() => registrationRank(dailyBookings, (b) => b.booking_date, (b) => String(b.booking_daily_id)), [dailyBookings]);
   const weeklyNo = useMemo(() => registrationRank(weeklyBookings, (b) => b.booking_date, (b) => String(b.booking_weekly_id)), [weeklyBookings]);
   const bkFiltersOn = !!bkTrip || bkPay !== "all" || bkAttend !== "all" || bkStatus !== "all" || !!bkQuery.trim();
@@ -1960,18 +2127,11 @@ function AdminDashboard() {
                 </div>
               )}
             </SectionCard>
-            <SectionCard title="أحدث التقييمات الواردة من السياح">
-              <div className="space-y-3">
-                {reviews.slice(0, 3).map((r) => (
-                  <div key={r.id} className="p-3.5 rounded-xl border border-border bg-white space-y-1">
-                    <div className="flex justify-between items-center">
-                      <span className="font-black text-foreground text-xs">{r.tourist_name} عن {r.target_type}: <span className="text-primary">{r.target_name}</span></span>
-                      <span className="text-gold-foreground text-xs font-bold">{"★".repeat(r.stars_rating)} ({r.stars_rating}/5)</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">" {r.comment_text} "</p>
-                  </div>
-                ))}
-              </div>
+            <SectionCard
+              title="أحدث التقييمات الواردة من السياح"
+              action={reviews.length > 0 ? <button onClick={() => setActive("reviews")} className="text-primary text-sm font-black hover:underline cursor-pointer">عرض الكل ({reviews.length})</button> : undefined}
+            >
+              <OverviewReviews reviews={reviews} onOpen={() => setActive("reviews")} />
             </SectionCard>
           </div>
           <div className="space-y-6">
@@ -2207,6 +2367,7 @@ function AdminDashboard() {
       {/* COMPANIES TAB */}
       {active === "companies" && (
         <SectionCard title="إدارة شركات النقل السياحي المتعاقد معها بالمنصة" action={<button onClick={() => setShowAddCompany(true)} className="px-4 py-2 bg-gradient-sea text-white rounded-xl text-xs font-black">+ إضافة شركة جديدة</button>}>
+          <ChipFiltered items={companies} groups={COMPANY_CHIPS}>{(shownCompanies) => (
           <div className="overflow-x-auto text-right">
             <table className="w-full text-sm">
               <thead><tr className="text-right text-xs text-muted-foreground border-b border-border">
@@ -2220,7 +2381,7 @@ function AdminDashboard() {
                 <th className="pb-3 font-bold">إجراءات</th>
               </tr></thead>
               <tbody className="divide-y divide-border">
-                {newestFirst(companies, companyNo, (c) => String(c.contract_number)).map((c) => (
+                {newestFirst(shownCompanies, companyNo, (c) => String(c.contract_number)).map((c) => (
                   <tr
                     key={c.id || c.contract_number}
                     data-row-no={companyNo.get(String(c.contract_number))}
@@ -2259,6 +2420,7 @@ function AdminDashboard() {
               </tbody>
             </table>
           </div>
+          )}</ChipFiltered>
         </SectionCard>
       )}
 
@@ -2266,16 +2428,23 @@ function AdminDashboard() {
       {active === "drivers" && (
         <SectionCard title="السائقون المسجلون في المنصة عبر الشركات">
           <DriverListToolbar drivers={drivers} search={driverSearch} onSearch={setDriverSearch} />
+          <ChipFiltered
+            items={filterDrivers(drivers, driverSearch)}
+            groups={[
+              { key: "company", label: "الشركة", of: (d: Driver) => companies.find((c) => String(c.contract_number) === String(d.contract_number))?.name || (companies.find((c) => String(c.contract_number) === String(d.contract_number)) as any)?.company_name || String(d.contract_number || "") },
+              { key: "status", label: "الحالة", of: (d: Driver) => d.account_status || "" },
+            ]}
+          >{(shownDrivers) => (
           <div className="overflow-x-auto text-right">
             <table className="w-full text-sm">
               <thead><tr className="text-right text-xs text-muted-foreground border-b border-border">
                 <th className="pb-3 font-bold">اسم السائق</th><th className="pb-3 font-bold">رقم الرخصة</th><th className="pb-3 font-bold">صلاحية الرخصة</th><th className="pb-3 font-bold">الهاتف</th><th className="pb-3 font-bold">شركة النقل</th><th className="pb-3 font-bold">المركبة</th><th className="pb-3 font-bold">الحالة</th><th className="pb-3 font-bold">الإجراءات</th>
               </tr></thead>
               <tbody className="divide-y divide-border">
-                {filterDrivers(drivers, driverSearch).length === 0 && (
+                {shownDrivers.length === 0 && (
                   <tr><td colSpan={8} className="py-8 text-center text-xs font-bold text-slate-400">{driverSearch ? "لا يوجد سائق يطابق البحث." : "لا يوجد سائقون مسجلون."}</td></tr>
                 )}
-                {filterDrivers(drivers, driverSearch).map((d) => (
+                {shownDrivers.map((d) => (
                   <tr
                     key={d.driver_license_number}
                     id={`admin-driver-row-${d.driver_license_number}`}
@@ -2297,6 +2466,7 @@ function AdminDashboard() {
               </tbody>
             </table>
           </div>
+          )}</ChipFiltered>
         </SectionCard>
       )}
 
@@ -2343,7 +2513,7 @@ function AdminDashboard() {
                       <button
                         type="button"
                         onClick={() => { setGuideSort((v) => (v === "newest" ? 0 : v === 3 ? "newest" : ((v + 1) as 1 | 2 | 3))); setGuidePage(1); }}
-                        title={`الترتيب الآن: ${guideSort === "newest" ? "الأحدث تسجيلاً أولاً" : GUIDE_STATUS_ORDERS[guideSort].label} — اضغط للترتيب التالي`}
+                        title={`الترتيب الآن: ${guideSort === "newest" ? "بترتيب التسجيل (الأحدث آخراً)" : GUIDE_STATUS_ORDERS[guideSort].label} — اضغط للترتيب التالي`}
                         className={`inline-flex items-center gap-1 font-bold cursor-pointer rounded-md px-1.5 py-0.5 -mx-1.5 transition hover:bg-primary/10 hover:text-primary ${guideSort !== "newest" ? "text-primary" : ""}`}
                       >
                         حالة الحساب
@@ -2479,7 +2649,7 @@ function AdminDashboard() {
               </table>
               <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-xs font-bold text-muted-foreground">
                 <span>
-                  الترتيب: {guideSort === "newest" ? "الأحدث تسجيلاً أولاً" : GUIDE_STATUS_ORDERS[guideSort].label} — عرض {guidesFrom + 1}–{Math.min(guidesFrom + GUIDES_PER_PAGE, sortedGuides.length)} من {sortedGuides.length}
+                  الترتيب: {guideSort === "newest" ? "بترتيب التسجيل (الأحدث آخراً)" : GUIDE_STATUS_ORDERS[guideSort].label} — عرض {guidesFrom + 1}–{Math.min(guidesFrom + GUIDES_PER_PAGE, sortedGuides.length)} من {sortedGuides.length}
                 </span>
                 {guidePages > 1 && (
                   <nav aria-label="صفحات جدول المرشدين" className="flex items-center gap-1">
@@ -2835,8 +3005,16 @@ function AdminDashboard() {
         <div className="space-y-6 text-right">
           {/* All Platform Vehicles Overview */}
           <SectionCard title="أسطول المركبات المتاحة بالمنصة (من كل الشركات المشتركة)">
+            <ChipFiltered
+              items={vehicles}
+              groups={[
+                { key: "category", label: "الفئة", of: (v: any) => v.category || "" },
+                { key: "company", label: "الشركة", of: (v: any) => companies.find((c) => String(c.contract_number) === String(v.contract_number))?.name || v.company_name || String(v.contract_number || "") },
+                { key: "status", label: "الحالة", of: (v: any) => v.vehicle_status || "" },
+              ]}
+            >{(shownVehicles) => (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-right">
-              {newestFirst(vehicles, vehicleNo, (v) => String(v.plate_number)).map((v) => (
+              {newestFirst(shownVehicles, vehicleNo, (v) => String(v.plate_number)).map((v) => (
                 <div key={v.plate_number} className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-2">
                   <div className="flex justify-between items-start">
                     <div className="flex items-start gap-2">
@@ -2874,6 +3052,7 @@ function AdminDashboard() {
                 </div>
               ))}
             </div>
+            )}</ChipFiltered>
           </SectionCard>
         </div>
       )}
@@ -3271,7 +3450,8 @@ function AdminDashboard() {
                 لا توجد طلبات رحلات خاصة VIP حالياً. الطلبات المقدمة من السياح ستظهر هنا لمراجعتها وجدولتها.
               </div>
             ) : (
-              newestFirst(privateTrips, privateTripNo, (pt) => String(pt.private_trip_id)).map((pt) => {
+              <ChipFiltered items={privateTrips} groups={PRIVATE_TRIP_CHIPS}>{(shownPrivate) => (<div className="space-y-4">{
+              newestFirst(shownPrivate, privateTripNo, (pt) => String(pt.private_trip_id)).map((pt) => {
                 let parsedSteps: ItineraryStepItem[] | null = null;
                 if (pt.admin_itinerary_plan) {
                   try {
@@ -3519,6 +3699,7 @@ function AdminDashboard() {
                   </div>
                 );
               })
+              }</div>)}</ChipFiltered>
             )}
           </div>
         </SectionCard>
@@ -3579,6 +3760,7 @@ function AdminDashboard() {
           >
             <CompactEntityList
               items={hotels}
+              filters={HOTEL_CHIPS}
               focusKey={focusId}
               emptyText="لا توجد أماكن إقامة مسجلة بعد"
               summary={(h) => ({
@@ -3589,7 +3771,7 @@ function AdminDashboard() {
                 icon: <Building2 className="w-5 h-5 text-[#00736F]" aria-hidden="true" />,
                 suspended: h.partnership_status === "موقوف",
                 contractEnd: h.contract_end_date,
-                registeredAt: h.contract_start_date,
+                registeredAt: h.created_at || h.contract_start_date,
               })}
               details={(h) => (
                 <FacilityDetails
@@ -3617,6 +3799,7 @@ function AdminDashboard() {
           <SectionCard title="دليل المطاعم والمقاهي (نبذة وساعات عمل وخرائط وحتى 5 صور)" action={<button onClick={() => setShowAddRestaurant(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة مطعم/مقهى بالدليل</button>}>
             <CompactEntityList
               items={restaurants}
+              filters={RESTAURANT_CHIPS}
               focusKey={focusId}
               emptyText="لا توجد مطاعم أو مقاهٍ مسجلة بعد"
               summary={(r) => ({
@@ -3627,7 +3810,7 @@ function AdminDashboard() {
                 icon: <AppIcon name="food" />,
                 suspended: r.partnership_status === "موقوف",
                 contractEnd: r.contract_end_date,
-                registeredAt: r.contract_start_date,
+                registeredAt: r.created_at || r.contract_start_date,
               })}
               details={(r) => (
                 <FacilityDetails
@@ -3655,6 +3838,7 @@ function AdminDashboard() {
           <SectionCard title="المعالم والوجهات السياحية المعتمدة (برقم البلدية ID + خريطة Google Maps)" action={<button onClick={() => setShowAddAttraction(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة وتوثيق معلم</button>}>
             <CompactEntityList
               items={attractions}
+              filters={LANDMARK_CHIPS}
               emptyText="لا توجد معالم سياحية مسجلة بعد"
               summary={(a) => ({
                 key: a.id,
@@ -3662,7 +3846,7 @@ function AdminDashboard() {
                 sub: [a.city, a.category].filter(Boolean).join(" · "),
                 image: a.place_image || (a as any).photo,
                 icon: <AppIcon name="landmark" />,
-                registeredAt: (a as any).created_at || dateFromId(a.id),
+                registeredAt: a.created_at || dateFromId(a.id),
               })}
               details={(a) => {
                 const munId = a.place_id || a.municipality_code || a.id;
@@ -4529,6 +4713,30 @@ function normSearch(v: string): string {
     .trim();
 }
 
+/* Classification chips of the admin lists (components/ChipFilters.tsx) */
+const PROPERTY_TYPE_AR: Record<string, string> = { hotel: "فندق", resort: "منتجع سياحي", apartment: "شقق فندقية", heritage: "مخيم صحراوي" };
+const activeOrStopped = (status?: string) => (status === "موقوف" || status === "موقوفة" ? "موقوف" : "نشط");
+const HOTEL_CHIPS: ChipGroup<Hotel>[] = [
+  { key: "type", label: "النوع", of: (h) => PROPERTY_TYPE_AR[h.property_type || "hotel"] || String(h.property_type), known: Object.values(PROPERTY_TYPE_AR) },
+  { key: "city", label: "المدينة", of: (h) => h.city },
+  { key: "stars", label: "التصنيف", of: (h) => (h.stars ? `${h.stars} نجوم` : ""), known: ["5 نجوم", "4 نجوم", "3 نجوم", "2 نجوم", "1 نجوم"] },
+  { key: "status", label: "الحالة", of: (h) => activeOrStopped(h.partnership_status), known: ["نشط", "موقوف"] },
+];
+const RESTAURANT_CHIPS: ChipGroup<Restaurant>[] = [
+  { key: "type", label: "النوع", of: (r) => r.type },
+  { key: "city", label: "المدينة", of: (r) => r.city },
+  { key: "status", label: "الحالة", of: (r) => activeOrStopped(r.partnership_status), known: ["نشط", "موقوف"] },
+];
+const LANDMARK_CHIPS: ChipGroup<Attraction>[] = [
+  { key: "category", label: "التصنيف", of: (a) => a.category || "مدينة سياحية" },
+  { key: "region", label: "المنطقة", of: (a) => (a as any).region },
+];
+const COMPANY_CHIPS: ChipGroup<any>[] = [
+  { key: "city", label: "المدينة", of: (c) => c.city || "طرابلس" },
+  { key: "status", label: "الحالة", of: (c) => ((c.verification_status || c.status) === "موقوفة" ? "موقوفة" : "نشطة"), known: ["نشطة", "موقوفة"] },
+];
+const PRIVATE_TRIP_CHIPS: ChipGroup<any>[] = [{ key: "status", label: "حالة الطلب", of: (pt) => pt.status_order }];
+
 function CompactEntityList<T>({
   items: rawItems,
   summary,
@@ -4537,8 +4745,11 @@ function CompactEntityList<T>({
   limit = 2,
   focusKey = "",
   searchPlaceholder = "ابحث بالاسم أو المدينة أو الرقم…",
+  filters,
 }: {
   items: T[];
+  /** Classification chips above the list (type, city, status ...) */
+  filters?: ChipGroup<T>[];
   summary: (item: T) => { key: string; name: string; sub: string; image?: string; icon: ReactNode; suspended?: boolean; contractEnd?: string | null; registeredAt?: string | null };
   details: (item: T) => ReactNode;
   emptyText: string;
@@ -4547,17 +4758,52 @@ function CompactEntityList<T>({
   focusKey?: string;
   searchPlaceholder?: string;
 }) {
+  if (filters && filters.length > 0) {
+    return (
+      <ChipFiltered items={rawItems} groups={filters}>
+        {(shown) => (
+          <CompactEntityRows items={shown} allItems={rawItems} summary={summary} details={details} emptyText={rawItems.length ? "لا يوجد ما يطابق التصنيف المختار" : emptyText} limit={limit} focusKey={focusKey} searchPlaceholder={searchPlaceholder} showStatus={false} />
+        )}
+      </ChipFiltered>
+    );
+  }
+  return <CompactEntityRows items={rawItems} allItems={rawItems} summary={summary} details={details} emptyText={emptyText} limit={limit} focusKey={focusKey} searchPlaceholder={searchPlaceholder} showStatus />;
+}
+
+function CompactEntityRows<T>({
+  items: rawItems,
+  allItems,
+  summary,
+  details,
+  emptyText,
+  limit,
+  focusKey,
+  searchPlaceholder,
+  showStatus,
+}: {
+  items: T[];
+  /** The whole list: the "#" numbers follow it, so they stay the same while a classification is picked */
+  allItems: T[];
+  searchPlaceholder: string;
+  /** Own status chips, only when the list has no classification chips (those already have a status group) */
+  showStatus: boolean;
+  summary: (item: T) => { key: string; name: string; sub: string; image?: string; icon: ReactNode; suspended?: boolean; contractEnd?: string | null; registeredAt?: string | null };
+  details: (item: T) => ReactNode;
+  emptyText: string;
+  limit: number;
+  focusKey: string;
+}) {
   const [showAll, setShowAll] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"all" | "active" | "stopped" | "contract">("all");
   // "#" of each item in registration order (first registered = 1), like the tables
-  const rowNo = registrationRank(rawItems, (item) => summary(item).registeredAt, (item) => String(summary(item).key));
+  const rowNo = registrationRank(allItems, (item) => summary(item).registeredAt, (item) => String(summary(item).key));
   const sorted = newestFirst(rawItems, rowNo, (item) => String(summary(item).key));
   // Search by name, the line under it (city, type…) and the record number; Arabic letter forms are matched loosely
   const q = normSearch(query);
-  const hasStatus = sorted.some((item) => summary(item).suspended !== undefined);
-  const hasContract = sorted.some((item) => summary(item).contractEnd !== undefined);
+  const hasStatus = showStatus && sorted.some((item) => summary(item).suspended !== undefined);
+  const hasContract = showStatus && sorted.some((item) => summary(item).contractEnd !== undefined);
   const statusOf = (item: T) => {
     const s = summary(item);
     const c = s.contractEnd !== undefined ? licenceState(s.contractEnd) : null;
@@ -4587,9 +4833,8 @@ function CompactEntityList<T>({
   }, [focusKey, focusIndex >= 0]);
   useScrollToRow(focusIndex >= 0 ? `entity-row-${focusKey}` : "", focusIndex >= 0, items.length);
 
-  if (sorted.length === 0) {
-    return <div className="p-6 text-center text-xs font-bold text-muted-foreground rounded-2xl border border-dashed border-border">{emptyText}</div>;
-  }
+  const emptyBox = <div className="p-6 text-center text-xs font-bold text-muted-foreground rounded-2xl border border-dashed border-border">{emptyText}</div>;
+  if (allItems.length === 0) return emptyBox;
   // While searching every match is shown
   const visible = showAll || filtering ? items : items.slice(0, limit);
   const chips: { id: typeof status; label: string; n: number; show: boolean }[] = [
@@ -4600,7 +4845,7 @@ function CompactEntityList<T>({
   ];
   return (
     <div className="space-y-2.5">
-      {sorted.length > limit && (
+      {allItems.length > limit && (
         <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
           <label className="relative flex-1 min-w-0">
             <span className="sr-only">{searchPlaceholder}</span>
@@ -4631,6 +4876,7 @@ function CompactEntityList<T>({
           )}
         </div>
       )}
+      {!filtering && sorted.length === 0 && emptyBox}
       {filtering && (
         <p className="text-[11px] font-bold text-slate-500" role="status">
           {items.length === 0 ? "لا توجد نتائج مطابقة." : `${items.length} ${items.length === 1 ? "نتيجة" : "نتائج"} من ${sorted.length}`}

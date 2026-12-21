@@ -248,14 +248,19 @@ export type LaravelResult<T = any> = { ok: true; data?: T; body?: any } | { ok: 
 
 const LARAVEL_UNREACHABLE_ERROR =
   "تعذر الاتصال بخادم المنصة Laravel (المنفذ 8000). تأكد من تشغيله ثم أعد المحاولة.";
+const LARAVEL_SAVE_TIMEOUT_ERROR =
+  "الخادم لم يرد خلال دقيقة. قد يكون الحفظ تم: حدّث الصفحة وتأكد من البيانات قبل إعادة المحاولة.";
 
 /**
  * Calls the Laravel API, which is the only layer that writes to DelniDB; the result says whether it was really stored.
  */
-// timeoutMs: 15 s for platform data; longer only for slow calls such as the AI assistant
+// timeoutMs: 15 s for reading data and 60 s for saves (PHP's own limit): the local server answers one request at a
+// time and SQL Server is slow after the machine has been busy, so a save may wait behind other requests; cutting it
+// off at 15 s left the form open with no message while the server went on and saved it.
 // baseUrl: another Laravel server for the same API (the AI assistant's own server)
-export async function laravelRequest<T = any>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload?: any, timeoutMs = 15000, baseUrl = LARAVEL_API_URL): Promise<LaravelResult<T>> {
+export async function laravelRequest<T = any>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload?: any, timeoutMs?: number, baseUrl = LARAVEL_API_URL): Promise<LaravelResult<T>> {
   if (typeof window === "undefined") return { ok: false, error: LARAVEL_UNREACHABLE_ERROR };
+  if (timeoutMs === undefined) timeoutMs = method === "GET" ? 15000 : 60000;
   // Reading data: when the server could not be reached (busy for a moment, or restarting), try again twice
   // before giving up, so a page keeps its data instead of showing empty lists and zeros.
   // Writes are sent once, so nothing is ever saved twice.
@@ -271,7 +276,49 @@ export async function laravelRequest<T = any>(method: "GET" | "POST" | "PUT" | "
   return laravelRequestOnce<T>(method, path, payload, timeoutMs, baseUrl);
 }
 
+/*
+ * At most MAX_IN_FLIGHT requests are sent to the server at a time; the others wait here, and their time limit starts
+ * only when they are sent. The local PHP server answers one request at a time: when a dashboard sent its 30 requests
+ * at once, they all waited in the browser with their 15 s already running, timed out together (empty lists, zeros) and
+ * the server still worked through every abandoned one. Saves go ahead of the reads that are waiting.
+ */
+const MAX_IN_FLIGHT = 4;
+let inFlight = 0;
+const waiting: Array<{ write: boolean; start: () => void }> = [];
+
+function takeSlot(write: boolean): Promise<void> {
+  if (inFlight < MAX_IN_FLIGHT) {
+    inFlight++;
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    const entry = { write, start: () => { inFlight++; resolve(); } };
+    if (write) {
+      const firstRead = waiting.findIndex((w) => !w.write);
+      if (firstRead === -1) waiting.push(entry);
+      else waiting.splice(firstRead, 0, entry);
+    } else {
+      waiting.push(entry);
+    }
+  });
+}
+
+function releaseSlot(): void {
+  inFlight--;
+  const next = waiting.shift();
+  if (next) next.start();
+}
+
 async function laravelRequestOnce<T = any>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload: any, timeoutMs: number, baseUrl: string): Promise<LaravelResult<T>> {
+  await takeSlot(method !== "GET");
+  try {
+    return await sendLaravelRequest<T>(method, path, payload, timeoutMs, baseUrl);
+  } finally {
+    releaseSlot();
+  }
+}
+
+async function sendLaravelRequest<T = any>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload: any, timeoutMs: number, baseUrl: string): Promise<LaravelResult<T>> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -285,7 +332,12 @@ async function laravelRequestOnce<T = any>(method: "GET" | "POST" | "PUT" | "DEL
     const body = await res.json().catch(() => null);
     return { ok: true, data: body?.data, body };
   } catch {
-    return { ok: false, error: LARAVEL_UNREACHABLE_ERROR };
+    if (method === "GET") return { ok: false, error: LARAVEL_UNREACHABLE_ERROR };
+    // A save that got no answer: the form shows the error at its top, which may be scrolled out of view,
+    // so it is also shown as a message on the page (loaded on demand: PlatformAlert -> i18n -> autoTranslate imports this file)
+    const error = controller.signal.aborted ? LARAVEL_SAVE_TIMEOUT_ERROR : LARAVEL_UNREACHABLE_ERROR;
+    import("@/components/PlatformAlert").then((m) => m.platformNotify(error, "error")).catch(() => {});
+    return { ok: false, error };
   } finally {
     clearTimeout(timeoutId);
   }
@@ -651,7 +703,8 @@ export async function apiLogin(params: {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ role, login: cleanLogin, password: rawPassword }),
-      signal: AbortSignal.timeout(8000),
+      // the first request after the machine was busy can take a while (see laravelRequest)
+      signal: AbortSignal.timeout(30000),
     });
     const data = await res.json().catch(() => null);
     if (res.ok && data?.status === "success" && data.token) {

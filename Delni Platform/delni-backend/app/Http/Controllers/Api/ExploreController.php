@@ -29,7 +29,7 @@ class ExploreController extends Controller
     public function beaches(Request $request): JsonResponse
     {
         $all = $request->boolean('all') && Actor::isAdmin();
-        $rows = DB::table('beaches')->when(!$all, fn ($q) => $q->where('status', 'نشط'))->orderBy('beach_name')->get();
+        $rows = DB::table('beaches')->when(!$all, fn ($q) => $q->where('status', 'نشط'))->orderBy('created_at')->orderBy('beach_id')->get();
         $photos = PhotoSlots::load('beach', $rows->pluck('beach_id'));
         $features = DB::table('beach_features')->whereIn('beach_id', $rows->pluck('beach_id'))->get()->groupBy('beach_id');
         return $this->listResponse($rows->map(fn ($b) => $this->withPhotos((array) $b, 'beach', $photos[$b->beach_id] ?? []) + [
@@ -102,7 +102,7 @@ class ExploreController extends Controller
         $all = $request->boolean('all') && Actor::isAdmin();
         $rows = DB::table('handicrafts as h')->join('places_tourist as p', 'p.place_id', '=', 'h.place_id')
             ->when(!$all, fn ($q) => $q->where('h.status', 'نشط'))
-            ->orderBy('h.craft_name')
+            ->orderBy('h.created_at')->orderBy('h.craft_id')
             ->get(['h.*', 'p.city as place_city', 'p.region as place_region', 'p.category as place_category']);
         $photos = PhotoSlots::load('craft', $rows->pluck('craft_id'));
         // Materials live one per row in handicraft_materials; the pages read them as a list and as one line

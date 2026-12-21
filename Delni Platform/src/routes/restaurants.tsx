@@ -911,11 +911,12 @@ function RestaurantsPage() {
     let list = near.items;
     if (onlyNearMe && origin) list = list.filter((r) => (near.distances.get(String(r.id))?.km ?? Infinity) <= NEAR_ME_KM);
     if (sortBy === "near" && origin) return list; // already nearest first
-    // Restaurants are not rated on the platform: the order is by discount or by name
+    // Restaurants are not rated on the platform: the order is by discount, by name, or the order they were added
     const byName = (x: Restaurant, y: Restaurant) => x.name.localeCompare(y.name, isAr ? "ar" : "en");
     const sorted = [...list];
-    if (sortBy === "discount") sorted.sort((x, y) => (y.discountPct ?? 0) - (x.discountPct ?? 0) || byName(x, y));
-    else sorted.sort(byName);
+    if (sortBy === "discount") sorted.sort((x, y) => (y.discountPct ?? 0) - (x.discountPct ?? 0));
+    else if (sortBy === "name") sorted.sort(byName);
+    // "nearest" before the position is known: the order they were added (the server sends the newest last)
     return sorted;
   }, [near, onlyNearMe, origin, sortBy, isAr]);
 

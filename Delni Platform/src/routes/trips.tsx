@@ -178,6 +178,14 @@ function tripVehicleFromRow(t: any) {
   };
 }
 
+export type FeaturedReview = { name: string; stars: number; text: string };
+
+function featuredReviewFromRow(t: any): FeaturedReview | undefined {
+  const r = t?.featured_review;
+  if (!r || !String(r.comment_text || "").trim()) return undefined;
+  return { name: String(r.tourist_name || "سائح"), stars: Number(r.stars_rating) || 0, text: String(r.comment_text).trim() };
+}
+
 export type DailyTrip = {
   id: string;
   type: "daily";
@@ -234,6 +242,8 @@ export type DailyTrip = {
   price: number;
   rating: number;
   reviews: number;
+  /** One tourist's comment quoted on the card (best-rated, newest among equals) */
+  featuredReview?: FeaturedReview;
 };
 
 export type WeeklyTrip = {
@@ -292,6 +302,8 @@ export type WeeklyTrip = {
   routeCities?: string[];
   rating: number;
   reviews: number;
+  /** One tourist's comment quoted on the card (best-rated, newest among equals) */
+  featuredReview?: FeaturedReview;
 };
 
 export type PrivateTemplate = {
@@ -2081,6 +2093,7 @@ function TripsPage() {
             price: Number(t.price_per_seat) || 120,
             rating: Number(t.rating_avg) || 0,
             reviews: Number(t.reviews_count) || 0,
+            featuredReview: featuredReviewFromRow(t),
           };
         });
 
@@ -2131,6 +2144,7 @@ function TripsPage() {
             routeCities: readRouteCities(t.route_cities),
             rating: Number(t.rating_avg) || 0,
             reviews: Number(t.reviews_count) || 0,
+            featuredReview: featuredReviewFromRow(t),
           };
         });
 
@@ -3261,6 +3275,34 @@ function TripCard({
         <h3 className="font-black text-white text-lg sm:text-xl leading-snug drop-shadow-md group-hover:text-amber-300 transition-colors mb-3">
           {t.title}
         </h3>
+
+        {/* Rating + one tourist's comment, quoted under the title */}
+        {"rating" in t && t.reviews > 0 && (
+          <div className="flex items-center gap-1.5 -mt-2 mb-2 text-[11px] font-black">
+            <span className="flex items-center gap-0.5" aria-hidden="true">
+              {[1, 2, 3, 4, 5].map((s) => (
+                <span key={s} className={`w-2.5 h-2.5 rounded-full ${s <= Math.round(t.rating) ? "bg-emerald-400" : "bg-white/30"}`} />
+              ))}
+            </span>
+            <span className="text-white">{t.rating.toFixed(1)}</span>
+            <span className="text-white/70">({t.reviews} {isAr ? "تقييم" : t.reviews === 1 ? "review" : "reviews"})</span>
+          </div>
+        )}
+        {"featuredReview" in t && t.featuredReview && (
+          <div className="mb-3 rounded-2xl bg-black/35 backdrop-blur-md border border-white/15 px-3 py-2">
+            <div className="flex items-center gap-1.5 mb-1">
+              <span className="w-5 h-5 rounded-full bg-amber-400 text-[#3B2A1A] text-[10px] font-black flex items-center justify-center shrink-0">
+                {t.featuredReview.name.charAt(0)}
+              </span>
+              <span className="text-[11px] text-white/75 font-bold truncate">
+                {isAr ? `بواسطة ${t.featuredReview.name}` : `By ${t.featuredReview.name}`}
+              </span>
+            </div>
+            <p className="text-xs text-white/95 font-semibold leading-relaxed line-clamp-2">
+              “{t.featuredReview.text}”
+            </p>
+          </div>
+        )}
 
         {/* Divider & Bottom Actions */}
         <div className="pt-3 border-t border-white/25 flex items-center justify-between gap-2">

@@ -110,11 +110,8 @@ function MallsPage() {
 
   const near = useMemo(() => orderByDistance(matching, (m) => m.id, (m) => ({ mapsUrl: m.mapsUrl, city: m.city }), origin, false), [matching, origin]);
 
-  // Always nearest first; until the position is known (or if it is refused) the list is alphabetical
-  const list = useMemo(
-    () => (origin ? near.items : [...near.items].sort((a, b) => a.name.localeCompare(b.name, isAr ? "ar" : "en"))),
-    [near, origin, isAr],
-  );
+  // Nearest first once the position is known; until then (or if it is refused) the order they were added, the newest last
+  const list = useMemo(() => (origin ? near.items : matching), [near, origin, matching]);
 
   const activeFilters = [!!query.trim(), city !== "all", onlyOpen, !!service].filter(Boolean).length;
   const clearFilters = () => {
