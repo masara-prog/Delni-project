@@ -10,7 +10,7 @@ import { BadgePercent, Check, ChefHat, Clock, Coins, Link2, MapPin, MessageCircl
 export type RestaurantData = {
   id: string;
   name: string;
-  category?: "seafood" | "traditional" | "fastfood" | "cafe";
+  category?: string;
   type: string;
   city: string;
   address: string;

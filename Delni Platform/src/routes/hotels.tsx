@@ -1,6 +1,6 @@
 import { DiscountWelcome } from "@/components/DiscountWelcome";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BedDouble, Building2, Camera, CarFront, Check, ChevronLeft, ChevronRight, ConciergeBell, CreditCard, Crown, Landmark, Map as MapIcon, MapPin, MessageCircle, Phone, Search, SearchX, ShieldCheck, Sparkles, Star, Sun, Tag, Tent, UtensilsCrossed, Waves, Wifi, Wind, X, ZoomIn } from "lucide-react";
+import { ArrowUpDown, BadgePercent, Loader2, LocateFixed, BedDouble, Building2, Camera, CarFront, Check, ChevronLeft, ChevronRight, ConciergeBell, CreditCard, Crown, Landmark, Map as MapIcon, MapPin, MessageCircle, Phone, Search, SearchX, ShieldCheck, Sparkles, Star, Sun, Tag, Tent, UtensilsCrossed, Waves, Wifi, Wind, X, ZoomIn } from "lucide-react";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Header } from "@/components/Header";
 import { useLanguage } from "@/lib/i18n";
@@ -9,8 +9,10 @@ import { HotelDetailsModal, type HotelData } from "@/components/HotelDetailsModa
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { apiGetHotels } from "@/lib/api";
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { NearbyBar } from "@/components/NearbyBar";
-import { formatDistance, orderByDistance, useNearby } from "@/lib/nearby";
+import { formatDistance, orderByDistance, useNearby, LIBYA_CITIES } from "@/lib/nearby";
+import { HotelCard, SpotlightHotel } from "@/components/HotelCards";
+import { ShelfRow } from "@/components/RestaurantCards";
+import { NearbyPromoAds } from "@/components/NearbyPromoAds";
 
 export const Route = createFileRoute("/hotels")({
   head: () => ({
@@ -46,6 +48,12 @@ type HotelOffer = {
 const HOTEL_OFFERS: HotelOffer[] = [];
 
 function getHotels(): HotelData[] { return []; }
+
+/** The hotel's own photos in their order; one general photo only when it has none */
+function hotelPhotos(item: any): string[] {
+  const list = [1, 2, 3, 4, 5].map((i) => item[`hotel_photo_${i}`] || item.photos?.[i - 1]).filter((x: any) => typeof x === "string" && x.trim());
+  return list.length ? list : ["/assets/ai_hotel.jpg"];
+}
 
 /* ============================================================ */
 /* HOTEL OFFERS SPOTLIGHT (INTERACTIVE 3D STACKED DECK)        */
@@ -859,7 +867,9 @@ function HotelsPage() {
   const isAr = language === "ar";
   const [city, setCity] = useState("all");
   const [stars, setStars] = useState(0);
-  const [propertyType, setPropertyType] = useState<string>("none");
+  const [propertyType, setPropertyType] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<"near" | "stars" | "discount" | "name">("near");
+  const [onlyDiscount, setOnlyDiscount] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedHotel, setSelectedHotel] = useState<HotelData | null>(null);
   const [likedHotels, setLikedHotels] = useState<Record<string, boolean>>({});
@@ -936,13 +946,7 @@ function HotelsPage() {
               amenities: Array.isArray(item.amenities) ? item.amenities : [],
               rating: Number(item.rating_avg) || 0,
               reviewsCount: Number(item.reviews_count) || 0,
-              photos: [
-                item.hotel_photo_1 || item.photos?.[0] || "/assets/ai_hotel.jpg",
-                item.hotel_photo_2 || item.photos?.[1] || "/assets/hotel_resort.jpg",
-                item.hotel_photo_3 || item.photos?.[2] || "/assets/dest-tripoli.jpg",
-                item.hotel_photo_4 || item.photos?.[3] || "/assets/dest-harbor-coast.jpg",
-                item.hotel_photo_5 || item.photos?.[4] || "/assets/dest-ghadames-alleys.jpg",
-              ].filter(Boolean),
+              photos: hotelPhotos(item),
             };
           });
           setDbHotels(mapped);
@@ -979,13 +983,7 @@ function HotelsPage() {
                 amenities: Array.isArray(item.amenities) ? item.amenities : [],
                 rating: Number(item.rating_avg) || 0,
                 reviewsCount: Number(item.reviews_count) || 0,
-                photos: [
-                  item.hotel_photo_1 || item.photos?.[0] || "/assets/ai_hotel.jpg",
-                  item.hotel_photo_2 || item.photos?.[1] || "/assets/hotel_resort.jpg",
-                  item.hotel_photo_3 || item.photos?.[2] || "/assets/dest-tripoli.jpg",
-                  item.hotel_photo_4 || item.photos?.[3] || "/assets/dest-harbor-coast.jpg",
-                  item.hotel_photo_5 || item.photos?.[4] || "/assets/dest-ghadames-alleys.jpg",
-                ].filter(Boolean),
+                photos: hotelPhotos(item),
               };
             });
             setDbHotels(mapped);
@@ -1015,69 +1013,68 @@ function HotelsPage() {
     }
   }, [hotels]);
 
-  // Category cards show how many places of that type are registered (not fixed numbers)
-  const countLabel = (type: string) => {
-    const n = hotels.filter((h) => h.partnership_status !== "موقوف" && h.propertyType === type).length;
-    if (!isAr) return `${n} available`;
-    if (n === 0) return "لا توجد أماكن مسجلة بعد";
-    if (n === 1) return "مكان واحد متاح";
-    if (n === 2) return "مكانان متاحان";
-    return n <= 10 ? `${n} أماكن متاحة` : `${n} مكاناً متاحاً`;
-  };
+  const visible = useMemo(() => hotels.filter((h) => h.partnership_status !== "موقوف"), [hotels]);
 
-  const cities = useMemo(
-    () => [
-      { key: "all", label: language === "ar" ? "جميع المدن والمناطق" : "All Cities" },
-      { key: language === "ar" ? "طرابلس" : "Tripoli", label: language === "ar" ? "طرابلس" : "Tripoli" },
-      { key: language === "ar" ? "بنغازي" : "Benghazi", label: language === "ar" ? "بنغازي" : "Benghazi" },
-      { key: language === "ar" ? "غدامس" : "Ghadames", label: language === "ar" ? "غدامس" : "Ghadames" },
-      { key: language === "ar" ? "أوباري" : "Ubari", label: language === "ar" ? "أوباري" : "Ubari" },
-      { key: language === "ar" ? "شحات" : "Shahhat", label: language === "ar" ? "شحات (الجبل الأخضر)" : "Shahhat (Cyrene)" },
-      { key: language === "ar" ? "الخمس" : "Al-Khoms", label: language === "ar" ? "الخمس (لبدة الكبرى)" : "Al-Khoms (Leptis)" },
-    ],
-    [language],
+  // Only the cities that have stays, with their counts
+  const cities = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const h of visible) if (h.city?.trim()) m.set(h.city.trim(), (m.get(h.city.trim()) ?? 0) + 1);
+    return [...m.entries()].map(([name, count]) => ({ name, count })).sort((x, y) => y.count - x.count || x.name.localeCompare(y.name, "ar"));
+  }, [visible]);
+
+  const typeChips = useMemo(
+    () =>
+      [
+        { id: "all", ar: "الكل", en: "All", img: "/assets/libya/hotel-corinthia-tripoli.jpg" },
+        { id: "hotel", ar: "فنادق", en: "Hotels", img: "/assets/ai_hotel.jpg" },
+        { id: "resort", ar: "منتجعات", en: "Resorts", img: "/assets/hotel_resort.jpg" },
+        { id: "apartment", ar: "شقق فندقية", en: "Apartments", img: "/assets/dest-tripoli.jpg" },
+        { id: "heritage", ar: "مخيمات صحراوية", en: "Desert camps", img: "/assets/dest-ghadames-alleys.jpg" },
+      ]
+        .map((c) => ({ ...c, count: c.id === "all" ? visible.length : visible.filter((h) => h.propertyType === c.id).length }))
+        .filter((c) => c.id === "all" || c.count > 0),
+    [visible],
   );
 
   const matching = useMemo(() => {
-    if (propertyType === "none") return [];
-    return hotels.filter((h) => {
-      // Exclude suspended/inactive hotels from public platform display
-      if (h.partnership_status === "موقوف") return false;
-      const matchCity = city === "all" || h.city.toLowerCase().includes(city.toLowerCase());
+    const q = searchQuery.trim().toLowerCase();
+    return visible.filter((h) => {
+      const matchCity = city === "all" || h.city.trim() === city;
       const matchStars = stars === 0 || h.stars >= stars;
       const matchType = propertyType === "all" || h.propertyType === propertyType;
-      const q = searchQuery.trim().toLowerCase();
-      const matchSearch =
-        !q ||
-        h.name.toLowerCase().includes(q) ||
-        h.city.toLowerCase().includes(q) ||
-        h.address.toLowerCase().includes(q);
-      return matchCity && matchStars && matchType && matchSearch;
+      const matchDiscount = !onlyDiscount || (h.discountPct ?? 0) > 0;
+      const matchSearch = !q || h.name.toLowerCase().includes(q) || h.city.toLowerCase().includes(q) || (h.address || "").toLowerCase().includes(q) || (h.amenities ?? []).some((a) => a.toLowerCase().includes(q));
+      return matchCity && matchStars && matchType && matchDiscount && matchSearch;
     });
-  }, [hotels, city, stars, propertyType, searchQuery]);
+  }, [visible, city, stars, propertyType, onlyDiscount, searchQuery]);
 
-  // Once a category is chosen the tourist's location is asked for, and the places nearest to them come first
-  // (only those within 50 km while no city or search narrows the list); the filters above still apply
-  const nearby = useNearby(propertyType !== "none");
-  const nearLimited = city === "all" && !searchQuery.trim();
-  const near = useMemo(
-    () => orderByDistance(matching, (h) => String(h.id), (h) => ({ mapsUrl: h.mapsQuery, city: h.city }), nearby.enabled ? nearby.origin : null, nearLimited),
-    [matching, nearby.enabled, nearby.origin, nearLimited],
-  );
-  const filtered = near.items;
+  // The distance to every stay is measured from the tourist's position (GPS, or the city they choose)
+  const nearby = useNearby(true);
+  const origin = nearby.status === "ready" ? nearby.origin : null;
+  const near = useMemo(() => orderByDistance(matching, (h) => String(h.id), (h) => ({ mapsUrl: h.mapsQuery, city: h.city }), origin, false), [matching, origin]);
+  const filtered = useMemo(() => {
+    const list = [...near.items];
+    if (sortBy === "stars") list.sort((x, y) => y.stars - x.stars);
+    else if (sortBy === "discount") list.sort((x, y) => (y.discountPct ?? 0) - (x.discountPct ?? 0));
+    else if (sortBy === "name") list.sort((x, y) => x.name.localeCompare(y.name, "ar"));
+    return list;
+  }, [near.items, sortBy]);
 
-  const toggleLike = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setLikedHotels((prev) => ({ ...prev, [id]: !prev[id] }));
+  const activeCount = [propertyType !== "all", !!searchQuery.trim(), city !== "all", stars !== 0, onlyDiscount].filter(Boolean).length;
+  const clearFilters = () => {
+    setPropertyType("all");
+    setSearchQuery("");
+    setCity("all");
+    setStars(0);
+    setOnlyDiscount(false);
   };
-
 
   return (
     <div className="min-h-screen bg-[#F7F8FA]" dir={dir}>
       <Header active="hotels" />
 
-      {/* ── 1. HERO SECTION (Professional Animated Slideshow) ── */}
-      <div className="relative h-80 sm:h-96 overflow-hidden bg-[#00736F]">
+      {/* ── 1. HERO ── */}
+      <div className="relative h-[420px] sm:h-[480px] overflow-hidden bg-[#0B1424]">
         <HeroSlideshow
           images={[
             "/assets/libya/hotel-tibesti-benghazi.jpg",
@@ -1088,588 +1085,178 @@ function HotelsPage() {
           alt="الفنادق والإقامة في ليبيا"
           brightness="brightness-90"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#00736F]/90 via-[#00736F]/45 to-transparent z-10" />
-        <div className="relative z-20 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-12 text-white">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-md text-xs font-black w-fit mb-2.5 border border-white/25">
-            <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{isAr ? "دليل واستعراض الفنادق وأماكن الإقامة في ليبيا (للعرض والتعريف فقط)" : "Hotels & Stays Directory in Libya (Showcase Only)"}</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black drop-shadow-lg tracking-tight">
-            {isAr ? "اختر مكان إقامتك واستكشف خدمات الفنادق" : "Discover premier verified stays across Libya"}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/10 z-10" />
+        <div className="relative z-20 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-end pb-16 sm:pb-20 text-white">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-[1.05] drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]">
+            {isAr ? "فنادق وإقامة في ليبيا" : "Hotels & stays in Libya"}
           </h1>
-          <p className="mt-2 text-white/95 max-w-2xl text-xs sm:text-sm md:text-base leading-relaxed drop-shadow-sm">
+          <p className="mt-4 text-white/95 max-w-2xl text-base sm:text-lg leading-relaxed">
             {isAr
-              ? "استكشف أفضل الفنادق والنُزل في طرابلس، بنغازي، غدامس، وأوباري وتعرف على مرافقها ومواقعها وأرقام التواصل المباشرة."
-              : "Discover premier hotels, heritage lodges, and desert camps across Libya with verified contacts and location maps."}
+              ? "فنادق ومنتجعات وشقق فندقية ومخيمات صحراوية في المدن الليبية: المرافق، الموقع على الخريطة ورقم التواصل المباشر — وخصومات خاصة لرواد دلّني."
+              : "Hotels, resorts, apartments and desert camps across Libya: amenities, the map and a direct phone number — with special discounts for Delni visitors."}
           </p>
         </div>
       </div>
 
-
-      {/* ── 2. UNIFIED FLOATING FILTER PANEL (Matching Attractions & Guides) ── */}
+      {/* ── 2. FILTER PANEL: search, city and order on top; kinds of stay and quick filters below ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20 mb-8">
-        <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-4 sm:p-5 shadow-md border border-[#E8E2D6] text-[#0F172A]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 p-3 bg-[#F0F4F8] rounded-2xl border border-teal-100">
-            {/* Search Input */}
-            <div className="lg:col-span-5 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <span className="text-[#00736F] grid place-items-center"><Search className="w-4 h-4" aria-hidden="true" /></span>
-              <div className="relative flex-1">
-                <label className="text-[11px] font-black text-[#00736F] block mb-0.5">
-                  {isAr ? "البحث عن فندق أو وجهة:" : "Search Hotel or City:"}
-                </label>
+        <div className="bg-white rounded-3xl p-3 sm:p-4 shadow-[0_18px_40px_-24px_rgba(11,20,36,0.45)] text-[#0F172A] space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+            <label className="sm:col-span-2 lg:col-span-6 bg-[#F4F6F8] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#00736F]/30 transition p-3 rounded-2xl flex items-center gap-2.5 cursor-text">
+              <span className="w-10 h-10 shrink-0 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><Search className="w-5 h-5" aria-hidden="true" /></span>
+              <span className="flex-1 min-w-0">
+                <span className="text-xs font-bold text-slate-600 block mb-0.5">{isAr ? "ابحث عن فندق أو مرفق" : "Hotel or amenity"}</span>
                 <input
-                  type="text"
+                  type="search"
                   value={searchQuery}
                   onChange={(e) => {
-                    const val = e.target.value;
-                    setSearchQuery(val);
-                    if (propertyType === "none" && val.trim()) setPropertyType("all");
+                    setSearchQuery(e.target.value);
+                    if (e.target.value.trim()) scrollToListing();
                   }}
-                  placeholder={isAr ? "ابحث باسم الفندق، المدينة، أو العنوان..." : "Search by hotel name or city..."}
-                  className="w-full h-7 text-xs font-bold text-[#0F172A] outline-none bg-transparent"
+                  placeholder={isAr ? "اسم الفندق، المدينة، أو مرفق مثل مسبح..." : "Name, city or an amenity like pool..."}
+                  className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent"
                 />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    aria-label={isAr ? "مسح البحث" : "Clear search"}
-                    className="absolute left-0 top-1/2 -translate-y-1/2 text-[#5A6A85] hover:text-slate-800 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            </div>
+              </span>
+              {searchQuery && (
+                <button type="button" onClick={() => setSearchQuery("")} aria-label={isAr ? "مسح البحث" : "Clear search"} className="w-8 h-8 shrink-0 grid place-items-center rounded-full text-slate-500 hover:bg-slate-200 cursor-pointer">
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              )}
+            </label>
 
-            {/* City / Destination Select */}
-            <div className="lg:col-span-4 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <span className="text-[#00736F] grid place-items-center"><MapPin className="w-4 h-4" aria-hidden="true" /></span>
-              <div className="flex-1">
-                <label className="text-[11px] font-black text-[#00736F] block mb-0.5">
-                  {isAr ? "المدينة والوجهة:" : "City & Destination:"}
-                </label>
+            <label className="lg:col-span-3 bg-[#F4F6F8] p-3 rounded-2xl flex items-center gap-2.5 cursor-pointer">
+              <span className="w-10 h-10 shrink-0 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><MapPin className="w-5 h-5" aria-hidden="true" /></span>
+              <span className="flex-1 min-w-0">
+                <span className="text-xs font-bold text-slate-600 block mb-0.5">{isAr ? "المدينة" : "City"}</span>
                 <select
                   value={city}
                   onChange={(e) => {
-                    const val = e.target.value;
-                    setCity(val);
-                    if (propertyType === "none") setPropertyType("all");
+                    setCity(e.target.value);
                     scrollToListing();
                   }}
-                  className="w-full h-7 text-xs font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
+                  className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
                 >
+                  <option value="all">{isAr ? "كل المدن" : "All cities"}</option>
+                  {city !== "all" && !cities.some((c) => c.name === city) && <option value={city}>{city}</option>}
                   {cities.map((c) => (
-                    <option key={c.key} value={c.key}>
-                      {c.label}
-                    </option>
+                    <option key={c.name} value={c.name}>{c.name} ({c.count})</option>
                   ))}
                 </select>
-              </div>
-            </div>
-
-            {/* Star Rating Select */}
-            <div className="lg:col-span-3 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center justify-between gap-2">
-              <div>
-                <label className="text-[11px] font-black text-[#00736F] block mb-0.5">
-                  {isAr ? "تصنيف النجوم:" : "Star Rating:"}
-                </label>
-                <div className="flex items-center gap-1">
-                  {[0, 4, 5].map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => {
-                        setStars(s);
-                        if (propertyType === "none") setPropertyType("all");
-                        scrollToListing();
-                      }}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer ${
-                        stars === s
-                          ? "bg-[#00736F] text-white shadow-xs"
-                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                      }`}
-                    >
-                      {s === 0 ? (isAr ? "الكل" : "All") : `${s}★`}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200">
-                {isAr ? ((n: number) => (n === 1 ? "مكان واحد متاح" : n === 2 ? "مكانان متاحان" : n >= 3 && n <= 10 ? `${n} أماكن متاحة` : `${n} مكاناً متاحاً`))(filtered.length) : `${filtered.length} Available`}
               </span>
-            </div>
+            </label>
+
+            <label className="lg:col-span-3 bg-[#F4F6F8] p-3 rounded-2xl flex items-center gap-2.5 cursor-pointer">
+              <span className="w-10 h-10 shrink-0 rounded-xl bg-[#D96B27]/10 text-[#D96B27] grid place-items-center"><ArrowUpDown className="w-5 h-5" aria-hidden="true" /></span>
+              <span className="flex-1 min-w-0">
+                <span className="text-xs font-bold text-slate-600 block mb-0.5">{isAr ? "الترتيب" : "Sort by"}</span>
+                <select value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer">
+                  <option value="near">{isAr ? "الأقرب إليّ" : "Nearest to me"}</option>
+                  <option value="stars">{isAr ? "الأعلى تصنيفاً (النجوم)" : "Most stars"}</option>
+                  <option value="discount">{isAr ? "الأكبر خصماً" : "Biggest discount"}</option>
+                  <option value="name">{isAr ? "الاسم (أ - ي)" : "Name (A - Z)"}</option>
+                </select>
+              </span>
+            </label>
           </div>
-          {propertyType !== "none" && (
-            <NearbyBar
-              nearby={nearby}
-              isAr={isAr}
-              shown={filtered.length}
-              widened={near.widened}
-              radiusKm={near.radiusKm}
-              limited={nearLimited}
-              what={{ ar: "أماكن الإقامة", en: "Stays" }}
-            />
-          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            {typeChips.map((c) => {
+              const on = propertyType === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setPropertyType(c.id)}
+                  className={`group h-11 ps-1 pe-3.5 rounded-full text-[13px] font-black inline-flex items-center gap-2 transition-all duration-200 cursor-pointer active:scale-[0.96] ${on ? "bg-[#0B1424] text-white shadow-[0_10px_24px_-14px_rgba(11,20,36,.9)]" : "bg-[#F4F6F8] text-slate-700 hover:bg-[#EAF4F3]"}`}
+                >
+                  <span className={`w-9 h-9 rounded-full overflow-hidden ring-2 transition ${on ? "ring-[#F2C46D]" : "ring-white"}`}>
+                    <img src={c.img} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                  </span>
+                  {isAr ? c.ar : c.en}
+                  <span className={`text-[11px] tabular-nums px-1.5 rounded-full ${on ? "bg-white/15" : "bg-white text-slate-500"}`}>{c.count}</span>
+                </button>
+              );
+            })}
+            <span className="hidden sm:block w-px h-6 bg-slate-200 mx-1" aria-hidden="true" />
+            <div role="group" aria-label={isAr ? "النجوم" : "Stars"} className="inline-flex items-center h-9 p-0.5 rounded-full bg-[#F4F6F8]">
+              {[0, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={stars === n}
+                  onClick={() => setStars(n)}
+                  className={`h-8 px-3 rounded-full text-[12px] font-black inline-flex items-center gap-1 transition cursor-pointer ${stars === n ? "bg-white text-[#0F172A] shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
+                >
+                  {n === 0 ? (isAr ? "كل النجوم" : "Any") : (<>{n}+<Star className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden="true" /></>)}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-pressed={onlyDiscount}
+              onClick={() => setOnlyDiscount((v) => !v)}
+              className={`h-9 px-3.5 rounded-full text-[13px] font-black inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${onlyDiscount ? "bg-[#FFF4EC] border-[#D96B27] text-[#B4541A]" : "bg-white border-dashed border-slate-300 text-slate-600 hover:border-[#D96B27]/60"}`}
+            >
+              <BadgePercent className="w-3.5 h-3.5" aria-hidden="true" />
+              {isAr ? "بخصم لرواد دلّني" : "With a Delni discount"}
+            </button>
+            <span className="ms-auto inline-flex items-center gap-2">
+              <span className="text-xs font-black text-[#00736F] bg-[#00736F]/10 px-2.5 py-1.5 rounded-lg tabular-nums">
+                {filtered.length} {isAr ? (filtered.length >= 3 && filtered.length <= 10 ? "أماكن" : filtered.length === 1 ? "مكان" : "مكاناً") : "stays"}
+              </span>
+              {activeCount > 0 && (
+                <button type="button" onClick={clearFilters} className="text-xs font-black text-slate-600 hover:text-[#B91C1C] underline underline-offset-2 cursor-pointer">
+                  {isAr ? "مسح الفلاتر" : "Clear filters"}
+                </button>
+              )}
+            </span>
+          </div>
+
+          {/* Where the distances are measured from */}
+          <div role="status" className={`px-3.5 py-2 rounded-xl text-xs font-bold flex flex-wrap items-center gap-2 ${nearby.status === "denied" || nearby.status === "unsupported" ? "bg-amber-50 text-amber-900" : "bg-teal-50 text-teal-900"}`}>
+            {nearby.status === "idle" || nearby.status === "locating" ? (
+              <span className="inline-flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />{isAr ? "نحدد موقعك لحساب المسافات…" : "Finding your location to measure distances…"}</span>
+            ) : nearby.status === "ready" ? (
+              <>
+                <span className="inline-flex items-center gap-1.5">
+                  <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+                  {nearby.source?.kind === "city"
+                    ? isAr ? `المسافات محسوبة من مدينة ${nearby.source.name}.` : `Distances are measured from ${nearby.source.name}.`
+                    : isAr ? "المسافات محسوبة من موقعك الحالي." : "Distances are measured from your current location."}
+                </span>
+                <button type="button" onClick={nearby.locate} className="underline underline-offset-2 cursor-pointer">{isAr ? "تحديث موقعي" : "Update my location"}</button>
+              </>
+            ) : (
+              <>
+                <span>{isAr ? "لم نتمكن من معرفة موقعك. أنت الآن في:" : "We could not get your location. You are in:"}</span>
+                <select value="" onChange={(e) => e.target.value && nearby.chooseCity(e.target.value)} className="h-8 px-2 rounded-lg border border-amber-200 bg-white text-xs font-bold cursor-pointer">
+                  <option value="">{isAr ? "اختر مدينتك" : "Choose your city"}</option>
+                  {LIBYA_CITIES.map((c) => (
+                    <option key={c.ar} value={c.ar}>{isAr ? c.ar : c.en}</option>
+                  ))}
+                </select>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 pb-16">
-        
-        {/* ── 4. BROWSE BY PROPERTY TYPE (TALL CARDS WITH RICH STYLING & LINKED FILTERING) ── */}
-        <section className="space-y-4">
-          <div>
-            <h3 className="text-xl sm:text-2xl font-black text-[#0F172A] flex items-center gap-2">
-              <Building2 className="w-6 h-6 text-[#00736F]" aria-hidden="true" />
-              <span>{isAr ? "تصفح حسب نوع مكان الإقامة في ليبيا" : "Browse by Property Type in Libya"}</span>
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
-              {isAr
-                ? "اضغط على أي تصنيف أدناه لتصفية وعرض الفنادق والمنتجعات التابعة له فوراً"
-                : "Click any category to filter and view matching stays immediately"}
-            </p>
-          </div>
-
-          {/* Categories Grid (four tiles side by side, like the restaurants page) OR Full-width Expanded Card when selected */}
-          {propertyType === "none" ? (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                {
-                  id: "hotel",
-                  title: isAr ? "فنادق فاخرة" : "Luxury Hotels",
-                  count: countLabel("hotel"),
-                  img: "/assets/ai_hotel.jpg",
-                  badge: isAr ? "خدمة 5 نجوم" : "5-Star Service",
-                  badgeBg: "bg-[#00736F]",
-                },
-                {
-                  id: "resort",
-                  title: isAr ? "منتجعات سياحية" : "Touristic Resorts",
-                  count: countLabel("resort"),
-                  img: "/assets/hotel_resort.jpg",
-                  badge: isAr ? "استجمام وشواطئ" : "Leisure & Beach",
-                  badgeBg: "bg-teal-700",
-                },
-                {
-                  id: "apartment",
-                  title: isAr ? "شقق فندقية" : "Hotel Apartments",
-                  count: countLabel("apartment"),
-                  img: "/assets/dest-tripoli.jpg",
-                  badge: isAr ? "خصوصية عائلية" : "Family Suites",
-                  badgeBg: "bg-teal-700",
-                },
-                {
-                  id: "heritage",
-                  title: isAr ? "مخيمات صحراوية" : "Desert Camps",
-                  count: countLabel("heritage"),
-                  img: "/assets/dest-ghadames-alleys.jpg",
-                  badge: isAr ? "تخييم وسفاري" : "Desert Safari",
-                  badgeBg: "bg-amber-700",
-                },
-              ].map((prop, propIndex) => (
-                <div
-                  key={prop.id}
-                  onClick={() => setPropertyType(prop.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setPropertyType(prop.id);
-                    }
-                  }}
-                  style={{ animationDelay: `${propIndex * 70}ms` }}
-                  className="animate-fade-up group relative h-64 sm:h-80 rounded-3xl overflow-hidden cursor-pointer select-none flex flex-col justify-between p-4 sm:p-5 outline-none focus-visible:ring-4 focus-visible:ring-[#00736F]/40"
-                >
-                  <img
-                    src={prop.img}
-                    alt={prop.title}
-                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-700"
-                    style={{ transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)" }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
-
-                  {/* Top Badge */}
-                  <div className="relative z-10 flex items-center justify-between">
-                    <span className={`px-2.5 py-1 rounded-full text-white text-[11px] font-black shadow-xs ${prop.badgeBg}`}>
-                      {prop.badge}
-                    </span>
-                  </div>
-
-                  {/* Bottom Text */}
-                  <div className="relative z-10 text-white space-y-1">
-                    <h4 className="font-black text-xl sm:text-2xl group-hover:text-amber-300 transition-colors leading-snug drop-shadow-sm">
-                      {prop.title}
-                    </h4>
-                    <div className="text-xs text-white/90 font-bold">
-                      <span>{prop.count}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            // Full width expanded card when selected
-            (() => {
-              if (propertyType === "all") {
-                return (
-                  <div className="relative w-full h-52 sm:h-60 rounded-3xl overflow-hidden shadow-md border-2 border-[#D96B27] flex flex-col justify-between p-6 sm:p-8 animate-in fade-in duration-300">
-                    <img
-                      src="/assets/ai_hotel.jpg"
-                      alt="All accommodations"
-                      className="absolute inset-0 w-full h-full object-cover brightness-50"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
-                    <div className="relative z-10 flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-white text-xs font-black bg-amber-500 shadow-xs">
-                        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{isAr ? "عرض شامل (كافة الأماكن)" : "All Accommodations"}</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setPropertyType("none")}
-                        className="px-4 py-2 rounded-2xl bg-white/20 hover:bg-white text-white hover:text-slate-900 backdrop-blur-md border border-white/30 text-xs font-black transition cursor-pointer flex items-center gap-1.5 shadow-md"
-                      >
-                        <X className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{isAr ? "العودة للتصنيفات" : "Show Categories"}</span>
-                      </button>
-                    </div>
-                    <div className="relative z-10 text-white space-y-1">
-                      <h4 className="text-2xl sm:text-3xl font-black text-amber-300 drop-shadow-md">
-                        {isAr ? "كافة أماكن الإقامة والفنادق في ليبيا" : "All Accommodations & Hotels in Libya"}
-                      </h4>
-                      <p className="text-xs sm:text-sm text-slate-200 font-medium max-w-2xl leading-relaxed">
-                        {isAr
-                          ? "استعراض شامل لكافة الفنادق والمنتجعات والشقق والنزل المصنفة عبر منصة دلّني في كافة المدن."
-                          : "Browse all verified stays across Libyan destinations with direct contacts."}
-                      </p>
-                    </div>
-                  </div>
-                );
-              }
-
-              const activeCat = [
-                {
-                  id: "hotel",
-                  title: isAr ? "فنادق فاخرة (5 نجوم)" : "Luxury Hotels",
-                  count: countLabel("hotel"),
-                  img: "/assets/ai_hotel.jpg",
-                  badge: isAr ? "خدمة 5 نجوم" : "5-Star Service",
-                  badgeBg: "bg-[#00736F]",
-                  desc: isAr ? "أرقى الفنادق المصنفة بضيافة استثنائية وخدمة 5 نجوم في أهم المدن مع خصم 15% لرواد دلّني." : "Top luxury rated 5-star hotels.",
-                },
-                {
-                  id: "resort",
-                  title: isAr ? "منتجعات سياحية واستجمام" : "Touristic Resorts",
-                  count: countLabel("resort"),
-                  img: "/assets/hotel_resort.jpg",
-                  badge: isAr ? "استجمام وشواطئ" : "Leisure & Beach",
-                  badgeBg: "bg-teal-700",
-                  desc: isAr ? "منتجعات ساحلية بإطلالات بحرية ومسابح ومرافق استجمام متكاملة." : "Coastal resorts and leisure destinations.",
-                },
-                {
-                  id: "apartment",
-                  title: isAr ? "شقق فندقية وأجنحة عائلية" : "Hotel Apartments",
-                  count: countLabel("apartment"),
-                  img: "/assets/dest-tripoli.jpg",
-                  badge: isAr ? "خصوصية عائلية" : "Family Suites",
-                  badgeBg: "bg-teal-700",
-                  desc: isAr ? "شقق وأجنحة مفروشة بالكامل تمنحك راحة وخصوصية عائلية تامة." : "Furnished apartments with family privacy.",
-                },
-                {
-                  id: "heritage",
-                  title: isAr ? "مخيمات صحراوية وسفاري" : "Desert Camps & Safari",
-                  count: countLabel("heritage"),
-                  img: "/assets/dest-ghadames-alleys.jpg",
-                  badge: isAr ? "تخييم وسفاري" : "Desert Safari",
-                  badgeBg: "bg-amber-700",
-                  desc: isAr ? "مخيمات وتخييم صحراوي أصيل في واحات وكثبان الصحراء الليبية." : "Authentic desert camping and lodges in Libyan desert and oases.",
-                },
-              ].find((c) => c.id === propertyType);
-
-              if (!activeCat) return null;
-
-              return (
-                <div className="relative w-full h-56 sm:h-64 rounded-3xl overflow-hidden shadow-md border-2 border-[#D96B27] flex flex-col justify-between p-6 sm:p-8 animate-in fade-in duration-300">
-                  <img
-                    src={activeCat.img}
-                    alt={activeCat.title}
-                    className="absolute inset-0 w-full h-full object-cover brightness-95"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
-
-                  {/* Top Bar inside expanded card */}
-                  <div className="relative z-10 flex items-center justify-between">
-                    <span className={`px-3 py-1 rounded-full text-white text-xs font-black shadow-xs ${activeCat.badgeBg}`}>
-                      {activeCat.badge}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setPropertyType("all")}
-                        className="px-3.5 py-1.5 rounded-2xl bg-amber-500/80 hover:bg-amber-500 text-white backdrop-blur-md border border-white/30 text-xs font-black transition cursor-pointer flex items-center gap-1 shadow-sm"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{isAr ? "عرض الكل" : "View All"}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPropertyType("none")}
-                        className="px-3.5 py-1.5 rounded-2xl bg-white/20 hover:bg-white text-white hover:text-slate-900 backdrop-blur-md border border-white/30 text-xs font-black transition cursor-pointer flex items-center gap-1 shadow-md"
-                      >
-                        <X className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{isAr ? "عرض باقي التصنيفات" : "Show All"}</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Bottom info inside expanded card */}
-                  <div className="relative z-10 text-white space-y-1.5">
-                    <h4 className="text-2xl sm:text-3xl font-black text-amber-300 drop-shadow-md">
-                      {activeCat.title}
-                    </h4>
-                    <p className="text-xs sm:text-sm text-slate-200 font-medium max-w-2xl leading-relaxed">
-                      {activeCat.desc}
-                    </p>
-                    <div className="text-xs text-white/90 font-bold flex items-center gap-2 pt-1">
-                      <span className="inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" aria-hidden="true" /> {activeCat.count}</span>
-                      <span>·</span>
-                      <span className="text-amber-400 font-bold inline-flex items-center gap-1"><Tag className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "خصم معتمد 15% لرواد منصة دلّني" : "Verified 15% Delni Perk"}</span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()
-          )}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28">
+        <section ref={hotelsListingRef} id="hotels-listing-section" className="scroll-mt-24">
+          <HotelResults
+            list={filtered}
+            loaded={hotelsLoaded}
+            total={visible.length}
+            spotlight={!!origin && sortBy === "near" && !searchQuery.trim() && filtered.length >= 3}
+            grouped={activeCount === 0 && sortBy === "near"}
+            distances={near.distances}
+            isAr={isAr}
+            onOpen={setSelectedHotel}
+            onClear={clearFilters}
+          />
         </section>
-
-        {/* ── 5. ALL HOTELS LISTING (Filtered by Selected Category) ── */}
-        <section ref={hotelsListingRef} id="hotels-listing-section" className="space-y-5 scroll-mt-24">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-black text-[#0F172A] flex items-center gap-2">
-                <Building2 className="w-6 h-6 text-[#00736F]" aria-hidden="true" />
-                <span>
-                  {propertyType === "none"
-                    ? (isAr ? "أماكن الإقامة والفنادق في ليبيا" : "Accommodations in Libya")
-                    : (isAr ? "نتائج البحث وأماكن الإقامة المصنفة" : "Filtered Properties")}
-                </span>
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
-                {isAr ? "معاينة الفنادق والمنتجعات الفاخرة، والاتصال المباشر دون عمولات وسيط" : "Explore properties, luxury rates, and direct contact with verified hosts"}
-              </p>
-            </div>
-            {propertyType !== "none" && (
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => scrollHotels("right")}
-                    className="w-8 h-8 rounded-xl bg-white hover:bg-[#00736F] text-[#00736F] hover:text-white border border-slate-200 shadow-xs transition flex items-center justify-center cursor-pointer"
-                    title={isAr ? "تمرير لليمين" : "Scroll Right"}
-                  >
-                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollHotels("left")}
-                    className="w-8 h-8 rounded-xl bg-white hover:bg-[#00736F] text-[#00736F] hover:text-white border border-slate-200 shadow-xs transition flex items-center justify-center cursor-pointer"
-                    title={isAr ? "تمرير لليسار" : "Scroll Left"}
-                  >
-                    <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                </div>
-                <span className="text-xs font-black text-slate-700 bg-white px-3.5 py-2 rounded-2xl border border-slate-200 shadow-xs shrink-0 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span>{isAr ? ((n: number) => (n === 1 ? "مكان واحد متاح" : n === 2 ? "مكانان متاحان" : n >= 3 && n <= 10 ? `${n} أماكن متاحة` : `${n} مكاناً متاحاً`))(filtered.length) : `${filtered.length} properties found`}</span>
-                </span>
-              </div>
-            )}
-          </div>
-
-
-          {/* Prompt banner when no category is selected yet */}
-          {propertyType === "none" ? (
-            <div className="flex flex-col sm:flex-row items-center gap-5 p-6 sm:p-8 bg-[#EAF4F3] rounded-3xl text-center sm:text-start">
-              <span className="w-16 h-16 shrink-0 rounded-2xl bg-white text-[#00736F] grid place-items-center">
-                <BedDouble className="w-8 h-8" strokeWidth={1.75} aria-hidden="true" />
-              </span>
-              <div className="flex-1">
-                <h3 className="text-xl sm:text-2xl font-black text-[#0F172A]">
-                  {hotels.length === 0
-                    ? (isAr ? "تُضاف أماكن الإقامة قريباً" : "Hotels & stays are coming soon")
-                    : (isAr ? "اختر تصنيفاً لتظهر الأماكن هنا" : "Pick a category to see its places here")}
-                </h3>
-                <p className="mt-1.5 text-[15px] text-slate-600 leading-relaxed">
-                  {hotels.length === 0
-                    ? (isAr ? "تعمل إدارة دلّني على اعتماد شركاء جدد في المدن الليبية؛ عُد لاحقاً أو ابدأ بحجز رحلتك." : "Delni is onboarding partners across Libyan cities; come back soon or start by booking a trip.")
-                    : (isAr ? "أو اكتب اسم فندق في خانة البحث، أو اختر مدينة أو تصنيف نجوم." : "Or type a hotel name in the search box, or choose a city or star rating.")}
-                </p>
-              </div>
-              {hotels.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setPropertyType("all")}
-                  className="press shrink-0 h-12 px-6 rounded-full bg-[#00736F] hover:bg-[#005B57] text-white font-black text-sm transition-colors cursor-pointer"
-                >
-                  {isAr ? "عرض كل الأماكن" : "Show all places"}
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {/* Hotel Listing with Smooth Horizontal Scroll ("سكرول يمين ويسار لعرضهم") & Static Orange Shadow Without Movement */}
-              <div
-                ref={hotelsScrollRef}
-                className="flex gap-6 overflow-x-auto pb-6 pt-2 px-1 snap-x snap-mandatory scroll-smooth [scrollbar-width:thin] [scrollbar-color:#D96B27_rgba(217,107,39,0.15)]"
-              >
-                {filtered.map((h) => {
-                  const isFav = !!likedHotels[h.id];
-                  return (
-                    <article
-                      key={h.id}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setSelectedHotel(h);
-                      }}
-                      className="group w-[320px] sm:w-[400px] md:w-[440px] shrink-0 snap-start bg-white rounded-[28px] border border-[#E8E2D6] shadow-[0_10px_30px_-12px_rgba(15,23,42,0.25)] hover:shadow-[0_24px_50px_-18px_rgba(15,23,42,0.35)] hover:-translate-y-1 transition-all duration-300 overflow-hidden cursor-pointer flex flex-col"
-                    >
-                      {/* Photo */}
-                      <div className="relative w-full h-56 sm:h-60 overflow-hidden bg-slate-100">
-                        <img
-                          src={h.photos[0]}
-                          alt={h.name}
-                          loading="lazy"
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/75 via-[#0F172A]/10 to-transparent pointer-events-none" />
-
-                        <div className="absolute top-3 inset-x-3 flex items-center justify-between z-10">
-                          <span className="px-3 py-1 rounded-full bg-black/35 backdrop-blur-md text-amber-300 text-xs font-black tracking-wider ring-1 ring-white/20">
-                            {"★".repeat(h.stars)}
-                            <span className="sr-only">{h.stars} نجوم</span>
-                          </span>
-                          <FavoriteButton itemType="hotel" itemId={h.id} itemTitle={h.name} size="sm" />
-                        </div>
-
-                        <div className="absolute bottom-3 inset-x-3 flex items-end justify-between gap-2 z-10">
-                          <span className="inline-flex items-center gap-1 text-white text-xs font-bold drop-shadow">
-                            <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                            {h.city}
-                            {near.distances.has(String(h.id)) && (
-                              <span className="ms-1 px-2 py-0.5 rounded-full bg-white/90 text-[#00736F] text-[11px] font-black">
-                                {formatDistance(near.distances.get(String(h.id))!.km, near.distances.get(String(h.id))!.approx, isAr)}
-                              </span>
-                            )}
-                          </span>
-                          {(h.discountPct ?? 0) > 0 && (
-                            <span className="px-3 py-1 rounded-full bg-gradient-to-l from-[#D96B27] to-[#C56A3D] text-white text-[11px] font-black shadow-lg">
-                              {isAr ? `خصم ${h.discountPct}% لعملاء دلّني` : `${h.discountPct}% off with Delni`}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Body */}
-                      <div className="p-5 flex-1 flex flex-col gap-3">
-                        <div>
-                          <h4 className="text-lg sm:text-xl font-black text-[#0F172A] group-hover:text-[#00736F] transition-colors leading-snug line-clamp-1">
-                            {h.name}
-                          </h4>
-                          {h.description && (
-                            <p className="mt-1.5 text-xs text-slate-500 font-medium leading-relaxed line-clamp-2">{h.description}</p>
-                          )}
-                        </div>
-
-                        {Array.isArray(h.amenities) && h.amenities.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5">
-                            {h.amenities.slice(0, 4).map((a: string) => (
-                              <span key={a} className="px-2.5 py-1 rounded-full bg-[#1ABC9C]/10 text-[#0E8C74] text-[11px] font-bold">
-                                {a}
-                              </span>
-                            ))}
-                            {h.amenities.length > 4 && (
-                              <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[11px] font-bold">+{h.amenities.length - 4}</span>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Actions */}
-                        <div className="mt-auto pt-3 border-t border-slate-100 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setSelectedHotel(h);
-                            }}
-                            className="flex-1 h-11 rounded-full bg-[#00736F] hover:bg-[#0F172A] text-white font-black text-xs transition-colors flex items-center justify-center gap-2 shadow-md cursor-pointer"
-                          >
-                            <span>{isAr ? "عرض التفاصيل" : "View details"}</span>
-                            <ChevronLeft className={`w-4 h-4 transition-transform duration-300 group-hover:-translate-x-1 ${isAr ? "" : "rotate-180"}`} aria-hidden="true" />
-                          </button>
-                          {h.phone && (
-                            <a
-                              href={`tel:${h.phone}`}
-                              className="w-11 h-11 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-sm transition-colors"
-                              title={isAr ? `اتصال: ${h.phone}` : `Call ${h.phone}`}
-                              aria-label={isAr ? "اتصال بالفندق" : "Call the hotel"}
-                            >
-                              <Phone className="w-4 h-4" aria-hidden="true" />
-                            </a>
-                          )}
-                          {h.phone && (
-                            <a
-                              href={`https://wa.me/218${h.phone.replace(/^0+/, "")}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="w-11 h-11 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200 flex items-center justify-center transition-colors"
-                              title={isAr ? "واتساب" : "WhatsApp"}
-                              aria-label={isAr ? "مراسلة الفندق على واتساب" : "WhatsApp the hotel"}
-                            >
-                              <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                            </a>
-                          )}
-                          <a
-                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.mapsQuery || `${h.name} ${h.city}`)}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="w-11 h-11 rounded-full bg-[#00736F]/8 hover:bg-[#00736F]/15 text-[#00736F] ring-1 ring-[#00736F]/15 flex items-center justify-center transition-colors"
-                            title={isAr ? "الموقع على خرائط Google" : "Open in Google Maps"}
-                            aria-label={isAr ? "الموقع على الخريطة" : "Map"}
-                          >
-                            <MapPin className="w-4 h-4" aria-hidden="true" />
-                          </a>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-
-              {filtered.length === 0 && (
-                <div className="text-center py-16 bg-white rounded-3xl border border-slate-200">
-                  <SearchX className="w-10 h-10 mx-auto mb-3 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
-                  <h4 className="font-black text-slate-800 text-base">
-                    {isAr ? "لم نجد فنادق تطابق معايير بحثك" : "No hotels matched your criteria"}
-                  </h4>
-                  <p className="text-xs text-slate-500 mt-1">
-                    {isAr ? "جرب تغيير المدينة أو مسح حقل البحث لإظهار جميع الفنادق." : "Try clearing your search or selecting all cities."}
-                  </p>
-                  <button
-                    onClick={() => {
-                      setCity("all");
-                      setStars(0);
-                      setSearchQuery("");
-                    }}
-                    className="mt-4 px-4 py-2 bg-[#00736F] text-white text-xs font-black rounded-xl"
-                  >
-                    {isAr ? "إعادة ضبط التصفية" : "Reset Filters"}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-      </section>
-    </div>
+      </div>
 
       <DiscountWelcome
         kind="hotel"
@@ -1691,7 +1278,121 @@ function HotelsPage() {
       />
 
 
+      <NearbyPromoAds page="hotel" origin={origin} isAr={isAr} />
+
       <Footer />
+    </div>
+  );
+}
+
+/** The list: the nearest stay wide on top, then rows side by side, one per city (or one row of results). */
+function HotelResults({
+  list,
+  loaded,
+  total,
+  spotlight,
+  grouped,
+  distances,
+  isAr,
+  onOpen,
+  onClear,
+}: {
+  list: HotelData[];
+  loaded: boolean;
+  total: number;
+  spotlight: boolean;
+  grouped: boolean;
+  distances: Map<string, { km: number; approx: boolean }>;
+  isAr: boolean;
+  onOpen: (h: HotelData) => void;
+  onClear: () => void;
+}) {
+  if (!loaded) {
+    return (
+      <div className="flex gap-4 overflow-hidden" aria-busy="true">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="shrink-0 w-[290px] rounded-[24px] bg-white ring-1 ring-slate-200/80 overflow-hidden">
+            <div className="h-48 bg-slate-200 animate-pulse" />
+            <div className="p-4 space-y-2">
+              <div className="h-4 w-2/3 rounded bg-slate-200 animate-pulse" />
+              <div className="h-3 w-1/2 rounded bg-slate-100 animate-pulse" />
+              <div className="h-3 w-full rounded bg-slate-100 animate-pulse" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (!list.length) {
+    return (
+      <div className="flex flex-col sm:flex-row items-center gap-5 p-6 sm:p-8 bg-[#EAF4F3] rounded-3xl text-center sm:text-start">
+        <span className="w-16 h-16 shrink-0 rounded-2xl bg-white text-[#00736F] grid place-items-center">
+          {total ? <SearchX className="w-8 h-8" strokeWidth={1.75} aria-hidden="true" /> : <BedDouble className="w-8 h-8" strokeWidth={1.75} aria-hidden="true" />}
+        </span>
+        <div className="flex-1">
+          <h3 className="text-xl font-black text-[#0F172A]">
+            {total ? (isAr ? "لا توجد أماكن إقامة تطابق اختيارك" : "No stays match your choice") : isAr ? "تُضاف أماكن الإقامة قريباً" : "Stays are coming soon"}
+          </h3>
+          <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
+            {total
+              ? isAr ? "جرّب مدينة أخرى أو نجوماً أقل، أو امسح الفلاتر لترى كل الأماكن." : "Try another city or fewer stars, or clear the filters."
+              : isAr ? "تعمل إدارة دلّني على اعتماد شركاء جدد في المدن الليبية." : "Delni is onboarding partners across Libyan cities."}
+          </p>
+        </div>
+        {total > 0 && (
+          <button type="button" onClick={onClear} className="press shrink-0 h-11 px-6 rounded-full bg-[#00736F] hover:bg-[#005B57] text-white font-black text-sm transition-colors cursor-pointer">
+            {isAr ? "مسح الفلاتر" : "Clear filters"}
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const first = spotlight ? list[0] : null;
+  const rest = first ? list.slice(1) : list;
+  const id = (h: HotelData) => String(h.id);
+  const count = (n: number) => (isAr ? `${n} ${n === 1 ? "مكان" : n === 2 ? "مكانان" : n <= 10 ? "أماكن" : "مكاناً"}` : `${n} stay${n === 1 ? "" : "s"}`);
+  const sub = (l: HotelData[]) => {
+    const d = l.filter((h) => (h.discountPct ?? 0) > 0).length;
+    return d ? `${count(l.length)} · ${isAr ? `${d} بخصم لرواد دلّني` : `${d} with a Delni discount`}` : count(l.length);
+  };
+
+  type Row = { key: string; title: string; sub: string; items: HotelData[] };
+  const rows: Row[] = [];
+  if (!grouped) {
+    rows.push({ key: "results", title: first ? (isAr ? "أماكن أخرى" : "More stays") : isAr ? "النتائج" : "Results", sub: sub(rest), items: rest });
+  } else {
+    const byCity = new Map<string, HotelData[]>();
+    for (const h of rest) byCity.set(h.city.trim() || "—", [...(byCity.get(h.city.trim() || "—") ?? []), h]);
+    const km = (h: HotelData) => distances.get(id(h))?.km ?? Number.POSITIVE_INFINITY;
+    const groups = [...byCity.entries()].map(([city, items]) => ({ city, items, near: Math.min(...items.map(km)) }));
+    groups.sort((a, b) => a.near - b.near || b.items.length - a.items.length || a.city.localeCompare(b.city, "ar"));
+    const singles = groups.filter((g) => g.items.length === 1);
+    for (const g of groups) if (g.items.length > 1 || singles.length < 2) rows.push({ key: g.city, title: isAr ? `الإقامة في ${g.city}` : `Stays in ${g.city}`, sub: sub(g.items), items: g.items });
+    if (singles.length >= 2) rows.push({ key: "others", title: isAr ? "مدن أخرى" : "Other cities", sub: singles.map((g) => g.city).join(isAr ? "، " : ", "), items: singles.map((g) => g.items[0]) });
+  }
+
+  return (
+    <div className="space-y-10">
+      {first && <SpotlightHotel h={first} distance={distances.get(id(first))} isAr={isAr} onOpen={() => onOpen(first)} />}
+      {rows.filter((r) => r.items.length).map((row, ri) => (
+        <ShelfRow key={row.key} title={row.title} sub={row.sub} icon={row.key === "results" ? "results" : "pin"} isAr={isAr} index={ri}>
+          {(seen, wasDrag) =>
+            row.items.map((h, i) => (
+              <HotelCard
+                key={id(h)}
+                h={h}
+                index={i}
+                seen={seen}
+                distance={distances.get(id(h))}
+                isAr={isAr}
+                onOpen={() => !wasDrag() && onOpen(h)}
+                className="shrink-0 snap-start w-[78vw] max-w-[300px] sm:w-[290px]"
+              />
+            ))
+          }
+        </ShelfRow>
+      ))}
     </div>
   );
 }

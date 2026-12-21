@@ -1,20 +1,25 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Anchor, Bath, Camera, Check, CloudUpload, Droplet, Droplets, Eye, EyeOff, Fish, Gem, ImagePlus, Landmark, Loader2, MapPin, Mountain, Pencil, Plus,
-  Sailboat, Search, ShieldCheck, Sparkles, SquareParking, Sun, Tent, Ticket, Trash2, TreePalm, Umbrella, Users, UtensilsCrossed, Waves, X, type LucideIcon,
+  AlertCircle, Anchor, Bath, Camera, Check, CloudUpload, Droplet, Droplets, Eye, EyeOff, Fish, Gem, ImagePlus, Landmark, Loader2, MapPin, Mountain, Pencil, Plus,
+  CornerDownLeft, Sailboat, Search, ShieldCheck, Sparkles, SquareParking, Sun, Tent, Ticket, Trash2, TreePalm, Umbrella, Users, UtensilsCrossed, Waves, X, type LucideIcon,
 } from "lucide-react";
 import { SectionCard } from "@/components/DashboardShell";
 import { ChipFiltered } from "@/components/ChipFilters";
 import { platformNotify } from "@/components/PlatformAlert";
 import { apiGetBeaches, apiGetHandicrafts, apiGetPlaces, apiSaveBeach, apiSaveHandicraft } from "@/lib/api";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
+import { enterToNextField, focusFirstInvalid } from "@/lib/formKeys";
 
 type Kind = "beach" | "craft";
 const CITIES = ["طرابلس", "بنغازي", "مصراتة", "الزاوية", "صبراتة", "زوارة", "الخمس", "زليتن", "سرت", "البيضاء", "شحات", "سوسة", "درنة", "طبرق", "أجدابيا", "رأس لانوف", "البريقة"];
 const BEACH_TYPES = ["رملي", "صخري", "خليج", "جزيرة", "بحيرة"];
 const BEACH_FEATURES = ["مياه صافية", "مناسب للعائلات", "سباحة آمنة", "غوص", "صيد", "مظلات وكراسي", "مطاعم قريبة", "موقف سيارات", "دورات مياه", "إطلالة أثرية", "رياضات مائية", "تخييم"];
 const MAPS = /^https?:\/\/((www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/i;
-const input = "w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none focus:border-[#00736F] focus:ring-2 focus:ring-[#00736F]/15";
+const input = "w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none transition focus:border-[#00736F] focus:ring-4 focus:ring-[#00736F]/10";
+// The same rules as the server: words with letters, and materials written as letters separated by commas
+const LETTERS = /\p{L}{2,}/u;
+const WORDS = /\p{L}{3,}/u;
+const MATERIALS = /^[\p{L}\s،,\-]+$/u;
 
 const CONF = {
   beach: { title: "شواطئ ليبيا", add: "إضافة شاطئ", icon: Waves, color: "#0E7490", idKey: "beach_id", nameKey: "beach_name", img: "beach_image_", page: "صفحة شواطئ ليبيا" },
@@ -128,7 +133,9 @@ function Field({ label, hint, required, error, children }: { label: string; hint
     <label className="block space-y-1.5">
       <span className="text-[12.5px] font-black text-slate-700">{label}{required && <span className="text-rose-600"> *</span>}</span>
       {children}
-      {error ? <span className="block text-[11px] font-bold text-rose-600">{error}</span> : hint && <span className="block text-[11px] text-slate-500">{hint}</span>}
+      {error ? (
+        <span role="alert" className="ex-pop flex items-center gap-1 text-[11px] font-bold text-rose-600"><AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{error}</span>
+      ) : hint && <span className="block text-[11px] text-slate-500">{hint}</span>}
     </label>
   );
 }
@@ -154,8 +161,6 @@ function Section({ n, title, done, children }: { n: number; title: string; done:
   );
 }
 
-const FIX_MSG = "راجع الحقول المحددة باللون الأحمر";
-
 function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind; row: any | null; places: { id: string; name: string }[]; onClose: () => void; onSaved: (message: string) => void }) {
   const c = CONF[kind];
   const isNew = !row;
@@ -178,44 +183,59 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [tried, setTried] = useState(false);
+  // A field shows its error once the admin has left it, or after a save was tried
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [shake, setShake] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const set = (k: string) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value }));
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const addFiles = async (files: FileList | null) => {
     if (!files) return;
     const picked = Array.from(files).filter((x) => x.type.startsWith("image/")).slice(0, 5 - photos.length);
     const data = await Promise.all(picked.map((file) => fileToCompressedDataUrl(file).catch(() => "")));
     setPhotos((p) => [...p, ...data.filter(Boolean)].slice(0, 5));
+    setTouched((t) => ({ ...t, photos: true }));
   };
 
-  // Field errors, shown under each field once the admin has tried to save
-  const mapsBad = !!f.google_maps_url.trim() && !MAPS.test(f.google_maps_url.trim());
-  const errs = {
-    name: f.name.trim().length < 3 ? (beach ? "اكتب اسم الشاطئ (3 أحرف على الأقل)" : "اكتب اسم الحرفة (3 أحرف على الأقل)") : "",
+  // Field errors, shown under each field once the admin has left it (or tried to save)
+  const name = f.name.trim();
+  const fee = Number(f.entry_fee);
+  const errs: Record<string, string> = {
+    name: !name
+      ? beach ? "اكتب اسم الشاطئ" : "اكتب اسم الحرفة"
+      : name.length < 3 ? "الاسم قصير، 3 أحرف على الأقل" : !LETTERS.test(name) ? "اكتب الاسم بالحروف، لا بالأرقام فقط" : "",
     where: beach ? (!f.city ? "اختر المدينة" : "") : !f.place_id ? "اختر المعلم السياحي" : "",
+    fee: beach && paid ? (!f.entry_fee ? "اكتب رسوم الدخول، أو اختر «مجاني»" : !(fee >= 1 && fee <= 1000) ? "الرسوم من 1 إلى 1000 دينار" : "") : "",
+    materials: !beach && f.materials.trim() && !MATERIALS.test(f.materials.trim()) ? "حروف فقط، وافصل بين المواد بفاصلة: طين، صوف" : "",
+    market: !beach && f.market_name.trim() && (f.market_name.trim().length < 3 || !LETTERS.test(f.market_name)) ? "اكتب اسم المكان بالحروف (3 أحرف على الأقل)" : "",
     photos: photos.length === 0 ? "أضف صورة واحدة على الأقل" : "",
-    maps: mapsBad ? "يجب أن يكون رابطاً من خرائط Google" : "",
-    fee: beach && paid && !(Number(f.entry_fee) > 0 && Number(f.entry_fee) <= 1000) ? "اكتب رسوم الدخول بالدينار (من 1 إلى 1000)" : "",
+    description: f.description.trim() && !WORDS.test(f.description) ? "اكتب الوصف بكلمات مفهومة" : "",
+    maps: f.google_maps_url.trim() && !MAPS.test(f.google_maps_url.trim()) ? "يجب أن يكون رابطاً من خرائط Google" : "",
   };
-  const steps = [!errs.name && !errs.where, beach ? (!!f.beach_type || features.length > 0) && !(paid && !(Number(f.entry_fee) > 0)) : !!f.materials.trim() || !!f.market_name.trim(), photos.length > 0, !!f.description.trim() && !mapsBad];
+  const mapsBad = !!errs.maps;
+  const show = (k: string) => ((tried || touched[k]) && errs[k] ? errs[k] : "");
+  const leave = (k: string) => () => setTouched((t) => (t[k] ? t : { ...t, [k]: true }));
+  const inv = (k: string) => ({ "aria-invalid": !!show(k) || undefined, onBlur: leave(k) });
+  const steps = [!errs.name && !errs.where, beach ? (!!f.beach_type || features.length > 0) && !errs.fee : (!!f.materials.trim() || !!f.market_name.trim()) && !errs.materials && !errs.market, photos.length > 0, !!f.description.trim() && !errs.description && !mapsBad];
   const doneCount = steps.filter(Boolean).length;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setTried(true);
-    const firstError = Object.values(errs).find(Boolean);
-    if (firstError) return setError(FIX_MSG);
+    const count = Object.values(errs).filter(Boolean).length;
+    if (count) {
+      // The message itself is worked out live from the fields (it shrinks as they are fixed)
+      setShake((x) => x + 1);
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+      return;
+    }
     setError("");
     setSaving(true);
     const body: Record<string, unknown> = {
-      [c.nameKey]: f.name.trim(),
+      [c.nameKey]: name,
       description: f.description.trim(),
       google_maps_url: f.google_maps_url.trim(),
       status: f.status,
@@ -226,16 +246,21 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
     for (let i = 0; i < 5; i++) body[`${c.img}${i + 1}`] = photos[i] ?? "";
     const res = beach ? await apiSaveBeach(body) : await apiSaveHandicraft(body);
     setSaving(false);
-    if (!res.ok) return setError(res.error || "تعذّر الحفظ");
+    if (!res.ok) {
+      setShake((x) => x + 1);
+      return setError(res.error || "تعذّر الحفظ");
+    }
     onSaved(res.message || "تم الحفظ بنجاح");
   };
 
   const placeName = places.find((p) => p.id === f.place_id)?.name;
-  const ring = (bad: string) => (tried && bad ? "!border-rose-400 !ring-2 !ring-rose-100" : "");
+  const ring = (k: string) => (show(k) ? "!border-rose-400 !ring-4 !ring-rose-100" : "");
 
+  const wrong = Object.values(errs).filter(Boolean).length;
+  const liveError = tried && wrong ? (wrong === 1 ? "بقي حقل واحد يحتاج تصحيحاً، وهو محدد باللون الأحمر." : `بقيت ${wrong} حقول تحتاج تصحيحاً، وهي محددة باللون الأحمر.`) : error;
   return (
-    <div className="fixed inset-0 z-50 bg-[#0B1424]/70 backdrop-blur-md grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl" onClick={onClose}>
-      <form onSubmit={submit} noValidate onClick={(e) => e.stopPropagation()} className="w-full max-w-5xl bg-[#F4F6F8] rounded-[28px] overflow-hidden my-6 animate-dialog-in text-right shadow-[0_40px_100px_-30px_rgba(0,0,0,.6)]" aria-label={isNew ? c.add : "تعديل"}>
+    <div className="fixed inset-0 z-50 bg-[#0B1424]/70 backdrop-blur-md grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl">
+      <form ref={formRef} onSubmit={submit} onKeyDown={enterToNextField} noValidate onClick={(e) => e.stopPropagation()} className="w-full max-w-5xl bg-[#F4F6F8] rounded-[28px] overflow-hidden my-6 animate-dialog-in text-right shadow-[0_40px_100px_-30px_rgba(0,0,0,.6)]" aria-label={isNew ? c.add : "تعديل"}>
         {/* Header: the sea (or the clay) with the progress of the form */}
         <div className="relative overflow-hidden text-white" style={{ background: beach ? "linear-gradient(120deg,#0B3B52,#0E7490 55%,#22B8CF)" : "linear-gradient(120deg,#3B1F0B,#B45309 60%,#E59A3C)" }}>
           {beach && (
@@ -268,19 +293,19 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
           <div className="space-y-4 min-w-0">
             <Section n={1} title={beach ? "اسم الشاطئ ومكانه" : "اسم الحرفة ومكانها"} done={steps[0]}>
               <div className="grid sm:grid-cols-2 gap-3">
-                <Field label={beach ? "اسم الشاطئ" : "اسم الحرفة"} required error={tried ? errs.name : ""}>
-                  <input className={`${input} ${ring(errs.name)}`} value={f.name} onChange={set("name")} maxLength={200} placeholder={beach ? "مثال: شاطئ صبراتة الأثري" : "مثال: صناعة الفخار"} />
+                <Field label={beach ? "اسم الشاطئ" : "اسم الحرفة"} required error={show("name")}>
+                  <input className={`${input} ${ring("name")}`} value={f.name} onChange={set("name")} {...inv("name")} maxLength={200} autoFocus={isNew} placeholder={beach ? "مثال: شاطئ صبراتة الأثري" : "مثال: صناعة الفخار"} />
                 </Field>
                 {beach ? (
-                  <Field label="المدينة" required error={tried ? errs.where : ""}>
-                    <select className={`${input} cursor-pointer ${ring(errs.where)}`} value={f.city} onChange={set("city")}>
+                  <Field label="المدينة" required error={show("where")}>
+                    <select className={`${input} cursor-pointer ${ring("where")}`} value={f.city} onChange={set("city")} {...inv("where")}>
                       <option value="">اختر المدينة</option>
                       {[...new Set([...(f.city && !CITIES.includes(f.city) ? [f.city] : []), ...CITIES])].map((x) => <option key={x}>{x}</option>)}
                     </select>
                   </Field>
                 ) : (
-                  <Field label="المعلم السياحي" required error={tried ? errs.where : ""} hint="الحرفة مرتبطة بأحد المعالم المسجلة في المنصة">
-                    <select className={`${input} cursor-pointer ${ring(errs.where)}`} value={f.place_id} onChange={set("place_id")}>
+                  <Field label="المعلم السياحي" required error={show("where")} hint="الحرفة مرتبطة بأحد المعالم المسجلة في المنصة">
+                    <select className={`${input} cursor-pointer ${ring("where")}`} value={f.place_id} onChange={set("place_id")} {...inv("where")}>
                       <option value="">اختر المعلم</option>
                       {places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                     </select>
@@ -339,10 +364,10 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
                   {paid && (
                     <div className="ex-pop mt-3">
                       <div className="relative max-w-[220px]">
-                        <input type="number" inputMode="decimal" min={1} max={1000} step="0.5" className={`${input} pe-12 ${ring(errs.fee)}`} value={f.entry_fee} onChange={set("entry_fee")} placeholder="مثال: 5" aria-label="رسوم الدخول" />
+                        <input inputMode="decimal" className={`${input} pe-12 ${ring("fee")}`} value={f.entry_fee} onChange={(e) => setF((p) => ({ ...p, entry_fee: e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1").slice(0, 7) }))} {...inv("fee")} placeholder="مثال: 5" aria-label="رسوم الدخول" />
                         <span className="absolute top-1/2 -translate-y-1/2 end-3 text-xs font-black text-slate-400">د.ل</span>
                       </div>
-                      <p className={`mt-1.5 text-[11px] font-bold ${tried && errs.fee ? "text-rose-600" : "text-slate-500"}`}>{tried && errs.fee ? errs.fee : "سعر دخول الشخص الواحد."}</p>
+                      <p role={show("fee") ? "alert" : undefined} className={`mt-1.5 text-[11px] font-bold ${show("fee") ? "text-rose-600" : "text-slate-500"}`}>{show("fee") || "سعر دخول الشخص الواحد."}</p>
                     </div>
                   )}
                 </div>
@@ -350,8 +375,8 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
             ) : (
               <Section n={2} title="المواد ومكان الشراء" done={steps[1]}>
                 <div className="grid sm:grid-cols-2 gap-3">
-                  <Field label="المواد المستخدمة" hint="افصل بينها بفاصلة، مثل: طين، صوف"><input className={input} value={f.materials} onChange={set("materials")} maxLength={300} placeholder="طين، جلد، صوف، فضة…" /></Field>
-                  <Field label="مكان المشاهدة أو الشراء"><input className={input} value={f.market_name} onChange={set("market_name")} maxLength={200} placeholder="مثال: سوق المشير بالمدينة القديمة" /></Field>
+                  <Field label="المواد المستخدمة" error={show("materials")} hint="افصل بينها بفاصلة، مثل: طين، صوف"><input className={`${input} ${ring("materials")}`} value={f.materials} onChange={set("materials")} {...inv("materials")} maxLength={300} placeholder="طين، جلد، صوف، فضة…" /></Field>
+                  <Field label="مكان المشاهدة أو الشراء" error={show("market")}><input className={`${input} ${ring("market")}`} value={f.market_name} onChange={set("market_name")} {...inv("market")} maxLength={200} placeholder="مثال: سوق المشير بالمدينة القديمة" /></Field>
                 </div>
               </Section>
             )}
@@ -377,8 +402,8 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
                     </div>
                   ))}
                   {photos.length < 5 && (
-                    <button type="button" onClick={() => fileRef.current?.click()}
-                      className={`aspect-[4/3] rounded-xl border-2 border-dashed grid place-items-center cursor-pointer transition ${tried && errs.photos ? "border-rose-300 bg-rose-50 text-rose-500" : "border-slate-300 hover:border-[#0E7490] bg-white text-slate-500 hover:text-[#0E7490]"} ${photos.length === 0 ? "col-span-3 sm:col-span-5 aspect-auto h-32" : ""}`}>
+                    <button type="button" onClick={() => fileRef.current?.click()} aria-invalid={!!show("photos") || undefined}
+                      className={`aspect-[4/3] rounded-xl border-2 border-dashed grid place-items-center cursor-pointer transition ${show("photos") ? "border-rose-300 bg-rose-50 text-rose-500" : "border-slate-300 hover:border-[#0E7490] bg-white text-slate-500 hover:text-[#0E7490]"} ${photos.length === 0 ? "col-span-3 sm:col-span-5 aspect-auto h-32" : ""}`}>
                       <span className="text-center px-2">
                         <CloudUpload className="w-7 h-7 mx-auto" aria-hidden="true" />
                         <span className="block text-[12px] font-black mt-1">{photos.length === 0 ? "اسحب الصور إلى هنا أو اضغط للاختيار" : "إضافة صور"}</span>
@@ -388,20 +413,20 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
                   )}
                 </div>
               </div>
-              {tried && errs.photos && <p className="mt-2 text-[11px] font-bold text-rose-600">{errs.photos}</p>}
+              {show("photos") && <p role="alert" className="ex-pop mt-2 flex items-center gap-1 text-[11px] font-bold text-rose-600"><AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />{show("photos")}</p>}
               <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
             </Section>
 
             <Section n={4} title="الوصف والموقع" done={steps[3]}>
               <div className="space-y-3">
-                <Field label="الوصف" hint={`${f.description.length} / 3000`}>
-                  <textarea className={`${input} h-28 py-2.5 resize-y leading-7`} value={f.description} onChange={set("description")} maxLength={3000}
+                <Field label="الوصف" error={show("description")} hint={`${f.description.length} / 3000`}>
+                  <textarea className={`${input} h-28 py-2.5 resize-y leading-7 ${ring("description")}`} value={f.description} onChange={set("description")} {...inv("description")} maxLength={3000}
                     placeholder={beach ? "صف الشاطئ للسائح: الرمال، المياه، ما يميّزه، وكيف يصل إليه." : "صف الحرفة: تاريخها، طريقة صنعها، وما يميّزها."} />
                 </Field>
-                <Field label="رابط الموقع على خرائط Google" error={tried ? errs.maps : ""}>
+                <Field label="رابط الموقع على خرائط Google" error={show("maps")}>
                   <div className="relative">
                     <MapPin className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 left-3" aria-hidden="true" />
-                    <input className={`${input} font-mono text-xs !pl-9 ${ring(errs.maps)}`} dir="ltr" value={f.google_maps_url} onChange={set("google_maps_url")} placeholder="https://maps.google.com/?q=…" />
+                    <input className={`${input} font-mono text-xs !pl-9 ${ring("maps")}`} dir="ltr" value={f.google_maps_url} onChange={set("google_maps_url")} {...inv("maps")} placeholder="https://maps.google.com/?q=…" />
                   </div>
                 </Field>
               </div>
@@ -463,13 +488,23 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
         </div>
 
         <div className="p-4 sm:p-5 bg-white border-t border-slate-200 space-y-3">
-          {error && (error !== FIX_MSG || Object.values(errs).some(Boolean)) && <div role="alert" className="p-3 rounded-xl bg-rose-50 text-rose-800 text-xs font-bold">{error}</div>}
-          <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+          {liveError && (
+            <div key={shake} role="alert" className="ef-shake p-3 rounded-xl bg-rose-50 text-rose-800 text-xs font-bold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              {liveError}
+            </div>
+          )}
+          <div className="flex flex-col-reverse sm:flex-row gap-2 sm:items-center sm:justify-between">
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+              <CornerDownLeft className="w-3.5 h-3.5" aria-hidden="true" /> Enter للحقل التالي · يُغلق النموذج من زر الإغلاق أو «إلغاء»
+            </span>
+            <div className="flex flex-col-reverse sm:flex-row gap-2">
             <button type="button" onClick={onClose} className="h-11 px-6 rounded-xl bg-[#F4F6F8] hover:bg-slate-200 text-slate-700 text-sm font-black cursor-pointer">إلغاء</button>
             <button type="submit" disabled={saving} className="h-11 px-8 rounded-xl text-white text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 hover:opacity-90 active:scale-[0.98] transition" style={{ background: c.color }}>
               {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Check className="w-4 h-4" strokeWidth={3} aria-hidden="true" />}
               {isNew ? c.add : "حفظ التعديلات"}
             </button>
+            </div>
           </div>
         </div>
       </form>

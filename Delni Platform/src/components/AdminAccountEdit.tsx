@@ -154,11 +154,9 @@ export function AccountEditModal({ edit, onClose, onSaved }: { edit: AccountEdit
   const changed = useMemo(() => Object.keys(f).some((k) => String(f[k] ?? "") !== String(edit.initial[k] ?? "")), [f, edit.initial]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
+    // The form closes only from its close and cancel buttons
     document.body.style.overflow = "hidden";
     return () => {
-      window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
   }, [onClose]);
@@ -181,7 +179,7 @@ export function AccountEditModal({ edit, onClose, onSaved }: { edit: AccountEdit
   };
 
   return (
-    <div className="fixed inset-0 z-[130] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto" dir="rtl" onClick={onClose}>
+    <div className="fixed inset-0 z-[130] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto" dir="rtl">
       <div className="w-full max-w-2xl my-auto bg-white rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={edit.title}>
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white">
           <div className="flex items-center gap-3 min-w-0">

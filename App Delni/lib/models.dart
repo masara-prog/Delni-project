@@ -424,6 +424,9 @@ class Restaurant {
   final String mapsUrl;
   final String partnershipStatus;
 
+  /// The other places where the restaurant can be found (its own record is the main branch).
+  final List<RestaurantBranch> branches;
+
   Restaurant({
     required this.id,
     required this.name,
@@ -440,12 +443,22 @@ class Restaurant {
     this.reviewsCount = 0,
     this.mapsUrl = '',
     this.partnershipStatus = '',
+    this.branches = const [],
   });
 
   String get imageUrl => photos.isNotEmpty ? photos.first : '';
 
   /// The administration suspended the partnership, so the platform no longer lists it.
   bool get isSuspended => partnershipStatus == 'موقوف';
+
+  /// traditional, seafood, fastfood, international or cafe (read from the type and the name, as on the platform).
+  String get category => restaurantCategory(type, name);
+
+  /// The main branch (this record) followed by the other branches, in the admin's order.
+  List<RestaurantBranch> get allBranches => [
+        RestaurantBranch(id: '$id-main', name: 'الفرع الرئيسي', city: city, address: address, mapsUrl: mapsUrl, phone: phone, hours: workingHours, main: true),
+        ...branches,
+      ];
 
   factory Restaurant.fromJson(Map<String, dynamic> j) => Restaurant(
         id: jPick(j, ['facility_id', 'id']),
@@ -463,7 +476,48 @@ class Restaurant {
         reviewsCount: jInt(j['reviews_count']),
         mapsUrl: jStr(j['google_maps_url']),
         partnershipStatus: jStr(j['partnership_status']),
+        branches: [
+          if (j['branches'] is List)
+            for (final b in j['branches'] as List)
+              if (b is Map)
+                RestaurantBranch(
+                  id: jStr(b['branch_id']),
+                  name: jStr(b['branch_name']),
+                  city: jStr(b['city']),
+                  address: jStr(b['address']),
+                  mapsUrl: jStr(b['google_maps_url']),
+                  phone: jStr(b['phone_number']).isNotEmpty ? jStr(b['phone_number']) : jStr(j['phone_number']),
+                  hours: jStr(b['working_hours']).isNotEmpty ? jStr(b['working_hours']) : jStr(j['working_hours']),
+                ),
+        ],
       );
+}
+
+/// One place where a restaurant can be found.
+class RestaurantBranch {
+  final String id;
+  final String name;
+  final String city;
+  final String address;
+  final String mapsUrl;
+  final String phone;
+  final String hours;
+  final bool main;
+  const RestaurantBranch({required this.id, required this.name, this.city = '', this.address = '', this.mapsUrl = '', this.phone = '', this.hours = '', this.main = false});
+}
+
+/// The five kinds of restaurant on the platform, read from the free-text type (and the name) the same way as the
+/// platform's restaurantCategory().
+String restaurantCategory(String type, [String name = '']) {
+  final t = type.toLowerCase();
+  final n = name.toLowerCase();
+  bool has(String text, List<String> words) => words.any(text.contains);
+  if (has(t, ['بحر', 'سمك', 'seafood']) || has(n, ['بحر', 'سمك'])) return 'seafood';
+  if (has(t, ['مقهى', 'قهوة', 'كافيه', 'cafe']) || has(n, ['مقهى', 'كافيه'])) return 'cafe';
+  if (has(t, ['سريع', 'برجر', 'فاست', 'شاورما', 'fast'])) return 'fastfood';
+  const foreign = ['عالمي', 'international', 'إيطالي', 'ايطالي', 'آسيوي', 'اسيوي', 'صيني', 'ياباني', 'هندي', 'تركي', 'لبناني', 'سوري', 'مكسيكي', 'فرنسي', 'italian', 'asian', 'turkish'];
+  if (has(t, foreign) || has(n, foreign.sublist(2))) return 'international';
+  return 'traditional';
 }
 
 /// A mall or shopping centre. Opening hours are HH:MM in Libya's time (closing may be after midnight).
@@ -475,7 +529,6 @@ class Mall {
   final String description;
   final String openingTime;
   final String closingTime;
-  final String closedDay;
   final int storesCount;
   final int floorsCount;
   final String mapsUrl;
@@ -491,7 +544,6 @@ class Mall {
     this.description = '',
     this.openingTime = '10:00',
     this.closingTime = '22:00',
-    this.closedDay = '',
     this.storesCount = 0,
     this.floorsCount = 0,
     this.mapsUrl = '',
@@ -509,21 +561,18 @@ class Mall {
     return (int.tryParse(p.first) ?? 0) * 60 + (p.length > 1 ? int.tryParse(p[1]) ?? 0 : 0);
   }
 
-  static const _daysAr = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
-
   /// Libya keeps UTC+2 all year, so "now" is read in that time whatever the phone's zone is.
   static DateTime libyaNow() => DateTime.now().toUtc().add(const Duration(hours: 2));
 
   /// Whether the mall is open at [now] (Libya time).
+  /// A mall works every day of the week; only its hours decide.
   bool isOpenAt(DateTime now) {
-    final today = _daysAr[now.weekday - 1];
-    final yesterday = _daysAr[(now.weekday + 5) % 7];
     final mins = now.hour * 60 + now.minute;
     final o = _minutes(openingTime), c = _minutes(closingTime);
-    if (allDay) return closedDay != today;
-    if (c > o) return closedDay != today && mins >= o && mins < c;
+    if (allDay) return true;
+    if (c > o) return mins >= o && mins < c;
     // Overnight (e.g. 10:00 - 01:00): after midnight still counts as yesterday's opening
-    return (closedDay != today && mins >= o) || (closedDay != yesterday && mins < c);
+    return mins >= o || mins < c;
   }
 
   bool get isOpenNow => isOpenAt(libyaNow());
@@ -556,8 +605,7 @@ class Mall {
   String stateHint(bool ar) {
     final now = libyaNow();
     if (isOpenAt(now)) return ar ? 'يغلق ${formatTime(closingTime, true)}' : 'Closes ${formatTime(closingTime, false)}';
-    final today = _daysAr[now.weekday - 1];
-    final later = closedDay != today && now.hour * 60 + now.minute < _minutes(openingTime);
+    final later = now.hour * 60 + now.minute < _minutes(openingTime);
     return later
         ? (ar ? 'يفتح ${formatTime(openingTime, true)}' : 'Opens ${formatTime(openingTime, false)}')
         : (ar ? 'يفتح غداً ${formatTime(openingTime, true)}' : 'Opens tomorrow ${formatTime(openingTime, false)}');
@@ -577,7 +625,6 @@ class Mall {
         description: jStr(j['description']),
         openingTime: _hhmm(j['opening_time'], '10:00'),
         closingTime: _hhmm(j['closing_time'], '22:00'),
-        closedDay: jStr(j['closed_day']),
         storesCount: jInt(j['stores_count']),
         floorsCount: jInt(j['floors_count']),
         mapsUrl: jStr(j['google_maps_url']),

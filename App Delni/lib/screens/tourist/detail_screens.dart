@@ -9,10 +9,12 @@ import '../../widgets/common.dart';
 import '../../widgets/contact.dart';
 import '../../widgets/delni_image.dart';
 import '../../widgets/favorite_heart.dart';
+import '../../widgets/motion.dart';
 import 'detail_widgets.dart';
 import 'extras.dart';
 import 'nearby_places.dart';
 import 'private_trip_screen.dart';
+import 'restaurant_branches.dart';
 import 'trip_details_screen.dart';
 
 /// An icon for an amenity / feature from its words (falls back to a check mark).
@@ -36,7 +38,7 @@ IconData amenityIcon(String text) {
 
 /// Shared layout of a hotel / restaurant page: photo header, title block, call & map actions,
 /// the Delni discount, about, amenities and the details card.
-class _FacilityPage extends StatelessWidget {
+class _FacilityPage extends StatefulWidget {
   final List<String> photos;
   final String name;
   final IconData fallbackIcon;
@@ -110,8 +112,21 @@ class _FacilityPage extends StatelessWidget {
   });
 
   @override
+  State<_FacilityPage> createState() => _FacilityPageState();
+}
+
+class _FacilityPageState extends State<_FacilityPage> {
+  bool _showFeatures = false;
+
+  @override
   Widget build(BuildContext context) {
-    final shownFacts = facts.where((f) => f.$3.trim().isNotEmpty).toList();
+    final w = widget;
+    final photos = w.photos, name = w.name, fallbackIcon = w.fallbackIcon, heart = w.heart, badges = w.badges, tagline = w.tagline;
+    final stars = w.stars, city = w.city, reviewsCount = w.reviewsCount, ratingAvg = w.ratingAvg, phone = w.phone, mapsUrl = w.mapsUrl;
+    final discount = w.discount, extras = w.extras, description = w.description, aboutTitle = w.aboutTitle, features = w.features;
+    final featuresTitle = w.featuresTitle, featureIcon = w.featureIcon, hours = w.hours, address = w.address, hoursNote = w.hoursNote;
+    final contactTitle = w.contactTitle, contactNote = w.contactNote, nearby = w.nearby;
+    final shownFacts = w.facts.where((f) => f.$3.trim().isNotEmpty).take(3).toList();
     return Scaffold(
       backgroundColor: AppColors.background,
       body: CustomScrollView(
@@ -163,14 +178,21 @@ class _FacilityPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (shownFacts.isNotEmpty) ...[
-                    GridView.count(
-                      crossAxisCount: 2,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      childAspectRatio: 2.6,
-                      children: shownFacts.map((f) => _FactTile(icon: f.$1, label: f.$2, value: f.$3)).toList(),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < shownFacts.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: Reveal(
+                                index: i,
+                                child: _FactTile(icon: shownFacts[i].$1, label: shownFacts[i].$2, value: shownFacts[i].$3, tone: i),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                     const SizedBox(height: Gap.lg),
                   ],
@@ -181,29 +203,86 @@ class _FacilityPage extends StatelessWidget {
                     ExpandableText(description),
                   ],
                   if (features.isNotEmpty) ...[
-                    DetailSection(title: featuresTitle),
-                    GridView.count(
-                      crossAxisCount: 2,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      childAspectRatio: 3.1,
-                      children: features
-                          .map((f) => Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-                                child: Row(
-                                  children: [
-                                    Icon((featureIcon ?? amenityIcon)(f), size: 20, color: AppColors.primary),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(f, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.label.copyWith(fontSize: 12.5, height: 1.3)),
+                    const SizedBox(height: Gap.md),
+                    Container(
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.lg)),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          InkWell(
+                            onTap: () => setState(() => _showFeatures = !_showFeatures),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 22.0 + 16.0 * (features.length.clamp(1, 3) - 1),
+                                    height: 26,
+                                    child: Stack(
+                                      children: [
+                                        for (var i = 0; i < features.length.clamp(1, 3); i++)
+                                          PositionedDirectional(
+                                            start: i * 16.0,
+                                            child: Container(
+                                              width: 26,
+                                              height: 26,
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFE6F2F1),
+                                                shape: BoxShape.circle,
+                                                border: Border.all(color: Colors.white, width: 2),
+                                              ),
+                                              child: Icon((featureIcon ?? amenityIcon)(features[i]), size: 13, color: AppColors.primary),
+                                            ),
+                                          ),
+                                      ],
                                     ),
-                                  ],
-                                ),
-                              ))
-                          .toList(),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(child: Text('$featuresTitle (${features.length})', style: AppText.label.copyWith(fontSize: 13.5, fontWeight: FontWeight.w800))),
+                                  AnimatedRotation(
+                                    turns: _showFeatures ? 0.5 : 0,
+                                    duration: const Duration(milliseconds: 250),
+                                    child: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.mutedText),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 280),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.topCenter,
+                            child: !_showFeatures
+                                ? const SizedBox(width: double.infinity)
+                                : Padding(
+                                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                                    child: Align(
+                                      alignment: AlignmentDirectional.centerStart,
+                                      child: Wrap(
+                                        spacing: 6,
+                                        runSpacing: 6,
+                                        children: [
+                                          for (final f in features)
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFF8FAFC),
+                                                borderRadius: BorderRadius.circular(20),
+                                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                                              ),
+                                              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                                Icon((featureIcon ?? amenityIcon)(f), size: 14, color: AppColors.primary),
+                                                const SizedBox(width: 5),
+                                                Flexible(child: Text(f, style: AppText.label.copyWith(fontSize: 12, fontWeight: FontWeight.w700))),
+                                              ]),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                   if (hours.isNotEmpty || phone.isNotEmpty || address.isNotEmpty) ...[
@@ -237,7 +316,7 @@ class _FacilityPage extends StatelessWidget {
                       ),
                     ),
                   ],
-                  if (nearby != null) nearby!,
+                  if (nearby != null) nearby,
                   const SizedBox(height: Gap.xl),
                 ],
               ),
@@ -253,33 +332,34 @@ class _FactTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
-  const _FactTile({required this.icon, required this.label, required this.value});
+  final int tone;
+  const _FactTile({required this.icon, required this.label, required this.value, this.tone = 0});
+
+  static const _tones = [
+    (Color(0xFFFFF7ED), Color(0xFFFFEDD5), Color(0xFFD96B27), Color(0xFF9A3412)),
+    (Color(0xFFF0FDFA), Color(0xFFCCFBF1), Color(0xFF0D9488), Color(0xFF115E59)),
+    (Color(0xFFF5F3FF), Color(0xFFEDE9FE), Color(0xFF7C3AED), Color(0xFF5B21B6)),
+  ];
 
   @override
   Widget build(BuildContext context) {
+    final (bg, border, iconBg, text) = _tones[tone % _tones.length];
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 38,
-            height: 38,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
-            child: Icon(icon, size: 20, color: AppColors.primary),
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(11)),
+            child: Icon(icon, size: 18, color: Colors.white),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption.copyWith(fontSize: 11.5)),
-                Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.label.copyWith(fontSize: 13.5, fontWeight: FontWeight.w800)),
-              ],
-            ),
-          ),
+          const SizedBox(height: 6),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: AppText.caption.copyWith(fontSize: 10.5, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 1),
+          Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, height: 1.3, fontWeight: FontWeight.w900, color: text)),
         ],
       ),
     );
@@ -364,14 +444,13 @@ class HotelDetailsScreen extends StatelessWidget {
       discount: h.discountPercentage,
       tagline: _stayTagline(context, h),
       facts: [
+        (Icons.schedule_rounded, context.tr('الاستقبال', 'Reception'), h.workingHours.isNotEmpty ? h.workingHours : context.tr('على مدار الساعة', '24 hours')),
         (Icons.apartment_rounded, context.tr('نوع الإقامة', 'Stay type'), propertyTypeLabel(context, h.propertyType)),
-        (Icons.star_rounded, context.tr('التصنيف', 'Rating'), h.starRating > 0 ? context.tr('${h.starRating} نجوم', '${h.starRating} stars') : ''),
-        (Icons.location_city_rounded, context.tr('المدينة', 'City'), h.city),
-        (Icons.schedule_rounded, context.tr('الاستقبال', 'Reception'), h.workingHours),
+        (Icons.star_rounded, context.tr('التصنيف', 'Rating'), h.starRating > 0 ? context.tr('${h.starRating} نجوم', '${h.starRating} stars') : context.tr('غير مصنف', 'Unrated')),
       ],
       aboutTitle: context.tr('لمحة عن المكان', 'A glimpse of the place'),
       description: h.description,
-      featuresTitle: context.tr('ما ينتظرك خلال إقامتك', 'What awaits you during your stay'),
+      featuresTitle: context.tr('المرافق والخدمات', 'Amenities'),
       features: h.amenities,
       phone: h.phone,
       hours: h.workingHours,
@@ -393,13 +472,15 @@ class RestaurantDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = restaurant;
+    final look = restaurantCategoryLook(context, r.category);
+    final branchCount = r.branches.length + 1;
     return _FacilityPage(
       photos: r.photos,
       name: r.name,
       heart: FavoriteHeart(type: 'restaurant', itemId: r.id, size: 40),
       fallbackIcon: Icons.restaurant_rounded,
       badges: [
-        if (r.type.isNotEmpty) StatusBadge(label: r.type, tone: Tone.orange, icon: Icons.restaurant_menu_rounded),
+        StatusBadge(label: look.label, tone: Tone.orange, icon: look.icon),
         StatusBadge(label: context.tr('شريك معتمد', 'Verified partner'), tone: Tone.success, icon: Icons.verified_rounded),
       ],
       stars: 0,
@@ -410,9 +491,16 @@ class RestaurantDetailsScreen extends StatelessWidget {
       tagline: context.tr(
           '${r.type.isEmpty ? 'نكهات أصيلة' : 'نكهات ${r.type}'}${r.city.isEmpty ? '' : ' في قلب ${r.city}'} بانتظارك',
           'Authentic flavours${r.city.isEmpty ? '' : ' in the heart of ${r.city}'} await you'),
+      facts: [
+        (Icons.schedule_rounded, context.tr('ساعات العمل', 'Hours'), r.workingHours.isNotEmpty ? r.workingHours : context.tr('يومياً', 'Daily')),
+        (look.icon, context.tr('الصنف', 'Type'), look.label),
+        branchCount > 1
+            ? (Icons.storefront_rounded, context.tr('الفروع', 'Branches'), context.tr('$branchCount فروع', '$branchCount branches'))
+            : (Icons.location_city_rounded, context.tr('المدينة', 'City'), r.city),
+      ],
       aboutTitle: context.tr('عن المطعم', 'About'),
       description: r.description,
-      featuresTitle: context.tr('المميزات', 'Features'),
+      featuresTitle: context.tr('المزايا المتوفرة', 'Features'),
       features: r.features,
       phone: r.phone,
       hours: r.workingHours,
@@ -420,6 +508,7 @@ class RestaurantDetailsScreen extends StatelessWidget {
       address: r.address,
       // Nearby places show as location-based ads on the restaurants list instead (as on the platform)
       extras: [
+        if (r.branches.isNotEmpty) RestaurantBranchesSection(restaurant: r),
         DiscountPassButton(kind: 'restaurant', id: r.id, discount: r.discountPercentage),
         ExperiencesTile(type: 'restaurant', id: r.id, title: r.name),
       ],
@@ -435,7 +524,6 @@ class MallDetailsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = mall;
     final ar = context.isAr;
-    final days = m.closedDay.isEmpty ? context.tr('يعمل طوال أيام الأسبوع', 'Open every day') : context.tr('مغلق يوم ${m.closedDay}', 'Closed on ${m.closedDay}');
     return _FacilityPage(
       photos: m.photos,
       name: m.name,
@@ -452,8 +540,6 @@ class MallDetailsScreen extends StatelessWidget {
       tagline: context.tr('تسوّق ومطاعم وترفيه${m.city.isEmpty ? '' : ' في ${m.city}'}', 'Shopping, food and fun${m.city.isEmpty ? '' : ' in ${m.city}'}'),
       facts: [
         (Icons.schedule_rounded, context.tr('ساعات العمل', 'Hours'), m.hoursShort(ar)),
-        (Icons.event_available_rounded, context.tr('أيام العمل', 'Days'),
-            m.closedDay.isEmpty ? context.tr('كل الأيام', 'Every day') : context.tr('عدا ${m.closedDay}', 'Except ${m.closedDay}')),
         (Icons.storefront_rounded, context.tr('المحلات', 'Stores'), m.storesCount > 0 ? context.tr('${m.storesCount} محلاً', '${m.storesCount} stores') : ''),
         (Icons.layers_rounded, context.tr('الطوابق', 'Floors'), m.floorsCount > 0 ? context.tr('${m.floorsCount} طوابق', '${m.floorsCount} floors') : ''),
       ],
@@ -464,7 +550,7 @@ class MallDetailsScreen extends StatelessWidget {
       featureIcon: mallServiceIcon,
       phone: m.phone,
       hours: m.hoursLabel(ar),
-      hoursNote: m.closedDay.isNotEmpty ? days : '',
+      hoursNote: '',
       mapsUrl: m.mapsUrl,
       address: '',
       contactTitle: context.tr('معلومات الزيارة', 'Visiting'),

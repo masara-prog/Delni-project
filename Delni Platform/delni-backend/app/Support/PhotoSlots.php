@@ -84,22 +84,27 @@ class PhotoSlots
     public static function replace(string $kind, string $id, array $byOrder): void
     {
         [$table, $owner] = self::KINDS[$kind];
+        // The files used before, so a picture that only moved to another order (made the main one, or a gap closed)
+        // keeps its file: a file is removed only when no order uses it any more, after all the orders are written
+        $before = DB::table($table)->where($owner, $id)->pluck('photo_url')->map(fn ($u) => (string) $u)->all();
         foreach ($byOrder as $n => $url) {
             $n = (int) $n;
             if ($n < 1 || $n > self::slots($kind)) {
                 continue;
             }
             $where = [$owner => $id, 'photo_order' => $n];
-            $previous = (string) DB::table($table)->where($where)->value('photo_url');
-            if ($previous !== '' && $previous !== (string) $url) {
-                self::deleteUpload($previous);
-            }
             if ($url === null || trim((string) $url) === '') {
                 DB::table($table)->where($where)->delete();
             } elseif (DB::table($table)->where($where)->exists()) {
                 DB::table($table)->where($where)->update(['photo_url' => $url]);
             } else {
                 DB::table($table)->insert($where + ['photo_url' => $url]);
+            }
+        }
+        $after = DB::table($table)->where($owner, $id)->pluck('photo_url')->map(fn ($u) => (string) $u)->all();
+        foreach (array_unique(array_diff($before, $after)) as $gone) {
+            if ($gone !== '') {
+                self::deleteUpload($gone);
             }
         }
     }

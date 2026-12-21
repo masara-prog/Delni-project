@@ -24,7 +24,7 @@ class Mall extends Model
 
     protected $fillable = [
         'mall_id', 'mall_name', 'city', 'phone_number', 'description',
-        'opening_time', 'closing_time', 'closed_day', 'stores_count', 'floors_count',
+        'opening_time', 'closing_time', 'stores_count', 'floors_count',
         'google_maps_url', 'partnership_status', 'contract_start_date', 'contract_end_date',
         'mall_image_1', 'mall_image_2', 'mall_image_3', 'mall_image_4', 'mall_image_5', 'created_at',
     ];

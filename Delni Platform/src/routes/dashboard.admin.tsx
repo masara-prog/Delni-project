@@ -1,3 +1,4 @@
+import { RestaurantFormModal } from "@/components/AdminRestaurantForm";
 import { platformConfirm, platformNotify } from "@/components/PlatformAlert";
 import { AccountEditModal, AdminAdvertisersSection, EditAccountButton, driverEdit, guideEdit, touristEdit, type AccountEdit } from "@/components/AdminAccountEdit";
 import { searchParam } from "@/lib/searchParam";
@@ -11,14 +12,16 @@ import { licenceState } from "@/lib/licence";
 import { TimeGreeting } from "@/components/TimeGreeting";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useRef, type ReactNode } from "react";
-import { Backpack, Camera as CameraIcon, Gem, Gift, Printer, Megaphone, ShoppingBag, Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
+import { Backpack, Camera as CameraIcon, Gem, Gift, Printer, Megaphone, ShoppingBag, Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi, Search, X } from "lucide-react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
 import { AdminMallsSection } from "@/components/AdminMalls";
 import { AdminExploreSection } from "@/components/AdminExplore";
 import { AdminExperiencesSection, AdminSouvenirsSection } from "@/components/AdminContent";
 import { AdminTripHighlights, TakeAlongField, syncTakeAlong, useTakeRows, validateTakeRows } from "@/components/AdminTripHighlights";
-import { AdminRestaurantBranches, RestaurantBranchesField, syncBranchRows, useBranchRows, validateBranchRows } from "@/components/AdminRestaurantBranches";
+import { AdminRestaurantBranches } from "@/components/AdminRestaurantBranches";
 import { AddEventModal, AdminEventsSection } from "@/components/AdminEvents";
+import { HotelFormModal } from "@/components/AdminHotelForm";
+import { LandmarkFormModal } from "@/components/AdminLandmarkForm";
 import { BusTrackerModal } from "@/components/BusTrackerModal";
 import { EventTicket } from "@/components/EventDetailsModal";
 import { apiCheckinEventTicket, apiFindEventTicket, apiGetEvents, type EventOrder } from "@/lib/events";
@@ -710,7 +713,7 @@ function toRestaurantPayload(r: any) {
 }
 
 type Hotel = { id: string; created_at?: string; hotel_id?: string; name: string; city: string; address: string; phone: string; stars: number; bookings_count: number; rating_avg: number; partnership_status: "نشط" | "معلق" | "موقوف" | string; hotel_photo_1: string; hotel_photo_2: string; hotel_photo_3: string; hotel_photo_4: string; hotel_photo_5: string; description?: string; google_maps_url?: string; working_hours?: string; property_type?: "hotel" | "resort" | "apartment" | "heritage" | string; discount_percentage?: number; whatsapp?: string; amenities?: string[]; contract_start_date?: string; contract_end_date?: string };
-type Restaurant = { id: string; created_at?: string; facility_id?: string; name: string; type: string; category?: "seafood" | "traditional" | "fastfood" | "cafe" | string; city: string; address: string; phone: string; rating_avg: number; facility_image_1: string; facility_image_2: string; facility_image_3: string; facility_image_4: string; facility_image_5: string; description?: string; google_maps_url?: string; working_hours?: string; discount_percentage?: number; whatsapp?: string; partnership_status?: "نشط" | "معلق" | "موقوف" | string; contract_start_date?: string; contract_end_date?: string; features?: string | string[] };
+type Restaurant = { id: string; created_at?: string; facility_id?: string; name: string; type: string; category?: string; city: string; address: string; phone: string; rating_avg: number; facility_image_1: string; facility_image_2: string; facility_image_3: string; facility_image_4: string; facility_image_5: string; description?: string; google_maps_url?: string; working_hours?: string; discount_percentage?: number; whatsapp?: string; partnership_status?: "نشط" | "معلق" | "موقوف" | string; contract_start_date?: string; contract_end_date?: string; features?: string | string[] };
 // Names joined by the Laravel bookings list (tourist and trip)
 type BookingNames = { tourist_name?: string; tourist_phone?: string; trip_title?: string };
 
@@ -1673,7 +1676,7 @@ function AdminDashboard() {
     setHotels((prev) => isNew ? [row, ...prev] : prev.map(x => x.id === row.id ? row : x));
     if (isNew) setShowAddHotel(false);
     else setEditingHotel(null);
-    alert(isNew ? "تمت إضافة مكان الإقامة بنجاح" : "تم تعديل بيانات مكان الإقامة بنجاح");
+    platformNotify(isNew ? "تمت إضافة مكان الإقامة بنجاح." : "تم تعديل بيانات مكان الإقامة بنجاح.");
     return null;
   };
   const handleSaveRestaurant = async (r: any, isNew: boolean): Promise<string | null> => {
@@ -1715,17 +1718,16 @@ function AdminDashboard() {
     setLoadingTouristDetail(false);
   };
 
-  const handleSaveAttraction = async (a: any, isNew: boolean) => {
+  const handleSaveAttraction = async (a: any, isNew: boolean): Promise<string | null> => {
     const res = await laravelRequest("POST", "/places", { ...toPlacePayload(a), isNew });
-    if (!res.ok) {
-      alert(" " + (isNew ? "لم تتم إضافة المعلم السياحي." : "لم يتم تعديل بيانات المعلم السياحي.") + "\n" + res.error);
-      return;
-    }
+    // The form shows the server's message under its fields and stays open
+    if (!res.ok) return res.error || "تعذر الحفظ";
     const row = mapPlaceRow(res.data);
     setAttractions((prev) => isNew ? [...prev, row] : prev.map(x => x.place_id === row.place_id ? row : x));
     if (isNew) setShowAddAttraction(false);
     else setEditingAttraction(null);
-    alert(isNew ? `تمت إضافة المعلم السياحي (${row.place_name}) بنجاح.` : `تم تعديل بيانات المعلم السياحي (${row.place_name}) بنجاح.`);
+    platformNotify(isNew ? `تمت إضافة المعلم السياحي (${row.place_name}) بنجاح.` : `تم تعديل بيانات المعلم السياحي (${row.place_name}) بنجاح.`);
+    return null;
   };
   const handleReplyTicket = (ticketId: string, reply: string) => {
     const updated = tickets.map(t => t.id === ticketId ? { ...t, reply, status: "تم الرد" as const } : t);
@@ -3795,7 +3797,7 @@ function AdminDashboard() {
           )}
 
           {active === "restaurants" && (
-          <SectionCard title="دليل المطاعم والمقاهي (دليل تعريفي — نبذة وساعات عمل وخرائط و5 صور)" action={<button onClick={() => setShowAddRestaurant(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة مطعم/مقهى بالدليل</button>}>
+          <SectionCard title="دليل المطاعم والمقاهي (نبذة وساعات عمل وخرائط وحتى 5 صور)" action={<button onClick={() => setShowAddRestaurant(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة مطعم/مقهى بالدليل</button>}>
             <CompactEntityList
               items={restaurants}
               filters={RESTAURANT_CHIPS}
@@ -4616,12 +4618,12 @@ function AdminDashboard() {
       {editingWeeklyTrip && <WeeklyTripEditModal trip={editingWeeklyTrip} guides={guides} vehicles={vehicles} hotels={hotels} restaurants={restaurants} drivers={drivers} attractions={attractions} dailyTrips={dailyTrips} weeklyTrips={weeklyTrips} onClose={() => setEditingWeeklyTrip(null)} onSave={handleUpdateWeeklyTrip} />}
       {evaluatingPrivateTrip && <EvaluatePrivateTripModal trip={evaluatingPrivateTrip} guides={guides} vehicles={vehicles} hotels={hotels} onClose={() => setEvaluatingPrivateTrip(null)} onSave={handleSavePrivate} />}
       {selectedVehicleForModal && <VehicleDetailsModal vehicle={selectedVehicleForModal} onClose={() => setSelectedVehicleForModal(null)} />}
-      {showAddHotel && <HotelModal title="إضافة فندق جديد" existingHotels={hotels} onClose={() => setShowAddHotel(false)} onSave={(h) => handleSaveHotel(h, true)} />}
-      {editingHotel && <HotelModal title={`تعديل: ${editingHotel.name}`} hotel={editingHotel} existingHotels={hotels} onClose={() => setEditingHotel(null)} onSave={(h) => handleSaveHotel(h, false)} />}
-      {showAddRestaurant && <RestaurantModal title="إضافة مطعم/مقهى جديد" existingRestaurants={restaurants} onClose={() => setShowAddRestaurant(false)} onSave={(r) => handleSaveRestaurant(r, true)} />}
-      {editingRestaurant && <RestaurantModal title={`تعديل: ${editingRestaurant.name}`} restaurant={editingRestaurant} existingRestaurants={restaurants} onClose={() => setEditingRestaurant(null)} onSave={(r) => handleSaveRestaurant(r, false)} />}
-      {showAddAttraction && <AttractionModal title="إضافة معلم سياحي جديد" existingAttractions={attractions} onClose={() => setShowAddAttraction(false)} onSave={(a: any) => handleSaveAttraction(a, true)} />}
-      {editingAttraction && <AttractionModal title={`تعديل المعلم: ${editingAttraction.name}`} attraction={editingAttraction} existingAttractions={attractions} onClose={() => setEditingAttraction(null)} onSave={(a: any) => handleSaveAttraction(a, false)} />}
+      {showAddHotel && <HotelFormModal existingHotels={hotels} renderMapPicker={({ city, currentUrl, onSelect, onClose }) => <LocationMapPickerModal initialCity={city} currentUrl={currentUrl} onSelect={onSelect} onClose={onClose} />} onClose={() => setShowAddHotel(false)} onSave={(h) => handleSaveHotel(h, true)} />}
+      {editingHotel && <HotelFormModal hotel={editingHotel} existingHotels={hotels} renderMapPicker={({ city, currentUrl, onSelect, onClose }) => <LocationMapPickerModal initialCity={city} currentUrl={currentUrl} onSelect={onSelect} onClose={onClose} />} onClose={() => setEditingHotel(null)} onSave={(h) => handleSaveHotel(h, false)} />}
+      {showAddRestaurant && <RestaurantFormModal existingRestaurants={restaurants} renderMapPicker={({ city, currentUrl, onSelect, onClose }) => <LocationMapPickerModal initialCity={city} currentUrl={currentUrl} onSelect={onSelect} onClose={onClose} />} onClose={() => setShowAddRestaurant(false)} onSave={(r) => handleSaveRestaurant(r, true)} />}
+      {editingRestaurant && <RestaurantFormModal restaurant={editingRestaurant} existingRestaurants={restaurants} renderMapPicker={({ city, currentUrl, onSelect, onClose }) => <LocationMapPickerModal initialCity={city} currentUrl={currentUrl} onSelect={onSelect} onClose={onClose} />} onClose={() => setEditingRestaurant(null)} onSave={(r) => handleSaveRestaurant(r, false)} />}
+      {showAddAttraction && <LandmarkFormModal existingAttractions={attractions} renderMapPicker={({ city, currentUrl, onSelect, onClose }) => <LocationMapPickerModal initialCity={city} currentUrl={currentUrl} onSelect={onSelect} onClose={onClose} />} onClose={() => setShowAddAttraction(false)} onSave={(a: any) => handleSaveAttraction(a, true)} />}
+      {editingAttraction && <LandmarkFormModal attraction={editingAttraction} existingAttractions={attractions} renderMapPicker={({ city, currentUrl, onSelect, onClose }) => <LocationMapPickerModal initialCity={city} currentUrl={currentUrl} onSelect={onSelect} onClose={onClose} />} onClose={() => setEditingAttraction(null)} onSave={(a: any) => handleSaveAttraction(a, false)} />}
       {showAddDailyOffer && <DailyOfferModal title="إضافة عرض رحلة يومية" dailyTrips={dailyTrips} onClose={() => setShowAddDailyOffer(false)} onSave={(o: any) => saveOffer("daily", o, true)} />}
       {editingDailyOffer && <DailyOfferModal title="تعديل العرض اليومي" offer={editingDailyOffer} dailyTrips={dailyTrips} onClose={() => setEditingDailyOffer(null)} onSave={(o: any) => saveOffer("daily", o, false)} />}
       {showAddWeeklyOffer && <WeeklyOfferModal title="إضافة عرض رحلة متعددة الأيام" weeklyTrips={weeklyTrips} onClose={() => setShowAddWeeklyOffer(false)} onSave={(o: any) => saveOffer("weekly", o, true)} />}
@@ -4700,6 +4702,18 @@ function isRecentlyRegistered(createdAt?: string | null): boolean {
   return Number.isFinite(t) && Date.now() - t < 3 * 86_400_000;
 }
 
+/** Lower-cases and folds Arabic letter forms and diacritics, so «أ» finds «ا» and «ة» finds «ه». */
+function normSearch(v: string): string {
+  return v
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /* Classification chips of the admin lists (components/ChipFilters.tsx) */
 const PROPERTY_TYPE_AR: Record<string, string> = { hotel: "فندق", resort: "منتجع سياحي", apartment: "شقق فندقية", heritage: "مخيم صحراوي" };
 const activeOrStopped = (status?: string) => (status === "موقوف" || status === "موقوفة" ? "موقوف" : "نشط");
@@ -4731,6 +4745,7 @@ function CompactEntityList<T>({
   emptyText,
   limit = 2,
   focusKey = "",
+  searchPlaceholder = "ابحث بالاسم أو المدينة أو الرقم…",
   filters,
 }: {
   items: T[];
@@ -4742,17 +4757,18 @@ function CompactEntityList<T>({
   limit?: number;
   /** Key of the item a clicked notification is about: it is shown, opened, scrolled to and outlined */
   focusKey?: string;
+  searchPlaceholder?: string;
 }) {
   if (filters && filters.length > 0) {
     return (
       <ChipFiltered items={rawItems} groups={filters}>
         {(shown) => (
-          <CompactEntityRows items={shown} allItems={rawItems} summary={summary} details={details} emptyText={rawItems.length ? "لا يوجد ما يطابق التصنيف المختار" : emptyText} limit={limit} focusKey={focusKey} />
+          <CompactEntityRows items={shown} allItems={rawItems} summary={summary} details={details} emptyText={rawItems.length ? "لا يوجد ما يطابق التصنيف المختار" : emptyText} limit={limit} focusKey={focusKey} searchPlaceholder={searchPlaceholder} showStatus={false} />
         )}
       </ChipFiltered>
     );
   }
-  return <CompactEntityRows items={rawItems} allItems={rawItems} summary={summary} details={details} emptyText={emptyText} limit={limit} focusKey={focusKey} />;
+  return <CompactEntityRows items={rawItems} allItems={rawItems} summary={summary} details={details} emptyText={emptyText} limit={limit} focusKey={focusKey} searchPlaceholder={searchPlaceholder} showStatus />;
 }
 
 function CompactEntityRows<T>({
@@ -4763,10 +4779,15 @@ function CompactEntityRows<T>({
   emptyText,
   limit,
   focusKey,
+  searchPlaceholder,
+  showStatus,
 }: {
   items: T[];
   /** The whole list: the "#" numbers follow it, so they stay the same while a classification is picked */
   allItems: T[];
+  searchPlaceholder: string;
+  /** Own status chips, only when the list has no classification chips (those already have a status group) */
+  showStatus: boolean;
   summary: (item: T) => { key: string; name: string; sub: string; image?: string; icon: ReactNode; suspended?: boolean; contractEnd?: string | null; registeredAt?: string | null };
   details: (item: T) => ReactNode;
   emptyText: string;
@@ -4775,9 +4796,35 @@ function CompactEntityRows<T>({
 }) {
   const [showAll, setShowAll] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<"all" | "active" | "stopped" | "contract">("all");
   // "#" of each item in registration order (first registered = 1), like the tables
   const rowNo = registrationRank(allItems, (item) => summary(item).registeredAt, (item) => String(summary(item).key));
-  const items = newestFirst(rawItems, rowNo, (item) => String(summary(item).key));
+  const sorted = newestFirst(rawItems, rowNo, (item) => String(summary(item).key));
+  // Search by name, the line under it (city, type…) and the record number; Arabic letter forms are matched loosely
+  const q = normSearch(query);
+  const hasStatus = showStatus && sorted.some((item) => summary(item).suspended !== undefined);
+  const hasContract = showStatus && sorted.some((item) => summary(item).contractEnd !== undefined);
+  const statusOf = (item: T) => {
+    const s = summary(item);
+    const c = s.contractEnd !== undefined ? licenceState(s.contractEnd) : null;
+    return { stopped: !!s.suspended, contract: !!c && (c.kind === "expired" || c.kind === "soon") };
+  };
+  const counts = {
+    active: sorted.filter((i) => !statusOf(i).stopped).length,
+    stopped: sorted.filter((i) => statusOf(i).stopped).length,
+    contract: sorted.filter((i) => statusOf(i).contract).length,
+  };
+  const filtering = q !== "" || status !== "all";
+  const items = !filtering
+    ? sorted
+    : sorted.filter((item) => {
+        const s = summary(item);
+        if (status === "active" && statusOf(item).stopped) return false;
+        if (status === "stopped" && !statusOf(item).stopped) return false;
+        if (status === "contract" && !statusOf(item).contract) return false;
+        return !q || normSearch(`${s.name} ${s.sub} ${s.key}`).includes(q);
+      });
   const focusIndex = focusKey ? items.findIndex((item) => String(summary(item).key) === focusKey) : -1;
   useEffect(() => {
     if (focusIndex < 0) return;
@@ -4787,12 +4834,56 @@ function CompactEntityRows<T>({
   }, [focusKey, focusIndex >= 0]);
   useScrollToRow(focusIndex >= 0 ? `entity-row-${focusKey}` : "", focusIndex >= 0, items.length);
 
-  if (items.length === 0) {
-    return <div className="p-6 text-center text-xs font-bold text-muted-foreground rounded-2xl border border-dashed border-border">{emptyText}</div>;
-  }
-  const visible = showAll ? items : items.slice(0, limit);
+  const emptyBox = <div className="p-6 text-center text-xs font-bold text-muted-foreground rounded-2xl border border-dashed border-border">{emptyText}</div>;
+  if (allItems.length === 0) return emptyBox;
+  // While searching every match is shown
+  const visible = showAll || filtering ? items : items.slice(0, limit);
+  const chips: { id: typeof status; label: string; n: number; show: boolean }[] = [
+    { id: "all", label: "الكل", n: sorted.length, show: true },
+    { id: "active", label: "نشط", n: counts.active, show: hasStatus },
+    { id: "stopped", label: "موقوف", n: counts.stopped, show: hasStatus && counts.stopped > 0 },
+    { id: "contract", label: "عقود تنتهي", n: counts.contract, show: hasContract && counts.contract > 0 },
+  ];
   return (
     <div className="space-y-2.5">
+      {allItems.length > limit && (
+        <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+          <label className="relative flex-1 min-w-0">
+            <span className="sr-only">{searchPlaceholder}</span>
+            <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 right-3 text-slate-400 pointer-events-none" aria-hidden="true" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Escape") setQuery(""); }}
+              placeholder={searchPlaceholder}
+              className="w-full h-10 pr-9 pl-9 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none transition focus:border-[#00736F] focus:ring-4 focus:ring-[#00736F]/10"
+            />
+            {query && (
+              <button type="button" onClick={() => setQuery("")} aria-label="مسح البحث" className="absolute top-1/2 -translate-y-1/2 left-2 w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 grid place-items-center cursor-pointer">
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </label>
+          {(hasStatus || hasContract) && (
+            <div className="flex gap-1 p-1 rounded-xl bg-slate-100 overflow-x-auto shrink-0" role="radiogroup" aria-label="تصفية حسب الحالة">
+              {chips.filter((c) => c.show).map((c) => (
+                <button key={c.id} type="button" role="radio" aria-checked={status === c.id} onClick={() => setStatus(c.id)}
+                  className={`h-8 px-3 rounded-lg text-[11px] font-black whitespace-nowrap cursor-pointer transition ${status === c.id ? "bg-white text-[#00736F] shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
+                  {c.label} <span className="tabular-nums opacity-70">{c.n}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {!filtering && sorted.length === 0 && emptyBox}
+      {filtering && (
+        <p className="text-[11px] font-bold text-slate-500" role="status">
+          {items.length === 0 ? "لا توجد نتائج مطابقة." : `${items.length} ${items.length === 1 ? "نتيجة" : "نتائج"} من ${sorted.length}`}
+          {items.length === 0 && <button type="button" onClick={() => { setQuery(""); setStatus("all"); }} className="ms-2 text-[#00736F] hover:underline cursor-pointer">مسح البحث</button>}
+        </p>
+      )}
       {visible.map((item) => {
         const s = summary(item);
         const open = openKey === s.key;
@@ -4836,7 +4927,7 @@ function CompactEntityRows<T>({
           </div>
         );
       })}
-      {items.length > limit && (
+      {!filtering && items.length > limit && (
         <button
           type="button"
           onClick={() => setShowAll((v) => !v)}
@@ -7778,11 +7869,9 @@ function CreateTripModal({
   const guideName = guides.find((g) => g.license_number === guideLic)?.full_name;
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
+    // The form closes only from its close and cancel buttons
     document.body.style.overflow = "hidden";
     return () => {
-      window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
   }, [onClose]);
@@ -9704,1257 +9793,6 @@ function EvaluatePrivateTripModal({
   );
 }
 
-
-function HotelModal({
-  title,
-  hotel,
-  onClose,
-  onSave,
-  existingHotels = [],
-}: {
-  title: string;
-  hotel?: Hotel;
-  onClose: () => void;
-  onSave: (h: any) => Promise<string | null>;
-  existingHotels?: Hotel[];
-}) {
-  const isNew = !hotel;
-  const [hotelIdInput, setHotelIdInput] = useState(hotel?.hotel_id || hotel?.id || "");
-  const [propertyType, setPropertyType] = useState<string>(hotel?.property_type || "hotel");
-  const [name, setName] = useState(hotel?.name || "");
-  const [city, setCity] = useState(hotel?.city || "");
-  const [address, setAddress] = useState(hotel?.address || "");
-  const [phone, setPhone] = useState(hotel?.phone || "");
-  const [stars, setStars] = useState(hotel?.stars ? Number(hotel.stars) : 0);
-  const [status, setStatus] = useState<"نشط" | "موقوف">(hotel?.partnership_status === "موقوف" ? "موقوف" : "نشط");
-  const [discountPct, setDiscountPct] = useState<number | "">(hotel?.discount_percentage ?? "");
-  const [description, setDescription] = useState(hotel?.description || "");
-  const [mapsUrl, setMapsUrl] = useState(hotel?.google_maps_url || "");
-  // A ready-made text the admin edits (hours, check-in/out)
-  const [workingHours, setWorkingHours] = useState(hotel?.working_hours || "خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)");
-  const [amenities, setAmenities] = useState<string[]>(hotel?.amenities || []);
-
-  // Local (Libya) date, not UTC
-  const todayStr = new Date().toLocaleDateString("en-CA");
-  const [contractStartDate] = useState(hotel?.contract_start_date || todayStr);
-  const [contractEndDate, setContractEndDate] = useState(hotel?.contract_end_date || "");
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  // No default photos: the admin uploads the hotel's own
-  const [p1, setP1] = useState(hotel?.hotel_photo_1 || "");
-  const [p2, setP2] = useState(hotel?.hotel_photo_2 || "");
-  const [p3, setP3] = useState(hotel?.hotel_photo_3 || "");
-  const [p4, setP4] = useState(hotel?.hotel_photo_4 || "");
-  const [p5, setP5] = useState(hotel?.hotel_photo_5 || "");
-
-  const propertyOptions = [
-    { id: "hotel", label: "فندق فاخر", icon: <Building2 className="w-4 h-4 text-[#00736F] shrink-0" aria-hidden="true" />, desc: "فنادق مصنفة وضيافة راقية ومتميزة" },
-    { id: "resort", label: "منتجع سياحي", icon: <Umbrella className="w-4 h-4 text-[#00736F] shrink-0" aria-hidden="true" />, desc: "منتجعات ساحلية واستجمام وشواطئ" },
-    { id: "apartment", label: "شقق فندقية", icon: <Landmark className="w-4 h-4 text-[#00736F] shrink-0" aria-hidden="true" />, desc: "أجنحة وشقق مفروشة بخصوصية عائلية" },
-    { id: "heritage", label: "مخيمات صحراوية", icon: <Tent className="w-4 h-4 text-[#00736F] shrink-0" aria-hidden="true" />, desc: "إقامة صحراوية وتخييم أصيل في الواحات والصحراء" },
-  ];
-
-  const libyanCities = [
-    "طرابلس", "بنغازي", "مصراتة", "الزاوية", "غدامس", "أوباري",
-    "سبها", "شحات", "الخمس", "زوارة", "درنة", "طبرق", "البيضاء", "صبراتة"
-  ];
-
-  const availableAmenities = [
-    { id: "مسبح", icon: <Waves className="w-3.5 h-3.5" aria-hidden="true" /> },
-    { id: "واي فاي", icon: <Wifi className="w-3.5 h-3.5" aria-hidden="true" /> },
-    { id: "موقف", icon: <CarFront className="w-3.5 h-3.5" aria-hidden="true" /> },
-    { id: "خدمة غرف", icon: <ConciergeBell className="w-3.5 h-3.5" aria-hidden="true" /> },
-    { id: "صالة رياضية", icon: <Dumbbell className="w-3.5 h-3.5" aria-hidden="true" /> },
-    { id: "إطلالة بحرية", icon: <Waves className="w-3.5 h-3.5" aria-hidden="true" /> },
-    { id: "شاطئ خاص", icon: <Umbrella className="w-3.5 h-3.5" aria-hidden="true" /> },
-    { id: "مطعم فاخر", icon: <UtensilsCrossed className="w-3.5 h-3.5" aria-hidden="true" /> },
-  ];
-
-  const toggleAmenity = (id: string) => {
-    setAmenities(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
-  };
-
-  const handleEnterKeyNext = (e: React.KeyboardEvent<HTMLElement>) => {
-    if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "TEXTAREA") {
-      e.preventDefault();
-      const form = (e.target as HTMLElement).closest("form");
-      if (!form) return;
-      const elements = Array.from(
-        form.querySelectorAll<HTMLElement>(
-          'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button[type="button"]'
-        )
-      );
-      const currentIndex = elements.indexOf(e.target as HTMLElement);
-      if (currentIndex > -1 && currentIndex < elements.length - 1) {
-        elements[currentIndex + 1].focus();
-      }
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-
-    const cleanId = hotelIdInput.trim();
-    if (!cleanId) {
-      setErrorMsg("يرجى إدخال رقم البلدية");
-      return;
-    }
-
-    // Unique Primary Key Check
-    const isDup = existingHotels.some(
-      h => (String(h.hotel_id || h.id).trim() === cleanId) && h.id !== hotel?.id
-    );
-    if (isDup) {
-      setErrorMsg(`رقم البلدية (${cleanId}) مسجل مسبقاً لفندق آخر`);
-      return;
-    }
-
-    // Strict Field Validations
-    if (!name.trim() || name.trim().length < 3) {
-      setErrorMsg("يرجى إدخال اسم مكان الإقامة الرسمي بدقة (3 أحرف على الأقل)");
-      return;
-    }
-    if (!city.trim()) {
-      setErrorMsg("يرجى اختيار المدينة");
-      return;
-    }
-    if (!stars) {
-      setErrorMsg("يرجى اختيار التصنيف الفندقي (عدد النجوم)");
-      return;
-    }
-    if (!LIBYAN_MOBILE_OR_LANDLINE.test(phone.trim())) {
-      setErrorMsg("رقم الهاتف يجب أن يبدأ بـ 09 أو 021 ويتكون من 10 أرقام (مثال: 0912345678 أو 0213330044)");
-      return;
-    }
-    if (!contractEndDate) {
-      setErrorMsg("يرجى تحديد تاريخ نهاية العقد مع المنشأة");
-      return;
-    }
-    if (contractEndDate < contractStartDate) {
-      setErrorMsg("تاريخ نهاية العقد لا يمكن أن يكون قبل تاريخ بداية العقد");
-      return;
-    }
-    if (isNewPastDate(contractEndDate, hotel?.contract_end_date)) {
-      setErrorMsg("تاريخ نهاية العقد يجب أن يكون تاريخاً قادماً.");
-      return;
-    }
-    if (!description.trim() || description.trim().length < 5) {
-      setErrorMsg("يرجى كتابة وصف ونبذة تعريفية وافية عن مكان الإقامة");
-      return;
-    }
-    if (!workingHours.trim()) {
-      setErrorMsg("يرجى تحديد أوقات العمل والاستقبال");
-      return;
-    }
-    if (discountPct === "" || Number(discountPct) < 0 || Number(discountPct) > 100) {
-      setErrorMsg("نسبة الخصم يجب أن تكون بين 0% و 100%");
-      return;
-    }
-    if (!p1 || !p2 || !p3 || !p4 || !p5) {
-      setErrorMsg("يرجى استكمال رفع الصور الخمسة بالكامل لمكان الإقامة");
-      return;
-    }
-
-    setSaving(true);
-    const saveError = await onSave({
-      id: cleanId,
-      hotel_id: cleanId,
-      name: name.trim(),
-      property_type: propertyType,
-      city: city.trim(),
-      address: address.trim(),
-      phone: phone.trim(),
-      whatsapp: phone.trim(),
-      stars: Number(stars),
-      partnership_status: status,
-      contract_start_date: contractStartDate,
-      contract_end_date: contractEndDate,
-      discount_percentage: Number(discountPct),
-      description: description.trim(),
-      google_maps_url: mapsUrl.trim(),
-      working_hours: workingHours.trim(),
-      amenities,
-      hotel_photo_1: p1,
-      hotel_photo_2: p2 || p1,
-      hotel_photo_3: p3 || p1,
-      hotel_photo_4: p4 || p1,
-      hotel_photo_5: p5 || p1,
-      isNew,
-    });
-    setSaving(false);
-    if (saveError) setErrorMsg("لم يتم الحفظ: " + saveError);
-  };
-
-  return (
-    <ModalShell title={title} onClose={onClose} maxWidth="max-w-3xl">
-      <form className="space-y-4 text-right p-1" onSubmit={handleSubmit} onKeyDown={handleEnterKeyNext}>
-        {/* Validation Error Alert Banner */}
-        {errorMsg && (
-          <div className="p-3.5 rounded-xl bg-red-50 border-2 border-red-300 text-red-800 text-xs font-black flex items-center justify-between gap-2 shadow-xs animate-in fade-in duration-200">
-            <span className="flex items-center gap-2">
-              <span className="text-base"><AppIcon name="alert" /></span>
-              <span>{errorMsg}</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => setErrorMsg(null)}
-              className="text-red-500 hover:text-red-800 font-black px-2 cursor-pointer"
-            >
-              ✕
-            </button>
-          </div>
-        )}
-
-        {/* Notice Banner */}
-        <div className="p-3.5 rounded-2xl bg-teal-50/90 border border-teal-200 text-xs text-[#00736F] flex items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <span className="font-black text-sm flex items-center gap-1.5"><Building2 className="w-4 h-4 text-[#00736F]" aria-hidden="true" /><span>إدارة عقد وبيانات مكان الإقامة:</span></span>
-            <p className="text-[11px] text-teal-900/90 font-medium">
-              يبدأ العقد تلقائياً من يوم التسجيل.
-            </p>
-          </div>
-          {discountPct !== "" && (
-            <span className="px-2.5 py-1 rounded-xl bg-[#00736F] text-white text-[11px] font-black shrink-0">
-              خصم {discountPct}% معتمد
-            </span>
-          )}
-        </div>
-
-        {/* Municipal ID (primary key) */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-black text-slate-800 block">رقم البلدية *</label>
-          <input
-            type="text"
-            value={hotelIdInput}
-            onChange={(e) => {
-              setHotelIdInput(e.target.value);
-              setErrorMsg(null);
-            }}
-            disabled={!isNew}
-            className={`w-full h-11 px-3.5 rounded-xl border text-xs font-bold text-right transition ${
-              !isNew
-                ? "bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed"
-                : "bg-white text-slate-900 border-slate-200 focus:border-[#00736F] focus:ring-2 focus:ring-[#00736F]/10"
-            }`}
-          />
-        </div>
-
-        {/* Contract Dates & Activity Status */}
-        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-black text-slate-800 block">
-              <AppIcon name="file" /> فترة العقد وحالة النشاط بالمنصة:
-            </label>
-            <span className="text-[11px] font-bold text-slate-500">
-              * البداية تلقائياً من يوم التسجيل
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <div className="sm:col-span-4">
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                <AppIcon name="calendar" /> تاريخ بداية العقد (يوم التسجيل)
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={contractStartDate || todayStr}
-                  readOnly
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-100 text-xs font-bold text-slate-800 text-right outline-none cursor-default font-mono select-none"
-                />
-                <span className="absolute left-2.5 top-2.5 text-[11px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-black">
-                  تلقائي
-                </span>
-              </div>
-            </div>
-
-            <div className="sm:col-span-4">
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                <AppIcon name="flag" /> تاريخ نهاية العقد <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="date"
-                value={contractEndDate}
-                onChange={e => {
-                  setContractEndDate(e.target.value);
-                  setErrorMsg(null);
-                }}
-                min={minFutureDate(hotel?.contract_end_date)}
-                className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 text-right outline-none focus:border-[#00736F] font-mono focus:ring-1 focus:ring-[#00736F]"
-              />
-            </div>
-
-            <div className="sm:col-span-4">
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                <AppIcon name="zap" /> حالة المنشأة والعرض بالمنصة
-              </label>
-              <div className="grid grid-cols-2 gap-1.5 h-10 p-1 bg-slate-200/80 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => setStatus("نشط")}
-                  className={`h-full rounded-lg text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                    status === "نشط"
-                      ? "bg-emerald-600 text-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <span className={`w-2 h-2 rounded-full ${status === "نشط" ? "bg-white" : "bg-emerald-500"}`} />
-                  <span>نشط</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStatus("موقوف")}
-                  className={`h-full rounded-lg text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                    status === "موقوف"
-                      ? "bg-red-600 text-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <span className={`w-2 h-2 rounded-full ${status === "موقوف" ? "bg-white" : "bg-red-500"}`} />
-                  <span>موقوف</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Category Selection */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-            <Star className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" /><span>نوع مكان الإقامة (التصنيف بالمنصة):</span>
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {propertyOptions.map((opt) => {
-              const isSelected = propertyType === opt.id;
-              return (
-                <div
-                  key={opt.id}
-                  onClick={() => setPropertyType(opt.id)}
-                  className={`p-3 rounded-2xl border cursor-pointer transition text-center space-y-1 select-none ${
-                    isSelected
-                      ? "border-2 border-[#00736F] bg-teal-50/80 shadow-sm"
-                      : "border-slate-200 bg-white hover:border-slate-300"
-                  }`}
-                >
-                  <div className="inline-flex items-center justify-center gap-1.5 text-sm font-black text-slate-900">{opt.icon}<span>{opt.label}</span></div>
-                  <div className="text-[11px] text-slate-500 leading-tight">{opt.desc}</div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Basic Details */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <div className="sm:col-span-6">
-            <Field label="اسم مكان الإقامة الرسمي *" value={name} onChange={v => { setName(v); setErrorMsg(null); }} />
-          </div>
-          <div className="sm:col-span-3">
-            <label className="text-xs font-bold text-foreground mb-1 block">المدينة *</label>
-            <select
-              value={city}
-              onChange={e => setCity(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-right outline-none focus:border-[#00736F] bg-white"
-            >
-              <option value="">اختر المدينة</option>
-              {libyanCities.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </div>
-          <div className="sm:col-span-3">
-            <label className="text-xs font-bold text-foreground mb-1 block">التصنيف الفندقي *</label>
-            <select
-              value={stars}
-              onChange={e => setStars(Number(e.target.value))}
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-right outline-none focus:border-[#00736F] bg-white"
-            >
-              <option value={0}>اختر التصنيف</option>
-              <option value={5}>5 نجوم (فاخر)</option>
-              <option value={4}>4 نجوم (ممتاز)</option>
-              <option value={3}>3 نجوم (جيد جداً)</option>
-              <option value={2}>2 نجوم (اقتصادي)</option>
-              <option value={1}>نجمة واحدة</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-          <LibyanPhoneField label="رقم الهاتف للتواصل والواتساب *" allowLandline value={phone} onChange={v => { setPhone(v); setErrorMsg(null); }} />
-          <div>
-            <label className="text-xs font-bold text-foreground mb-1 block">
-              <AppIcon name="tag" /> نسبة خصم رواد دلّني (%)
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                inputMode="numeric"
-                value={discountPct}
-                placeholder="اتركها فارغة إن لم يوجد خصم"
-                onFocus={(e) => e.target.select()}
-                onChange={(e) => {
-                  // digits only, 0–100; an empty box means no discount
-                  const digits = e.target.value.replace(/[^0-9٠-٩]/g, "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-                  setDiscountPct(digits === "" ? "" : Math.min(100, Number(digits)));
-                }}
-                className="w-full h-10 ps-3 pe-9 rounded-xl border border-slate-200 text-xs font-bold text-right outline-none focus:border-[#00736F] bg-white font-mono"
-              />
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-black pointer-events-none">%</span>
-            </div>
-          </div>
-        </div>
-
-        <Field label="أوقات العمل وتسجيل الوصول والمغادرة *" value={workingHours} onChange={setWorkingHours} />
-
-        <div>
-          <label className="text-xs font-bold text-foreground mb-1 flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" /><span>رابط موقع مكان الإقامة على خرائط Google Maps</span>
-          </label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={mapsUrl}
-              onChange={e => setMapsUrl(e.target.value)}
-              placeholder="https://maps.google.com/?q=..."
-              className="flex-1 h-10 px-3 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#00736F] text-right font-mono"
-            />
-            {mapsUrl && (
-              <a
-                href={mapsUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="px-3 h-10 bg-teal-600 text-white rounded-xl text-xs font-black flex items-center shrink-0 hover:bg-teal-700"
-              >
-                فتح
-              </a>
-            )}
-          </div>
-        </div>
-
-        {/* Amenities */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" /><span>المرافق والخدمات المتاحة:</span>
-          </label>
-          <div className="flex flex-wrap gap-1.5">
-            {availableAmenities.map(am => {
-              const isChecked = amenities.includes(am.id);
-              return (
-                <button
-                  type="button"
-                  key={am.id}
-                  onClick={() => toggleAmenity(am.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border ${
-                    isChecked
-                      ? "bg-[#00736F] text-white border-[#00736F] shadow-xs"
-                      : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                  }`}
-                >
-                  {am.icon}
-                  <span>{am.id}</span>
-                  {isChecked && <Check className="w-3 h-3" aria-hidden="true" />}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Description */}
-        <div>
-          <label className="text-xs font-bold text-foreground mb-1 flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" /><span>نبذة تعريفية موجزة ومميزات مكان الإقامة *</span>
-          </label>
-          <textarea
-            value={description}
-            onChange={e => { setDescription(e.target.value); setErrorMsg(null); }}
-            rows={2}
-            placeholder="اكتب نبذة تعريفية عن المنشأة، موقعها، الغرف والأجنحة الفاخرة، والإطلالات..."
-            className="w-full p-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-right outline-none focus:border-[#00736F] leading-relaxed"
-          />
-        </div>
-
-        {/* 5 Photos Section */}
-        <div className="pt-3 border-t border-slate-200 space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-black text-slate-900 flex items-center gap-1.5">
-              <Camera className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" /><span>معرض الصور الخمسة لمكان الإقامة (تظهر في الكرت والمعاينة):</span>
-            </label>
-            <span className="text-[11px] text-slate-500 font-bold">5 صور مطلوبة *</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <ImageFilePicker label="الصورة 1" value={p1} onChange={setP1} />
-            <ImageFilePicker label="الصورة 2" value={p2} onChange={setP2} />
-            <ImageFilePicker label="الصورة 3" value={p3} onChange={setP3} />
-            <ImageFilePicker label="الصورة 4" value={p4} onChange={setP4} />
-          </div>
-          <div className="max-w-md mx-auto">
-            <ImageFilePicker label="الصورة 5" value={p5} onChange={setP5} />
-          </div>
-        </div>
-
-        {/* Submit Actions */}
-        <div className="flex gap-2 justify-end pt-3 border-t border-slate-200">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 h-11 rounded-xl border border-slate-200 text-slate-700 font-black text-xs hover:bg-slate-50 cursor-pointer"
-          >
-            إلغاء
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-6 h-11 rounded-xl bg-[#00736F] hover:bg-teal-900 text-white font-black text-xs shadow-md cursor-pointer transition disabled:opacity-50 flex items-center gap-1.5"
-          >
-            <span>{saving ? "جارٍ الحفظ..." : "حفظ مكان الإقامة بالدليل ✓"}</span>
-          </button>
-        </div>
-      </form>
-    </ModalShell>
-  );
-}
-
-function RestaurantModal({
-  title,
-  restaurant,
-  onClose,
-  onSave,
-  existingRestaurants = [],
-}: {
-  title: string;
-  restaurant?: Restaurant;
-  onClose: () => void;
-  onSave: (r: any) => Promise<string | null>;
-  existingRestaurants?: Restaurant[];
-}) {
-  const isNew = !restaurant;
-  const [facilityIdInput, setFacilityIdInput] = useState(restaurant?.facility_id || restaurant?.id || "");
-  const [name, setName] = useState(restaurant?.name || "");
-  const [category, setCategory] = useState<string>(restaurant?.category || "traditional");
-  const [city, setCity] = useState(restaurant?.city || "طرابلس");
-  const [address, setAddress] = useState(restaurant?.address || "");
-  const [phone, setPhone] = useState(restaurant?.phone || "");
-  const [status, setStatus] = useState<"نشط" | "موقوف">(restaurant?.partnership_status === "موقوف" ? "موقوف" : "نشط");
-  const [discountPct, setDiscountPct] = useState<number | "">(restaurant?.discount_percentage ?? "");
-  const [workingHours, setWorkingHours] = useState(restaurant?.working_hours || "11:00 ص – 11:30 م");
-  const [description, setDescription] = useState(restaurant?.description || "");
-  const [mapsUrl, setMapsUrl] = useState(restaurant?.google_maps_url || "");
-  // Other branches, each with its own Google Maps link (saved after the restaurant)
-  const branches = useBranchRows(restaurant?.facility_id || restaurant?.id);
-
-  // Local (Libya) date, not UTC
-  const todayStr = new Date().toLocaleDateString("en-CA");
-  const [contractStartDate] = useState(restaurant?.contract_start_date || todayStr);
-  const [contractEndDate, setContractEndDate] = useState(restaurant?.contract_end_date || "");
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const categoryTypeMap: Record<string, string> = {
-    traditional: "مأكولات شعبية وتراثية",
-    seafood: "مأكولات بحرية وأسماك",
-    cafe: "كافيه ومقهى عصري",
-    fastfood: "وجبات سريعة وعالمية",
-  };
-
-  const availableFeatures = [
-    { id: "واي فاي وإنترنت مجاني", icon: <AppIcon name="signal" /> },
-    { id: "مواقف سيارات خاصة", icon: <AppIcon name="car" /> },
-    { id: "خدمة دفع إلكتروني (بطاقات)", icon: <AppIcon name="card" /> },
-    { id: "جلسات خارجية بالهواء الطلق", icon: <AppIcon name="leaf" /> },
-  ];
-
-  const initialFeatures = Array.isArray(restaurant?.features)
-    ? restaurant.features
-    : typeof restaurant?.features === "string" && restaurant.features.trim()
-    ? (restaurant.features as string).split("،").map(s => s.trim())
-    : ["واي فاي وإنترنت مجاني", "مواقف سيارات خاصة", "خدمة دفع إلكتروني (بطاقات)", "جلسات خارجية بالهواء الطلق"];
-
-  const [features, setFeatures] = useState<string[]>(initialFeatures);
-
-  const [i1, setI1] = useState(restaurant?.facility_image_1 || "");
-  const [i2, setI2] = useState(restaurant?.facility_image_2 || "");
-  const [i3, setI3] = useState(restaurant?.facility_image_3 || "");
-  const [i4, setI4] = useState(restaurant?.facility_image_4 || "");
-  const [i5, setI5] = useState(restaurant?.facility_image_5 || "");
-
-  const categoryOptions = [
-    { id: "traditional", label: "مطعم تراثي وشعبي", desc: "أكلات ليبية أصيلة (كسكسي، بازين، مبطن)" },
-    { id: "seafood", label: "مأكولات بحرية وأسماك", desc: "أسماك طازجة، جمبري، صيد يومي ومحار" },
-    { id: "cafe", label: "كافيه ومقهى عصري", desc: "قهوة مختصة وجلسات هادئة" },
-    { id: "fastfood", label: "وجبات سريعة وعالمية", desc: "برجر، بيتزا، شاورما وأطباق عالمية" },
-  ];
-
-  const libyanCities = [
-    "طرابلس", "بنغازي", "مصراتة", "الزاوية", "غدامس", "أوباري",
-    "سبها", "شحات", "الخمس", "زوارة", "درنة", "طبرق", "البيضاء", "صبراتة"
-  ];
-
-  const toggleFeature = (id: string) => {
-    setFeatures(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
-  };
-
-  const handleEnterKeyNext = (e: React.KeyboardEvent<HTMLElement>) => {
-    if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "TEXTAREA") {
-      e.preventDefault();
-      const form = (e.target as HTMLElement).closest("form");
-      if (!form) return;
-      const elements = Array.from(
-        form.querySelectorAll<HTMLElement>(
-          'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button[type="button"]'
-        )
-      );
-      const currentIndex = elements.indexOf(e.target as HTMLElement);
-      if (currentIndex > -1 && currentIndex < elements.length - 1) {
-        elements[currentIndex + 1].focus();
-      }
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-
-    const cleanId = facilityIdInput.trim();
-    if (!cleanId) {
-      setErrorMsg("يرجى إدخال رقم البلدية");
-      return;
-    }
-
-    // Unique Primary Key Check
-    const isDup = existingRestaurants.some(
-      r => (String(r.facility_id || r.id).trim() === cleanId) && r.id !== restaurant?.id
-    );
-    if (isDup) {
-      setErrorMsg(`رقم البلدية (${cleanId}) مسجل مسبقاً لمنشأة أخرى`);
-      return;
-    }
-
-    // Strict Field Validations
-    if (!name.trim() || name.trim().length < 3) {
-      setErrorMsg("يرجى إدخال اسم المطعم أو المقهى بدقة (3 أحرف على الأقل)");
-      return;
-    }
-    if (!city.trim()) {
-      setErrorMsg("يرجى اختيار المدينة");
-      return;
-    }
-    if (!LIBYAN_MOBILE_OR_LANDLINE.test(phone.trim())) {
-      setErrorMsg("رقم الهاتف يجب أن يبدأ بـ 09 أو 021 ويتكون من 10 أرقام (مثال: 0912345678 أو 0213330044)");
-      return;
-    }
-    if (!contractEndDate) {
-      setErrorMsg("يرجى تحديد تاريخ نهاية العقد مع المطعم/المقهى");
-      return;
-    }
-    if (contractEndDate < contractStartDate) {
-      setErrorMsg("تاريخ نهاية العقد لا يمكن أن يكون قبل تاريخ بداية العقد");
-      return;
-    }
-    if (isNewPastDate(contractEndDate, restaurant?.contract_end_date)) {
-      setErrorMsg("تاريخ نهاية العقد يجب أن يكون تاريخاً قادماً.");
-      return;
-    }
-    if (!description.trim() || description.trim().length < 5) {
-      setErrorMsg("يرجى كتابة نبذة تعريفية ووصف وافٍ لقائمة المأكولات والمشروبات");
-      return;
-    }
-    if (!workingHours.trim()) {
-      setErrorMsg("يرجى تحديد أوقات وساعات العمل الرسمية");
-      return;
-    }
-    if (Number(discountPct) < 0 || Number(discountPct) > 100) {
-      setErrorMsg("نسبة الخصم يجب أن تكون بين 0% و 100%");
-      return;
-    }
-    if (!i1 || !i2 || !i3 || !i4 || !i5) {
-      setErrorMsg("يرجى استكمال رفع الصور الخمسة بالكامل للمطعم أو المقهى");
-      return;
-    }
-    const branchError = validateBranchRows(branches.rows);
-    if (branchError) {
-      setErrorMsg(branchError);
-      return;
-    }
-
-    setSaving(true);
-    const saveError = await onSave({
-      id: cleanId,
-      facility_id: cleanId,
-      name: name.trim(),
-      category,
-      type: restaurant?.type || categoryTypeMap[category] || "مطعم وكافيه",
-      city: city.trim(),
-      address: address.trim(),
-      phone: phone.trim(),
-      whatsapp: phone.trim(),
-      discount_percentage: Number(discountPct),
-      working_hours: workingHours.trim(),
-      features,
-      partnership_status: status,
-      contract_start_date: contractStartDate,
-      contract_end_date: contractEndDate,
-      google_maps_url: mapsUrl.trim(),
-      description: description.trim(),
-      facility_image_1: i1,
-      facility_image_2: i2 || i1,
-      facility_image_3: i3 || i1,
-      facility_image_4: i4 || i1,
-      facility_image_5: i5 || i1,
-      isNew,
-    });
-    setSaving(false);
-    if (saveError) {
-      setErrorMsg("لم يتم الحفظ: " + saveError);
-      return;
-    }
-    const branchErrors = await syncBranchRows(cleanId, branches.rows, branches.original);
-    if (branchErrors.length) platformNotify("حُفظ المطعم، لكن لم تُحفظ بعض الفروع:\n" + branchErrors.join("\n"), "error");
-  };
-
-  return (
-    <ModalShell title={title} onClose={onClose} maxWidth="max-w-3xl">
-      <form className="space-y-4 text-right p-1" onSubmit={handleSubmit} onKeyDown={handleEnterKeyNext}>
-        {/* Validation Error Alert Banner */}
-        {errorMsg && (
-          <div className="p-3.5 rounded-xl bg-red-50 border-2 border-red-300 text-red-800 text-xs font-black flex items-center justify-between gap-2 shadow-xs animate-in fade-in duration-200">
-            <span className="flex items-center gap-2">
-              <span className="text-base"><AppIcon name="alert" /></span>
-              <span>{errorMsg}</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => setErrorMsg(null)}
-              className="text-red-500 hover:text-red-800 font-black px-2 cursor-pointer"
-            >
-              ✕
-            </button>
-          </div>
-        )}
-
-        {/* Notice Banner */}
-        <div className="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs text-amber-950 flex items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <span className="font-black text-sm block"><AppIcon name="food" /> إدارة عقد وبيانات المطاعم والمقاهي بالدليل:</span>
-            <p className="text-[11px] text-amber-900/90 font-medium">
-              يبدأ العقد تلقائياً من يوم التسجيل.
-            </p>
-          </div>
-          <span className="px-2.5 py-1 rounded-xl bg-amber-800 text-white text-[11px] font-black shrink-0">
-            خصم {discountPct}% لرواد دلّني
-          </span>
-        </div>
-
-        {/* Municipal ID (primary key) */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-black text-slate-800 block">رقم البلدية *</label>
-          <input
-            type="text"
-            value={facilityIdInput}
-            onChange={(e) => {
-              setFacilityIdInput(e.target.value);
-              setErrorMsg(null);
-            }}
-            disabled={!isNew}
-            className={`w-full h-11 px-3.5 rounded-xl border text-xs font-bold text-right transition ${
-              !isNew
-                ? "bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed"
-                : "bg-white text-slate-900 border-slate-200 focus:border-[#00736F] focus:ring-2 focus:ring-[#00736F]/10"
-            }`}
-          />
-        </div>
-
-        {/* Contract Dates & Activity Status */}
-        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-black text-slate-800 block">
-              <AppIcon name="file" /> فترة العقد وحالة النشاط بالمنصة:
-            </label>
-            <span className="text-[11px] font-bold text-slate-500">
-              * البداية تلقائياً من يوم التسجيل
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <div className="sm:col-span-4">
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                <AppIcon name="calendar" /> تاريخ بداية العقد (يوم التسجيل)
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={contractStartDate || todayStr}
-                  readOnly
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-100 text-xs font-bold text-slate-800 text-right outline-none cursor-default font-mono select-none"
-                />
-                <span className="absolute left-2.5 top-2.5 text-[11px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-black">
-                  تلقائي
-                </span>
-              </div>
-            </div>
-
-            <div className="sm:col-span-4">
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                <AppIcon name="flag" /> تاريخ نهاية العقد <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="date"
-                value={contractEndDate}
-                onChange={e => {
-                  setContractEndDate(e.target.value);
-                  setErrorMsg(null);
-                }}
-                min={minFutureDate(restaurant?.contract_end_date)}
-                className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 text-right outline-none focus:border-amber-600 font-mono focus:ring-1 focus:ring-amber-600"
-              />
-            </div>
-
-            <div className="sm:col-span-4">
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                <AppIcon name="zap" /> حالة المنشأة والعرض بالمنصة
-              </label>
-              <div className="grid grid-cols-2 gap-1.5 h-10 p-1 bg-slate-200/80 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => setStatus("نشط")}
-                  className={`h-full rounded-lg text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                    status === "نشط"
-                      ? "bg-emerald-600 text-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <span><AppIcon name="dot" /></span>
-                  <span>نشط</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStatus("موقوف")}
-                  className={`h-full rounded-lg text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                    status === "موقوف"
-                      ? "bg-red-600 text-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <span><AppIcon name="dot" /></span>
-                  <span>موقوف</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 1. Category Selection */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-black text-slate-800 block">
-            <AppIcon name="food" /> تصنيف ونوع المنشأة (مطعم أو كافيه):
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {categoryOptions.map((opt) => {
-              const isSelected = category === opt.id;
-              return (
-                <div
-                  key={opt.id}
-                  onClick={() => setCategory(opt.id)}
-                  className={`p-3 rounded-2xl border cursor-pointer transition text-center space-y-1 select-none ${
-                    isSelected
-                      ? "border-2 border-amber-600 bg-amber-50/80 shadow-sm"
-                      : "border-slate-200 bg-white hover:border-slate-300"
-                  }`}
-                >
-                  <div className="text-sm font-black text-slate-900">{opt.label}</div>
-                  <div className="text-[11px] text-slate-500 leading-tight">{opt.desc}</div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 2. Basic Details */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <div className="sm:col-span-8">
-            <Field label="اسم المطعم أو الكافيه الرسمي *" value={name} onChange={v => { setName(v); setErrorMsg(null); }} />
-          </div>
-          <div className="sm:col-span-4">
-            <label className="text-xs font-bold text-foreground mb-1 block">المدينة *</label>
-            <select
-              value={city}
-              onChange={e => setCity(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-right outline-none focus:border-amber-600 bg-white"
-            >
-              {libyanCities.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-          <LibyanPhoneField label="رقم الهاتف للتواصل والواتساب *" allowLandline value={phone} onChange={v => { setPhone(v); setErrorMsg(null); }} />
-          <div>
-            <label className="text-xs font-bold text-foreground mb-1 block">
-              <AppIcon name="tag" /> نسبة خصم رواد دلّني (%)
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                inputMode="numeric"
-                value={discountPct}
-                placeholder="اتركها فارغة إن لم يوجد خصم"
-                onFocus={(e) => e.target.select()}
-                onChange={(e) => {
-                  // digits only, 0–100; an empty box means no discount
-                  const digits = e.target.value.replace(/[^0-9٠-٩]/g, "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-                  setDiscountPct(digits === "" ? "" : Math.min(100, Number(digits)));
-                }}
-                className="w-full h-10 ps-3 pe-9 rounded-xl border border-slate-200 text-xs font-bold text-right outline-none focus:border-[#00736F] bg-white font-mono"
-              />
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-black pointer-events-none">%</span>
-            </div>
-          </div>
-        </div>
-
-        <Field label="ساعات وأوقات العمل اليومية *" value={workingHours} onChange={setWorkingHours} />
-
-        <div>
-          <label className="text-xs font-bold text-foreground mb-1 block">
-            <AppIcon name="pin" /> رابط موقع المطعم/المقهى على خرائط Google Maps
-          </label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={mapsUrl}
-              onChange={e => setMapsUrl(e.target.value)}
-              placeholder="https://maps.google.com/?q=..."
-              className="flex-1 h-10 px-3 rounded-xl border border-slate-200 text-xs outline-none focus:border-amber-600 text-right font-mono"
-            />
-            {mapsUrl && (
-              <a
-                href={mapsUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="px-3 h-10 bg-amber-600 text-white rounded-xl text-xs font-black flex items-center shrink-0 hover:bg-amber-700"
-              >
-                <AppIcon name="map" /> فتح ↗
-              </a>
-            )}
-          </div>
-        </div>
-
-        <RestaurantBranchesField rows={branches.rows} onChange={branches.setRows} mainCity={city} />
-
-        {/* Features */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-800 block">
-            <AppIcon name="leaf" /> الخدمات والمميزات المتاحة:
-          </label>
-          <div className="flex flex-wrap gap-1.5">
-            {availableFeatures.map(f => {
-              const isChecked = features.includes(f.id);
-              return (
-                <button
-                  type="button"
-                  key={f.id}
-                  onClick={() => toggleFeature(f.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border ${
-                    isChecked
-                      ? "bg-amber-700 text-white border-amber-700 shadow-xs"
-                      : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                  }`}
-                >
-                  <span>{f.icon}</span>
-                  <span>{f.id}</span>
-                  {isChecked && <span className="text-[11px]">✓</span>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Description */}
-        <div>
-          <label className="text-xs font-bold text-foreground mb-1 block">
-            <AppIcon name="pen" /> نبذة تعريفية ووصف لقائمة المأكولات والمشروبات *
-          </label>
-          <textarea
-            value={description}
-            onChange={e => { setDescription(e.target.value); setErrorMsg(null); }}
-            rows={2}
-            placeholder="اكتب نبذة عن أصناف الطعام، جودة المكونات، الأجواء العامة، والجلسات..."
-            className="w-full p-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-right outline-none focus:border-amber-600 leading-relaxed"
-          />
-        </div>
-
-        {/* 5 Photos Section */}
-        <div className="pt-3 border-t border-slate-200 space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-black text-slate-900 block">
-              <AppIcon name="image" /> معرض الصور الخمسة للمنشأة (تظهر في الكرت والمعاينة):
-            </label>
-            <span className="text-[11px] text-slate-500 font-bold">5 صور مطلوبة *</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <ImageFilePicker label="الصورة 1" value={i1} onChange={setI1} />
-            <ImageFilePicker label="الصورة 2" value={i2} onChange={setI2} />
-            <ImageFilePicker label="الصورة 3" value={i3} onChange={setI3} />
-            <ImageFilePicker label="الصورة 4" value={i4} onChange={setI4} />
-          </div>
-          <div className="max-w-md mx-auto">
-            <ImageFilePicker label="الصورة 5" value={i5} onChange={setI5} />
-          </div>
-        </div>
-
-        {/* Submit Actions */}
-        <div className="flex gap-2 justify-end pt-3 border-t border-slate-200">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 h-11 rounded-xl border border-slate-200 text-slate-700 font-black text-xs hover:bg-slate-50 cursor-pointer"
-          >
-            إلغاء
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-6 h-11 rounded-xl bg-[#00736F] hover:bg-teal-900 text-white font-black text-xs shadow-md cursor-pointer transition disabled:opacity-50 flex items-center gap-1.5"
-          >
-            <span>{saving ? "جارٍ الحفظ..." : "حفظ المطعم / المقهى ✓"}</span>
-          </button>
-        </div>
-      </form>
-    </ModalShell>
-  );
-}
-
-const LANDMARK_REGIONS = [
-  "المنطقة الغربية (ساحل البحر المتوسط)",
-  "المنطقة الشرقية (الجبل الأخضر والساحل)",
-  "المنطقة الجنوبية (الصحراء الكبرى والواحات)",
-];
-
-function AttractionModal({
-  title,
-  attraction,
-  existingAttractions,
-  onClose,
-  onSave,
-}: {
-  title: string;
-  attraction?: Attraction;
-  existingAttractions?: Attraction[];
-  onClose: () => void;
-  onSave: (a: any) => void;
-}) {
-  const isEditing = !!attraction;
-  const [municipalityId, setMunicipalityId] = useState(
-    attraction?.place_id || attraction?.municipality_code || attraction?.id || ""
-  );
-  const [cityName, setCityName] = useState(
-    attraction?.city || ""
-  );
-  const [region, setRegion] = useState(LANDMARK_REGIONS.includes(attraction?.region || "") ? attraction!.region! : "");
-  const [category, setCategory] = useState(attraction?.category || "");
-  const [desc, setDesc] = useState(attraction?.description || "");
-  const [highlights, setHighlights] = useState(
-    Array.isArray(attraction?.highlights)
-      ? attraction.highlights.join("، ")
-      : attraction?.highlights || ""
-  );
-  // Coordinates & Google Maps
-  const [lat, setLat] = useState(attraction?.latitude ? String(attraction.latitude) : "");
-  const [lng, setLng] = useState(attraction?.longitude ? String(attraction.longitude) : "");
-  const [mapsUrl, setMapsUrl] = useState(attraction?.google_maps_url || "");
-
-  // Main photo (no default image: it must be chosen)
-  const [imgMain, setImgMain] = useState(attraction?.place_image || "");
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanMunId = String(municipalityId || "").trim();
-    if (!cleanMunId) return alert("يرجى إدخال رمز المعلم.");
-    if (!isEditing && existingAttractions?.some((a) => String(a.place_id || a.id).trim().toLowerCase() === cleanMunId.toLowerCase())) {
-      return alert(`رمز المعلم (${cleanMunId}) مستخدم لمعلم آخر، يرجى اختيار رمز مختلف.`);
-    }
-    // Every field is required; nothing is filled with default text, images or coordinates
-    const highlightList = highlights.split(/[،,\n]+/).map((h) => h.trim()).filter(Boolean);
-    const latNum = Number(lat);
-    const lngNum = Number(lng);
-    if (!cityName.trim()) return alert("يرجى إدخال اسم المدينة السياحية.");
-    if (!region) return alert("يرجى اختيار المنطقة الجغرافية.");
-    if (!category) return alert("يرجى اختيار التصنيف السياحي.");
-    if (highlightList.length === 0) return alert("يرجى إدخال أبرز المحطات والمعالم في المدينة (محطة واحدة على الأقل).");
-    if (desc.trim().length < 20) return alert("يرجى كتابة وصف للمعلم لا يقل عن 20 حرفاً.");
-    if (!lat.trim() || !lng.trim() || isNaN(latNum) || isNaN(lngNum) || Math.abs(latNum) > 90 || Math.abs(lngNum) > 180) {
-      return alert("يرجى إدخال خط العرض وخط الطول بأرقام صحيحة.");
-    }
-    if (!imgMain) return alert("يرجى اختيار صورة المعلم السياحي.");
-
-    onSave({
-      id: cleanMunId,
-      place_id: cleanMunId,
-      city: cityName.trim(),
-      region,
-      category,
-      description: desc.trim(),
-      highlights: highlightList,
-      place_image: imgMain,
-      latitude: latNum,
-      longitude: lngNum,
-    });
-  };
-
-  return (
-    <ModalShell title={title} onClose={onClose} maxWidth="max-w-4xl">
-      <form className="space-y-4 text-right max-h-[82vh] overflow-y-auto px-2" onSubmit={handleSubmit}>
-        {/* 1. Landmark code */}
-        <div>
-          <label className="text-xs font-bold mb-1 block text-foreground">رمز المعلم *</label>
-          <input
-            type="text"
-            value={municipalityId}
-            onChange={(e) => setMunicipalityId(e.target.value)}
-            placeholder="مثال: KHO-001"
-            disabled={isEditing}
-            className={`w-full h-10 px-3 rounded-xl border text-sm font-bold text-right outline-none transition ${
-              isEditing ? "bg-slate-100 text-slate-500 border-slate-300 cursor-not-allowed" : "bg-white border-border focus:border-primary"
-            }`}
-            required
-          />
-        </div>
-
-        {/* 2. Tourist city */}
-        <div className="space-y-3 pt-1">
-          <Field
-            label="المدينة السياحية *"
-            value={cityName}
-            onChange={setCityName}
-            placeholder="مثال: الخمس، صبراتة، طرابلس، شحات، غدامس"
-            required
-          />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-bold mb-1 block text-foreground">المنطقة الجغرافية *</label>
-              <select
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-                required
-                className="w-full h-10 px-3 rounded-xl border border-border bg-white text-xs font-semibold text-right outline-none focus:border-primary"
-              >
-                <option value="">اختر المنطقة</option>
-                {LANDMARK_REGIONS.map((r) => (
-                  <option key={r} value={r}>{r}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="text-xs font-bold mb-1 block text-foreground">التصنيف السياحي *</label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                required
-                className="w-full h-10 px-3 rounded-xl border border-border bg-white text-xs font-semibold text-right outline-none focus:border-primary"
-              >
-                <option value="">اختر التصنيف</option>
-                <option value="آثار تاريخية ورومانية">آثار تاريخية ورومانية</option>
-                <option value="واحات صحراوية">واحات وكثبان صحراوية</option>
-                <option value="مدن قديمة وقلاع">مدن قديمة وتراث عريق</option>
-                <option value="طبيعة وجبال">طبيعة وجبال وشواطئ</option>
-                <option value="متاحف ومعالم حضارية">متاحف ومعالم حضارية</option>
-              </select>
-            </div>
-          </div>
-
-
-          <div>
-            <label className="text-xs font-bold mb-1 block text-foreground">
-              أبرز المحطات والمعالم في المدينة * (افصل بينها بفاصلة)
-            </label>
-            <input
-              type="text"
-              value={highlights}
-              onChange={(e) => setHighlights(e.target.value)}
-              required
-              placeholder="مثال: المسرح الروماني الكبير، قوس سيبتيموس سيفيروس، الحمامات الأثرية"
-              className="w-full h-10 px-3 rounded-xl border border-border text-xs font-semibold text-right outline-none focus:border-primary"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-bold mb-1 block text-foreground">
-              وصف المعلم * (20 حرفاً على الأقل)
-            </label>
-            <textarea
-              value={desc}
-              onChange={(e) => setDesc(e.target.value)}
-              rows={4}
-              placeholder="اكتب وصفاً ثرياً وموثقاً للمعلم السياحي ومميزاته الجغرافية والتاريخية..."
-              className="w-full p-3 rounded-xl border border-border text-xs font-semibold text-right outline-none focus:border-primary leading-relaxed"
-            />
-          </div>
-        </div>
-
-        {/* 3. Coordinates & Google Maps */}
-        <div className="pt-3 border-t border-border space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-black text-foreground block"><AppIcon name="pin" /> الإحداثيات الجغرافية *</label>
-            <span className="text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200">
-              ✓ يُولّد رابط الخريطة تلقائياً
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Field
-              label="خط العرض (Latitude)"
-              value={lat}
-              onChange={(val) => {
-                setLat(val);
-                if (val && lng) setMapsUrl(`https://maps.google.com/?q=${val},${lng}`);
-              }}
-              placeholder="مثال: 32.6381"
-            />
-            <Field
-              label="خط الطول (Longitude)"
-              value={lng}
-              onChange={(val) => {
-                setLng(val);
-                if (lat && val) setMapsUrl(`https://maps.google.com/?q=${lat},${val}`);
-              }}
-              placeholder="مثال: 14.2936"
-            />
-          </div>
-          <p className="text-[11px] text-slate-500">
-            <AppIcon name="idea" /> يتم عرض موقع المعلم على الخريطة التفاعلية وتوليد رابط خرائط Google تلقائياً.
-          </p>
-        </div>
-
-        {/* 4. Photo */}
-        <div className="pt-3 border-t border-border space-y-3">
-          <label className="text-xs font-black text-foreground block"><AppIcon name="camera" /> صورة المعلم السياحي *</label>
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-            <ImageFilePicker label="الصورة الرئيسية للمعلم السياحي" value={imgMain} onChange={setImgMain} />
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex gap-2 justify-end pt-3 border-t border-border sticky bottom-0 bg-white py-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 h-11 rounded-xl border border-border hover:bg-muted font-black text-xs transition cursor-pointer"
-          >
-            إلغاء
-          </button>
-          <button
-            type="submit"
-            className="px-6 h-11 rounded-xl bg-gradient-sea hover:opacity-95 text-white font-black text-xs shadow-glow transition cursor-pointer flex items-center gap-2"
-          >
-            <span><AppIcon name="save" /></span>
-            <span>{isEditing ? "حفظ التعديلات" : "إضافة المعلم السياحي"}</span>
-          </button>
-        </div>
-      </form>
-    </ModalShell>
-  );
-}
 
 /* ============ TOURIST DETAILS MODAL ============ */
 function TouristDetailsModal({

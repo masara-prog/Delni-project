@@ -391,6 +391,15 @@ class HotelCard extends StatelessWidget {
   }
 }
 
+/// The name, icon and colour of a restaurant category (traditional, seafood, fastfood, international, cafe).
+({String label, IconData icon, Color color}) restaurantCategoryLook(BuildContext context, String category) => switch (category) {
+      'seafood' => (label: context.tr('مأكولات بحرية', 'Seafood'), icon: Icons.set_meal_rounded, color: const Color(0xFF0284C7)),
+      'fastfood' => (label: context.tr('وجبات سريعة', 'Fast food'), icon: Icons.lunch_dining_rounded, color: const Color(0xFFE11D48)),
+      'international' => (label: context.tr('مطاعم عالمية', 'International'), icon: Icons.public_rounded, color: const Color(0xFF7C3AED)),
+      'cafe' => (label: context.tr('مقاهي', 'Cafés'), icon: Icons.local_cafe_rounded, color: const Color(0xFF92400E)),
+      _ => (label: context.tr('مأكولات شعبية', 'Traditional'), icon: Icons.restaurant_menu_rounded, color: const Color(0xFFD96B27)),
+    };
+
 class RestaurantCard extends StatelessWidget {
   final Restaurant restaurant;
   final VoidCallback onTap;
@@ -418,7 +427,18 @@ class RestaurantCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (r.type.isNotEmpty) StatusBadge(label: r.type, tone: Tone.orange, dense: true),
+                Builder(builder: (context) {
+                  final look = restaurantCategoryLook(context, r.category);
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: look.color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(look.icon, size: 13, color: look.color),
+                      const SizedBox(width: 4),
+                      Text(look.label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: look.color)),
+                    ]),
+                  );
+                }),
                 const SizedBox(height: 6),
                 Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.h3),
                 const SizedBox(height: 4),
@@ -426,6 +446,10 @@ class RestaurantCard extends StatelessWidget {
                 if (r.workingHours.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   MetaItem(icon: Icons.schedule_rounded, text: r.workingHours),
+                ],
+                if (r.branches.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  MetaItem(icon: Icons.storefront_rounded, text: context.tr('${r.branches.length + 1} فروع', '${r.branches.length + 1} branches'), color: AppColors.primary),
                 ],
                 const SizedBox(height: 6),
                 RatingLine(rating: r.ratingAvg, count: r.reviewsCount),
@@ -459,6 +483,10 @@ IconData mallServiceIcon(String s) {
   if (t.contains('إنترنت') || t.contains('انترنت') || t.contains('wi-fi') || t.contains('wifi')) return Icons.wifi_rounded;
   if (t.contains('صيدلية') || t.contains('pharmacy')) return Icons.local_pharmacy_rounded;
   if (t.contains('رياضي') || t.contains('gym')) return Icons.fitness_center_rounded;
+  if (t.contains('عيادة') || t.contains('طبي') || t.contains('clinic')) return Icons.medical_services_rounded;
+  if (t.contains('أثاث') || t.contains('اثاث') || t.contains('furniture')) return Icons.chair_rounded;
+  if (t.contains('فرش') || t.contains('مفروشات') || t.contains('bedding')) return Icons.bed_rounded;
+  if (t.contains('منزلية') || t.contains('household')) return Icons.soup_kitchen_rounded;
   return Icons.storefront_rounded;
 }
 

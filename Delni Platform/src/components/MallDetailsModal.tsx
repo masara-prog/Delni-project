@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { ExperiencesButton } from "@/components/TouristExperiences";
-import { CalendarX, Check, Clock3, Layers, Link2, MapPin, Phone, Store } from "lucide-react";
+import { Check, Clock3, Layers, Link2, MapPin, Phone, Store } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { closedDayLabel, hoursLabel, openState, serviceInfo, MALL_FALLBACK_PHOTO, type Mall } from "@/lib/malls";
+import { hoursLabel, openState, serviceInfo, MALL_FALLBACK_PHOTO, type Mall } from "@/lib/malls";
 import { PlaceDetailsShell, DetailsButton, type DetailFact } from "@/components/PlaceDetailsShell";
 
 /** Directions link: the stored map link when it is one, otherwise a Google Maps search by name and city. */
@@ -36,7 +36,6 @@ export function MallDetailsModal({ mall, onClose }: { mall: Mall | null; onClose
 
   const facts: DetailFact[] = [
     { icon: Clock3, label: "ساعات العمل", value: hoursLabel(mall, isAr), sub: state.hint },
-    { icon: CalendarX, label: "أيام العمل", value: closedDayLabel(mall.closedDay, isAr), sub: mall.closedDay ? "عطلة أسبوعية" : "بدون عطلة" },
     { icon: MapPin, label: "المدينة", value: mall.city },
     { icon: Store, label: "المحلات", value: mall.storesCount ? `${mall.storesCount} محلاً تقريباً` : undefined, sub: mall.storesCount ? "ماركات محلية وعالمية" : undefined },
     { icon: Layers, label: "الطوابق", value: mall.floorsCount ? `${mall.floorsCount} ${mall.floorsCount <= 10 ? "طوابق" : "طابقاً"}` : undefined },

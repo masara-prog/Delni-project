@@ -783,3 +783,40 @@ html[dir="ltr"] select:not([dir]) { text-align: left; }
   animation: budget-shine 3.6s ease-in-out infinite; pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) { .afs-body form > *, .afs-body button[type=submit]::after { animation: none !important; } }
+
+/* Malls page rows (components/MallShelves.tsx) and the mall form (components/AdminMalls.tsx) */
+.ms-track { scrollbar-width: none; overscroll-behavior-x: contain; }
+.ms-track::-webkit-scrollbar { display: none; }
+@keyframes ms-row-in { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes ms-card-in { from { opacity: 0; transform: translateY(34px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes ms-ken { from { transform: scale(1.02); } to { transform: scale(1.12); } }
+@keyframes ms-glow { 0%, 100% { transform: translate(0, 0) scale(1); opacity: .8; } 50% { transform: translate(-30px, 20px) scale(1.15); opacity: 1; } }
+@keyframes ms-bar { from { width: 0; } to { width: 100%; } }
+@keyframes mf-float { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
+.ms-row { animation: ms-row-in .7s cubic-bezier(.2,.8,.2,1) both; }
+.ms-in { animation: ms-card-in .75s cubic-bezier(.2,.8,.2,1) backwards; }
+.ms-ken { animation: ms-ken 12s ease-out infinite alternate; }
+.ms-glow { animation: ms-glow 9s ease-in-out infinite; }
+.ms-bar { animation: ms-bar 3.6s linear both; }
+.ms-bar-fast { animation: ms-bar 1.4s linear both; }
+.mf-float { animation: mf-float 7s ease-in-out infinite; }
+.ms-card {
+  --rx: 0deg; --ry: 0deg; --gx: 50%; --gy: 50%;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(0);
+  box-shadow: 0 2px 10px -6px rgba(15,23,42,.18), 0 18px 34px -30px rgba(15,23,42,.35);
+  transition: transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s cubic-bezier(.2,.8,.2,1), outline-color .2s;
+  will-change: transform;
+}
+.ms-card:hover {
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-10px);
+  box-shadow: 0 34px 60px -28px rgba(0,115,111,.55), 0 14px 24px -18px rgba(15,23,42,.35);
+}
+.ms-card:active { transform: perspective(900px) translateY(-4px) scale(.985); transition-duration: .15s; }
+.ms-shine { background: radial-gradient(420px circle at var(--gx) var(--gy), rgba(255,255,255,.22), transparent 45%); }
+@media (hover: none) { .ms-card:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ms-row, .ms-in, .ms-ken, .ms-glow, .ms-bar, .ms-bar-fast, .mf-float { animation: none !important; }
+  .ms-in { opacity: 1; }
+  .ms-bar, .ms-bar-fast { width: 100%; }
+  .ms-card, .ms-card:hover { transform: none; transition: box-shadow .2s; }
+}

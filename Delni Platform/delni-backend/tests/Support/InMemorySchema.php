@@ -249,7 +249,6 @@ class InMemorySchema
             $t->text('description')->nullable();
             $t->string('opening_time', 5);
             $t->string('closing_time', 5);
-            $t->string('closed_day', 20)->nullable();
             $t->integer('stores_count')->nullable();
             $t->integer('floors_count')->nullable();
             $t->string('google_maps_url', 500)->nullable();

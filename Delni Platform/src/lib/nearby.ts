@@ -108,6 +108,8 @@ export function distanceKm(a: LatLng, b: LatLng): number {
 }
 
 export function formatDistance(km: number, approx: boolean, isAr: boolean): string {
+  // An approximate distance comes from city centres: under 2 km it only means "the same city", not "0 m away"
+  if (approx && km < 2) return isAr ? "في مدينتك" : "In your city";
   const value = km < 1 ? (isAr ? `${Math.round(km * 1000)} م` : `${Math.round(km * 1000)} m`) : `${km < 10 ? km.toFixed(1) : Math.round(km)} ${isAr ? "كم" : "km"}`;
   return `${approx ? "≈ " : ""}${value}`;
 }

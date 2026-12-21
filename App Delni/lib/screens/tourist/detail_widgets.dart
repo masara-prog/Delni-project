@@ -20,8 +20,38 @@ class DetailHeader extends StatefulWidget {
   State<DetailHeader> createState() => _DetailHeaderState();
 }
 
-class _DetailHeaderState extends State<DetailHeader> {
+class _DetailHeaderState extends State<DetailHeader> with SingleTickerProviderStateMixin {
   int _page = 0;
+  final PageController _pages = PageController();
+
+  /// Fills the current story bar; when it ends the next photo slides in (a finger on the photo pauses it).
+  late final AnimationController _story = AnimationController(vsync: this, duration: const Duration(milliseconds: 4200))
+    ..addStatusListener((s) {
+      if (s == AnimationStatus.completed && mounted) {
+        final count = widget.photos.length;
+        if (count > 1 && _pages.hasClients) {
+          _pages.animateToPage((_page + 1) % count, duration: const Duration(milliseconds: 650), curve: Curves.easeOutCubic);
+        }
+      }
+    });
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.photos.length > 1) _story.forward();
+  }
+
+  @override
+  void dispose() {
+    _story.dispose();
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _onPage(int i) {
+    setState(() => _page = i);
+    if (widget.photos.length > 1) _story.forward(from: 0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,10 +80,24 @@ class _DetailHeaderState extends State<DetailHeader> {
         background: Stack(
           fit: StackFit.expand,
           children: [
-            PageView.builder(
-              itemCount: photos.length,
-              onPageChanged: (i) => setState(() => _page = i),
-              itemBuilder: (_, i) => DelniImage(photos[i], fallbackIcon: widget.fallbackIcon),
+            Listener(
+              onPointerDown: (_) => _story.stop(),
+              onPointerUp: (_) => photos.length > 1 ? _story.forward() : null,
+              onPointerCancel: (_) => photos.length > 1 ? _story.forward() : null,
+              child: PageView.builder(
+                controller: _pages,
+                itemCount: photos.length,
+                onPageChanged: _onPage,
+                itemBuilder: (_, i) => AnimatedBuilder(
+                  animation: _story,
+                  builder: (_, child) {
+                    // A slow zoom on the photo in view, like the platform's slideshow
+                    final t = _page == i ? _story.value : 0.0;
+                    return Transform.scale(scale: 1.0 + 0.06 * t, child: child);
+                  },
+                  child: DelniImage(photos[i], fallbackIcon: widget.fallbackIcon),
+                ),
+              ),
             ),
             const IgnorePointer(
               child: DecoratedBox(
@@ -70,18 +114,31 @@ class _DetailHeaderState extends State<DetailHeader> {
             if (photos.length > 1)
               Positioned(
                 bottom: 14,
-                left: 0,
-                right: 0,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(
-                    photos.length,
-                    (i) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: i == _page ? 18 : 7,
-                      height: 7,
-                      decoration: BoxDecoration(color: i == _page ? Colors.white : Colors.white54, borderRadius: BorderRadius.circular(8)),
+                left: 16,
+                right: 16,
+                child: IgnorePointer(
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: AnimatedBuilder(
+                      animation: _story,
+                      builder: (_, __) => Row(
+                        children: [
+                          for (var i = 0; i < photos.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 4),
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  minHeight: 3.5,
+                                  value: i < _page ? 1 : i > _page ? 0 : _story.value,
+                                  backgroundColor: Colors.white38,
+                                  valueColor: const AlwaysStoppedAnimation(Colors.white),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

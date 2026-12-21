@@ -1,29 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowLeft,
   Clock3,
-  Images,
-  Layers,
   Loader2,
   LocateFixed,
   MapPin,
   Search,
   SearchX,
+  SlidersHorizontal,
   ShoppingBag,
-  Store,
   X,
 } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { MallDetailsModal } from "@/components/MallDetailsModal";
+import { MallShelves } from "@/components/MallShelves";
 import { NearbyPromoAds } from "@/components/NearbyPromoAds";
 import { MallPulse, SoonShowcase } from "@/components/ExploreSignatures";
 import { useLanguage } from "@/lib/i18n";
 import { apiGetMalls } from "@/lib/api";
-import { formatDistance, LIBYA_CITIES, orderByDistance, useNearby, type Distance } from "@/lib/nearby";
-import { hoursLabel, mapMall, openState, serviceInfo, MALL_SERVICES, type Mall } from "@/lib/malls";
+import { LIBYA_CITIES, orderByDistance, useNearby } from "@/lib/nearby";
+import { mapMall, openState, serviceInfo, MALL_SERVICES, type Mall } from "@/lib/malls";
 
 export const Route = createFileRoute("/malls")({
   head: () => ({
@@ -96,8 +94,7 @@ function MallsPage() {
     const known = MALL_SERVICES.map((s) => s.ar);
     return [...counts.entries()]
       .sort((a, b) => b[1] - a[1] || known.indexOf(a[0]) - known.indexOf(b[0]))
-      .slice(0, 6)
-      .map(([name]) => name);
+      .map(([name, n]) => ({ name, n }));
   }, [malls]);
 
   const matching = useMemo(() => {
@@ -180,7 +177,7 @@ function MallsPage() {
       {/* Filters: search and city, then "open now" and the services the malls really offer */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20 mb-8">
         <div className="bg-white rounded-3xl p-3 sm:p-4 shadow-[0_18px_40px_-24px_rgba(11,20,36,0.45)] text-[#0F172A] space-y-3">
-          <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="flex flex-col md:flex-row gap-2.5">
             <label className="flex-1 bg-[#F4F6F8] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#00736F]/30 transition h-14 px-3 rounded-2xl flex items-center gap-2.5 cursor-text">
               <Search className="w-5 h-5 text-[#00736F] shrink-0" aria-hidden="true" />
               <input
@@ -197,52 +194,83 @@ function MallsPage() {
                 </button>
               )}
             </label>
-            <label className="sm:w-56 bg-[#F4F6F8] h-14 px-3 rounded-2xl flex items-center gap-2.5 cursor-pointer">
-              <MapPin className="w-5 h-5 text-[#00736F] shrink-0" aria-hidden="true" />
-              <select value={city} onChange={(e) => setCity(e.target.value)} aria-label={isAr ? "المدينة" : "City"} className="flex-1 min-w-0 h-full text-sm font-bold outline-none bg-transparent cursor-pointer">
-                <option value="all">{isAr ? "كل المدن" : "All cities"}</option>
-                {cities.map(([name, n]) => (
-                  <option key={name} value={name}>{name} ({n})</option>
-                ))}
-              </select>
-            </label>
+            <div className="flex gap-2.5">
+              <label className="flex-1 md:w-52 bg-[#F4F6F8] h-14 px-3 rounded-2xl flex items-center gap-2.5 cursor-pointer">
+                <MapPin className="w-5 h-5 text-[#00736F] shrink-0" aria-hidden="true" />
+                <select value={city} onChange={(e) => setCity(e.target.value)} aria-label={isAr ? "المدينة" : "City"} className="flex-1 min-w-0 h-full text-sm font-bold outline-none bg-transparent cursor-pointer">
+                  <option value="all">{isAr ? "كل المدن" : "All cities"}</option>
+                  {cities.map(([name, n]) => (
+                    <option key={name} value={name}>{name} ({n})</option>
+                  ))}
+                </select>
+              </label>
+              {/* "Open now" as a switch */}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={onlyOpen}
+                onClick={() => setOnlyOpen(!onlyOpen)}
+                className={`h-14 ps-3 pe-3.5 rounded-2xl inline-flex items-center gap-2.5 text-[13px] font-black transition-colors cursor-pointer shrink-0 ${onlyOpen ? "bg-emerald-600 text-white" : "bg-[#F4F6F8] text-slate-700 hover:bg-emerald-50"}`}
+              >
+                <span className={`relative w-9 h-5 rounded-full transition-colors ${onlyOpen ? "bg-white/30" : "bg-slate-300"}`}>
+                  <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all duration-200 ${onlyOpen ? "start-[18px]" : "start-0.5"}`} />
+                </span>
+                <Clock3 className="w-4 h-4" aria-hidden="true" />
+                {isAr ? "مفتوح الآن" : "Open now"}
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              aria-pressed={onlyOpen}
-              onClick={() => setOnlyOpen(!onlyOpen)}
-              className={`h-9 px-3.5 rounded-full text-[13px] font-black inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${onlyOpen ? "bg-emerald-600 border-emerald-600 text-white" : "bg-white border-slate-200 text-slate-700 hover:border-emerald-500"}`}
-            >
-              <Clock3 className="w-3.5 h-3.5" aria-hidden="true" />
-              {isAr ? "مفتوح الآن" : "Open now"}
-            </button>
-            {serviceChips.map((s) => {
-              const info = serviceInfo(s);
-              const on = service === s;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setService(on ? null : s)}
-                  className={`h-9 px-3.5 rounded-full text-[13px] font-black inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${on ? "bg-[#00736F] border-[#00736F] text-white" : "bg-white border-slate-200 text-slate-700 hover:border-[#00736F]/50"}`}
-                >
-                  <info.icon className="w-3.5 h-3.5" aria-hidden="true" />
-                  {info.label(isAr)}
-                </button>
-              );
-            })}
+          {/* The services the malls really offer, in one line that scrolls (most common first, with how many malls have each) */}
+          {serviceChips.length > 0 && (
+            <div className="flex items-center gap-2.5">
+              <span className="hidden sm:inline-flex items-center gap-1.5 shrink-0 text-[12px] font-black text-slate-500">
+                <SlidersHorizontal className="w-4 h-4 text-[#00736F]" aria-hidden="true" />
+                {isAr ? "الخدمة:" : "Service:"}
+              </span>
+              <div className="relative flex-1 min-w-0">
+                <div className="ms-track flex gap-2 overflow-x-auto scroll-smooth py-1 pe-6">
+                  <button
+                    type="button"
+                    aria-pressed={!service}
+                    onClick={() => setService(null)}
+                    className={`shrink-0 h-10 px-4 rounded-full text-[12.5px] font-black transition-all cursor-pointer active:scale-[0.96] ${!service ? "bg-[#0B1424] text-white shadow-[0_8px_18px_-10px_rgba(11,20,36,.9)]" : "bg-[#F4F6F8] text-slate-700 hover:bg-[#EAF4F3]"}`}
+                  >
+                    {isAr ? "الكل" : "All"}
+                  </button>
+                  {serviceChips.map(({ name, n }) => {
+                    const info = serviceInfo(name);
+                    const on = service === name;
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setService(on ? null : name)}
+                        className={`group shrink-0 h-10 ps-1 pe-3 rounded-full text-[12.5px] font-black inline-flex items-center gap-2 transition-all cursor-pointer active:scale-[0.96] ${on ? "bg-[#00736F] text-white shadow-[0_8px_18px_-10px_rgba(0,115,111,.9)]" : "bg-[#F4F6F8] text-slate-700 hover:bg-[#EAF4F3]"}`}
+                      >
+                        <span className={`w-8 h-8 rounded-full grid place-items-center transition ${on ? "bg-white/20" : "bg-white text-[#00736F] group-hover:scale-110"}`}>
+                          <info.icon className="w-4 h-4" aria-hidden="true" />
+                        </span>
+                        {info.label(isAr)}
+                        <span className={`text-[10.5px] tabular-nums px-1.5 rounded-full ${on ? "bg-white/20" : "bg-white text-slate-500"}`}>{n}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <span aria-hidden className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l rtl:bg-gradient-to-r from-white to-transparent" />
+              </div>
+            </div>
+          )}
+
+          {/* Where "nearest" is measured from, and clearing the filters */}
+          <div role="status" className="text-xs font-bold flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-600">
             {activeFilters > 0 && (
-              <button type="button" onClick={clearFilters} className="ms-auto text-xs font-black text-slate-600 hover:text-[#B91C1C] underline underline-offset-2 cursor-pointer">
+              <button type="button" onClick={clearFilters} className="order-last ms-auto inline-flex items-center gap-1 text-xs font-black text-slate-600 hover:text-[#B91C1C] cursor-pointer">
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
                 {isAr ? "مسح الفلاتر" : "Clear filters"}
               </button>
             )}
-          </div>
-
-          {/* Where "nearest" is measured from */}
-          <div role="status" className="text-xs font-bold flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-600">
             {nearby.status === "idle" || nearby.status === "locating" ? (
               <span className="inline-flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin text-[#00736F]" aria-hidden="true" />{isAr ? "نحدد موقعك لنعرض الأقرب إليك…" : "Finding your location…"}</span>
             ) : nearby.status === "ready" ? (
@@ -278,9 +306,9 @@ function MallsPage() {
       {/* Results */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28">
         {malls === null ? (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="bg-white rounded-3xl overflow-hidden">
+          <div className="flex gap-5 overflow-hidden" aria-busy="true">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="shrink-0 w-[82vw] max-w-[320px] sm:w-[310px] bg-white rounded-[26px] overflow-hidden">
                 <div className="h-52 bg-slate-200 animate-pulse" />
                 <div className="p-5 space-y-3">
                   <div className="h-5 w-2/3 bg-slate-200 rounded animate-pulse" />
@@ -310,11 +338,7 @@ function MallsPage() {
             </button>
           </div>
         ) : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {list.map((m, i) => (
-              <MallCard key={m.id} mall={m} index={i} isAr={isAr} distance={near.distances.get(m.id)} onOpen={() => setSelected(m)} />
-            ))}
-          </div>
+          <MallShelves malls={list} distances={near.distances} located={!!origin} filtered={activeFilters > 0} isAr={isAr} onOpen={setSelected} />
         )}
       </main>
 
@@ -324,145 +348,5 @@ function MallsPage() {
       <NearbyPromoAds page="mall" origin={origin} isAr={isAr} />
       <Footer />
     </div>
-  );
-}
-
-/**
- * One mall in the list: the photo fills the top with the name over it; hovering plays the mall's photos like a story,
- * the key numbers sit in small coloured tiles, then the services and the details button.
- */
-function MallCard({ mall: m, index, isAr, distance: d, onOpen }: { mall: Mall; index: number; isAr: boolean; distance?: Distance; onOpen: () => void }) {
-  const [photo, setPhoto] = useState(0);
-  const [hover, setHover] = useState(false);
-  const state = openState(m, isAr);
-  const count = m.photos.length;
-
-  // The photos change on their own (faster under the mouse); each card starts a little later than the one before it
-  useEffect(() => {
-    if (count <= 1) return;
-    let t: ReturnType<typeof setInterval>;
-    const start = setTimeout(() => {
-      t = setInterval(() => setPhoto((p) => (p + 1) % count), hover ? 1500 : 3500);
-    }, hover ? 0 : 600 * (index % 4));
-    return () => {
-      clearTimeout(start);
-      clearInterval(t);
-    };
-  }, [hover, count, index, photo]);
-
-  const tiles = [
-    { icon: Clock3, tone: "bg-amber-50 text-amber-700", label: isAr ? "الدوام" : "Hours", value: hoursLabel(m, isAr) },
-    m.storesCount ? { icon: Store, tone: "bg-violet-50 text-violet-700", label: isAr ? "المحلات" : "Stores", value: isAr ? `${m.storesCount} محلاً` : `${m.storesCount}` } : null,
-    m.floorsCount ? { icon: Layers, tone: "bg-sky-50 text-sky-700", label: isAr ? "الطوابق" : "Floors", value: isAr ? `${m.floorsCount} طوابق` : `${m.floorsCount}` } : null,
-  ].filter(Boolean) as { icon: typeof Clock3; tone: string; label: string; value: string }[];
-
-  return (
-    <article
-      onClick={onOpen}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      role="button"
-      tabIndex={0}
-      style={{ animationDelay: `${Math.min(index, 8) * 70}ms` }}
-      className="animate-fade-up group relative bg-white rounded-[28px] overflow-hidden cursor-pointer flex flex-col outline-none ring-1 ring-slate-200/80 hover:ring-[#00736F]/40 focus-visible:ring-4 focus-visible:ring-[#00736F]/30 shadow-[0_2px_10px_-6px_rgba(15,23,42,0.15)] hover:shadow-[0_30px_60px_-30px_rgba(0,115,111,0.55)] hover:-translate-y-1.5 transition-[transform,box-shadow] duration-500"
-    >
-      {/* Photos */}
-      <div className="relative h-64 overflow-hidden bg-slate-900">
-        {m.photos.map((src, i) => (
-          <img
-            key={src + i}
-            src={src}
-            alt={i === 0 ? m.name : ""}
-            loading="lazy"
-            className={`absolute inset-0 w-full h-full object-cover transition-[opacity,transform] duration-[900ms] ease-out ${i === photo ? "opacity-100" : "opacity-0"} ${hover ? "scale-110" : "scale-100"}`}
-          />
-        ))}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#06121F]/90 via-[#06121F]/25 to-black/20" />
-
-        {count > 1 && (
-          <div className="absolute top-2.5 inset-x-4 flex gap-1" dir="ltr">
-            {m.photos.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setPhoto(i);
-                }}
-                aria-label={isAr ? `الصورة ${i + 1}` : `Photo ${i + 1}`}
-                className="flex-1 py-1.5 cursor-pointer group/bar"
-              >
-                <span className={`block h-1 rounded-full transition-colors duration-300 ${i === photo ? "bg-white" : "bg-white/40 group-hover/bar:bg-white/70"}`} />
-              </button>
-            ))}
-          </div>
-        )}
-
-        <span className={`absolute top-5 start-4 inline-flex items-center gap-1.5 text-[11px] font-black px-2.5 py-1 rounded-full backdrop-blur-md ${state.open ? "bg-emerald-500/95 text-white" : "bg-white/90 text-slate-800"}`}>
-          <span className={`w-1.5 h-1.5 rounded-full ${state.open ? "bg-white animate-pulse" : "bg-rose-500"}`} />
-          {state.label}
-        </span>
-        {count > 1 && (
-          <span className="absolute top-5 end-4 inline-flex items-center gap-1 text-[11px] font-black px-2 py-1 rounded-full bg-black/45 text-white backdrop-blur-md tabular-nums">
-            <Images className="w-3.5 h-3.5" aria-hidden="true" />
-            {count}
-          </span>
-        )}
-
-        <div className="absolute bottom-0 inset-x-0 p-4 text-white">
-          <h2 className="text-2xl font-black leading-tight drop-shadow-md">{m.name}</h2>
-          <div className="mt-1.5 flex items-center gap-2 text-[13px] font-bold">
-            <span className="inline-flex items-center gap-1 text-white/85 min-w-0">
-              <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">{m.city}</span>
-            </span>
-            {d && (
-              <span className="shrink-0 text-[11px] font-black px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-md" dir="ltr">
-                {d.approx && d.km < 1 ? (isAr ? "في مدينتك" : "In your city") : formatDistance(d.km, d.approx, isAr)}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Body */}
-      <div className="p-4 flex-1 flex flex-col gap-3.5">
-        <div className={`grid gap-2 ${tiles.length === 3 ? "grid-cols-3" : tiles.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
-          {tiles.map((t) => (
-            <div key={t.label} className={`rounded-2xl px-2.5 py-2 ${t.tone}`}>
-              <div className="flex items-center gap-1 text-[10.5px] font-black opacity-80">
-                <t.icon className="w-3.5 h-3.5" aria-hidden="true" />
-                {t.label}
-              </div>
-              <div className="mt-0.5 text-[12.5px] font-black text-[#0F172A] truncate" dir="auto">{t.value}</div>
-            </div>
-          ))}
-        </div>
-
-        {m.services.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5" aria-label={isAr ? "الخدمات" : "Services"}>
-            {m.services.slice(0, 4).map((s) => {
-              const info = serviceInfo(s);
-              return (
-                <li key={s} className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 px-2 py-1 rounded-full">
-                  <info.icon className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" />
-                  {info.label(isAr)}
-                </li>
-              );
-            })}
-            {m.services.length > 4 && <li className="text-[11px] font-black text-[#00736F] bg-[#00736F]/10 px-2 py-1 rounded-full">+{m.services.length - 4}</li>}
-          </ul>
-        )}
-
-        <div className="mt-auto pt-3 border-t border-dashed border-slate-200 flex items-center justify-between gap-3">
-          <span className={`text-xs font-bold ${state.open ? "text-emerald-700" : "text-slate-500"}`}>{state.hint}</span>
-          <span className="inline-flex items-center gap-1.5 h-9 ps-4 pe-3 rounded-full bg-[#0F172A] group-hover:bg-[#D96B27] text-white text-[13px] font-black transition-colors duration-300">
-            {isAr ? "التفاصيل" : "Details"}
-            <ArrowLeft className={`w-4 h-4 transition-transform duration-300 ${isAr ? "group-hover:-translate-x-1" : "rotate-180 group-hover:translate-x-1"}`} aria-hidden="true" />
-          </span>
-        </div>
-      </div>
-    </article>
   );
 }
