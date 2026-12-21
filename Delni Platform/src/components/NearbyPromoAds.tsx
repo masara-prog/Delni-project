@@ -53,6 +53,15 @@ export function NearbyPromoAds({ page, origin, isAr }: { page: Kind; origin: Lat
   const [folded, setFolded] = useState(false);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  // Steps aside while a search box shows its suggestions or a details window is open
+  const [covered, setCovered] = useState(false);
+  useEffect(() => {
+    const check = () => setCovered(document.body.hasAttribute("data-suggest") || document.body.style.overflow === "hidden");
+    check();
+    const mo = new MutationObserver(check);
+    mo.observe(document.body, { attributes: true, attributeFilter: ["style", "data-suggest"] });
+    return () => mo.disconnect();
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -145,7 +154,7 @@ export function NearbyPromoAds({ page, origin, isAr }: { page: Kind; origin: Lat
     return () => clearInterval(t);
   }, [folded, paused, ads.length]);
 
-  if (closed || !ready || ads.length === 0) return null;
+  if (closed || covered || !ready || ads.length === 0) return null;
 
   const side = isAr ? "right-4" : "left-4";
   const close = () => {

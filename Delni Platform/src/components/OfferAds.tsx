@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { BadgePercent, BedDouble, CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Megaphone, ShoppingBag, Star, Ticket, UtensilsCrossed, X } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { apiGetDailyOffers, apiGetHotels, apiGetRestaurants, apiGetWeeklyOffers } from "@/lib/api";
+import { apiGetDailyOffers, apiGetHotels, apiGetMalls, apiGetRestaurants, apiGetWeeklyOffers } from "@/lib/api";
+import { hoursLabel, mapMall } from "@/lib/malls";
 import { apiGetEvents, eventDates } from "@/lib/events";
 import { distanceKm, formatDistance, placePosition, type LatLng } from "@/lib/nearby";
 
@@ -48,7 +49,7 @@ const KIND_LABEL: Record<OfferAd["kind"], { ar: string; en: string; icon: typeof
   trip: { ar: "عرض رحلة", en: "Trip offer", icon: BadgePercent, tone: "text-[#00736F] bg-[#00736F]/10" },
   hotel: { ar: "خصم فندق", en: "Hotel deal", icon: BedDouble, tone: "text-sky-700 bg-sky-50" },
   restaurant: { ar: "خصم مطعم", en: "Dining deal", icon: UtensilsCrossed, tone: "text-rose-700 bg-rose-50" },
-  mall: { ar: "خصم مول", en: "Mall deal", icon: ShoppingBag, tone: "text-violet-700 bg-violet-50" },
+  mall: { ar: "مول ومركز تجاري", en: "Shopping mall", icon: ShoppingBag, tone: "text-violet-700 bg-violet-50" },
   event: { ar: "فعالية", en: "Event", icon: Megaphone, tone: "text-amber-700 bg-amber-50" },
 };
 
@@ -106,12 +107,13 @@ const tripAd = (o: any, kind: "daily" | "weekly"): OfferAd => {
 
 /** Every running offer and discount on the platform */
 async function loadAds(): Promise<OfferAd[]> {
-  const [daily, weekly, events, hotels, restaurants] = await Promise.all([
+  const [daily, weekly, events, hotels, restaurants, malls] = await Promise.all([
     apiGetDailyOffers().catch(() => []),
     apiGetWeeklyOffers().catch(() => []),
     apiGetEvents().catch(() => []),
     apiGetHotels().catch(() => []),
     apiGetRestaurants().catch(() => []),
+    apiGetMalls().catch(() => []),
   ]);
   const live = (x: any) => String(x?.partnership_status || "") !== "موقوف" && Number(x?.discount_percentage) > 0;
   return [
@@ -173,6 +175,29 @@ async function loadAds(): Promise<OfferAd[]> {
       ctaAr: "عرض المطعم",
       ctaEn: "View place",
     })),
+    // Malls have no discount: they are shown by how near they are to the tourist
+    ...malls
+      .filter((m: any) => String(m?.partnership_status || "") !== "موقوف")
+      .map((raw: any): OfferAd => {
+        const m = mapMall(raw);
+        return {
+          key: `mall-${m.id}`,
+          kind: "mall",
+          title: m.name,
+          place: m.city,
+          image: m.photos[0] || "/assets/dest-tripoli.jpg",
+          discount: 0,
+          to: "/malls",
+          search: { open: String(m.id) },
+          mapsUrl: m.mapsUrl || "",
+          detailAr: [hoursLabel(m, true), m.storesCount ? `${m.storesCount} محلاً` : ""].filter(Boolean).join(" · "),
+          detailEn: [hoursLabel(m, false), m.storesCount ? `${m.storesCount} stores` : ""].filter(Boolean).join(" · "),
+          detailIcon: "clock",
+          blurb: oneLine(m.description),
+          ctaAr: "عرض المول",
+          ctaEn: "View mall",
+        };
+      }),
   ].filter((a) => a.title);
 }
 
@@ -207,6 +232,17 @@ export function OfferAds() {
   const hidden = HIDDEN.test(pathname) || (pathname !== "/" && !pageKind);
 
   const [ads, setAds] = useState<OfferAd[]>([]);
+  // A details window (hotel, restaurant, mall…) locks the page's scrolling while it is open: the ad steps aside
+  // so it never covers the window, and comes back when it closes
+  const [modalOpen, setModalOpen] = useState(false);
+  useEffect(() => {
+    // Hidden while a details window is open, or while a search box shows its suggestions (data-suggest on <body>)
+    const check = () => setModalOpen(document.body.style.overflow === "hidden" || document.body.hasAttribute("data-suggest"));
+    check();
+    const mo = new MutationObserver(check);
+    mo.observe(document.body, { attributes: true, attributeFilter: ["style", "data-suggest"] });
+    return () => mo.disconnect();
+  }, []);
   const [context, setContext] = useState<OfferAd[]>(contextAds);
   const [snoozed, setSnoozed] = useState<Record<string, number>>({});
   const [revealed, setRevealed] = useState(0);
@@ -238,7 +274,8 @@ export function OfferAds() {
 
   const ordered = useMemo(() => {
     const seen = new Set<string>();
-    const forPage = pageKind ? ads.filter((a) => a.kind === pageKind) : ads.filter((a) => a.discount > 0);
+    // The home page shows the discounts, and the malls too (those near the tourist, see below)
+    const forPage = pageKind ? ads.filter((a) => a.kind === pageKind) : ads.filter((a) => a.discount > 0 || a.kind === "mall");
     const withDistance = forPage.map((a) => {
       if (!origin || !a.mapsUrl) return { a, km: Infinity };
       const pos = placePosition(a.mapsUrl, a.place);
@@ -249,7 +286,11 @@ export function OfferAds() {
         : { a, km };
     });
     // Places near the tourist first (nearest first), then the biggest discounts
-    const rest = withDistance.sort((x, y) => x.km - y.km || y.a.discount - x.a.discount).map((x) => x.a);
+    const rest = withDistance
+      // On the home page a mall is an ad only when it is near the tourist (it has no discount to show)
+      .filter((x) => pageKind || x.a.kind !== "mall" || x.km <= NEAR_YOU_KM)
+      .sort((x, y) => x.km - y.km || y.a.discount - x.a.discount)
+      .map((x) => x.a);
     const nearTrip = pageKind === "trip" ? context : [];
     return [...nearTrip, ...rest].filter((a) => !snoozed[a.key] && !seen.has(a.key) && (seen.add(a.key), true));
   }, [ads, context, origin, pageKind, snoozed]);
@@ -332,7 +373,7 @@ export function OfferAds() {
     });
   }, [queue]);
 
-  if (hidden || shown.length === 0) return null;
+  if (hidden || modalOpen || shown.length === 0) return null;
 
   const close = (key: string) => {
     snooze(key);
@@ -449,7 +490,7 @@ export function OfferAds() {
                     {ad.oldPrice ? <span className="text-xs text-slate-400 line-through tabular-nums">{ad.oldPrice}</span> : null}
                   </p>
                 ) : (
-                  <span className="text-[11px] font-bold text-slate-400">{isAr ? "عرض حصري لرواد دلّني" : "Delni members deal"}</span>
+                  <span className="text-[11px] font-bold text-slate-400">{ad.kind === "mall" ? (isAr ? "مول قريب منك" : "A mall near you") : isAr ? "عرض حصري لرواد دلّني" : "Delni members deal"}</span>
                 )}
                 <span className="shrink-0 inline-flex items-center gap-1 h-8 px-3.5 rounded-full bg-[#D96B27] group-hover:bg-[#C45C1C] text-white text-[12px] font-black transition-colors">
                   {isAr ? ad.ctaAr || "التفاصيل" : ad.ctaEn || "Details"}

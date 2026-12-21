@@ -137,7 +137,7 @@ function AdvertiserDashboard() {
       )}
 
       {adding && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl" onClick={() => setAdding(false)}>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl">
           <div className="w-full max-w-5xl bg-[#F4F6F8] rounded-[28px] overflow-hidden my-4 animate-dialog-in text-right shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="إضافة إعلان ترويجي">
             <div className="p-5 bg-[#0B1424] text-white flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">

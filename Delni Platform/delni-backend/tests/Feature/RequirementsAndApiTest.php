@@ -1165,7 +1165,7 @@ class RequirementsAndApiTest extends TestCase
         $png = 'data:image/png;base64,' . base64_encode(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
         $mall = [
             'isNew' => true, 'mall_id' => 'MALL-T1', 'mall_name' => 'مول الاختبار', 'city' => 'طرابلس',
-            'opening_time' => '10:00', 'closing_time' => '01:00', 'closed_day' => 'الجمعة',
+            'opening_time' => '10:00', 'closing_time' => '01:00',
             'stores_count' => 120, 'floors_count' => 3, 'discount_percentage' => 10,
             'services' => ['مواقف سيارات', 'صراف آلي', 'مواقف سيارات'], 'mall_image_1' => $png,
         ];
@@ -1178,16 +1178,19 @@ class RequirementsAndApiTest extends TestCase
         // A wrong time or a missing main photo is refused with an Arabic message
         $this->asToken($this->adminToken)->postJson('/api/malls', ['opening_time' => '25:00'] + $mall)->assertStatus(422);
         $this->asToken($this->adminToken)->postJson('/api/malls', ['mall_image_1' => ''] + $mall)->assertStatus(422);
+        // A registration number with spaces or Arabic letters, or a name of digits only, is refused too
+        $this->asToken($this->adminToken)->postJson('/api/malls', ['mall_id' => 'مول 1'] + $mall)->assertStatus(422);
+        $this->asToken($this->adminToken)->postJson('/api/malls', ['mall_name' => '12345'] + $mall)->assertStatus(422);
 
         $saved = $this->asToken($this->adminToken)->postJson('/api/malls', $mall)->assertStatus(201);
         $this->assertEqualsCanonicalizing(['مواقف سيارات', 'صراف آلي'], $saved->json('data.services'));
         $this->assertStringStartsWith('/uploads/malls/', (string) $saved->json('data.mall_image_1'));
         $this->asToken($this->adminToken)->postJson('/api/malls', $mall)->assertStatus(409);
 
-        // Editing keeps what is not sent; an empty closing day means "open every day"
-        $this->asToken($this->adminToken)->postJson('/api/malls', ['mall_id' => 'MALL-T1', 'closed_day' => '', 'services' => ['سينما']])->assertStatus(201);
+        // Editing keeps what is not sent; a mall has no weekly closing day any more
+        $this->asToken($this->adminToken)->postJson('/api/malls', ['mall_id' => 'MALL-T1', 'services' => ['سينما']])->assertStatus(201);
         $row = DB::table('malls')->where('mall_id', 'MALL-T1')->first();
-        $this->assertNull($row->closed_day);
+        $this->assertObjectNotHasProperty('closed_day', $row);
         $this->assertSame('مول الاختبار', $row->mall_name);
 
         $this->app['auth']->forgetGuards();

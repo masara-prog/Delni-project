@@ -134,13 +134,18 @@ class FacilityController extends Controller
             'phone_number' => [...explode('|', $required), 'string', 'regex:' . self::PHONE],
             'partnership_status' => 'nullable|string|max:50',
             'google_maps_url' => 'nullable|string|max:500',
-            'description' => 'nullable|string',
+            'description' => ['nullable', 'string', 'max:3000', 'regex:/\p{L}{3,}/u'],
             'working_hours' => 'nullable|string|max:100',
             'discount_percentage' => 'nullable|integer|between:0,100',
             'contract_start_date' => 'nullable|date',
             'contract_end_date' => "{$required}|date|after_or_equal:" . $this->startDateFor($request, $existing),
             'features' => 'nullable',
-        ] + $this->photoRules('facility_image_'), $this->attributes('المطعم/المقهى'), self::FORM_MESSAGES);
+        ] + ['facility_image_1' => "{$required}|string"] + $this->photoRules('facility_image_'), $this->attributes('المطعم/المقهى') + [
+            'facility_image_1' => 'الصورة الرئيسية',
+        ], [
+            'facility_image_1.required' => 'الصورة الرئيسية للمطعم مطلوبة',
+            'description.regex' => 'اكتب النبذة بكلمات مفهومة',
+        ] + self::FORM_MESSAGES);
         if ($data instanceof JsonResponse) {
             return $data;
         }
@@ -155,6 +160,12 @@ class FacilityController extends Controller
         ]);
         $this->reactivateOnRenewal($values, $existing, $request);
         $values += $this->changedPhotos($data, 'facility_image_', "restaurant-{$id}", 'restaurants');
+        // A gallery slot sent empty was removed by the admin (the main photo, slot 1, is required)
+        foreach ([2, 3, 4, 5] as $i) {
+            if ($request->exists("facility_image_{$i}") && empty($data["facility_image_{$i}"])) {
+                $values["facility_image_{$i}"] = null;
+            }
+        }
         if (!$existing) {
             $values += [
                 'partnership_status' => 'نشط',
@@ -209,14 +220,13 @@ class FacilityController extends Controller
         // Array form: the pattern holds a «|», which the string form would read as a rule separator
         $time = fn () => [...explode('|', $required), 'string', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'];
         $data = $this->validateArabic($request, [
-            'mall_id' => 'required|string|max:50',
+            'mall_id' => ['required', 'string', 'min:2', 'max:50', 'regex:/^[A-Za-z0-9][A-Za-z0-9\-_\/]*$/'],
             'mall_name' => [...explode('|', $required), 'string', 'min:3', 'max:200', 'regex:/\p{L}{2,}/u'],
             'city' => "{$required}|string|max:100",
             'phone_number' => ['nullable', 'string', 'regex:' . self::PHONE],
-            'description' => 'nullable|string|max:3000',
+            'description' => ['nullable', 'string', 'max:3000', 'regex:/\p{L}{3,}/u'],
             'opening_time' => $time(),
             'closing_time' => $time(),
-            'closed_day' => 'nullable|string|in:' . implode(',', self::WEEK_DAYS),
             'stores_count' => 'nullable|integer|between:1,2000',
             'floors_count' => 'nullable|integer|between:1,50',
             'google_maps_url' => ['nullable', 'string', 'max:500', 'regex:' . EventController::MAPS_URL],
@@ -226,12 +236,14 @@ class FacilityController extends Controller
             'services' => 'nullable',
         ] + ['mall_image_1' => "{$required}|string"] + $this->photoRules('mall_image_'), $this->attributes('المول') + [
             'mall_id' => 'رقم القيد', 'mall_name' => 'اسم المول',
-            'opening_time' => 'وقت الفتح', 'closing_time' => 'وقت الإغلاق', 'closed_day' => 'يوم الإغلاق',
+            'opening_time' => 'وقت الفتح', 'closing_time' => 'وقت الإغلاق',
             'stores_count' => 'عدد المحلات', 'floors_count' => 'عدد الطوابق',
             'mall_image_1' => 'الصورة الرئيسية',
         ], [
             'opening_time.regex' => 'وقت الفتح يجب أن يكون بصيغة ساعة:دقيقة مثل 10:00',
             'mall_name.regex' => 'اكتب اسم المول بالحروف',
+            'mall_id.regex' => 'رقم القيد يُكتب بالأحرف الإنجليزية والأرقام والشرطة فقط، مثل MALL-001',
+            'description.regex' => 'اكتب النبذة بكلمات مفهومة',
             'google_maps_url.regex' => 'رابط الموقع يجب أن يكون رابطاً من خرائط Google',
             'closing_time.regex' => 'وقت الإغلاق يجب أن يكون بصيغة ساعة:دقيقة مثل 22:00',
             'mall_image_1.required' => 'الصورة الرئيسية للمول مطلوبة',
@@ -253,10 +265,6 @@ class FacilityController extends Controller
             'partnership_status', 'contract_end_date',
         ]);
         $this->reactivateOnRenewal($values, $existing, $request);
-        // «لا يوجد» (an empty value) is a real choice for the weekly closing day, so it is written even when empty
-        if ($request->has('closed_day')) {
-            $values['closed_day'] = $data['closed_day'] ?? null;
-        }
         $values += $this->changedPhotos($data, 'mall_image_', "mall-{$id}", 'malls');
         // A gallery slot sent empty was removed by the admin (the main photo, slot 1, is required)
         foreach ([2, 3, 4, 5] as $i) {

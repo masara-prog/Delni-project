@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { ExperiencesButton } from "@/components/TouristExperiences";
 import {
-  CalendarX,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -21,7 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { closedDayLabel, hoursLabel, openState, serviceInfo, type Mall } from "@/lib/malls";
+import { hoursLabel, openState, serviceInfo, type Mall } from "@/lib/malls";
 
 /** Directions link: the stored map link when it is one, otherwise a Google Maps search by name and city. */
 export function mallMapsLink(mall: Mall): string {
@@ -97,7 +96,6 @@ export function MallDetailsModal({ mall, onClose }: { mall: Mall | null; onClose
 
   const facts = [
     { icon: Clock3, tone: "amber", label: isAr ? "ساعات العمل" : "Opening hours", value: hoursLabel(mall, isAr), hint: state.hint },
-    { icon: CalendarX, tone: "teal", label: isAr ? "أيام العمل" : "Working days", value: closedDayLabel(mall.closedDay, isAr), hint: mall.closedDay ? (isAr ? "عطلة أسبوعية" : "Weekly day off") : isAr ? "بدون عطلة" : "No day off" },
     mall.storesCount
       ? { icon: Store, tone: "violet", label: isAr ? "المحلات" : "Stores", value: isAr ? `${mall.storesCount} محلاً تقريباً` : `About ${mall.storesCount} stores`, hint: isAr ? "ماركات محلية وعالمية" : "Local & global brands" }
       : null,
@@ -188,7 +186,7 @@ export function MallDetailsModal({ mall, onClose }: { mall: Mall | null; onClose
 
             {/* Story-style progress bars */}
             {count > 1 && (
-              <div className="absolute top-3 start-4 end-32 z-20 flex gap-1" dir="ltr">
+              <div className={`absolute top-3 z-20 flex gap-1 ${dir === "rtl" ? "left-32 right-4" : "left-4 right-32"}`} dir="ltr">
                 {mall.photos.map((_, i) => (
                   <button
                     key={i}
@@ -273,19 +271,19 @@ export function MallDetailsModal({ mall, onClose }: { mall: Mall | null; onClose
           </div>
 
           <div className="p-4 sm:p-5 space-y-4">
-            {/* Key facts */}
-            <div className={`grid grid-cols-1 sm:grid-cols-2 ${facts.length >= 4 ? "lg:grid-cols-4" : facts.length === 3 ? "lg:grid-cols-3" : ""} gap-2.5`}>
+            {/* Key facts: one row, however many there are */}
+            <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}>
               {facts.map((f) => {
                 const t = TONES[f.tone];
                 return (
-                  <div key={f.label} className={`p-3 rounded-2xl border flex items-center gap-2.5 transition hover:-translate-y-0.5 hover:shadow-md ${t.box}`}>
+                  <div key={f.label} className={`p-2.5 sm:p-3 rounded-2xl border flex flex-col sm:flex-row items-center sm:items-center gap-1.5 sm:gap-2.5 text-center sm:text-start transition hover:-translate-y-0.5 hover:shadow-md ${t.box}`}>
                     <span className={`w-9 h-9 rounded-xl ${t.icon} text-white grid place-items-center shrink-0 shadow-sm`}>
                       <f.icon className="w-4.5 h-4.5" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
                       <div className="text-[11px] font-black text-slate-500">{f.label}</div>
-                      <div className={`text-xs font-black truncate ${t.value}`}>{f.value}</div>
-                      <div className="text-[11px] text-slate-500 font-semibold truncate">{f.hint}</div>
+                      <div className={`text-[12.5px] font-black leading-tight ${t.value}`}>{f.value}</div>
+                      <div className="hidden sm:block text-[11px] text-slate-500 font-semibold truncate">{f.hint}</div>
                     </div>
                   </div>
                 );
@@ -302,28 +300,7 @@ export function MallDetailsModal({ mall, onClose }: { mall: Mall | null; onClose
               </div>
             )}
 
-            {mall.services.length > 0 && (
-              <section>
-                <h3 className="text-sm font-black text-[#0F172A] mb-2 flex items-center gap-2">
-                  {isAr ? "الخدمات المتوفرة" : "Services"}
-                  <span className="text-[11px] font-black text-[#00736F] bg-[#00736F]/10 px-2 py-0.5 rounded-full">{mall.services.length}</span>
-                </h3>
-                <ul className="flex flex-wrap gap-1.5">
-                  {mall.services.map((s) => {
-                    const info = serviceInfo(s);
-                    return (
-                      <li
-                        key={s}
-                        className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-[12px] font-bold inline-flex items-center gap-1.5 shadow-xs transition hover:border-[#00736F]/50 hover:text-[#00736F] hover:-translate-y-0.5"
-                      >
-                        <info.icon className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" />
-                        {info.label(isAr)}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            )}
+            {mall.services.length > 0 && <MallServices services={mall.services} isAr={isAr} />}
           </div>
 
           {/* Tourists' experiences: their photos and comments */}
@@ -400,5 +377,54 @@ export function MallDetailsModal({ mall, onClose }: { mall: Mall | null; onClose
         </div>
       )}
     </>
+  );
+}
+
+/** The services behind one button: a row of their icons, and a tap opens them as tiles. */
+function MallServices({ services, isAr }: { services: string[]; isAr: boolean }) {
+  const [open, setOpen] = useState(false);
+  const infos = services.map((s) => ({ name: s, ...serviceInfo(s) }));
+  return (
+    <section className="rounded-2xl bg-gradient-to-br from-[#EAF4F3] to-white ring-1 ring-[#00736F]/15 overflow-hidden">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="w-full p-3 sm:p-3.5 flex items-center gap-3 text-start cursor-pointer group"
+      >
+        <span className="w-10 h-10 rounded-xl bg-[#00736F] text-white grid place-items-center shrink-0 shadow-[0_8px_18px_-10px_rgba(0,115,111,.9)]">
+          <ShoppingBag className="w-5 h-5" aria-hidden="true" />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-black text-[#0F172A]">{isAr ? "الخدمات المتوفرة" : "Services"} <span className="text-[#00736F]">({services.length})</span></span>
+          <span className="block text-[11.5px] font-bold text-slate-500">{open ? (isAr ? "اضغط للإخفاء" : "Tap to hide") : isAr ? "اضغط لعرض كل الخدمات" : "Tap to see them all"}</span>
+        </span>
+        {!open && (
+          <span className="hidden sm:flex -space-x-2 rtl:space-x-reverse" aria-hidden="true">
+            {infos.slice(0, 5).map((i) => (
+              <span key={i.name} className="w-8 h-8 rounded-full bg-white ring-2 ring-[#EAF4F3] text-[#00736F] grid place-items-center"><i.icon className="w-3.5 h-3.5" /></span>
+            ))}
+            {infos.length > 5 && <span className="w-8 h-8 rounded-full bg-[#00736F] ring-2 ring-[#EAF4F3] text-white text-[10px] font-black grid place-items-center">+{infos.length - 5}</span>}
+          </span>
+        )}
+        <ChevronLeft className={`w-5 h-5 text-[#00736F] shrink-0 transition-transform duration-300 ${open ? "-rotate-90" : ""}`} aria-hidden="true" />
+      </button>
+      <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+        <div className="overflow-hidden">
+          <ul className="px-3 pb-3 sm:px-3.5 sm:pb-3.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+            {infos.map((i, n) => (
+              <li
+                key={i.name}
+                style={{ animationDelay: `${n * 35}ms` }}
+                className={`${open ? "ex-pop" : ""} p-2.5 rounded-xl bg-white ring-1 ring-slate-200/80 flex items-center gap-2 transition hover:ring-[#00736F]/40 hover:-translate-y-0.5 hover:shadow-sm`}
+              >
+                <span className="w-8 h-8 rounded-lg bg-[#00736F]/10 text-[#00736F] grid place-items-center shrink-0"><i.icon className="w-4 h-4" aria-hidden="true" /></span>
+                <span className="text-[12.5px] font-black text-slate-700 leading-tight">{i.label(isAr)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
   );
 }

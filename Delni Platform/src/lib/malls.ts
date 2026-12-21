@@ -1,5 +1,9 @@
 import {
   Baby,
+  BedDouble,
+  CookingPot,
+  Sofa,
+  Stethoscope,
   Banknote,
   Clapperboard,
   Coffee,
@@ -30,7 +34,6 @@ export type Mall = {
   description: string;
   openingTime: string; // HH:MM
   closingTime: string; // HH:MM, may be after midnight
-  closedDay: string | null; // weekly closing day in Arabic, or null
   storesCount: number | null;
   floorsCount: number | null;
   mapsUrl: string;
@@ -55,7 +58,6 @@ export function mapMall(r: any): Mall {
     description: String(r.description || ""),
     openingTime: String(r.opening_time || "10:00").slice(0, 5),
     closingTime: String(r.closing_time || "22:00").slice(0, 5),
-    closedDay: r.closed_day ? String(r.closed_day) : null,
     storesCount: r.stores_count != null && r.stores_count !== "" ? Number(r.stores_count) : null,
     floorsCount: r.floors_count != null && r.floors_count !== "" ? Number(r.floors_count) : null,
     mapsUrl: String(r.google_maps_url || ""),
@@ -69,10 +71,6 @@ export function mapMall(r: any): Mall {
 
 /* ---------------- Opening hours (always read in Libya's time) ---------------- */
 
-export const WEEK_DAYS_AR = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
-const DAY_EN: Record<string, string> = {
-  السبت: "Saturday", الأحد: "Sunday", الاثنين: "Monday", الثلاثاء: "Tuesday", الأربعاء: "Wednesday", الخميس: "Thursday", الجمعة: "Friday",
-};
 // JavaScript's getDay() order (Sunday = 0)
 const JS_DAY_AR = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 
@@ -104,34 +102,29 @@ export function hoursLabel(mall: Mall, isAr: boolean): string {
   return `${formatTime(mall.openingTime, isAr)} – ${formatTime(mall.closingTime, isAr)}`;
 }
 
-export function closedDayLabel(day: string | null, isAr: boolean): string {
-  if (!day) return isAr ? "يعمل طوال أيام الأسبوع" : "Open every day";
-  return isAr ? `مغلق يوم ${day}` : `Closed on ${DAY_EN[day] || day}`;
-}
-
 export type OpenState = { open: boolean; label: string; hint: string };
 
 /** Whether the mall is open right now in Libya, with a short hint ("يغلق 11:00 م" / "يفتح 10:00 ص"). */
 export function openState(mall: Mall, isAr: boolean): OpenState {
-  const { day, prevDay, mins } = libyaNow();
+  // A mall works every day of the week; only its hours decide whether it is open
+  const { mins } = libyaNow();
   const o = minutes(mall.openingTime);
   const c = minutes(mall.closingTime);
-  const overnight = c <= o; // e.g. 10:00 → 01:00
-  let open: boolean;
-  if (mall.openingTime === "00:00" && mall.closingTime === "23:59") open = mall.closedDay !== day;
-  else if (!overnight) open = mall.closedDay !== day && mins >= o && mins < c;
-  // After midnight the evening belongs to yesterday's opening
-  else open = (mall.closedDay !== day && mins >= o) || (mall.closedDay !== prevDay && mins < c);
+  const allDay = mall.openingTime === "00:00" && mall.closingTime === "23:59";
+  // 10:00 → 01:00: after midnight the evening still belongs to the day before
+  const open = allDay || (c > o ? mins >= o && mins < c : mins >= o || mins < c);
 
   if (open) {
-    return { open, label: isAr ? "مفتوح الآن" : "Open now", hint: isAr ? `يغلق ${formatTime(mall.closingTime, true)}` : `Closes ${formatTime(mall.closingTime, false)}` };
+    return {
+      open,
+      label: isAr ? "مفتوح الآن" : "Open now",
+      hint: allDay ? (isAr ? "مفتوح طوال اليوم" : "Open all day") : isAr ? `يغلق ${formatTime(mall.closingTime, true)}` : `Closes ${formatTime(mall.closingTime, false)}`,
+    };
   }
-  const closedToday = mall.closedDay === day;
-  const opensLaterToday = !closedToday && mins < o;
   return {
     open,
     label: isAr ? "مغلق الآن" : "Closed now",
-    hint: opensLaterToday
+    hint: mins < o
       ? isAr ? `يفتح ${formatTime(mall.openingTime, true)}` : `Opens ${formatTime(mall.openingTime, false)}`
       : isAr ? `يفتح غداً ${formatTime(mall.openingTime, true)}` : `Opens tomorrow ${formatTime(mall.openingTime, false)}`,
   };
@@ -158,6 +151,10 @@ export const MALL_SERVICES: { ar: string; en: string; icon: LucideIcon }[] = [
   { ar: "صيدلية", en: "Pharmacy", icon: HeartPulse },
   { ar: "نادٍ رياضي", en: "Gym", icon: Dumbbell },
   { ar: "مقهى", en: "Café", icon: Coffee },
+  { ar: "مواد منزلية", en: "Household goods", icon: CookingPot },
+  { ar: "أثاث", en: "Furniture", icon: Sofa },
+  { ar: "فرش ومفروشات", en: "Home furnishings", icon: BedDouble },
+  { ar: "عيادة طبية", en: "Medical clinic", icon: Stethoscope },
 ];
 
 export function serviceInfo(name: string): { label: (isAr: boolean) => string; icon: LucideIcon } {

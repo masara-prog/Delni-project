@@ -14,6 +14,7 @@ import {
   Phone,
   Play,
   Plus,
+  Search,
   Ticket,
   Users,
   X,
@@ -53,6 +54,7 @@ export function AdminEventsSection({ onPendingCount }: { onPendingCount?: (n: nu
   const [open, setOpen] = useState<DelniEvent | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [query, setQuery] = useState("");
 
   const load = () =>
     apiGetEvents(true).then((list) => {
@@ -82,7 +84,10 @@ export function AdminEventsSection({ onPendingCount }: { onPendingCount?: (n: nu
       closed: all.filter((e) => e.status === "مرفوض" || e.status === "موقوف" || e.ended),
     };
   }, [events]);
-  const list = groups[tab];
+  // Search by title, organiser, type, city and place; Arabic letter forms are matched loosely
+  const fold = (v: string) => v.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim();
+  const q = fold(query);
+  const list = q ? groups[tab].filter((e) => fold(`${e.title} ${e.organizer_name ?? ""} ${e.event_type} ${e.city} ${e.venue_name} ${e.event_id}`).includes(q)) : groups[tab];
 
   const replace = (e: DelniEvent) => {
     setEvents((prev) => (prev ?? []).map((x) => (x.event_id === e.event_id ? { ...x, ...e } : x)));
@@ -129,11 +134,31 @@ export function AdminEventsSection({ onPendingCount }: { onPendingCount?: (n: nu
           ))}
         </div>
 
+        {(events?.length ?? 0) > 0 && (
+          <label className="relative block">
+            <span className="sr-only">ابحث في العروض</span>
+            <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 right-3 text-slate-400 pointer-events-none" aria-hidden="true" />
+            <input
+              type="text"
+              value={query}
+              onChange={(ev) => setQuery(ev.target.value)}
+              onKeyDown={(ev) => { if (ev.key === "Escape") setQuery(""); }}
+              placeholder="ابحث باسم العرض أو الجهة أو المدينة…"
+              className="w-full h-10 pr-9 pl-9 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none transition focus:border-[#00736F] focus:ring-4 focus:ring-[#00736F]/10"
+            />
+            {query && (
+              <button type="button" onClick={() => setQuery("")} aria-label="مسح البحث" className="absolute top-1/2 -translate-y-1/2 left-2 w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 grid place-items-center cursor-pointer">
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </label>
+        )}
+
         {events === null ? (
           <div className="py-10 text-center text-sm text-slate-500 inline-flex w-full justify-center items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />جارٍ التحميل…</div>
         ) : list.length === 0 ? (
           <div className="py-10 text-center text-sm text-slate-500">
-            {tab === "pending" ? "لا توجد طلبات جديدة. تصل الطلبات من نموذج «اطلب عرضاً لجهتك»." : "لا يوجد شيء هنا."}
+            {q ? "لا توجد نتائج مطابقة للبحث في هذا القسم." : tab === "pending" ? "لا توجد طلبات جديدة. تصل الطلبات من نموذج «اطلب عرضاً لجهتك»." : "لا يوجد شيء هنا."}
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -204,15 +229,10 @@ function discountLabel(e: DelniEvent) {
 
 /** The admin adds an event with the organisers' form; it is published at once */
 export function AddEventModal({ onClose, onAdded }: { onClose: () => void; onAdded: (e: DelniEvent, message: string) => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl" onClick={onClose}>
-      <div className="w-full max-w-3xl bg-[#F4F6F8] rounded-3xl overflow-hidden my-6 animate-dialog-in text-right" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="إضافة عرض أو فعالية">
-        <div className="p-5 bg-[#0B1424] text-white flex items-start justify-between gap-3">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl">
+      <div className="w-full max-w-3xl bg-[#F4F6F8] rounded-3xl overflow-hidden my-6 animate-dialog-in text-right" role="dialog" aria-modal="true" aria-label="إضافة عرض أو فعالية">
+        <div className="relative overflow-hidden p-5 sm:p-6 text-white flex items-start justify-between gap-3" style={{ background: "linear-gradient(120deg,#1A0B2E,#4C1D95 45%,#9D174D 75%,#F97316)" }}>
           <div className="flex items-center gap-3">
             <span className="w-11 h-11 rounded-2xl bg-white/10 grid place-items-center"><Megaphone className="w-5 h-5" aria-hidden="true" /></span>
             <div>

@@ -1,7 +1,9 @@
 import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertCircle, BadgePercent, Building2, CalendarDays, Check, ChevronLeft, ChevronRight, Eye, ImagePlus, Lightbulb, Loader2, MapPin, Plus, Send, ShieldCheck, Sparkles, Ticket, Trash2, Users } from "lucide-react";
+import { AlertCircle, BadgePercent, Building2, CalendarDays, Check, ChevronLeft, ChevronRight, CornerDownLeft, Eye, ImagePlus, Lightbulb, Loader2, MapPin, Plus, Send, ShieldCheck, Sparkles, Ticket, Trash2, Users } from "lucide-react";
 import { EventCard } from "@/components/EventsStrip";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
+import { enterToNextField } from "@/lib/formKeys";
+import { PhotoBoard } from "@/components/AdminFormKit";
 import { apiAdvertiserCreateEvent, apiCreateEvent, apiSubmitEventRequest, EVENT_TYPES, libyaToday, ORGANIZER_TYPES, type DelniEvent } from "@/lib/events";
 
 const CITIES = ["طرابلس", "بنغازي", "مصراتة", "الزاوية", "سبها", "البيضاء", "طبرق", "درنة", "الخمس", "زليتن", "صبراتة", "زوارة", "غريان", "سرت", "غدامس", "شحات"];
@@ -35,10 +37,10 @@ function Field({ label, hint, error, required, children, className = "" }: { lab
 function Section({ admin, bare, id, n, title, sub, done, children }: { admin: boolean; bare?: boolean; id: string; n: number; title: string; sub: string; done: boolean; children: ReactNode }) {
   if (bare) return <div id={id} className="space-y-5">{children}</div>;
   return admin ? (
-    <section id={id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4">
+    <section id={id} className="ex-sec rounded-3xl bg-white p-4 sm:p-5 space-y-4 ring-1 ring-slate-200/70" style={{ animationDelay: `${n * 60}ms` }}>
       <div className="flex items-start gap-3">
-        <span className={`w-8 h-8 shrink-0 rounded-xl grid place-items-center text-sm font-black ${done ? "bg-emerald-500 text-white" : "bg-[#00736F] text-white"}`}>
-          {done ? <Check className="w-4 h-4" aria-hidden="true" /> : n}
+        <span className={`w-8 h-8 shrink-0 rounded-full grid place-items-center text-xs font-black transition-colors duration-300 ${done ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-500"}`}>
+          {done ? <Check className="w-4 h-4" strokeWidth={3} aria-hidden="true" /> : n}
         </span>
         <div>
           <h4 className="font-black text-sm text-slate-900">{title}</h4>
@@ -289,6 +291,11 @@ export function EventForm({ admin = false, advertiser, onDone, onCancel }: {
       </Section>,
 
       <Section admin={admin} bare={wizard} id="s3" n={3} title="الصور" sub={`حتى 4 صور، JPG أو PNG أو WEBP بحجم أقل من ${MAX_IMAGE_MB} ميغابايت. الأولى صورة الغلاف`} done={sections.s3}>
+        {admin ? (
+          <div data-field="photos">
+            <PhotoBoard photos={photos} onChange={setPhotos} max={4} bad={!!err("photos")} onTouched={() => { setTouched((t) => ({ ...t, photos: true })); setErrors((x) => ({ ...x, photos: "" })); }} />
+          </div>
+        ) : (
         <div data-field="photos" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {photos.map((p, i) => (
             <div key={i} className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-200">
@@ -305,6 +312,7 @@ export function EventForm({ admin = false, advertiser, onDone, onCancel }: {
             </button>
           )}
         </div>
+        )}
         {err("photos") && <span role="alert" className="flex items-center gap-1 text-xs font-bold text-rose-600"><AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />{err("photos")}</span>}
         <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
       </Section>,
@@ -537,17 +545,52 @@ export function EventForm({ admin = false, advertiser, onDone, onCancel }: {
   }
 
   if (admin) {
+    const stepsDone = sectionKeys.map((k) => sections[k]);
+    const wrong = Object.keys(live).length;
     return (
-      <form onSubmit={submit} noValidate>
-        <div className="p-4 sm:p-5 space-y-4 max-h-[72vh] overflow-y-auto">{fields}</div>
+      <form onSubmit={submit} onKeyDown={enterToNextField} noValidate>
+        <div className="px-4 sm:px-5 pt-3 pb-3 bg-white border-b border-slate-200/80">
+          <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1.5">
+            <span>اكتمل {stepsDone.filter(Boolean).length} من {stepsDone.length}</span>
+            <span>{stepsDone.every(Boolean) ? "جاهز للنشر" : "أكمل الأقسام ليظهر العرض كاملاً"}</span>
+          </div>
+          <div className="flex gap-1.5">
+            {stepsDone.map((d, i) => (
+              <span key={i} className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                <span className="block h-full rounded-full bg-gradient-to-l from-[#00736F] to-emerald-400 transition-[width] duration-500" style={{ width: d ? "100%" : "0%" }} />
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="grid lg:grid-cols-[1fr_290px] gap-4 p-4 sm:p-5 max-h-[68vh] overflow-y-auto">
+          <div className="space-y-4 min-w-0">{fields}</div>
+          <aside className="lg:sticky lg:top-0 self-start space-y-3">
+            <p className="text-[11px] font-black text-slate-500 inline-flex items-center gap-1.5"><Eye className="w-3.5 h-3.5" aria-hidden="true" /> هكذا يراه السياح</p>
+            <div className="pointer-events-none" aria-hidden="true" inert><EventCard event={preview} onOpen={() => undefined} /></div>
+            <div className="rounded-2xl bg-white p-3.5 text-[12px] text-slate-600 leading-relaxed flex gap-2 ring-1 ring-slate-200">
+              <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>صورة غلاف أفقية واضحة واسم قصير يجعلان العرض يبرز في الصفحة الرئيسية.</span>
+            </div>
+          </aside>
+        </div>
         <div className="p-4 sm:p-5 bg-white border-t border-slate-200 space-y-3">
-          {serverError && <div role="alert" className="p-3 rounded-xl bg-rose-50 text-rose-800 text-xs font-bold">{serverError}</div>}
-          {remaining}
-          <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
-            <button type="button" onClick={onCancel} className="h-11 px-6 rounded-xl bg-[#F4F6F8] hover:bg-slate-200 text-slate-700 text-sm font-black cursor-pointer">إلغاء</button>
-            <button type="submit" disabled={sending} className="h-11 px-8 rounded-xl bg-[#00736F] hover:bg-teal-900 text-white text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
-              {sending && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}إضافة العرض ونشره
-            </button>
+          {serverError && <div role="alert" className="ef-shake p-3 rounded-xl bg-rose-50 text-rose-800 text-xs font-bold flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />{serverError}</div>}
+          {touched._all && wrong > 0 && (
+            <div role="alert" className="ef-shake p-3 rounded-xl bg-rose-50 text-rose-800 text-xs font-bold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              {wrong === 1 ? "بقي حقل واحد يحتاج تصحيحاً، وهو محدد باللون الأحمر." : `بقيت ${wrong} حقول تحتاج تصحيحاً، وهي محددة باللون الأحمر.`}
+            </div>
+          )}
+          <div className="flex flex-col-reverse sm:flex-row gap-2 sm:items-center sm:justify-between">
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+              <CornerDownLeft className="w-3.5 h-3.5" aria-hidden="true" /> Enter للحقل التالي · يُغلق النموذج من زر الإغلاق أو «إلغاء»
+            </span>
+            <div className="flex flex-col-reverse sm:flex-row gap-2">
+              <button type="button" onClick={onCancel} className="h-11 px-6 rounded-xl bg-[#F4F6F8] hover:bg-slate-200 text-slate-700 text-sm font-black cursor-pointer">إلغاء</button>
+              <button type="submit" disabled={sending} className="h-11 px-8 rounded-xl bg-[#00736F] hover:bg-teal-900 text-white text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 active:scale-[0.98] transition">
+                {sending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Check className="w-4 h-4" strokeWidth={3} aria-hidden="true" />}إضافة العرض ونشره
+              </button>
+            </div>
           </div>
         </div>
       </form>

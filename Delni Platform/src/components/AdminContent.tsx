@@ -158,7 +158,7 @@ function SouvenirForm({ row, places, onClose, onSaved }: { row: Souvenir | null;
     onSaved(r.message || "تم الحفظ بنجاح");
   };
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 overflow-y-auto" dir="rtl" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 overflow-y-auto" dir="rtl">
       <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#F4F6F8] rounded-3xl overflow-hidden my-6 text-right">
         <div className="p-5 bg-[#0B1424] text-white flex items-center justify-between">
           <h3 className="font-black">{row ? "تعديل المنتج" : "إضافة منتج من معلم"}</h3>

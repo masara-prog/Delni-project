@@ -125,6 +125,7 @@ class _ExploreTabState extends State<ExploreTab> with SingleTickerProviderStateM
               kind: (h) => propertyTypeLabel(context, h.propertyType),
               kindLabel: (k) => k,
               position: (h) => placePosition(h.mapsUrl, h.city),
+              discount: (h) => h.discountPercentage,
               itemBuilder: (h) => HotelCard(
                 hotel: h,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => HotelDetailsScreen(hotel: h))),
@@ -137,8 +138,12 @@ class _ExploreTabState extends State<ExploreTab> with SingleTickerProviderStateM
               emptyTitle: context.tr('لا توجد مطاعم مسجلة', 'No restaurants yet'),
               searchHint: context.tr('ابحث عن مطعم أو مقهى...', 'Search a restaurant or café...'),
               city: (r) => r.city,
-              matches: (r, q) => r.name.contains(q) || r.city.contains(q) || r.type.contains(q),
+              matches: (r, q) => r.name.contains(q) || r.city.contains(q) || r.type.contains(q) || r.features.any((f) => f.contains(q)),
+              // The five kinds of the platform, international restaurants included
+              kind: (r) => r.category,
+              kindLabel: (k) => restaurantCategoryLook(context, k).label,
               position: (r) => placePosition(r.mapsUrl, r.city),
+              discount: (r) => r.discountPercentage,
               itemBuilder: (r) => RestaurantCard(
                 restaurant: r,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RestaurantDetailsScreen(restaurant: r))),
@@ -202,6 +207,9 @@ class _CatalogList<T> extends StatefulWidget {
   /// Start with "nearest to me" on (the location is asked for when the list first shows).
   final bool startNearest;
 
+  /// The Delni discount of an item: turns on the "with a Delni discount" filter.
+  final int Function(T)? discount;
+
   const _CatalogList({
     super.key,
     required this.items,
@@ -217,6 +225,7 @@ class _CatalogList<T> extends StatefulWidget {
     this.kindLabel,
     this.position,
     this.startNearest = false,
+    this.discount,
   });
 
   @override
@@ -227,6 +236,7 @@ class _CatalogListState<T> extends State<_CatalogList<T>> with AutomaticKeepAliv
   String _query = '';
   String _city = '';
   String _type = 'all';
+  bool _onlyDiscount = false;
 
   /// off, near (sort by distance) or within (only places within [_radiusKm])
   String _loc = 'off';
@@ -282,6 +292,7 @@ class _CatalogListState<T> extends State<_CatalogList<T>> with AutomaticKeepAliv
     final filtered = items.where((it) {
       if (_city.isNotEmpty && widget.city != null && widget.city!(it) != _city) return false;
       if (widget.kind != null && _type != 'all' && widget.kind!(it) != _type) return false;
+      if (_onlyDiscount && widget.discount != null && widget.discount!(it) <= 0) return false;
       return q.isEmpty || widget.matches(it, q);
     }).toList();
 
@@ -456,10 +467,26 @@ class _CatalogListState<T> extends State<_CatalogList<T>> with AutomaticKeepAliv
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(children: [
+            for (final c in [
             chip('near', Icons.near_me_rounded, context.tr('الأقرب إليّ', 'Nearest to me')),
             chip('within', Icons.radar_rounded, context.tr('ضمن 50 كم مني', 'Within 50 km')),
-          ]),
+            if (widget.discount != null)
+              FilterChip(
+                selected: _onlyDiscount,
+                showCheckmark: false,
+                avatar: Icon(Icons.local_offer_rounded, size: 16, color: _onlyDiscount ? Colors.white : AppColors.brandOrange),
+                label: Text(context.tr('بخصم لرواد دلّني', 'Delni discount')),
+                labelStyle: TextStyle(color: _onlyDiscount ? Colors.white : AppColors.navy, fontWeight: FontWeight.w700),
+                selectedColor: AppColors.brandOrange,
+                onSelected: (v) => setState(() => _onlyDiscount = v),
+              ),
+            ]) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: c),
+            ]),
+          ),
           if (status != null) Padding(padding: const EdgeInsets.only(top: 6), child: status),
         ],
       ),
