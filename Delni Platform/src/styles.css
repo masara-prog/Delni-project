@@ -739,3 +739,47 @@ html[dir="ltr"] select:not([dir]) { text-align: left; }
   --text-4xl: 1.8rem;
   --text-5xl: 2.25rem;
 }
+
+/* ---- Admin add / edit windows (AdminFormShell): the add-beach look for every form ---- */
+.afs-body > form, .afs-body > div > form { display: flex; flex-direction: column; gap: 14px; }
+/* the form's blocks become white cards that come in one after another */
+.afs-body form > div:not(:last-child), .afs-body form > section, .afs-body form > fieldset {
+  background: #fff; border-radius: 22px; padding: 16px; box-shadow: 0 0 0 1px rgb(226 232 240 / .8);
+  animation: ex-sec .45s cubic-bezier(.2, .8, .2, 1) both; transition: box-shadow .25s, transform .25s;
+}
+.afs-body form > div:not(:last-child):focus-within, .afs-body form > section:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--afs) 35%, transparent), 0 18px 36px -26px color-mix(in srgb, var(--afs) 80%, transparent);
+}
+.afs-body form > *:nth-child(2) { animation-delay: .05s; } .afs-body form > *:nth-child(3) { animation-delay: .1s; }
+.afs-body form > *:nth-child(4) { animation-delay: .15s; } .afs-body form > *:nth-child(5) { animation-delay: .2s; }
+.afs-body form > *:nth-child(6) { animation-delay: .25s; } .afs-body form > *:nth-child(n+7) { animation-delay: .3s; }
+/* coloured notice banners keep their colour */
+.afs-body form > div[class*="bg-red-"], .afs-body form > div[class*="bg-teal-"], .afs-body form > div[class*="bg-amber-"], .afs-body form > div[class*="bg-emerald-"] { box-shadow: none; }
+/* fields */
+.afs-body input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), .afs-body select, .afs-body textarea {
+  border-radius: 14px !important; border-color: #E2E8F0; background-color: #fff; transition: border-color .2s, box-shadow .2s, background-color .2s;
+}
+.afs-body input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):hover:not(:disabled), .afs-body select:hover:not(:disabled), .afs-body textarea:hover:not(:disabled) { border-color: #CBD5E1; }
+.afs-body input:focus, .afs-body select:focus, .afs-body textarea:focus {
+  outline: none; border-color: var(--afs) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--afs) 14%, transparent) !important;
+}
+.afs-body input:user-invalid, .afs-body select:user-invalid, .afs-body textarea:user-invalid { border-color: #FB7185 !important; background-color: #FFF1F2; }
+.afs-body input[required]:user-valid, .afs-body select[required]:user-valid, .afs-body textarea[required]:user-valid { border-color: #6EE7B7; }
+.afs-body label { font-weight: 800; }
+.afs-body input[type=checkbox], .afs-body input[type=radio] { accent-color: var(--afs); }
+/* the buttons row: pinned at the bottom, the save button in the record's colour */
+.afs-body form > div:last-child:has(button[type=submit]) {
+  position: sticky; bottom: -20px; z-index: 5; margin: 4px -20px -20px; padding: 14px 20px; border-top: 1px solid #E2E8F0;
+  background: rgb(255 255 255 / .94); backdrop-filter: blur(8px);
+}
+.afs-body button[type=submit] {
+  position: relative; overflow: hidden; background: var(--afs) !important; color: #fff !important; border-radius: 14px !important;
+  box-shadow: 0 14px 28px -16px var(--afs); transition: transform .15s, filter .2s;
+}
+.afs-body button[type=submit]:hover:not(:disabled) { filter: brightness(1.08); }
+.afs-body button[type=submit]:active:not(:disabled) { transform: scale(.98); }
+.afs-body button[type=submit]::after {
+  content: ""; position: absolute; inset-block: 0; width: 33%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .25), transparent);
+  animation: budget-shine 3.6s ease-in-out infinite; pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .afs-body form > *, .afs-body button[type=submit]::after { animation: none !important; } }

@@ -212,7 +212,7 @@ export function AddEventModal({ onClose, onAdded }: { onClose: () => void; onAdd
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl" onClick={onClose}>
       <div className="w-full max-w-3xl bg-[#F4F6F8] rounded-3xl overflow-hidden my-6 animate-dialog-in text-right" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="إضافة عرض أو فعالية">
-        <div className="p-5 bg-[#0B1424] text-white flex items-start justify-between gap-3">
+        <div className="relative overflow-hidden p-5 pb-7 text-white flex items-start justify-between gap-3" style={{ background: "linear-gradient(120deg,#4C0519,#BE123C 55%,#FB7185)" }}><svg aria-hidden className="ex-wave absolute -bottom-1 inset-x-0 w-[200%] h-10 opacity-25 pointer-events-none" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 20 Q 75 0 150 20 T 300 20 T 450 20 T 600 20 T 750 20 T 900 20 T 1050 20 T 1200 20 V40 H0z" fill="#fff" /></svg>
           <div className="flex items-center gap-3">
             <span className="w-11 h-11 rounded-2xl bg-white/10 grid place-items-center"><Megaphone className="w-5 h-5" aria-hidden="true" /></span>
             <div>
@@ -220,7 +220,7 @@ export function AddEventModal({ onClose, onAdded }: { onClose: () => void; onAdd
               <p className="text-xs text-white/70">يُنشر للسياح مباشرة في المنصة والتطبيق، دون انتظار المراجعة.</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center cursor-pointer">
+          <button type="button" onClick={onClose} aria-label="إغلاق" className="relative w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 grid place-items-center cursor-pointer transition hover:rotate-90 duration-300">
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>

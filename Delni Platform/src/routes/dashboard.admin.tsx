@@ -1,6 +1,7 @@
 import { platformConfirm, platformNotify } from "@/components/PlatformAlert";
 import { AccountEditModal, AdminAdvertisersSection, EditAccountButton, driverEdit, guideEdit, touristEdit, type AccountEdit } from "@/components/AdminAccountEdit";
 import { searchParam } from "@/lib/searchParam";
+import { AdminFormShell } from "@/components/AdminFormShell";
 import { registrationRank, dateFromId, newestFirst } from "@/lib/registrationRank";
 import { ChipFiltered, type ChipGroup } from "@/components/ChipFilters";
 import { RowNo } from "@/components/RowNo";
@@ -11880,17 +11881,7 @@ function ImageFilePicker({ label, value, onChange }: { label: string; value: str
 }
 
 function ModalShell({ title, children, onClose, maxWidth = "max-w-lg" }: { title: string; children: React.ReactNode; onClose: () => void; maxWidth?: string }) {
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-4 overflow-y-auto animate-overlay-in">
-      <div className={`w-full ${maxWidth} bg-white rounded-3xl shadow-glow overflow-hidden my-6 animate-dialog-in`}>
-        <div className="p-4 bg-gradient-sea text-white flex justify-between items-center">
-          <h3 className="text-base font-black">{title}</h3>
-          <button type="button" onClick={onClose} className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 grid place-items-center text-xs transition">✕</button>
-        </div>
-        <div className="p-5 max-h-[85vh] overflow-y-auto">{children}</div>
-      </div>
-    </div>
-  );
+  return <AdminFormShell title={title} onClose={onClose} maxWidth={maxWidth}>{children}</AdminFormShell>;
 }
 
 // A mobile number (09 + 8 digits); places that answer a landline (hotels, restaurants) may also give a Tripoli
