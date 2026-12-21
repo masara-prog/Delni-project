@@ -136,6 +136,12 @@ class TripPlace {
       );
 }
 
+/// The trip list's `featured_review` object, or an empty map.
+Map<String, dynamic> _featured(Map<String, dynamic> j) {
+  final r = j['featured_review'];
+  return r is Map ? Map<String, dynamic>.from(r) : const {};
+}
+
 class Trip {
   final String id;
   final String type; // 'daily' | 'weekly'
@@ -146,6 +152,10 @@ class Trip {
   final List<String> photos;
   final double ratingAvg;
   final int reviewsCount;
+  /// One tourist's comment quoted on the trip card (best-rated, newest among equals); empty when none.
+  final String featuredReviewName;
+  final String featuredReviewText;
+  final int featuredReviewStars;
   final int bookingsCount;
   final int availableSeats;
   final int maxCapacity;
@@ -196,6 +206,9 @@ class Trip {
     this.photos = const [],
     this.ratingAvg = 0,
     this.reviewsCount = 0,
+    this.featuredReviewName = '',
+    this.featuredReviewText = '',
+    this.featuredReviewStars = 0,
     this.bookingsCount = 0,
     this.availableSeats = 0,
     this.maxCapacity = 0,
@@ -281,6 +294,9 @@ class Trip {
       photos: photos,
       ratingAvg: jDouble(j['rating_avg']),
       reviewsCount: jInt(j['reviews_count']),
+      featuredReviewName: jStr(_featured(j)['tourist_name']),
+      featuredReviewText: jStr(_featured(j)['comment_text']).trim(),
+      featuredReviewStars: jInt(_featured(j)['stars_rating']),
       bookingsCount: jInt(j['bookings_count']),
       availableSeats: jInt(j['available_seats']),
       maxCapacity: jInt(j['max_capacity']),

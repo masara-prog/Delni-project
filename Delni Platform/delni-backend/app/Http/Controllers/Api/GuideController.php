@@ -27,7 +27,7 @@ class GuideController extends Controller
     // ?status=موثق limits the list (admin). Visitors see verified guides only, without their documents or email.
     public function index(Request $request): JsonResponse
     {
-        $query = TourGuide::query()->orderBy('full_name');
+        $query = TourGuide::query()->orderBy('created_at')->orderBy('license_number');
         // Visitors never see the licence document, so it is not read either: it is stored in the row as a data URL
         // (several MB per guide), and reading it made every public guides list slow
         if (!Actor::isAdmin()) {

@@ -103,7 +103,8 @@ export function ExploreGallery({
   }, [items, query, group, chip, family]);
 
   const near = useMemo(() => orderByDistance(matching, (i) => i.id, (i) => ({ mapsUrl: i.mapsUrl, city: i.city ?? i.place }), origin, false), [matching, origin]);
-  const list = useMemo(() => (origin ? near.items : [...near.items].sort((a, b) => a.name.localeCompare(b.name, "ar"))), [near, origin]);
+  // nearest first once the position is known; until then the order they were added (the server sends the newest last)
+  const list = useMemo(() => (origin ? near.items : matching), [near, origin, matching]);
 
   const activeFilters = [!!query.trim(), group !== "all", !!chip, !!family].filter(Boolean).length;
   const clearFilters = () => {

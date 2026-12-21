@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { SectionCard } from "@/components/DashboardShell";
+import { ChipFiltered } from "@/components/ChipFilters";
 import { apiGetMalls, apiSaveMall } from "@/lib/api";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
 import { hoursLabel, mapMall, openState, MALL_SERVICES, WEEK_DAYS_AR, type Mall } from "@/lib/malls";
@@ -51,7 +52,7 @@ export function AdminMallsSection({
 
   const load = () =>
     apiGetMalls(true)
-      .then((rows) => setMalls(rows.map(mapMall)))
+      .then((rows) => setMalls(rows.map(mapMall).reverse())) // the server lists oldest first; the admin sees the newest on top
       .catch(() => setMalls([]));
   useEffect(() => {
     load();
@@ -100,8 +101,9 @@ export function AdminMallsSection({
         ) : shown.length === 0 ? (
           <div className="py-10 text-center text-sm text-slate-500">{malls.length === 0 ? "لا توجد مولات مسجلة بعد. أضف أول مول من الزر أعلاه." : "لا توجد نتائج لهذا البحث."}</div>
         ) : (
+          <ChipFiltered items={shown} groups={[{ key: "city", label: "المدينة", of: (m: Mall) => m.city }, { key: "status", label: "الحالة", of: (m: Mall) => (m.status === "موقوف" ? "موقوف" : "نشط"), known: ["نشط", "موقوف"] }]}>{(chipped) => (
           <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
-            {shown.map((m) => {
+            {chipped.map((m) => {
               const suspended = m.status === "موقوف";
               const state = openState(m, true);
               return (
@@ -137,6 +139,7 @@ export function AdminMallsSection({
               );
             })}
           </div>
+          )}</ChipFiltered>
         )}
       </div>
 

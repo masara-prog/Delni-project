@@ -29,7 +29,7 @@ class FacilityController extends Controller
     {
         $hotels = $this->publicOnly(Hotel::query(), $request)
             ->with('amenities')
-            ->orderBy('hotel_name')
+            ->orderBy('created_at')->orderBy('hotel_id')
             ->get()
             ->map(fn (Hotel $h) => $this->withList($h, 'amenities', 'amenity'));
 
@@ -101,7 +101,7 @@ class FacilityController extends Controller
     {
         $restaurants = $this->publicOnly(RestaurantCafe::query(), $request)
             ->with('features')
-            ->orderBy('facility_name')
+            ->orderBy('created_at')->orderBy('facility_id')
             ->get();
         // Every branch, so the site shows each tourist the branch nearest to them
         $branches = DB::table('restaurant_branches')->whereIn('facility_id', $restaurants->pluck('facility_id')->all() ?: ['-'])
@@ -191,7 +191,7 @@ class FacilityController extends Controller
     {
         $malls = $this->publicOnly(Mall::query(), $request)
             ->with('services')
-            ->orderBy('mall_name')
+            ->orderBy('created_at')->orderBy('mall_id')
             ->get()
             ->map(fn (Mall $m) => $this->withList($m, 'services', 'service'));
 

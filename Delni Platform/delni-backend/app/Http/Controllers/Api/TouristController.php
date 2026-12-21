@@ -24,7 +24,7 @@ class TouristController extends Controller
     {
         $tourists = Tourist::query()
             ->withCount(['dailyBookings as daily_bookings_count', 'weeklyBookings as weekly_bookings_count'])
-            ->orderBy('full_name')
+            ->orderBy('created_at')->orderBy('tourist_id')
             ->get();
 
         return response()->json(['success' => true, 'data' => $tourists]);

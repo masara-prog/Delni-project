@@ -109,6 +109,7 @@ class InMemorySchema
 
         Schema::create('transportation_companies', function (Blueprint $t) {
             $t->string('contract_number', 50)->primary();
+            $t->dateTime('created_at')->useCurrent(); // list order: the newest last (upgrade_2026-12-29.sql)
             $t->string('company_name', 150);
             $t->string('phone_number', 30);
             $t->integer('total_vehicles')->default(0);
@@ -124,6 +125,7 @@ class InMemorySchema
 
         Schema::create('vehicles', function (Blueprint $t) {
             $t->string('plate_number', 50)->primary();
+            $t->dateTime('created_at')->useCurrent(); // list order: the newest last (upgrade_2026-12-29.sql)
             $t->string('vehicle_type', 100)->nullable();
             $t->integer('seating_capacity');
             $t->string('vehicle_status', 50)->nullable();
@@ -136,6 +138,7 @@ class InMemorySchema
 
         Schema::create('drivers', function (Blueprint $t) {
             $t->string('driver_license_number', 50)->primary();
+            $t->dateTime('created_at')->useCurrent(); // list order: the newest last (upgrade_2026-12-29.sql)
             $t->string('full_name', 150);
             $t->string('phone_number', 30);
             $t->string('national_id_or_passport', 50);
@@ -152,6 +155,7 @@ class InMemorySchema
 
         Schema::create('places_tourist', function (Blueprint $t) {
             $t->string('place_id', 50)->primary();
+            $t->dateTime('created_at')->useCurrent(); // list order: the newest last (upgrade_2026-12-29.sql)
             $t->text('description');
             $t->string('city', 100);
             $t->decimal('longitude', 10, 6)->default(13.1913);
@@ -170,6 +174,7 @@ class InMemorySchema
 
         Schema::create('hotels', function (Blueprint $t) {
             $t->string('hotel_id', 50)->primary();
+            $t->dateTime('created_at')->useCurrent(); // list order: the newest last (upgrade_2026-12-29.sql)
             $t->string('hotel_name', 150);
             $t->string('city', 100);
             $t->string('phone_number', 30);
@@ -191,6 +196,7 @@ class InMemorySchema
 
         Schema::create('restaurants_cafes', function (Blueprint $t) {
             $t->string('facility_id', 50)->primary();
+            $t->dateTime('created_at')->useCurrent(); // list order: the newest last (upgrade_2026-12-29.sql)
             $t->string('facility_name', 150);
             $t->string('facility_type', 50);
             $t->string('city', 100);
@@ -361,6 +367,7 @@ class InMemorySchema
 
         Schema::create('daily_trips', function (Blueprint $t) {
             $t->string('daily_trip_id', 50)->primary();
+            $t->dateTime('created_at')->useCurrent(); // list order: the newest last (upgrade_2026-12-29.sql)
             $t->string('trip_title', 200);
             $t->decimal('price_per_seat', 10, 2);
             $t->boolean('is_active')->default(true);
@@ -403,6 +410,7 @@ class InMemorySchema
 
         Schema::create('multi_day_trips', function (Blueprint $t) {
             $t->string('weekly_trip_id', 50)->primary();
+            $t->dateTime('created_at')->useCurrent(); // list order: the newest last (upgrade_2026-12-29.sql)
             $t->string('trip_title', 200);
             $t->date('start_date');
             $t->date('end_date');
@@ -518,6 +526,7 @@ class InMemorySchema
 
         Schema::create('offers_daily_trips', function (Blueprint $t) {
             $t->string('offer_daily_id', 50)->primary();
+            $t->dateTime('created_at')->useCurrent(); // list order: the newest last (upgrade_2026-12-29.sql)
             $t->string('daily_trip_id', 50);
             $t->string('offer_title', 200)->nullable();
             $t->text('description')->nullable();
@@ -530,6 +539,7 @@ class InMemorySchema
 
         Schema::create('offers_multi_day_trips', function (Blueprint $t) {
             $t->string('offer_weekly_id', 50)->primary();
+            $t->dateTime('created_at')->useCurrent(); // list order: the newest last (upgrade_2026-12-29.sql)
             $t->string('weekly_trip_id', 50);
             $t->string('offer_title', 200)->nullable();
             $t->text('description')->nullable();

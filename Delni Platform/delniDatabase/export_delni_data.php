@@ -31,7 +31,7 @@ function lit($v, $type) {
 $total = 0;
 $sql = "\xEF\xBB\xBF-- =====================================================================\n"
  . "-- Delni: data export from Mohamed's DelniDB, " . date('Y-m-d H:i') . "\n"
- . "-- For Khansa: run in SSMS on DelniDB AFTER the upgrade_*.sql files and the migrations up to 2026_12_28.\n"
+ . "-- For Khansa: run in SSMS on DelniDB AFTER the upgrade_*.sql files (up to upgrade_2026-12-29.sql) and the migrations up to 2026_12_29.\n"
  . "-- Safe to run more than once: a row is inserted only if its primary key is not there yet.\n"
  . "-- Existing rows are never changed or deleted. A row that clashes (e.g. same email) is skipped\n"
  . "-- and printed in the Messages tab with the reason.\n"
@@ -39,8 +39,8 @@ $sql = "\xEF\xBB\xBF-- =========================================================
  . "-- =====================================================================\n"
  . "SET NOCOUNT ON;\nSET XACT_ABORT OFF;\nSET QUOTED_IDENTIFIER ON;\nSET ANSI_NULLS ON;\nSET ANSI_PADDING ON;\nSET ANSI_WARNINGS ON;\nSET CONCAT_NULL_YIELDS_NULL ON;\nSET ARITHABORT ON;\n"
  . "IF DB_NAME() <> 'DelniDB' PRINT N'تنبيه: قاعدة البيانات الحالية ليست DelniDB';\n"
- . "IF OBJECT_ID('dbo.admin_permissions') IS NULL OR COL_LENGTH('beaches', 'entry_fee') IS NULL\nBEGIN\n"
- . "  RAISERROR(N'Run the migrations up to 2026_12_28 (normalization, beaches entry_fee) first.', 16, 1);\n  SET NOEXEC ON;\nEND\n"
+ . "IF OBJECT_ID('dbo.admin_permissions') IS NULL OR COL_LENGTH('beaches', 'entry_fee') IS NULL OR COL_LENGTH('hotels', 'created_at') IS NULL\nBEGIN\n"
+ . "  RAISERROR(N'Run the migrations up to 2026_12_29 (normalization, beaches entry_fee, created_at = upgrade_2026-12-29.sql) first.', 16, 1);\n  SET NOEXEC ON;\nEND\n"
  . "DECLARE @added INT = 0, @skipped INT = 0;\n\n";
 
 foreach ($order as $t) {

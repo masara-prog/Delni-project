@@ -54,7 +54,7 @@ class DashboardController extends Controller
             ->where('guide_license_number', $lic)->where('guide_reply_expired', false)
             ->whereIn('status_order', [PrivateTripController::GUIDE_PENDING, PrivateTripController::GUIDE_DECLINED,
                 PrivateTripController::QUOTED, PrivateTripController::CONFIRMED])
-            ->orderByDesc('created_at')->get();
+            ->orderBy('created_at')->get();
 
         return response()->json([
             // The guide sees their own licence document in their profile (lists carry only a marker)

@@ -38,7 +38,7 @@ class TripOfferController extends Controller
                 DB::raw('CONVERT(VARCHAR(10), o.start_date, 120) as start_date'),
                 DB::raw('CONVERT(VARCHAR(10), o.end_date, 120) as end_date'),
                 't.trip_title', "t.{$price}", 't.departure_city', PhotoSlots::column($kind, "t.{$tripKey}", 1, 'trip_photo'), 't.is_active as trip_is_active')
-            ->orderByDesc("o.{$key}");
+            ->orderBy("o.created_at")->orderBy("o.{$key}");
         if (!($request->boolean('all') && Actor::isAdmin())) {
             $query->where('o.end_date', '>=', now('Africa/Tripoli')->toDateString())->where('t.is_active', true);
         }

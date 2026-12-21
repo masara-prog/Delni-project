@@ -49,7 +49,7 @@ class TripCatalogController extends Controller
                 'r.city as restaurant_city', 'r.phone_number as restaurant_phone',
                 PhotoSlots::column('restaurant', 'r.facility_id', 1, 'restaurant_image'), ...PhotoSlots::columns('daily', 'dt.daily_trip_id'))
             ->addSelect(TourGuide::languageFlags('g.license_number', 'guide_'))
-            ->orderByDesc('dt.daily_trip_id');
+            ->orderBy('dt.created_at')->orderBy('dt.daily_trip_id');
         // Visitors see active trips their guide has accepted
         if (!($request->boolean('all') && Actor::isAdmin())) {
             $query->where('dt.is_active', true)
@@ -404,7 +404,7 @@ class TripCatalogController extends Controller
                 'tc.company_name as transport_company_name', 'tc.phone_number as transport_company_phone', 'd.full_name as driver_name', 'd.phone_number as driver_phone',
                 'd.driver_license_number', ...PhotoSlots::columns('weekly', 'wt.weekly_trip_id'))
             ->addSelect(TourGuide::languageFlags('g.license_number', 'guide_'))
-            ->orderByDesc('wt.weekly_trip_id');
+            ->orderBy('wt.created_at')->orderBy('wt.weekly_trip_id');
         // Visitors see published trips that have not ended yet
         if (!($request->boolean('all') && Actor::isAdmin())) {
             $query->where('wt.is_active', true)
@@ -813,10 +813,30 @@ class TripCatalogController extends Controller
             ->selectRaw("{$key}, AVG(CAST(stars_rating AS FLOAT)) as avg_rating, COUNT(*) as total")->get()->keyBy($key);
         $booked = DB::table($bookings)->whereIn($key, $ids)->groupBy($key)
             ->selectRaw("{$key}, COUNT(*) as total")->get()->keyBy($key);
+        // The trip card quotes one tourist's comment: the best-rated one, the newest among equals
+        $featured = DB::query()->fromSub(fn ($q) => $q->from("{$reviews} as r")
+            ->leftJoin('tourists as t', 't.tourist_id', '=', 'r.tourist_id')
+            ->whereNotNull('r.comment_text')->whereRaw("TRIM(r.comment_text) <> ''")
+            ->select("r.{$key}", 'r.stars_rating', 'r.comment_text', 'r.created_at', 't.full_name')
+            ->selectRaw("ROW_NUMBER() OVER (PARTITION BY r.{$key} ORDER BY r.stars_rating DESC, r.created_at DESC) AS rn"), 'x')
+            ->where('rn', 1)->whereIn($key, $ids)->get()->keyBy($key);
         return fn (string $id) => [
             'rating_avg' => isset($ratings[$id]) ? round((float) $ratings[$id]->avg_rating, 1) : 0,
             'reviews_count' => isset($ratings[$id]) ? (int) $ratings[$id]->total : 0,
             'bookings_count' => isset($booked[$id]) ? (int) $booked[$id]->total : 0,
+            'featured_review' => isset($featured[$id]) ? [
+                // first name only: the card is public
+                'tourist_name' => self::firstName($featured[$id]->full_name),
+                'stars_rating' => (int) $featured[$id]->stars_rating,
+                'comment_text' => trim((string) $featured[$id]->comment_text),
+                'created_at' => $featured[$id]->created_at,
+            ] : null,
         ];
+    }
+
+    private static function firstName(?string $fullName): string
+    {
+        $name = trim((string) $fullName);
+        return $name === '' ? 'سائح' : (preg_split('/\s+/u', $name)[0] ?? $name);
     }
 }

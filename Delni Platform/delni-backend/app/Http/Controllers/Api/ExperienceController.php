@@ -167,7 +167,7 @@ class ExperienceController extends Controller
         $rows = DB::table('place_souvenirs as s')->join('places_tourist as p', 'p.place_id', '=', 's.place_id')
             ->when(!$all, fn ($q) => $q->where('s.status', 'نشط'))
             ->when($placeIds !== null, fn ($q) => $q->whereIn('s.place_id', $placeIds ?: ['-']))
-            ->orderBy('p.city')->orderBy('s.souvenir_name')
+            ->orderBy('s.created_at')->orderBy('s.souvenir_id')
             ->get(['s.souvenir_id', 's.place_id', 's.souvenir_name', 's.photo_url', 's.status', 'p.city as place_name']);
         return $this->listResponse($rows);
     }

@@ -1,6 +1,6 @@
 ﻿-- =====================================================================
--- Delni: data export from Mohamed's DelniDB, 2026-12-18 00:01
--- For Khansa: run in SSMS on DelniDB AFTER the upgrade_*.sql files and the migrations up to 2026_12_28.
+-- Delni: data export from Mohamed's DelniDB, 2026-12-21 22:21
+-- For Khansa: run in SSMS on DelniDB AFTER the upgrade_*.sql files (up to upgrade_2026-12-29.sql) and the migrations up to 2026_12_29.
 -- Safe to run more than once: a row is inserted only if its primary key is not there yet.
 -- Existing rows are never changed or deleted. A row that clashes (e.g. same email) is skipped
 -- and printed in the Messages tab with the reason.
@@ -15,12 +15,45 @@ SET ANSI_WARNINGS ON;
 SET CONCAT_NULL_YIELDS_NULL ON;
 SET ARITHABORT ON;
 IF DB_NAME() <> 'DelniDB' PRINT N'تنبيه: قاعدة البيانات الحالية ليست DelniDB';
-IF OBJECT_ID('dbo.admin_permissions') IS NULL OR COL_LENGTH('beaches', 'entry_fee') IS NULL
+IF OBJECT_ID('dbo.admin_permissions') IS NULL OR COL_LENGTH('beaches', 'entry_fee') IS NULL OR COL_LENGTH('hotels', 'created_at') IS NULL
 BEGIN
-  RAISERROR(N'Run the migrations up to 2026_12_28 (normalization, beaches entry_fee) first.', 16, 1);
+  RAISERROR(N'Run the migrations up to 2026_12_29 (normalization, beaches entry_fee, created_at = upgrade_2026-12-29.sql) first.', 16, 1);
   SET NOEXEC ON;
 END
 DECLARE @added INT = 0, @skipped INT = 0;
+
+-- ---- beaches (3 rows)
+PRINT N'beaches';
+IF NOT EXISTS (SELECT 1 FROM dbo.[beaches] WHERE [beach_id] = N'BCH-261220135638-488')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beaches] ([beach_id], [beach_name], [city], [beach_type], [description], [google_maps_url], [status], [created_at], [entry_fee]) VALUES (N'BCH-261220135638-488', N'مصيف القره بوللي العائلي', N'طرابلس', N'رملي', N'يمتد ساحل القره بوللي على البحر المتوسط، ويتميز بالشواطئ الرملية التي يقصدها الزوار خلال موسم الصيف للاستجمام والتنزه وقضاء أوقات عائلية.', N'https://www.google.com/maps/dir/?api=1&destination=QPRR%2BJ7V,+Castelverde,+Libya&utm_source=chatgpt.com', N'نشط', '2026-12-20T13:56:39.217', .00);
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beaches [BCH-261220135638-488]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beaches] WHERE [beach_id] = N'BCH-261220140100-500')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beaches] ([beach_id], [beach_name], [city], [beach_type], [description], [google_maps_url], [status], [created_at], [entry_fee]) VALUES (N'BCH-261220140100-500', N'شاطئ زوارة', N'زوارة', N'رملي', N'يتميز ساحل زوارة بالرمال البيضاء والمياه المتوسطية، ويضم مناطق ساحلية مناسبة للتنزه والاستجمام والاستمتاع بالمناظر البحرية.', N'https://www.google.com/maps/place/%D8%B4%D8%A7%D8%B7%D8%A6+%D8%A8%D8%AD%D8%B1+%D8%B2%D9%88%D8%A7%D8%B1%D8%A9%E2%80%AD/@32.9119754,12.1741116,13z/data=!4m10!1m2!2m1!1z2LTYp9i32KYg2LLZiNin2LHYqQ!3m6!1s0x13a9672443751ed5:0xe6c750868de4d5b0!8m2!3d32.8686875!4d12.2166875!15sChPYtNin2LfYpiDYstmI2KfYsdipkgESdG91cmlzdF9hdHRyYWN0aW9u4AEA!16s%2Fg%2F11rnbs2kwp?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D', N'نشط', '2026-12-20T14:01:01.520', .00);
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beaches [BCH-261220140100-500]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beaches] WHERE [beach_id] = N'BCH-261220140926-181')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beaches] ([beach_id], [beach_name], [city], [beach_type], [description], [google_maps_url], [status], [created_at], [entry_fee]) VALUES (N'BCH-261220140926-181', N'مصيف الليدو', N'طرابلس', N'رملي', N'يقع مصيف الليدو في مدينة طرابلس الليبية، ويُعد من الوجهات الساحلية المخصصة للاستجمام والترفيه، حيث يوفر أجواء بحرية مناسبة لقضاء العطلات الصيفية والاستمتاع بالسباحة والتنزه على الشاطئ، كما يمثل مكاناً لقضاء أوقات ممتعة مع العائلة والأصدقاء بعيداً عن صخب المدينة.', N'https://www.google.com/maps/place/%D9%85%D8%B5%D9%8A%D9%81+%D8%A7%D9%84%D9%84%D9%8A%D8%AF%D9%88%D8%8C+Al+-Shat+Rd,+%D8%B7%D8%B1%D8%A7%D8%A8%D9%84%D8%B3%E2%80%AD/@32.8686875,12.2929052,13z/data=!4m5!3m4!1s0x13a8ed1c685ec63f:0x8c51abbfe39bfdc7!8m2!3d32.8876501!4d13.161744?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D', N'نشط', '2026-12-20T14:09:28.440', .00);
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beaches [BCH-261220140926-181]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 
 -- ---- event_organizers (1 rows)
 PRINT N'event_organizers';
@@ -50,13 +83,43 @@ BEGIN CATCH
  END CATCH
 END
 
--- ---- hotels (18 rows)
+-- ---- hotels (38 rows)
 PRINT N'hotels';
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '098765')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('098765', N'فندق برنيتشي 2 السياحي', N'بنغازي', '0925678555', 4, N'نشط', N'hotel', N'https://maps.google.com/?cid=9617596356278021870&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF', N'يُعد فندق برنيتشي 2 السياحي من أماكن الإقامة في مدينة بنغازي، ويوفر خدمات فندقية للزوار والمسافرين، مع أجواء مريحة ومرافق مناسبة للإقامة، مما يجعله خياراً ملائماً للراغبين في زيارة المدينة والإقامة بها.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 3, '20261219', '20271231', '2026-12-19T12:40:09.151');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [098765]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '34566')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('34566', N'The Residence by crown', N'طرابلس', '0926485855', 4, N'نشط', N'hotel', N'https://www.bing.com/maps/directions?ty=0&v=2&sV=1&rtp=~pos.32.888736724853516_13.193766593933105__The%2520Residence%2520Hotel_&cp=32.888740~13.193759&lvl=16&style=r', N'يقع مكان إقامة "The Residence by crown" في طرابلس ويتميز بسبا ومركز عافية. تشمل المرافق المتوفرة في مكان الإقامة هذا مطعماً، وخدمة الغرف، ومكتب استقبال يعمل على مدار الساعة، بالإضافة إلى واي فاي مجاني في جميع أنحاء مكان الإقامة. يوفر الفندق غرفاً عائلية.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261220', '20291231', '2026-12-20T13:00:03.100');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [34566]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '34567887')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('34567887', N'فندق جوليانا', N'بنغازي', '0927645775', 4, N'نشط', N'hotel', N'https://www.google.com/maps/place/%D9%81%D9%86%D8%AF%D9%82+%D8%AC%D9%84%D9%8A%D8%A7%D9%86%D8%A9%E2%80%AD/@32.0837249,20.0481584,17z/data=!3m1!4b1!4m6!3m5!1s0x13831c029a57f195:0xfbcd8a4b5a9fc6fc!8m2!3d32.0837204!4d20.0455835!16s%2Fg%2F11f0wprr38?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D', N'يُعد فندق جوليانا من أماكن الإقامة في مدينة بنغازي، ويتميز بموقعه القريب من منطقة جوليانا الساحلية، ويوفر أجواء مناسبة للراحة والاستجمام، مع خدمات إقامة تلبي احتياجات الزوار والسياح.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 4, '20261219', '20281231', '2026-12-19T12:29:22.032');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [34567887]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '356782')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('356782', N'فندق التلال الوسيطة', N'البيضاء', '0925571022', 4, N'نشط', N'hotel', N'https://www.google.com/maps/search/?api=1&query=Al+Telal+Al+Wasita+Al+Bayda&utm_source=chatgpt.com', N'اطلالة مثالية 🩵✨ 
-فندق التلال بيتك الثاني', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20271231');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('356782', N'فندق التلال الوسيطة', N'البيضاء', '0925571022', 4, N'نشط', N'hotel', N'https://www.google.com/maps/search/?api=1&query=Al+Telal+Al+Wasita+Al+Bayda&utm_source=chatgpt.com', N'اطلالة مثالية 🩵✨ 
+فندق التلال بيتك الثاني', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20271231', '2026-11-08T13:17:25.509');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -66,9 +129,9 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '455556')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('455556', N'فندق ميراس للشقق الفندقية', N'بنغازي', '0944467632', 2, N'نشط', N'apartment', N'https://www.google.com/maps/search/?api=1&query=Miras+Hotel+Apartments+Benghazi&utm_source=chatgpt.com', N'فندق ميراس للشقق الفندقية
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('455556', N'فندق ميراس للشقق الفندقية', N'بنغازي', '0944467632', 2, N'نشط', N'apartment', N'https://www.google.com/maps/search/?api=1&query=Miras+Hotel+Apartments+Benghazi&utm_source=chatgpt.com', N'فندق ميراس للشقق الفندقية
 إقامة مريحة… ونظافة تليق بكم
-إذا كنت تبحث عن الراحة والهدوء والموقع المميز في مدينة بنغازي، فإن فندق ميراس يوفر لك إقامة مناسبة للعائلات والأفراد مع خدمات متكاملة.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20271231');
+إذا كنت تبحث عن الراحة والهدوء والموقع المميز في مدينة بنغازي، فإن فندق ميراس يوفر لك إقامة مناسبة للعائلات والأفراد مع خدمات متكاملة.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20271231', '2026-11-08T11:29:47.580');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -78,19 +141,29 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '4567633')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('4567633', N'منتجع الواحات', N'بنغازي', '0910568000', 4, N'نشط', N'resort', N'https://www.google.com/maps/search/?api=1&query=Al+Wahat+Resort+Benghazi&utm_source=chatgpt.com', N'فلل منتجع الواحات! ✨🏠
-عيشوا لحظات الرفاهية والخصوصية في فيلتكم الخاصة مجهزة بالكامل بأحدث التصاميم والخدمات الفندقية.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20280131');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('4567633', N'منتجع الواحات', N'بنغازي', '0910568000', 4, N'نشط', N'resort', N'https://www.google.com/maps/search/?api=1&query=Al+Wahat+Resort+Benghazi&utm_source=chatgpt.com', N'فلل منتجع الواحات! ✨🏠
+عيشوا لحظات الرفاهية والخصوصية في فيلتكم الخاصة مجهزة بالكامل بأحدث التصاميم والخدمات الفندقية.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20280131', '2026-11-08T11:55:15.113');
   SET @added += 1;
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotels [4567633]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '5434576')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('5434576', N'الماسة للشقق الفندقية الفاخرة', N'بنغازي', '0926345374', 4, N'نشط', N'apartment', N'https://www.bing.com/maps/directions?ty=0&v=2&sV=1&style=r&rtp=%7Epos.32.88728713989258_13.18265438079834__%25D8%25A7%25D9%2584%25D9%2585%25D8%25A7%25D8%25B3%25D8%25A9%2520%25D9%2584%25D9%2584%25D8%25A3%25D8%25AC%25D9%2586%25D8%25AD%25D8%25A9%2520%25D8%25A7%25D9%2584%25D9%2581%25D9%2586%25D8%25AF%25D9%2582%25D9%258A%25D8%25A9_&cp=32.887287%7E13.182654&lvl=16', N'تُعد الماسة للشقق الفندقية الفاخرة من أماكن الإقامة التي توفر وحدات سكنية مجهزة تجمع بين الراحة والخصوصية، وتتميز بتوفير مرافق وخدمات مناسبة للعائلات والزوار، مما يجعلها خياراً ملائماً للإقامة القصيرة والطويلة.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 4, '20261219', '20281231', '2026-12-19T11:45:56.511');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [5434576]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '6432345')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('6432345', N'Pentapolis Hotel – فندق بنتابوليس', N'البيضاء', '0924640001', 5, N'نشط', N'hotel', N'https://www.google.com/maps/search/?api=1&query=Pentapolis+Hotel+Al+Bayda+Libya&utm_source=chatgpt.com', N'امان من التميز… ومسيرة مستمرة 
-عامان من العمل والعطاء في فندق بنتابوليس، مسيرة مستمرة نحو تقديم تجربة ضيافة مميزة تجمع بين الجودة وحسن الاستقبال.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20271231');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('6432345', N'Pentapolis Hotel – فندق بنتابوليس', N'البيضاء', '0924640001', 5, N'نشط', N'hotel', N'https://www.google.com/maps/search/?api=1&query=Pentapolis+Hotel+Al+Bayda+Libya&utm_source=chatgpt.com', N'امان من التميز… ومسيرة مستمرة 
+عامان من العمل والعطاء في فندق بنتابوليس، مسيرة مستمرة نحو تقديم تجربة ضيافة مميزة تجمع بين الجودة وحسن الاستقبال.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20271231', '2026-11-08T12:43:39.122');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -100,19 +173,29 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '6542522')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('6542522', N'منتجع الماسة Apartments', N'طرابلس', '0923330333', 5, N'نشط', N'apartment', N'https://www.bing.com/maps/directions?ty=0&v=2&sV=1&style=r&rtp=%7Epos.32.78702926635742_13.634018898010254__%25D9%2582%25D8%25B1%25D9%258A%25D8%25A9%2520%25D8%25A7%25D9%2584%25D9%2582%25D9%2588%25D9%258A%25D8%25B9%25D8%25A9%2520%25D8%25A7%25D9%2584%25D8%25B3%25D9%258A%25D8%25A7%25D8%25AD%25D9%258A%25D8%25A9%2520-%2520Al%2520Quwai%27a%2520Tourist%2520Village_&cp=32.787029%7E13.634019&lvl=16', N'من الأعلى، تتجلى روعة المكان
-شاهدوا منتجع الماسة من سماء القويعة... حيث تلتقي الفخامة بالبحر 💙', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20280131');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('6542522', N'منتجع الماسة Apartments', N'بنغازي', '0923330333', 5, N'نشط', N'apartment', N'https://www.bing.com/maps/directions?ty=0&v=2&sV=1&style=r&rtp=%7Epos.32.78702926635742_13.634018898010254__%25D9%2582%25D8%25B1%25D9%258A%25D8%25A9%2520%25D8%25A7%25D9%2584%25D9%2582%25D9%2588%25D9%258A%25D8%25B9%25D8%25A9%2520%25D8%25A7%25D9%2584%25D8%25B3%25D9%258A%25D8%25A7%25D8%25AD%25D9%258A%25D8%25A9%2520-%2520Al%2520Quwai%27a%2520Tourist%2520Village_&cp=32.787029%7E13.634019&lvl=16', N'من الأعلى، تتجلى روعة المكان
+شاهدوا منتجع الماسة من سماء القويعة... حيث تلتقي الفخامة بالبحر 💙', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20280131', '2026-11-08T11:39:26.282');
   SET @added += 1;
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotels [6542522]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '6543334')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('6543334', N'فندق إيبريز', N'بنغازي', '0924567887', 5, N'نشط', N'hotel', N'https://www.bing.com/maps/directions?ty=0&v=2&sV=1&style=r&rtp=%7Epos.32.125953674316406_20.089353561401367__Berenice%2520tourist%2520hotel_&cp=32.125954%7E20.089354&lvl=16', N'يُعد فندق إيبريز من أماكن الإقامة في مدينة بنغازي، ويتميز بتوفير أجواء مريحة للزوار، مع غرف مجهزة لاستقبال النزلاء وخدمات فندقية تلبي احتياجات الإقامة، مما يجعله خياراً مناسباً للمسافرين والزوار.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 5, '20261219', '20281231', '2026-12-19T12:13:57.534');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [6543334]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '6653673')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('6653673', N'بيت إيفران السياحي', N'بنغازي', '0917311131', 4, N'نشط', N'apartment', N'https://www.google.com/maps/search/?api=1&query=3G3P%2BC6F+Yefren+Libya&utm_source=chatgpt.com', N'يفرن مكان يجمع بين عبق التاريخ راسخ وجمال مكانتها في قلب ، وتبقي ذكري خالدة في ذاكرة لا تنسي 
-• هكذا تبدو #يفرن بصورة بدون ألوان في بداية العشرية اولي من القرن الماضي.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20280131');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('6653673', N'بيت إيفران السياحي', N'بنغازي', '0917311131', 4, N'نشط', N'apartment', N'https://www.google.com/maps/search/?api=1&query=3G3P%2BC6F+Yefren+Libya&utm_source=chatgpt.com', N'يفرن مكان يجمع بين عبق التاريخ راسخ وجمال مكانتها في قلب ، وتبقي ذكري خالدة في ذاكرة لا تنسي 
+• هكذا تبدو #يفرن بصورة بدون ألوان في بداية العشرية اولي من القرن الماضي.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20280131', '2026-11-08T12:24:24.704');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -122,8 +205,8 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '6653679')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('6653679', N'بيت إيفران السياحي', N'بنغازي', '0917311131', 4, N'نشط', N'apartment', N'https://www.google.com/maps/search/?api=1&query=3G3P%2BC6F+Yefren+Libya&utm_source=chatgpt.com', N'يفرن مكان يجمع بين عبق التاريخ راسخ وجمال مكانتها في قلب ، وتبقي ذكري خالدة في ذاكرة لا تنسي 
-• هكذا تبدو #يفرن بصورة بدون ألوان في بداية العشرية اولي من القرن الماضي.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20280131');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('6653679', N'بيت إيفران السياحي', N'بنغازي', '0917311131', 4, N'نشط', N'apartment', N'https://www.google.com/maps/search/?api=1&query=3G3P%2BC6F+Yefren+Libya&utm_source=chatgpt.com', N'يفرن مكان يجمع بين عبق التاريخ راسخ وجمال مكانتها في قلب ، وتبقي ذكري خالدة في ذاكرة لا تنسي 
+• هكذا تبدو #يفرن بصورة بدون ألوان في بداية العشرية اولي من القرن الماضي.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20280131', '2026-11-08T12:24:54.238');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -133,28 +216,68 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '68564523')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('68564523', N'قرية التلال السياحية – الحمامة', N'البيضاء', '0929696005', 5, N'نشط', N'resort', N'https://l.facebook.com/l.php?u=https%3A%2F%2Fmaps.google.com%2Fmaps%3Fq%3D%25D8%25A7%25D9%2584%25D8%25AD%25D9%2585%25D8%25A7%25D9%2585%25D9%2587%2520%25D8%25A7%25D9%2584%25D8%25AC%25D8%25A8%25D9%2584%2520%25D8%25A7%25D9%2584%25D8%25A7%25D8%25AE%25D8%25B6%25D8%25B1%2520%252C%2520Al%2520Bayda%27%252C%2520Libya%26hl%3Den&h=AUB_vdZAzy8zPkwRRnqZsK5v8CrumbfSjJrONvLAS2hezx9Idj4xJyvqDyQKC7G_SC2dDvHW_hsoltC0yw6fcVUXXCDkRep84b0M5na3nzULxMuweBw4rm2CBcehRAOOUG9Lop3zw8LFNISD14aNFQ', N'اجواء استثنائية داخل قرية التلال السياحية', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20280313');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('68564523', N'قرية التلال السياحية – الحمامة', N'البيضاء', '0929696005', 5, N'نشط', N'resort', N'https://l.facebook.com/l.php?u=https%3A%2F%2Fmaps.google.com%2Fmaps%3Fq%3D%25D8%25A7%25D9%2584%25D8%25AD%25D9%2585%25D8%25A7%25D9%2585%25D9%2587%2520%25D8%25A7%25D9%2584%25D8%25AC%25D8%25A8%25D9%2584%2520%25D8%25A7%25D9%2584%25D8%25A7%25D8%25AE%25D8%25B6%25D8%25B1%2520%252C%2520Al%2520Bayda%27%252C%2520Libya%26hl%3Den&h=AUB_vdZAzy8zPkwRRnqZsK5v8CrumbfSjJrONvLAS2hezx9Idj4xJyvqDyQKC7G_SC2dDvHW_hsoltC0yw6fcVUXXCDkRep84b0M5na3nzULxMuweBw4rm2CBcehRAOOUG9Lop3zw8LFNISD14aNFQ', N'اجواء استثنائية داخل قرية التلال السياحية', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20280313', '2026-11-08T13:28:40.019');
   SET @added += 1;
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotels [68564523]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '7654322')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('7654322', N'فندق المروة', N'بنغازي', '0934567898', 5, N'نشط', N'hotel', N'Unnamed Road، بنغازي', N'يُعد فندق المروة من أماكن الإقامة في مدينة بنغازي، ويوفر خدمات فندقية لاستقبال الزوار والمسافرين، مع غرف إقامة وأجواء مناسبة للراحة، مما يجعله خياراً ملائماً للراغبين في الإقامة أثناء زيارتهم للمدينة.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 2, '20261219', '20281231', '2026-12-19T13:05:35.667');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [7654322]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '76544333')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('76544333', N'فندق القصر', N'بنغازي', '0924544333', 4, N'نشط', N'hotel', N'https://www.bing.com/maps/directions?ty=0&v=2&sV=1&rtp=~pos.32.08356857299805_23.97630500793457__%25D9%2581%25D9%2586%25D8%25AF%25D9%2582%2520%25D8%25B2%25D9%2587%25D8%25B1%25D8%25A9%2520%25D8%25A7%25D9%2584%25D8%25A8%25D8%25B7%25D9%2586%25D8%25A7%25D9%2586%2520%25D8%25B7%25D8%25A8%25D8%25B1%25D9%2582_&cp=32.083569~23.976305&lvl=16&style=r', N'يُعد فندق القصر من أماكن الإقامة في مدينة بنغازي، ويوفر خدمات الضيافة والإقامة للزوار والمسافرين، مع غرف مجهزة وأجواء مناسبة للراحة والاستجمام، مما يجعله خياراً مناسباً للإقامة أثناء زيارة المدينة.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 7, '20261219', '20271231', '2026-12-19T13:41:22.674');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [76544333]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '7654434')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('7654434', N'فندق الودان', N'طرابلس', '0213330044', 5, N'نشط', N'hotel', N'https://www.google.com/maps/search/?api=1&query=Al+Waddan+Hotel+Tripoli&utm_source=chatgpt.com', N'فندق تاريخي في قلب طرابلس، يتميز بموقعه القريب من وسط المدينة والكورنيش، ويوفر إقامة مريحة ومرافق للضيافة والأعمال.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261104', '20271231');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('7654434', N'فندق الودان', N'طرابلس', '0213330044', 5, N'نشط', N'hotel', N'https://www.google.com/maps/search/?api=1&query=Al+Waddan+Hotel+Tripoli&utm_source=chatgpt.com', N'فندق تاريخي في قلب طرابلس، يتميز بموقعه القريب من وسط المدينة والكورنيش، ويوفر إقامة مريحة ومرافق للضيافة والأعمال.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261104', '20271231', '2026-11-04T14:00:35.065');
   SET @added += 1;
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotels [7654434]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '7655444')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('7655444', N'فندق زهرة البطنان', N'بنغازي', '0935666433', 3, N'نشط', N'hotel', N'https://www.bing.com/maps/directions?ty=0&v=2&sV=1&rtp=~pos.32.08356857299805_23.97630500793457__%25D9%2581%25D9%2586%25D8%25AF%25D9%2582%2520%25D8%25B2%25D9%2587%25D8%25B1%25D8%25A9%2520%25D8%25A7%25D9%2584%25D8%25A8%25D8%25B7%25D9%2586%25D8%25A7%25D9%2586%2520%25D8%25B7%25D8%25A8%25D8%25B1%25D9%2582_&cp=32.083569~23.976305&lvl=16&style=r', N'يُعد فندق زهرة البطنان من أماكن الإقامة في مدينة طبرق، ويوفر خدمات الإيواء والاستقبال للزوار والمسافرين، ويُعد خياراً مناسباً للراغبين في الإقامة والراحة أثناء زيارة المنطقة.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 3, '20261219', '20281231', '2026-12-19T13:33:57.466');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [7655444]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '77655532')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('77655532', N'فندق مرحبا البيضاء', N'البيضاء', '0943566555', 4, N'نشط', N'hotel', N'https://www.bing.com/search?q=%d9%81%d9%86%d8%af%d9%82+%d9%85%d8%b1%d8%ad%d8%a8%d8%a7+%d8%a7%d9%84%d8%a8%d9%8a%d8%b6%d8%a7%d8%a1&FORM=AWRE#&shtp=GetUrl&shid=0c1a1062-c9ab-4ec0-a746-a3cc9103cc14', N'يُعد فندق مرحبا من أماكن الإقامة في مدينة البيضاء، ويوفر خدمات الإقامة والضيافة للزوار والمسافرين، مع أجواء مريحة ومرافق مناسبة للنزلاء، مما يجعله خياراً ملائماً للإقامة أثناء زيارة المدينة.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 2, '20261219', '20291231', '2026-12-19T13:51:23.068');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [77655532]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '865323')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('865323', N'Rittal Hotel – فندق ريتال السياحي', N'بنغازي', '0927700600', 4, N'نشط', N'hotel', N'https://www.google.com/maps/search/?api=1&query=Rittal+Hotel+Benghazi&utm_source=chatgpt.com', N'✨ إقامة استثنائية تبدأ من فندق ريتال السياحي ✨
-حين تجتمع الراحة والأناقة والموقع المثالي تكون وجهتك فندق ريتال🏢 سواء كانت زيارتك للعمل أو للراحة، نوفر لك تجربة إقامة متكاملة تلبي جميع احتياجاتك.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20280131');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('865323', N'Rittal Hotel – فندق ريتال السياحي', N'بنغازي', '0927700600', 4, N'نشط', N'hotel', N'https://www.google.com/maps/search/?api=1&query=Rittal+Hotel+Benghazi&utm_source=chatgpt.com', N'✨ إقامة استثنائية تبدأ من فندق ريتال السياحي ✨
+حين تجتمع الراحة والأناقة والموقع المثالي تكون وجهتك فندق ريتال🏢 سواء كانت زيارتك للعمل أو للراحة، نوفر لك تجربة إقامة متكاملة تلبي جميع احتياجاتك.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20280131', '2026-11-08T11:16:50.392');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -164,8 +287,8 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '8736782')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('8736782', N'Al-Nouran Hotel – فندق النوران', N'بنغازي', '0912216222', 5, N'نشط', N'hotel', N'https://www.google.com/maps/search/?api=1&query=Al+Nouran+Hotel+Benghazi&utm_source=chatgpt.com', N'أجنحة فندق النوران صُممت لتمنحك أعلى مستويات الخصوصية والرفاهية🛋️
-حين تلتقي المساحات الواسعة مع التفاصيل الراقية، تصبح الإقامة أكثر من مجرد ليلة في فندق، بل تجربة تجمع بين الفخامة والراحة في كل لحظة🪞', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261107', '20270107');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('8736782', N'Al-Nouran Hotel – فندق النوران', N'بنغازي', '0912216222', 5, N'نشط', N'hotel', N'https://www.google.com/maps/search/?api=1&query=Al+Nouran+Hotel+Benghazi&utm_source=chatgpt.com', N'أجنحة فندق النوران صُممت لتمنحك أعلى مستويات الخصوصية والرفاهية🛋️
+حين تلتقي المساحات الواسعة مع التفاصيل الراقية، تصبح الإقامة أكثر من مجرد ليلة في فندق، بل تجربة تجمع بين الفخامة والراحة في كل لحظة🪞', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261107', '20270107', '2026-11-07T23:10:05.729');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -175,38 +298,138 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '8738474')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('8738474', N'Youssif Hotel – فندق يوسف', N'بنغازي', '0912345678', 4, N'نشط', N'hotel', N'https://www.google.com/maps/search/?api=1&query=Youssif+Hotel+Benghazi+Libya&utm_source=chatgpt.com', N'ليلتك تبدأ من المكان الذي يجمع بين الأناقة والراحة.
-في ALANDALUS، نهتم بكل تفصيل لنمنحك تجربة إقامة استثنائية، تجمع بين الهدوء والخصوصية والرفاهية.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261107', '20271231');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('8738474', N'Youssif Hotel – فندق يوسف', N'بنغازي', '0912345678', 4, N'نشط', N'hotel', N'https://www.google.com/maps/search/?api=1&query=Youssif+Hotel+Benghazi+Libya&utm_source=chatgpt.com', N'ليلتك تبدأ من المكان الذي يجمع بين الأناقة والراحة.
+في ALANDALUS، نهتم بكل تفصيل لنمنحك تجربة إقامة استثنائية، تجمع بين الهدوء والخصوصية والرفاهية.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261107', '20271231', '2026-11-07T23:00:49.948');
   SET @added += 1;
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotels [8738474]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '8746535')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('8746535', N'فندق برج المدينة', N'طرابلس', '0926477578', 4, N'نشط', N'hotel', N'فندق برج المدينة, Ahmed Shawky St, Tripoli, Tripoli', N'يوفر مكان إقامة "فندق برج المدينة" في طرابلس غرفاً عائلية مزودة بتكييف الهواء وحمامات خاصة وإطلالات على المدينة. تحتوي كل غرفة على مكتب عمل وميني بار وواي فاي مجاني.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 2, '20261220', '20281231', '2026-12-20T12:46:45.522');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [8746535]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '876543')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('876543', N'منتجع سمرلاند', N'طرابلس', '0925571111', 2, N'نشط', N'resort', N'https://www.google.com/maps?ll=32.862856,13.165668', N'منتجع سياحي وترفيهي يضم شاليهات وشققاً واستوديوهات مطلة على البحر والمسبح، ومدينة ألعاب مائية ومسابح ومطاعم وأنشطة ترفيهية للعائلات.', N'الدخول اليومي 09:00–21:00؛ الإقامة حسب الحجز', 0, '20261104', '20270531');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('876543', N'منتجع سمرلاند', N'طرابلس', '0925571111', 2, N'نشط', N'resort', N'https://www.google.com/maps?ll=32.862856,13.165668', N'منتجع سياحي وترفيهي يضم شاليهات وشققاً واستوديوهات مطلة على البحر والمسبح، ومدينة ألعاب مائية ومسابح ومطاعم وأنشطة ترفيهية للعائلات.', N'الدخول اليومي 09:00–21:00؛ الإقامة حسب الحجز', 0, '20261104', '20270531', '2026-11-04T14:14:58.459');
   SET @added += 1;
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotels [876543]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '87654345')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('87654345', N'فندق Attawfeek Plaza', N'طرابلس', '0926578476', 4, N'نشط', N'hotel', N'https://www.bing.com/maps?&mepi=149~~Embedded~Address_Link&ty=18&q=ATTAWFEEK%20PLAZA%20HOTEL&ss=ypid.YN724E2A2F95F6B1AB&ppois=32.89101028442383_13.19295597076416_ATTAWFEEK%20PLAZA%20HOTEL_YN724E2A2F95F6B1AB~&cp=32.89101~13.192956&v=2&sV=1&FORM=MPSRPL', N'يقع مكان إقامة "Attawfeek Plaza" في طرابلس ويتميز ببار. لدى هذا الفندق المصنف 4 نجوم غرف مكيفة مع واي فاي مجاني وحمّام خاص في كل منها، بالإضافة إلى مركز للياقة البدنية. يوفر مكان الإقامة للضيوف صالة مشتركة، وخدمة الغرف، وخدمة تحويل العملات.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 2, '20261220', '20281231', '2026-12-20T13:15:09.730');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [87654345]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '87654356')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('87654356', N'فندق التوفيق', N'طرابلس', '0936478488', 4, N'نشط', N'hotel', N'https://www.bing.com/maps?&mepi=149~~Embedded~Address_Link&ty=18&q=ATTAWFEEK%20PLAZA%20HOTEL&ss=ypid.YN724E2A2F95F6B1AB&ppois=32.89101028442383_13.19295597076416_ATTAWFEEK%20PLAZA%20HOTEL_YN724E2A2F95F6B1AB~&cp=32.89101~13.192956&v=2&sV=1&FORM=MPSRPL', N'يتميز مكان إقامة "Attawfeek Hotel" بصالة مشتركة وبار ويقع في طرابلس. لدى هذا الفندق المصنف 4 نجوم غرف مكيفة مع واي فاي مجاني وحمّام خاص في كل منها، بالإضافة إلى مركز للياقة البدنية. تتوفر مواقف خاصة للسيارات مجاناً، كما يوفر مكان الإقامة خدمة نقل المطار مقابل رسوم.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261220', '20291231', '2026-12-20T13:08:11.242');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [87654356]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '8765445')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('8765445', N'فندق الريان', N'بنغازي', '0935678876', 4, N'نشط', N'hotel', N'https://www.bing.com/search?pglt=297&q=%D9%81%D9%86%D8%AF%D9%82-%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D9%86-%D8%A8%D9%86%D8%BA%D8%A7%D8%B2%D9%8A&cvid=cb53167780714c44bdffd2b1ea763d92&gs_lcrp=EgRlZGdlKgYIABBFGDkyBggAEEUYOTIGCAEQABhAMgYIAhBFGDzSAQc2ODFqMGo3qAIIsAIB&FORM=ANNTA1&PC=W204', N'يُعد فندق إيبريز من أماكن الإقامة في مدينة بنغازي، ويتميز بتوفير أجواء مريحة للزوار، مع غرف مجهزة لاستقبال النزلاء وخدمات فندقية تلبي احتياجات الإقامة، مما يجعله خياراً مناسباً للمسافرين والزوار.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 6, '20261219', '20271231', '2026-12-19T12:20:42.139');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [8765445]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '876545678')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('876545678', N'فندق تيبستي', N'بنغازي', '0934567876', 5, N'نشط', N'hotel', N'https://www.google.com/maps/place/%D9%81%D9%86%D8%AF%D9%82+%D8%AA%D9%8A%D8%A8%D8%B3%D8%AA%D9%8A%E2%80%AD/@32.1106143,20.068891,17z/data=!3m1!4b1!4m9!3m8!1s0x13831c3588478699:0x8404ffc884cdb4df!5m2!4m1!1i2!8m2!3d32.1106143!4d20.068891!16s%2Fm%2F0gh7dpf?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D', N'يُعد فندق تيبستي من الفنادق المعروفة في مدينة بنغازي، ويتميز بموقعه المطل على بحيرة بنغازي، ويوفر خدمات الإقامة والضيافة، إلى جانب مرافق متنوعة تناسب رجال الأعمال والسياح، مما يجعله من الوجهات الفندقية المميزة في المدينة.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 2, '20261219', '20281231', '2026-12-19T12:49:13.406');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [876545678]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '876546')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('876546', N'Marhaba Plaza Hotel', N'طرابلس', '0946789876', 4, N'نشط', N'hotel', N'https://www.bing.com/maps/search?FORM=HDRSC6&q=Marhaba+Plaza+Hotel&cp=32.820058%7E13.455811&lvl=11&style=r', N'يقع مكان إقامة "Marhaba Plaza Hotel" في طرابلس، ويتميز بمرافق للشواء. لدى هذا الفندق المصنف 4 نجوم غرف مكيفة مع واي فاي مجاني وحمّام خاص في كل منها، بالإضافة إلى تراس. يوفر الفندق مسبحاً داخلياً، وحوض استحمام ساخن، وخدمة الغرف.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 2, '20261220', '20291231', '2026-12-20T13:25:36.982');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [876546]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '876547')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('876547', N'فندق برنيتشي السياحي', N'بنغازي', '0928765434', 4, N'نشط', N'hotel', N'https://www.google.com/maps?ll=32.078505,20.081853&z=16&t=m&hl=ar&gl=LY&mapclient=embed&cid=6252570546832510681', N'يُعد فندق برنيتشي السياحي من الفنادق الواقعة في مدينة بنغازي، ويوفر خدمات الإقامة والاستقبال للزوار والسياح، ويُعتبر خياراً مناسباً للمسافرين الباحثين عن مكان للإقامة والراحة أثناء زيارتهم للمدينة.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 4, '20261219', '20281231', '2026-12-19T12:34:54.554');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [876547]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '877665')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('877665', N'منتجع كنزي السياحي', N'البيضاء', '0935665677', 4, N'نشط', N'resort', N'https://www.google.com/maps?cid=8663881107660581095&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF', N'ااا ووو', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 7, '20261219', '20291231', '2026-12-19T14:15:43.589');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [877665]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '8786543')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('8786543', N'Althreya Hotel – فندق الثريا', N'البيضاء', '0918787877', 5, N'نشط', N'hotel', N'https://www.google.com/maps/search/?api=1&query=QQ74%2BPQV+Al+Bayda+Libya&utm_source=chatgpt.com', N'يوفر مكان الإقامة هذا للضيوف خدمة الغرف، بالإضافة إلى مطعم. يوفر الفندق أيضاً واي فاي مجاني، بالإضافة إلى خدمة نقل المطار مقابل رسوم.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20281231');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('8786543', N'Althreya Hotel – فندق الثريا', N'البيضاء', '0918787877', 5, N'نشط', N'hotel', N'https://www.google.com/maps/search/?api=1&query=QQ74%2BPQV+Al+Bayda+Libya&utm_source=chatgpt.com', N'يوفر مكان الإقامة هذا للضيوف خدمة الغرف، بالإضافة إلى مطعم. يوفر الفندق أيضاً واي فاي مجاني، بالإضافة إلى خدمة نقل المطار مقابل رسوم.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 0, '20261108', '20281231', '2026-11-08T13:10:45.902');
   SET @added += 1;
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotels [8786543]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '8876544')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('8876544', N'منتجع وادي الكوف اسياحي', N'البيضاء', '0945667765', 4, N'نشط', N'resort', N'https://www.google.com/maps/place/%D9%85%D9%86%D8%AA%D8%B2%D9%87+%D9%88%D8%A7%D8%AF%D9%8A+%D8%A7%D9%84%D9%83%D9%88%D9%81%E2%80%AD/@32.6967747,21.5619447,17z/data=!3m1!4b1!4m6!3m5!1s0x137f676ef6f209c9:0x4121a3192e7d4660!8m2!3d32.6967747!4d21.5619447!16s%2Fg%2F11ll9_b6h5?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D', N'يُعد منتجع وادي الكوف السياحي من الوجهات السياحية المميزة في منطقة الجبل الأخضر، ويتميز بموقعه وسط الطبيعة الخضراء والمناظر الجبلية الخلابة، ويوفر أجواء هادئة مناسبة للتنزه والاستجمام وقضاء أوقات ممتعة مع العائلة والأصدقاء.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 5, '20261219', '20291231', '2026-12-19T14:05:33.081');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [8876544]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '8877665')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('8877665', N'منتجع الينابيع السياحي', N'البيضاء', '0942234567', 4, N'نشط', N'resort', N'https://www.google.com/maps?cid=8133704789068199374&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF', N'يُعد منتجع الينابيع السياحي من الوجهات السياحية في منطقة رأس الهلال بالجبل الأخضر، ويتميز بطبيعته الخلابة وأجوائه الهادئة، حيث يوفر فرصة للاستمتاع بالمناظر الطبيعية والاستجمام، مما يجعله وجهة مناسبة للعائلات ومحبي الطبيعة والرحلات السياحية.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 5, '20261219', '20271231', '2026-12-19T13:58:24.156');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [8877665]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '897654')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('897654', N'منتجع HT السياحي', N'طرابلس', '0910024340', 3, N'نشط', N'resort', N'https://www.google.com/maps/search/?api=1&query=HT+Tourist+Resort+Libya&utm_source=chatgpt.com', N'منتجع سياحي يوفر مرافق للإقامة والترفيه والاستجمام، ويستهدف العائلات والزوار.', N'حسب الحجز', 0, '20261104', '20270731');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('897654', N'منتجع HT السياحي', N'طرابلس', '0910024340', 3, N'نشط', N'resort', N'https://www.google.com/maps/search/?api=1&query=HT+Tourist+Resort+Libya&utm_source=chatgpt.com', N'منتجع سياحي يوفر مرافق للإقامة والترفيه والاستجمام، ويستهدف العائلات والزوار.', N'حسب الحجز', 0, '20261104', '20270731', '2026-11-04T14:20:48.690');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -216,17 +439,27 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '98765')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('98765', N'إقامة قورينا الفاخرة', N'طرابلس', '0911947171', 2, N'نشط', N'apartment', N'https://www.google.com/maps/search/?api=1&query=Quryna+Luxury+Residence+Tripoli&utm_source=chatgpt.com', N'إقامة فندقية بنظام الشقق، توفر وحدات مستقلة بمستوى مريح ومناسبة للإقامات القصيرة والطويلة.', N'حسب الحجز', 0, '20261104', '20280331');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('98765', N'إقامة قورينا الفاخرة', N'طرابلس', '0911947171', 2, N'نشط', N'apartment', N'https://www.google.com/maps/search/?api=1&query=Quryna+Luxury+Residence+Tripoli&utm_source=chatgpt.com', N'إقامة فندقية بنظام الشقق، توفر وحدات مستقلة بمستوى مريح ومناسبة للإقامات القصيرة والطويلة.', N'حسب الحجز', 0, '20261104', '20280331', '2026-11-04T14:34:33.357');
   SET @added += 1;
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotels [98765]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = '9876546')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('9876546', N'فندق ديار الخير', N'طرابلس', '0927654567', 5, N'نشط', N'hotel', N'https://www.bing.com/maps/search?FORM=HDRSC6&q=%D9%81%D9%86%D8%AF%D9%82+%D8%AF%D9%8A%D8%A7%D8%B1+%D8%A7%D9%84%D8%AE%D9%8A%D8%B1+%D9%85%D9%88%D9%82%D8%B9&cp=32.820058%7E13.455811&lvl=11&style=r', N'يقع مكان إقامة "فندق ديار الخير - Diyar Alkhir Hotel" في طرابلس. لدى هذا الفندق المصنف 5 نجوم غرف مكيفة مع واي فاي مجاني وحمّام خاص في كل منها، بالإضافة إلى مطعم.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 4, '20261220', '20291231', '2026-12-20T13:19:11.296');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotels [9876546]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = 'TRI-2312')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('TRI-2312', N'فندق باب البحر', N'طرابلس', '0915563737', 4, N'نشط', N'hotel', N'https://www.google.com/maps/dir/?api=1&destination=32.894800569579%2C13.165150500863', N'فندق باب البحر من الفنادق المميزة في طرابلس، يتمتع بموقع حيوي على الواجهة البحرية بالقرب من مجمع ذات العماد، ويوفر إقامة مريحة وإطلالات جميلة على البحر الأبيض المتوسط، مع سهولة الوصول إلى وسط المدينة والمعالم السياحية.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 10, '20261030', '20291231');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('TRI-2312', N'فندق باب البحر', N'طرابلس', '0915563737', 4, N'نشط', N'hotel', N'https://www.google.com/maps/dir/?api=1&destination=32.894800569579%2C13.165150500863', N'فندق باب البحر من الفنادق المميزة في طرابلس، يتمتع بموقع حيوي على الواجهة البحرية بالقرب من مجمع ذات العماد، ويوفر إقامة مريحة وإطلالات جميلة على البحر الأبيض المتوسط، مع سهولة الوصول إلى وسط المدينة والمعالم السياحية.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 10, '20261030', '20291231', '2026-11-03T11:17:54.709');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -236,7 +469,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotels] WHERE [hotel_id] = 'TRI-975')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date]) VALUES ('TRI-975', N'فندق راديسون بلو المهاري', N'طرابلس', '0943847879', 5, N'نشط', N'hotel', N'https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.google.com%2Fmaps%2Fdir%2F%3Fapi%3D1%26destination%3D32.895943222398%252C13.199821364418&h=AUBb1J8mbWUKyBeNGsj5yv34xZ3JFv8_KtSE44-6Jp2zWWrh9nqxShI4RDB9iAqKLqP3I5mQpRHDg4BHMw6hS0LZvkSzN2udU5qG3L54YcItwIECohJVrpWSxaSHWAcyg5QZgGqi8y0EwIJfP9Wznw', N'اختر فنادق أنيقة وراقية أُنشئت من أجلك. استمتع بترحيب حار من خلال أجوائنا الجذابة واللمسات المدروسة المصممة لإرضائك. دع فريقنا اليقظ يهتم بالتفاصيل الصغيرة التي تحدث فارقًا كبيرًا في إقامتك في أكثر الوجهات المرغوبة، والتي تجمع بين الراحة والتميز الفردي.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 15, '20261030', '20271231');
+  INSERT INTO dbo.[hotels] ([hotel_id], [hotel_name], [city], [phone_number], [star_rating], [partnership_status], [property_type], [google_maps_url], [description], [working_hours], [discount_percentage], [contract_start_date], [contract_end_date], [created_at]) VALUES ('TRI-975', N'فندق راديسون بلو المهاري', N'طرابلس', '0943847879', 5, N'نشط', N'hotel', N'https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.google.com%2Fmaps%2Fdir%2F%3Fapi%3D1%26destination%3D32.895943222398%252C13.199821364418&h=AUBb1J8mbWUKyBeNGsj5yv34xZ3JFv8_KtSE44-6Jp2zWWrh9nqxShI4RDB9iAqKLqP3I5mQpRHDg4BHMw6hS0LZvkSzN2udU5qG3L54YcItwIECohJVrpWSxaSHWAcyg5QZgGqi8y0EwIJfP9Wznw', N'اختر فنادق أنيقة وراقية أُنشئت من أجلك. استمتع بترحيب حار من خلال أجوائنا الجذابة واللمسات المدروسة المصممة لإرضائك. دع فريقنا اليقظ يهتم بالتفاصيل الصغيرة التي تحدث فارقًا كبيرًا في إقامتك في أكثر الوجهات المرغوبة، والتي تجمع بين الراحة والتميز الفردي.', N'خدمة استقبال 24/7 (تسجيل وصول 14:00 - مغادرة 12:00)', 15, '20261030', '20271231', '2026-11-03T11:17:54.789');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -302,7 +535,7 @@ PRINT N'places_tourist';
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'BN-7152')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('BN-7152', N'يمثل وسط بنغازي التاريخي جزءًا مهمًا من ذاكرة المدينة، ويضم ميادين وأسواقًا ومباني قديمة تعكس تاريخها الثقافي والتجاري وموقعها الساحلي المميز.', N'بنغازي', 20.066700, 32.116700, N'مدن قديمة وقلاع', N'/uploads/places/place-BN-7152-1793741067953.jpg', N'المنطقة الشرقية (الجبل الأخضر والساحل)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('BN-7152', N'يمثل وسط بنغازي التاريخي جزءًا مهمًا من ذاكرة المدينة، ويضم ميادين وأسواقًا ومباني قديمة تعكس تاريخها الثقافي والتجاري وموقعها الساحلي المميز.', N'بنغازي', 20.066700, 32.116700, N'مدن قديمة وقلاع', N'/uploads/places/place-BN-7152-1793741067953.jpg', N'المنطقة الشرقية (الجبل الأخضر والساحل)', '2026-11-03T23:24:27.953');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -312,7 +545,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'BNW-733')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('BNW-733', N'تتميز بني وليد بطابعها الاجتماعي والتراثي الأصيل، وتضم أحياءً تقليدية وأسواقًا شعبية ومناطق طبيعية وزراعية تعكس الحياة المحلية وتاريخ المدينة.', N'بني وليد', 13.983500, 31.745500, N'مدن قديمة وقلاع', N'/uploads/places/place-BNW-733-1793742651386.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('BNW-733', N'تتميز بني وليد بطابعها الاجتماعي والتراثي الأصيل، وتضم أحياءً تقليدية وأسواقًا شعبية ومناطق طبيعية وزراعية تعكس الحياة المحلية وتاريخ المدينة.', N'بني وليد', 13.983500, 31.745500, N'مدن قديمة وقلاع', N'/uploads/places/place-BNW-733-1793742651386.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)', '2026-11-03T23:50:51.386');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -322,7 +555,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'DR-8372')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('DR-8372', N'تتميز درنة بجمال طبيعتها الجبلية والساحلية، وتشتهر بواديها وشلالاتها ومناظرها الخلابة، كما تضم معالم تاريخية وأحياء قديمة تعكس تاريخ المدينة.', N'درنة', 22.637000, 32.767000, N'طبيعة وجبال', N'/uploads/places/place-DR-8372-1793743762027.jpg', N'المنطقة الشرقية (الجبل الأخضر والساحل)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('DR-8372', N'تتميز درنة بجمال طبيعتها الجبلية والساحلية، وتشتهر بواديها وشلالاتها ومناظرها الخلابة، كما تضم معالم تاريخية وأحياء قديمة تعكس تاريخ المدينة.', N'درنة', 22.637000, 32.767000, N'طبيعة وجبال', N'/uploads/places/place-DR-8372-1793743762027.jpg', N'المنطقة الشرقية (الجبل الأخضر والساحل)', '2026-11-04T00:09:22.027');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -332,7 +565,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'GA-92733')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('GA-92733', N'تتميز غات بطابعها الصحراوي والتراثي الفريد، وتضم مدينة قديمة ذات طابع معماري تقليدي، كما تُعد بوابة لاستكشاف جبال أكاكوس والنقوش الصخرية والمناظر الصحراوية الخلابة.', N'غات', 10.180000, 24.963300, N'واحات صحراوية', N'/uploads/places/place-GA-92733-1793740428313.jpg', N'المنطقة الجنوبية (الصحراء الكبرى والواحات)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('GA-92733', N'تتميز غات بطابعها الصحراوي والتراثي الفريد، وتضم مدينة قديمة ذات طابع معماري تقليدي، كما تُعد بوابة لاستكشاف جبال أكاكوس والنقوش الصخرية والمناظر الصحراوية الخلابة.', N'غات', 10.180000, 24.963300, N'واحات صحراوية', N'/uploads/places/place-GA-92733-1793740428313.jpg', N'المنطقة الجنوبية (الصحراء الكبرى والواحات)', '2026-11-03T23:13:48.313');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -342,7 +575,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'GH-8632')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('GH-8632', N'تشتهر غريان بمنازلها الحفرية الفريدة التي نُحتت داخل الأرض، وتُظهر أساليب البناء التقليدية التي استخدمها السكان للتكيف مع طبيعة المناخ الجبلي.', N'غريان', 13.020300, 32.172200, N'مدن قديمة وقلاع', N'/uploads/places/place-GH-8632-1793739734555.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('GH-8632', N'تشتهر غريان بمنازلها الحفرية الفريدة التي نُحتت داخل الأرض، وتُظهر أساليب البناء التقليدية التي استخدمها السكان للتكيف مع طبيعة المناخ الجبلي.', N'غريان', 13.020300, 32.172200, N'مدن قديمة وقلاع', N'/uploads/places/place-GH-8632-1793739734555.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)', '2026-11-03T23:02:14.555');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -352,7 +585,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'GH-8767')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('GH-8767', N'تُعد المدينة القديمة بغدامس من أبرز المدن التراثية في ليبيا، وتتميز بعمارتها الصحراوية التقليدية وأزقتها المسقوفة وممراتها التاريخية وواحات النخيل، مما يمنح الزائر تجربة فريدة للتعرف على الحياة والتراث الليبي القديم.', N'غدامس', 9.500000, 30.133300, N'مدن قديمة وقلاع', N'/uploads/places/place-GH-8767-1793738591611.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('GH-8767', N'تُعد المدينة القديمة بغدامس من أبرز المدن التراثية في ليبيا، وتتميز بعمارتها الصحراوية التقليدية وأزقتها المسقوفة وممراتها التاريخية وواحات النخيل، مما يمنح الزائر تجربة فريدة للتعرف على الحياة والتراث الليبي القديم.', N'غدامس', 9.500000, 30.133300, N'مدن قديمة وقلاع', N'/uploads/places/place-GH-8767-1793738591611.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)', '2026-11-03T22:43:11.611');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -362,8 +595,8 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'kh0-123')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('kh0-123', N'تتميز مدينة الخمس بساحلها الجميل وقربها من مدينة لبدة الكبرى، إحدى أهم المدن الأثرية الرومانية في ليبيا.
-تجمع المدينة بين عراقة التاريخ وجمال البحر والثقافة الليبية الأصيلة، مما يجعلها وجهة مميزة للسياحة والاستكشاف.', N'الخمس', 14.261910, 32.648610, N'آثار تاريخية ورومانية', N'/uploads/places/place-kh0-123-1793306047525.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('kh0-123', N'تتميز مدينة الخمس بساحلها الجميل وقربها من مدينة لبدة الكبرى، إحدى أهم المدن الأثرية الرومانية في ليبيا.
+تجمع المدينة بين عراقة التاريخ وجمال البحر والثقافة الليبية الأصيلة، مما يجعلها وجهة مميزة للسياحة والاستكشاف.', N'الخمس', 14.261910, 32.648610, N'آثار تاريخية ورومانية', N'/uploads/places/place-kh0-123-1793306047525.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)', '2026-10-29T22:34:07.525');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -373,7 +606,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'MR-7533')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('MR-7533', N'تُعد مرزق من المدن التاريخية المهمة في إقليم فزان، وتشتهر بقلعتها القديمة وموقعها ضمن طرق التجارة الصحراوية، كما تتميز بواحاتها وتراثها المحلي.', N'مرزق', 13.918400, 25.915500, N'مدن قديمة وقلاع', N'/uploads/places/place-MR-7533-1793741512262.jpg', N'المنطقة الجنوبية (الصحراء الكبرى والواحات)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('MR-7533', N'تُعد مرزق من المدن التاريخية المهمة في إقليم فزان، وتشتهر بقلعتها القديمة وموقعها ضمن طرق التجارة الصحراوية، كما تتميز بواحاتها وتراثها المحلي.', N'مرزق', 13.918400, 25.915500, N'مدن قديمة وقلاع', N'/uploads/places/place-MR-7533-1793741512262.jpg', N'المنطقة الجنوبية (الصحراء الكبرى والواحات)', '2026-11-03T23:31:52.262');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -383,7 +616,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'MU-463')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('MU-463', N'مصراتة مدينة ساحلية ليبية تجمع بين عراقة التاريخ وحيوية الأسواق والميناء البحري وجمال الشواطئ، وتوفر للزوار فرصة لاكتشاف الثقافة المحلية والاستمتاع بالأجواء البحرية والتجارية.', N'مصراته', 15.092540, 32.375350, N'طبيعة وجبال', N'/uploads/places/place-MU-463-1793304751125.png', N'المنطقة الغربية (ساحل البحر المتوسط)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('MU-463', N'مصراتة مدينة ساحلية ليبية تجمع بين عراقة التاريخ وحيوية الأسواق والميناء البحري وجمال الشواطئ، وتوفر للزوار فرصة لاكتشاف الثقافة المحلية والاستمتاع بالأجواء البحرية والتجارية.', N'مصراته', 15.092540, 32.375350, N'طبيعة وجبال', N'/uploads/places/place-MU-463-1793304751125.png', N'المنطقة الغربية (ساحل البحر المتوسط)', '2026-10-29T22:12:31.125');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -393,7 +626,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'NA-73547')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('NA-73547', N'يُعد قصر نالوت من أبرز المعالم التراثية في جبل نفوسة، ويتميز بتصميمه المعماري التقليدي الذي يعكس أساليب التخزين والحياة الاجتماعية القديمة في المنطقة.', N'نالوت', 10.981200, 31.868500, N'مدن قديمة وقلاع', N'/uploads/places/place-NA-73547-1793739407365.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('NA-73547', N'يُعد قصر نالوت من أبرز المعالم التراثية في جبل نفوسة، ويتميز بتصميمه المعماري التقليدي الذي يعكس أساليب التخزين والحياة الاجتماعية القديمة في المنطقة.', N'نالوت', 10.981200, 31.868500, N'مدن قديمة وقلاع', N'/uploads/places/place-NA-73547-1793739407365.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)', '2026-11-03T22:56:47.365');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -403,7 +636,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'OA-624')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('OA-624', N'تقع أوباري في جنوب غرب ليبيا ضمن إقليم فزان، وتشتهر بواحاتها الصحراوية وبحيراتها المحاطة بالكثبان الرملية الذهبية، ومن أشهرها بحيرة قبر عون. تجمع المنطقة بين جمال الطبيعة الصحراوية وأشجار النخيل والتراث المحلي، وتوفر تجربة سياحية مميزة لمحبي المغامرات الصحراوية والتخييم والتصوير واستكشاف الواحات.', N'أوباري', 26.803700, 26.803700, N'واحات صحراوية', N'/uploads/places/place-OA-624-1793307304913.jpg', N'المنطقة الجنوبية (الصحراء الكبرى والواحات)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('OA-624', N'تقع أوباري في جنوب غرب ليبيا ضمن إقليم فزان، وتشتهر بواحاتها الصحراوية وبحيراتها المحاطة بالكثبان الرملية الذهبية، ومن أشهرها بحيرة قبر عون. تجمع المنطقة بين جمال الطبيعة الصحراوية وأشجار النخيل والتراث المحلي، وتوفر تجربة سياحية مميزة لمحبي المغامرات الصحراوية والتخييم والتصوير واستكشاف الواحات.', N'أوباري', 26.803700, 26.803700, N'واحات صحراوية', N'/uploads/places/place-OA-624-1793307304913.jpg', N'المنطقة الجنوبية (الصحراء الكبرى والواحات)', '2026-10-29T22:55:04.913');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -413,7 +646,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'SEB-098')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('SEB-098', N'قع صبراتة على الساحل الغربي لليبيا، وتشتهر بآثارها الرومانية ومسرحها التاريخي المطل على البحر الأبيض المتوسط. تجمع المدينة بين عراقة التاريخ وجمال الساحل والثقافة الليبية الأصيلة، وقد أُدرج موقعها الأثري على قائمة التراث العالمي لليونسكو سنة 1982.', N'صبراته', 12.484170, 32.792220, N'آثار تاريخية ورومانية', N'/uploads/places/place-SEB-098-1793304805227.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('SEB-098', N'قع صبراتة على الساحل الغربي لليبيا، وتشتهر بآثارها الرومانية ومسرحها التاريخي المطل على البحر الأبيض المتوسط. تجمع المدينة بين عراقة التاريخ وجمال الساحل والثقافة الليبية الأصيلة، وقد أُدرج موقعها الأثري على قائمة التراث العالمي لليونسكو سنة 1982.', N'صبراته', 12.484170, 32.792220, N'آثار تاريخية ورومانية', N'/uploads/places/place-SEB-098-1793304805227.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)', '2026-10-29T22:13:25.227');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -423,7 +656,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'SH-534')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('SH-534', N'تقع مدينة شحات في شرق ليبيا ضمن منطقة الجبل الأخضر، وتُعد من أبرز الوجهات السياحية الأثرية في البلاد. تشتهر بآثار مدينة قورينا القديمة التي تضم المعابد والمسارح والمباني التاريخية التي تعكس عظمة الحضارتين الإغريقية والرومانية، كما تتميز بطبيعتها الخضراء ومناخها المعتدل نسبيًا.', N'شحات', 21.856400, 32.820800, N'آثار تاريخية ورومانية', N'/uploads/places/place-SH-534-1793307507187.jpg', N'المنطقة الشرقية (الجبل الأخضر والساحل)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('SH-534', N'تقع مدينة شحات في شرق ليبيا ضمن منطقة الجبل الأخضر، وتُعد من أبرز الوجهات السياحية الأثرية في البلاد. تشتهر بآثار مدينة قورينا القديمة التي تضم المعابد والمسارح والمباني التاريخية التي تعكس عظمة الحضارتين الإغريقية والرومانية، كما تتميز بطبيعتها الخضراء ومناخها المعتدل نسبيًا.', N'شحات', 21.856400, 32.820800, N'آثار تاريخية ورومانية', N'/uploads/places/place-SH-534-1793307507187.jpg', N'المنطقة الشرقية (الجبل الأخضر والساحل)', '2026-10-29T22:58:27.187');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -433,7 +666,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'ST-765')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('ST-765', N'يُعد الجبل الأخضر من أجمل المناطق الطبيعية في شرق ليبيا، ويتميز بمرتفعاته وغاباته وأوديته العميقة وإطلالاته الساحلية الخلابة. ويضم وجهات طبيعية مميزة مثل وادي الكوف وغاباته ورأس الهلال، مما يجعله مناسبًا لمحبي الطبيعة والتنزه والتصوير واستكشاف المناظر الجبلية والبحرية.', N'الجبل الأخضر', 21.565600, 32.696500, N'طبيعة وجبال', N'/uploads/places/place-ST-765-1793307714525.jpg', N'المنطقة الشرقية (الجبل الأخضر والساحل)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('ST-765', N'يُعد الجبل الأخضر من أجمل المناطق الطبيعية في شرق ليبيا، ويتميز بمرتفعاته وغاباته وأوديته العميقة وإطلالاته الساحلية الخلابة. ويضم وجهات طبيعية مميزة مثل وادي الكوف وغاباته ورأس الهلال، مما يجعله مناسبًا لمحبي الطبيعة والتنزه والتصوير واستكشاف المناظر الجبلية والبحرية.', N'الجبل الأخضر', 21.565600, 32.696500, N'طبيعة وجبال', N'/uploads/places/place-ST-765-1793307714525.jpg', N'المنطقة الشرقية (الجبل الأخضر والساحل)', '2026-10-29T23:01:54.525');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -443,7 +676,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'TRI-543')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('TRI-543', N'طرابلس هي عاصمة ليبيا، وتتميز بموقعها على ساحل البحر الأبيض المتوسط، وتجمع بين المعالم التاريخية والأسواق الشعبية والعمارة القديمة والواجهة البحرية. وتُعد السرايا الحمراء والمدينة القديمة وقوس ماركوس أوريليوس من أبرز معالمها التي تعكس تاريخها وثقافتها الغنية.', N'طرابلس', 13.187500, 32.887500, N'مدن قديمة وقلاع', N'/uploads/places/place-TRI-543-1793305261103.png', N'المنطقة الغربية (ساحل البحر المتوسط)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('TRI-543', N'طرابلس هي عاصمة ليبيا، وتتميز بموقعها على ساحل البحر الأبيض المتوسط، وتجمع بين المعالم التاريخية والأسواق الشعبية والعمارة القديمة والواجهة البحرية. وتُعد السرايا الحمراء والمدينة القديمة وقوس ماركوس أوريليوس من أبرز معالمها التي تعكس تاريخها وثقافتها الغنية.', N'طرابلس', 13.187500, 32.887500, N'مدن قديمة وقلاع', N'/uploads/places/place-TRI-543-1793305261103.png', N'المنطقة الغربية (ساحل البحر المتوسط)', '2026-10-29T22:21:01.103');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -453,7 +686,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'TU-62545')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('TU-62545', N'تتميز طبرق بموقعها الساحلي ومينائها الطبيعي، كما تحتفظ بمعالم تاريخية مرتبطة بأحداث الحرب العالمية الثانية، وتوفر مناطق بحرية مناسبة للزيارة والاستكشاف.', N'طبرق', 23.953900, 32.089600, N'طبيعة وجبال', N'/uploads/places/place-TU-62545-1793741239487.jpg', N'المنطقة الشرقية (الجبل الأخضر والساحل)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('TU-62545', N'تتميز طبرق بموقعها الساحلي ومينائها الطبيعي، كما تحتفظ بمعالم تاريخية مرتبطة بأحداث الحرب العالمية الثانية، وتوفر مناطق بحرية مناسبة للزيارة والاستكشاف.', N'طبرق', 23.953900, 32.089600, N'طبيعة وجبال', N'/uploads/places/place-TU-62545-1793741239487.jpg', N'المنطقة الشرقية (الجبل الأخضر والساحل)', '2026-11-03T23:27:19.487');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -463,7 +696,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'YA-73657')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('YA-73657', N'تقع يفرن في جبال نفوسة وتتميز بطبيعتها الجبلية وعمارتها الأمازيغية التقليدية، وتوفر للزوار فرصة للتعرف على التراث المحلي والاستمتاع بالمناظر الطبيعية.', N'يفرن', 12.520000, 32.060000, N'طبيعة وجبال', N'/uploads/places/place-YA-73657-1793741834505.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('YA-73657', N'تقع يفرن في جبال نفوسة وتتميز بطبيعتها الجبلية وعمارتها الأمازيغية التقليدية، وتوفر للزوار فرصة للتعرف على التراث المحلي والاستمتاع بالمناظر الطبيعية.', N'يفرن', 12.520000, 32.060000, N'طبيعة وجبال', N'/uploads/places/place-YA-73657-1793741834505.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)', '2026-11-03T23:37:14.505');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -473,7 +706,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[places_tourist] WHERE [place_id] = 'ZW-8227')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region]) VALUES ('ZW-8227', N'تتميز زوارة بموقعها الساحلي الجميل على البحر الأبيض المتوسط، وتشتهر بشواطئها وميناء الصيد وتراثها الأمازيغي، مما يجعلها وجهة مناسبة للاستمتاع بالبحر والتعرف على الثقافة المحلية.', N'زوارة', 12.095000, 32.933000, N'طبيعة وجبال', N'/uploads/places/place-ZW-8227-1793740836598.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)');
+  INSERT INTO dbo.[places_tourist] ([place_id], [description], [city], [longitude], [latitude], [category], [place_image], [region], [created_at]) VALUES ('ZW-8227', N'تتميز زوارة بموقعها الساحلي الجميل على البحر الأبيض المتوسط، وتشتهر بشواطئها وميناء الصيد وتراثها الأمازيغي، مما يجعلها وجهة مناسبة للاستمتاع بالبحر والتعرف على الثقافة المحلية.', N'زوارة', 12.095000, 32.933000, N'طبيعة وجبال', N'/uploads/places/place-ZW-8227-1793740836598.jpg', N'المنطقة الغربية (ساحل البحر المتوسط)', '2026-11-03T23:20:36.598');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -1549,7 +1782,7 @@ PRINT N'restaurants_cafes';
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = '3464323')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status]) VALUES ('3464323', N'مطعم تقسيم', N'مأكولات شعبية وتراثية', N'طرابلس', '0917000035', N'يُعد من أبرز الوجهات لعشاق المأكولات التركية والمتوسطية، ويتميز بتجربة طعام أصيلة وأجواء مريحة.', N'11:00 ص – 11:30 م', N'https://www.google.com/maps/dir/?api=1&destination=%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%AD%D9%8A%D8%A9%2C%20%D8%B7%D8%B1%D8%A7%D8%A8%D9%84%D8%B3%2C%20%D8%B4%D8%B9%D8%A8%D9%8A%D8%A9%20%D8%B7%D8%B1%D8%A7%D8%A8%D9%84%D8%B3', 5, '20261103', '20271231', N'نشط');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('3464323', N'مطعم تقسيم', N'مأكولات شعبية وتراثية', N'طرابلس', '0917000035', N'يُعد من أبرز الوجهات لعشاق المأكولات التركية والمتوسطية، ويتميز بتجربة طعام أصيلة وأجواء مريحة.', N'11:00 ص – 11:30 م', N'https://www.google.com/maps/dir/?api=1&destination=%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%AD%D9%8A%D8%A9%2C%20%D8%B7%D8%B1%D8%A7%D8%A8%D9%84%D8%B3%2C%20%D8%B4%D8%B9%D8%A8%D9%8A%D8%A9%20%D8%B7%D8%B1%D8%A7%D8%A8%D9%84%D8%B3', 5, '20261103', '20271231', N'نشط', '2026-11-03T13:45:56.985');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -1559,8 +1792,8 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = '8765434')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status]) VALUES ('8765434', N'مطعم الروبيان', N'مأكولات بحرية وأسماك', N'طرابلس', '0910332000', N'تبي تعزم...قوي قلبك واعزم صح 😉🐟🦐
-يستقبلكم مطعم الروبيان لإقامة عزوماتكم ومناسباتكم، وسط أجواء مميزة وتجربة بحرية متكاملة، مع تشكيلة متنوعة من الأصناف البحرية التي تلبي مختلف الأذواق.👌🔥', N'12:00 ظهراً – 12:00 ليلاً.', N'https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.google.com%2Fmaps%2Fdir%2F%3Fapi%3D1%26destination%3D32.878127505485%252C13.143639564514&h=AUBWETgve8ZED0fR1EHF82Gki2HU6toCxs1qUB04D2aCZO6I5DPIyj2FlFk4j2M_i1F8KS5DPaYv29ZTXyvLYyEbjAiyVzswVI1_zQhSGtBfbXiBk6O9-o05Y1pXL76reSUncEmgZ7nreMFbo8rPQw', 0, '20261108', '20281231', N'نشط');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('8765434', N'مطعم الروبيان', N'مأكولات بحرية وأسماك', N'طرابلس', '0910332000', N'تبي تعزم...قوي قلبك واعزم صح 😉🐟🦐
+يستقبلكم مطعم الروبيان لإقامة عزوماتكم ومناسباتكم، وسط أجواء مميزة وتجربة بحرية متكاملة، مع تشكيلة متنوعة من الأصناف البحرية التي تلبي مختلف الأذواق.👌🔥', N'12:00 ظهراً – 12:00 ليلاً.', N'https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.google.com%2Fmaps%2Fdir%2F%3Fapi%3D1%26destination%3D32.878127505485%252C13.143639564514&h=AUBWETgve8ZED0fR1EHF82Gki2HU6toCxs1qUB04D2aCZO6I5DPIyj2FlFk4j2M_i1F8KS5DPaYv29ZTXyvLYyEbjAiyVzswVI1_zQhSGtBfbXiBk6O9-o05Y1pXL76reSUncEmgZ7nreMFbo8rPQw', 0, '20261108', '20281231', N'نشط', '2026-11-08T13:40:02.772');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -1570,7 +1803,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'TU8263')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status]) VALUES ('TU8263', N'مطعم فتوش اللبناني', N'مأكولات شعبية وتراثية', N'طرابلس', '0911990800', N'شركة فتوش للخدمات والاستثمار السياحي تقدم تجربة طعام لبنانية راقية ضمن أجواء أنيقة وهادئة. نحرص على تقديم خدمة متميزة تضاهي أرقى المطاعم، مع الالتزام بالجودة والطابع الشرقي الأصيل.', N'11:00 ص – 11:30 م', N'https://www.bing.com/maps?&mepi=0~~Embedded~Address_Link&ty=18&q=Fattoush%20Lebanese%20Restaurant&ss=ypid.YNC9FE3742D9A59CA9&ppois=32.872806549072266_13.124260902404785_Fattoush%20Lebanese%20Restaurant_YNC9FE3742D9A59CA9~&cp=32.872807~13.124261&v=2&sV=1&FORM=MPSRPL', 0, '20261207', '20271231', N'نشط');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('TU8263', N'مطعم فتوش اللبناني', N'مأكولات شعبية وتراثية', N'طرابلس', '0911990800', N'شركة فتوش للخدمات والاستثمار السياحي تقدم تجربة طعام لبنانية راقية ضمن أجواء أنيقة وهادئة. نحرص على تقديم خدمة متميزة تضاهي أرقى المطاعم، مع الالتزام بالجودة والطابع الشرقي الأصيل.', N'11:00 ص – 11:30 م', N'https://www.bing.com/maps?&mepi=0~~Embedded~Address_Link&ty=18&q=Fattoush%20Lebanese%20Restaurant&ss=ypid.YNC9FE3742D9A59CA9&ppois=32.872806549072266_13.124260902404785_Fattoush%20Lebanese%20Restaurant_YNC9FE3742D9A59CA9~&cp=32.872807~13.124261&v=2&sV=1&FORM=MPSRPL', 0, '20261207', '20271231', N'نشط', '2026-12-07T22:17:43.748');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -1929,7 +2162,7 @@ PRINT N'transportation_companies';
 IF NOT EXISTS (SELECT 1 FROM dbo.[transportation_companies] WHERE [contract_number] = '126543')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[transportation_companies] ([contract_number], [company_name], [phone_number], [total_vehicles], [verification_status], [email], [password], [city], [contract_start_date], [contract_end_date], [google_maps_url], [licence_suspended_at]) VALUES ('126543', N'شركة المدى لنقل الركاب', '0913232094', 4, N'نشطة', 'adilbulbeida@gmail.com', '$2y$12$zgoHGU8jFutEacmMTkSGJu.D2ZjFbtq/JdZ.mfDMxvv2qLoXLAID6', N'طرابلس', '20261029', '20291230', N'https://maps.apple/p/rJ30drQyjiGb1t', NULL);
+  INSERT INTO dbo.[transportation_companies] ([contract_number], [company_name], [phone_number], [total_vehicles], [verification_status], [email], [password], [city], [contract_start_date], [contract_end_date], [google_maps_url], [licence_suspended_at], [created_at]) VALUES ('126543', N'شركة المدى لنقل الركاب', '0913232094', 4, N'نشطة', 'adilbulbeida@gmail.com', '$2y$12$zgoHGU8jFutEacmMTkSGJu.D2ZjFbtq/JdZ.mfDMxvv2qLoXLAID6', N'طرابلس', '20261029', '20291230', N'https://maps.apple/p/rJ30drQyjiGb1t', NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -1939,7 +2172,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[transportation_companies] WHERE [contract_number] = '356765')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[transportation_companies] ([contract_number], [company_name], [phone_number], [total_vehicles], [verification_status], [email], [password], [city], [contract_start_date], [contract_end_date], [google_maps_url], [licence_suspended_at]) VALUES ('356765', N'شركة السهم للنقل العام المساهمه', '0918999650', 9, N'نشطة', 'info@esshim.com', '$2y$12$huJOL63yn2ddfVsmhXifku6OOR6HSrUeG3n6xTZXK7NTbFhD2EHWO', N'طرابلس', '20261029', '20271231', N'https://maps.apple/p/naLI~cfeI5Ci2v', NULL);
+  INSERT INTO dbo.[transportation_companies] ([contract_number], [company_name], [phone_number], [total_vehicles], [verification_status], [email], [password], [city], [contract_start_date], [contract_end_date], [google_maps_url], [licence_suspended_at], [created_at]) VALUES ('356765', N'شركة السهم للنقل العام المساهمه', '0918999650', 9, N'نشطة', 'info@esshim.com', '$2y$12$huJOL63yn2ddfVsmhXifku6OOR6HSrUeG3n6xTZXK7NTbFhD2EHWO', N'طرابلس', '20261029', '20271231', N'https://maps.apple/p/naLI~cfeI5Ci2v', NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -1949,7 +2182,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[transportation_companies] WHERE [contract_number] = '5433225')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[transportation_companies] ([contract_number], [company_name], [phone_number], [total_vehicles], [verification_status], [email], [password], [city], [contract_start_date], [contract_end_date], [google_maps_url], [licence_suspended_at]) VALUES ('5433225', N'شركة واصل الليبية للنقل والخدمات السياحية', '0917242555', 7, N'نشطة', 'wasel@gmail.com', '$2y$12$ls2Fyp7uYcktqLmDv5rZ9OsFQHNAx9eAypz.uP/M543GT7ox76oQq', N'بنغازي', '20261215', '20271231', N'https://l.facebook.com/l.php?u=http%3A%2F%2Fwww.wasil.ly%2F%3Ffbclid%3DIwZXh0bgNhZW0CMTAAcGRvZgVicmlkETF3TEpjd0ROZWVtVzYwNVZ0c3J0YwZhcHBfaWQQMjIyMDM5MTc4ODIwMDg5MgABHwlNsd5lVPDCCjiM-gvA462aTKKmBfBMv5tGPd_XFVD_IuRUCqy0LhloKbkP_aem_OZyXNXwV7DsLzJs_-eRzcA&h=AUDf8303hJ88LbwScrguAZ6_eqZICBgPKX8qxIV3tOljKxr3etg-q4qx1TfyuNIthLI2Ds4B50QWx44hlf5kwjJgGZZp-CbJ0ww7U7M7j_0wowtxrRjACNT_ky9zT_QqBdoCGA', NULL);
+  INSERT INTO dbo.[transportation_companies] ([contract_number], [company_name], [phone_number], [total_vehicles], [verification_status], [email], [password], [city], [contract_start_date], [contract_end_date], [google_maps_url], [licence_suspended_at], [created_at]) VALUES ('5433225', N'شركة واصل الليبية للنقل والخدمات السياحية', '0917242555', 7, N'نشطة', 'wasel@gmail.com', '$2y$12$ls2Fyp7uYcktqLmDv5rZ9OsFQHNAx9eAypz.uP/M543GT7ox76oQq', N'بنغازي', '20261215', '20271231', N'https://l.facebook.com/l.php?u=http%3A%2F%2Fwww.wasil.ly%2F%3Ffbclid%3DIwZXh0bgNhZW0CMTAAcGRvZgVicmlkETF3TEpjd0ROZWVtVzYwNVZ0c3J0YwZhcHBfaWQQMjIyMDM5MTc4ODIwMDg5MgABHwlNsd5lVPDCCjiM-gvA462aTKKmBfBMv5tGPd_XFVD_IuRUCqy0LhloKbkP_aem_OZyXNXwV7DsLzJs_-eRzcA&h=AUDf8303hJ88LbwScrguAZ6_eqZICBgPKX8qxIV3tOljKxr3etg-q4qx1TfyuNIthLI2Ds4B50QWx44hlf5kwjJgGZZp-CbJ0ww7U7M7j_0wowtxrRjACNT_ky9zT_QqBdoCGA', NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -1959,7 +2192,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[transportation_companies] WHERE [contract_number] = '563738')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[transportation_companies] ([contract_number], [company_name], [phone_number], [total_vehicles], [verification_status], [email], [password], [city], [contract_start_date], [contract_end_date], [google_maps_url], [licence_suspended_at]) VALUES ('563738', N'شركة رواحل ليبيا لنقل الركاب', '0912617003', 6, N'نشطة', 'rwahel@gmail.com', '$2y$12$9rCoo58HZm/rb5Y43Fh.Aua/5/QwdL49DwBCt2EQu7rJfljwIrC5u', N'بنغازي', '20261214', '20281231', N'https://maps.app.goo.gl/2erqhh3LeBKtXZiX7', NULL);
+  INSERT INTO dbo.[transportation_companies] ([contract_number], [company_name], [phone_number], [total_vehicles], [verification_status], [email], [password], [city], [contract_start_date], [contract_end_date], [google_maps_url], [licence_suspended_at], [created_at]) VALUES ('563738', N'شركة رواحل ليبيا لنقل الركاب', '0912617003', 6, N'نشطة', 'rwahel@gmail.com', '$2y$12$9rCoo58HZm/rb5Y43Fh.Aua/5/QwdL49DwBCt2EQu7rJfljwIrC5u', N'بنغازي', '20261214', '20281231', N'https://maps.app.goo.gl/2erqhh3LeBKtXZiX7', NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -1969,7 +2202,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[transportation_companies] WHERE [contract_number] = '847463')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[transportation_companies] ([contract_number], [company_name], [phone_number], [total_vehicles], [verification_status], [email], [password], [city], [contract_start_date], [contract_end_date], [google_maps_url], [licence_suspended_at]) VALUES ('847463', N'شركة الصفوة لتاجير السيارات', '0912020974', 6, N'نشطة', 'safwa@gmail.com', '$2y$12$Gm/ykzxdWxppMOL1fzH07urc9qqR2rLzJirhEp6fdknEZFLylvwJ2', N'طرابلس', '20261214', '20270311', N'https://www.google.com/maps/place/%D8%A7%D9%84%D8%B5%D9%81%D9%88%D8%A9+%D9%84%D8%AA%D8%A7%D8%AC%D9%8A%D8%B1+%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B1%D8%A7%D8%AA%E2%80%AD/@32.8825302,13.2065099,17z/data=!3m1!4b1!4m6!3m5!1s0x13a893d9b5ca04db:0x723e85d25f30fc77!8m2!3d32.8825302!4d13.2065099!16s%2Fg%2F11zd54sxgl?entry=ttu&g_ep=EgoyMDI2MTIxMy4wIKXMDSoASAFQAw%3D%3D', NULL);
+  INSERT INTO dbo.[transportation_companies] ([contract_number], [company_name], [phone_number], [total_vehicles], [verification_status], [email], [password], [city], [contract_start_date], [contract_end_date], [google_maps_url], [licence_suspended_at], [created_at]) VALUES ('847463', N'شركة الصفوة لتاجير السيارات', '0912020974', 6, N'نشطة', 'safwa@gmail.com', '$2y$12$Gm/ykzxdWxppMOL1fzH07urc9qqR2rLzJirhEp6fdknEZFLylvwJ2', N'طرابلس', '20261214', '20270311', N'https://www.google.com/maps/place/%D8%A7%D9%84%D8%B5%D9%81%D9%88%D8%A9+%D9%84%D8%AA%D8%A7%D8%AC%D9%8A%D8%B1+%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B1%D8%A7%D8%AA%E2%80%AD/@32.8825302,13.2065099,17z/data=!3m1!4b1!4m6!3m5!1s0x13a893d9b5ca04db:0x723e85d25f30fc77!8m2!3d32.8825302!4d13.2065099!16s%2Fg%2F11zd54sxgl?entry=ttu&g_ep=EgoyMDI2MTIxMy4wIKXMDSoASAFQAw%3D%3D', NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -1979,7 +2212,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[transportation_companies] WHERE [contract_number] = '93763')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[transportation_companies] ([contract_number], [company_name], [phone_number], [total_vehicles], [verification_status], [email], [password], [city], [contract_start_date], [contract_end_date], [google_maps_url], [licence_suspended_at]) VALUES ('93763', N'الشركة العامة للنقل السريع -بنغازي', '0920190444', 4, N'نشطة', 'info@gmail.com', '$2y$12$WN.rwdklKHJFgfhrH6OtRusetJxVyCgcJS7IBTc2MLOhDQizfGUPS', N'بنغازي', '20261103', '20280131', N'https://www.google.com/maps/dir/32.8773482,13.231723/32.1167,20.0667/@31.4788684,21.1827245,6z/data=!4m4!4m3!1m1!4e1!1m0?entry=ttu&g_ep=EgoyMDI2MTAyOC4wIKXMDSoASAFQAw%3D%3D', NULL);
+  INSERT INTO dbo.[transportation_companies] ([contract_number], [company_name], [phone_number], [total_vehicles], [verification_status], [email], [password], [city], [contract_start_date], [contract_end_date], [google_maps_url], [licence_suspended_at], [created_at]) VALUES ('93763', N'الشركة العامة للنقل السريع -بنغازي', '0920190444', 4, N'نشطة', 'info@gmail.com', '$2y$12$WN.rwdklKHJFgfhrH6OtRusetJxVyCgcJS7IBTc2MLOhDQizfGUPS', N'بنغازي', '20261103', '20280131', N'https://www.google.com/maps/dir/32.8773482,13.231723/32.1167,20.0667/@31.4788684,21.1827245,6z/data=!4m4!4m3!1m1!4e1!1m0?entry=ttu&g_ep=EgoyMDI2MTAyOC4wIKXMDSoASAFQAw%3D%3D', NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -1989,7 +2222,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[transportation_companies] WHERE [contract_number] = '9383677')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[transportation_companies] ([contract_number], [company_name], [phone_number], [total_vehicles], [verification_status], [email], [password], [city], [contract_start_date], [contract_end_date], [google_maps_url], [licence_suspended_at]) VALUES ('9383677', N'شركة التاج لتأجير السيارات', '0911330999', 6, N'نشطة', 'anas.abdo.aa12@gmail.com', '$2y$12$SEDrzvOU8/DzFpLqMnCjo.Zs.IEQM85vaKiTXiOisZilMItn6nMhG', N'طرابلس', '20261214', '20281231', N'https://www.google.com/maps/place/Ben+Ashour,+Tripoli/@32.8792787,13.183894,14z/data=!3m1!4b1!4m6!3m5!1s0x13a892ef54b8dda9:0x9c9a78f8541b495c!8m2!3d32.8773606!4d13.2057597!16s%2Fg%2F1td7qgvq?hl=en&entry=ttu&g_ep=EgoyMDI2MTIxMy4wIKXMDSoASAFQAw%3D%3D', NULL);
+  INSERT INTO dbo.[transportation_companies] ([contract_number], [company_name], [phone_number], [total_vehicles], [verification_status], [email], [password], [city], [contract_start_date], [contract_end_date], [google_maps_url], [licence_suspended_at], [created_at]) VALUES ('9383677', N'شركة التاج لتأجير السيارات', '0911330999', 6, N'نشطة', 'anas.abdo.aa12@gmail.com', '$2y$12$SEDrzvOU8/DzFpLqMnCjo.Zs.IEQM85vaKiTXiOisZilMItn6nMhG', N'طرابلس', '20261214', '20281231', N'https://www.google.com/maps/place/Ben+Ashour,+Tripoli/@32.8792787,13.183894,14z/data=!3m1!4b1!4m6!3m5!1s0x13a892ef54b8dda9:0x9c9a78f8541b495c!8m2!3d32.8773606!4d13.2057597!16s%2Fg%2F1td7qgvq?hl=en&entry=ttu&g_ep=EgoyMDI2MTIxMy4wIKXMDSoASAFQAw%3D%3D', NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2037,7 +2270,7 @@ PRINT N'vehicles';
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '232323')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('232323', N'King Long2020', 50, N'جاهزة', '126543', 500.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-232323-insurance_image-1793697476727.jpg', N'/uploads/vehicles/vehicle_image-232323-vehicle_image-1793697476042.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('232323', N'King Long2020', 50, N'جاهزة', '126543', 500.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-232323-insurance_image-1793697476727.jpg', N'/uploads/vehicles/vehicle_image-232323-vehicle_image-1793697476042.jpg', '2026-11-03T11:17:56.042');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2047,7 +2280,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '2564398')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('2564398', N'Mercedes-Benz Tourismo', 25, N'جاهزة', '126543', 700.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-2564398-insurance_image-1793697476797.jpg', N'/uploads/vehicles/vehicle_image-2564398-vehicle_image-1793697476163.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('2564398', N'Mercedes-Benz Tourismo', 25, N'جاهزة', '126543', 700.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-2564398-insurance_image-1793697476797.jpg', N'/uploads/vehicles/vehicle_image-2564398-vehicle_image-1793697476163.jpg', '2026-11-03T11:17:56.163');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2057,7 +2290,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '34343')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('34343', N'King Long2025', 25, N'جاهزة', '126543', 600.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-34343-insurance_image-1793697476861.jpg', N'/uploads/vehicles/vehicle_image-34343-vehicle_image-1793697476263.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('34343', N'King Long2025', 25, N'جاهزة', '126543', 600.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-34343-insurance_image-1793697476861.jpg', N'/uploads/vehicles/vehicle_image-34343-vehicle_image-1793697476263.jpg', '2026-11-03T11:17:56.263');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2067,7 +2300,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '3465224')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('3465224', N'Mercedes-Benz Travego', 15, N'جاهزة', '93763', 250.00, N'ميني باص', N'/uploads/vehicles/insurance_image-3465224-1794139325009.jpg', N'/uploads/vehicles/vehicle_image-3465224-1794139325337.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('3465224', N'Mercedes-Benz Travego', 15, N'جاهزة', '93763', 250.00, N'ميني باص', N'/uploads/vehicles/insurance_image-3465224-1794139325009.jpg', N'/uploads/vehicles/vehicle_image-3465224-1794139325337.jpg', '2026-11-08T14:02:05.337');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2077,7 +2310,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '5213')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('5213', N'Toyota Tundra', 7, N'جاهزة', '9383677', 650.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-5213-1797280506561.jpg', N'/uploads/vehicles/vehicle_image-5213-1797280506710.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('5213', N'Toyota Tundra', 7, N'جاهزة', '9383677', 650.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-5213-1797280506561.jpg', N'/uploads/vehicles/vehicle_image-5213-1797280506710.jpg', '2026-12-14T22:35:06.710');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2087,7 +2320,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '527398')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('527398', N'Mercedes-Benz C-Class', 4, N'جاهزة', '847463', 850.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-527398-1797281452981.jpg', N'/uploads/vehicles/vehicle_image-527398-1797281453157.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('527398', N'Mercedes-Benz C-Class', 4, N'جاهزة', '847463', 850.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-527398-1797281452981.jpg', N'/uploads/vehicles/vehicle_image-527398-1797281453157.jpg', '2026-12-14T22:50:53.157');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2097,7 +2330,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '5328')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('5328', N'Yutong ZK6122', 50, N'جاهزة', '5433225', 400.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-5328-1797286780486.jpg', N'/uploads/vehicles/vehicle_image-5328-1797286780637.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('5328', N'Yutong ZK6122', 50, N'جاهزة', '5433225', 400.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-5328-1797286780486.jpg', N'/uploads/vehicles/vehicle_image-5328-1797286780637.jpg', '2026-12-15T00:19:40.637');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2107,7 +2340,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '534235')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('534235', N'BMW X6', 4, N'جاهزة', '847463', 850.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-534235-1797281685037.jpg', N'/uploads/vehicles/vehicle_image-534235-1797283269274.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('534235', N'BMW X6', 4, N'جاهزة', '847463', 850.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-534235-1797281685037.jpg', N'/uploads/vehicles/vehicle_image-534235-1797283269274.jpg', '2026-12-14T23:21:09.274');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2117,7 +2350,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '56289333')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('56289333', N'Kia Cadenza', 4, N'جاهزة', '9383677', 700.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-56289333-1797279932132.jpg', N'/uploads/vehicles/vehicle_image-56289333-1797283459501.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('56289333', N'Kia Cadenza', 4, N'جاهزة', '9383677', 700.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-56289333-1797279932132.jpg', N'/uploads/vehicles/vehicle_image-56289333-1797283459501.jpg', '2026-12-14T23:24:19.501');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2127,7 +2360,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '56783')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('56783', N'Toyota Land Cruiser', 7, N'جاهزة', '9383677', 900.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-56783-1797280050796.jpg', N'/uploads/vehicles/vehicle_image-56783-1797280051082.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('56783', N'Toyota Land Cruiser', 7, N'جاهزة', '9383677', 900.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-56783-1797280050796.jpg', N'/uploads/vehicles/vehicle_image-56783-1797280051082.jpg', '2026-12-14T22:27:31.082');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2137,7 +2370,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '567888')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('567888', N'Toyota Land Cruiser', 7, N'جاهزة', '9383677', 800.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-567888-1797280620511.jpg', N'/uploads/vehicles/vehicle_image-567888-1797283515990.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('567888', N'Toyota Land Cruiser', 7, N'جاهزة', '9383677', 800.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-567888-1797280620511.jpg', N'/uploads/vehicles/vehicle_image-567888-1797283515990.jpg', '2026-12-14T23:25:15.990');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2147,7 +2380,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '567893')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('567893', N'Yutong', 25, N'جاهزة', '356765', 350.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-567893-1797334143382.jpg', N'/uploads/vehicles/vehicle_image-567893-1797334143508.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('567893', N'Yutong', 25, N'جاهزة', '356765', 350.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-567893-1797334143382.jpg', N'/uploads/vehicles/vehicle_image-567893-1797334143508.jpg', '2026-12-15T13:29:03.508');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2157,7 +2390,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '573563')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('573563', N'Yutong ZK6129', 25, N'جاهزة', '5433225', 500.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-573563-1797287307923.jpg', N'/uploads/vehicles/vehicle_image-573563-1797287308054.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('573563', N'Yutong ZK6129', 25, N'جاهزة', '5433225', 500.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-573563-1797287307923.jpg', N'/uploads/vehicles/vehicle_image-573563-1797287308054.jpg', '2026-12-15T00:28:28.054');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2167,7 +2400,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '57443')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('57443', N'Toyota Land Cruiser', 7, N'جاهزة', '9383677', 750.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-57443-1797280426873.jpg', N'/uploads/vehicles/vehicle_image-57443-1797283533649.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('57443', N'Toyota Land Cruiser', 7, N'جاهزة', '9383677', 750.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-57443-1797280426873.jpg', N'/uploads/vehicles/vehicle_image-57443-1797283533649.jpg', '2026-12-14T23:25:33.649');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2177,7 +2410,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '57898765')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('57898765', N'Lexus LX', 7, N'جاهزة', '9383677', 750.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-57898765-1797280924066.jpg', N'/uploads/vehicles/vehicle_image-57898765-1797283579928.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('57898765', N'Lexus LX', 7, N'جاهزة', '9383677', 750.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-57898765-1797280924066.jpg', N'/uploads/vehicles/vehicle_image-57898765-1797283579928.jpg', '2026-12-14T23:26:19.928');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2187,7 +2420,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '583772')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('583772', N'Yutong ZK6729', 50, N'جاهزة', '5433225', 450.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-583772-1797286835057.jpg', N'/uploads/vehicles/vehicle_image-583772-1797286835247.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('583772', N'Yutong ZK6729', 50, N'جاهزة', '5433225', 450.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-583772-1797286835057.jpg', N'/uploads/vehicles/vehicle_image-583772-1797286835247.jpg', '2026-12-15T00:20:35.247');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2197,7 +2430,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '58738')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('58738', N'Land Rover Range Rover Sport', 4, N'جاهزة', '847463', 800.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-58738-1797281591016.jpg', N'/uploads/vehicles/vehicle_image-58738-1797281591155.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('58738', N'Land Rover Range Rover Sport', 4, N'جاهزة', '847463', 800.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-58738-1797281591016.jpg', N'/uploads/vehicles/vehicle_image-58738-1797281591155.jpg', '2026-12-14T22:53:11.155');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2207,7 +2440,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '63783')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('63783', N'King Long.', 50, N'جاهزة', '356765', 550.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-63783-1797335322534.jpg', N'/uploads/vehicles/vehicle_image-63783-1797335322975.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('63783', N'King Long.', 50, N'جاهزة', '356765', 550.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-63783-1797335322534.jpg', N'/uploads/vehicles/vehicle_image-63783-1797335322975.jpg', '2026-12-15T13:48:42.975');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2217,7 +2450,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '6543')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('6543', N'King Long', 50, N'جاهزة', '563738', 450.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-6543-1797287667723.jpg', N'/uploads/vehicles/vehicle_image-6543-1797287667852.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('6543', N'King Long', 50, N'جاهزة', '563738', 450.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-6543-1797287667723.jpg', N'/uploads/vehicles/vehicle_image-6543-1797287667852.jpg', '2026-12-15T00:34:27.852');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2227,7 +2460,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '67456783')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('67456783', N'Yutong 2022', 25, N'جاهزة', '356765', 380.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-67456783-1797334187825.jpg', N'/uploads/vehicles/vehicle_image-67456783-1797334187954.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('67456783', N'Yutong 2022', 25, N'جاهزة', '356765', 380.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-67456783-1797334187825.jpg', N'/uploads/vehicles/vehicle_image-67456783-1797334187954.jpg', '2026-12-15T13:29:47.954');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2237,7 +2470,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '67654')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('67654', N'King Long2022', 50, N'جاهزة', '126543', 350.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-67654-insurance_image-1793697476967.jpg', N'/uploads/vehicles/vehicle_image-67654-vehicle_image-1793697476408.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('67654', N'King Long2022', 50, N'جاهزة', '126543', 350.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-67654-insurance_image-1793697476967.jpg', N'/uploads/vehicles/vehicle_image-67654-vehicle_image-1793697476408.jpg', '2026-11-03T11:17:56.408');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2247,7 +2480,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '7642336')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('7642336', N'Yutong', 50, N'جاهزة', '356765', 450.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-7642336-insurance_image-1793697477033.jpg', N'/uploads/vehicles/vehicle_image-7642336-vehicle_image-1793697476509.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('7642336', N'Yutong', 50, N'جاهزة', '356765', 450.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-7642336-insurance_image-1793697477033.jpg', N'/uploads/vehicles/vehicle_image-7642336-vehicle_image-1793697476509.jpg', '2026-11-03T11:17:56.509');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2257,7 +2490,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '7645622')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('7645622', N'Yutong 2010', 50, N'جاهزة', '356765', 450.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-7645622-1797334276163.jpg', N'/uploads/vehicles/vehicle_image-7645622-1797334276281.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('7645622', N'Yutong 2010', 50, N'جاهزة', '356765', 450.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-7645622-1797334276163.jpg', N'/uploads/vehicles/vehicle_image-7645622-1797334276281.jpg', '2026-12-15T13:31:16.281');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2267,7 +2500,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '7654')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('7654', N'King Long', 50, N'جاهزة', '563738', 500.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-7654-1797287706766.jpg', N'/uploads/vehicles/vehicle_image-7654-1797287706919.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('7654', N'King Long', 50, N'جاهزة', '563738', 500.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-7654-1797287706766.jpg', N'/uploads/vehicles/vehicle_image-7654-1797287706919.jpg', '2026-12-15T00:35:06.919');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2277,7 +2510,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '787878')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('787878', N'Travego', 50, N'جاهزة', '356765', 800.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-787878-insurance_image-1793697477098.jpg', N'/uploads/vehicles/vehicle_image-787878-vehicle_image-1793697476606.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('787878', N'Travego', 50, N'جاهزة', '356765', 800.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-787878-insurance_image-1793697477098.jpg', N'/uploads/vehicles/vehicle_image-787878-vehicle_image-1793697476606.jpg', '2026-11-03T11:17:56.606');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2287,7 +2520,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '87637')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('87637', N'Land Rover Range Rover Sport', 4, N'جاهزة', '847463', 750.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-87637-1797281495125.jpg', N'/uploads/vehicles/vehicle_image-87637-1797283301195.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('87637', N'Land Rover Range Rover Sport', 4, N'جاهزة', '847463', 750.00, N'سيارة عادية', N'/uploads/vehicles/insurance_image-87637-1797281495125.jpg', N'/uploads/vehicles/vehicle_image-87637-1797283301195.jpg', '2026-12-14T23:21:41.195');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2297,7 +2530,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '87654')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('87654', N'King Long', 50, N'جاهزة', '563738', 450.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-87654-1797287629426.jpg', N'/uploads/vehicles/vehicle_image-87654-1797287629593.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('87654', N'King Long', 50, N'جاهزة', '563738', 450.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-87654-1797287629426.jpg', N'/uploads/vehicles/vehicle_image-87654-1797287629593.jpg', '2026-12-15T00:33:49.593');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2307,7 +2540,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[vehicles] WHERE [plate_number] = '8765434567')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image]) VALUES ('8765434567', N'Mercedes-Benz Travego', 25, N'جاهزة', '93763', 450.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-8765434567-1793698505748.jpg', N'/uploads/vehicles/vehicle_image-8765434567-1793698505902.jpg');
+  INSERT INTO dbo.[vehicles] ([plate_number], [vehicle_type], [seating_capacity], [vehicle_status], [contract_number], [daily_rate], [category], [insurance_image], [vehicle_image], [created_at]) VALUES ('8765434567', N'Mercedes-Benz Travego', 25, N'جاهزة', '93763', 450.00, N'حافلة سياحية', N'/uploads/vehicles/insurance_image-8765434567-1793698505748.jpg', N'/uploads/vehicles/vehicle_image-8765434567-1793698505902.jpg', '2026-11-03T11:35:05.902');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2328,12 +2561,258 @@ BEGIN CATCH
  END CATCH
 END
 
+-- ---- beach_features (14 rows)
+PRINT N'beach_features';
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_features] WHERE [beach_id] = N'BCH-261220135638-488' AND [feature] = N'مناسب للعائلات')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_features] ([beach_id], [feature]) VALUES (N'BCH-261220135638-488', N'مناسب للعائلات');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_features [BCH-261220135638-488/مناسب للعائلات]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_features] WHERE [beach_id] = N'BCH-261220135638-488' AND [feature] = N'مياه صافية')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_features] ([beach_id], [feature]) VALUES (N'BCH-261220135638-488', N'مياه صافية');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_features [BCH-261220135638-488/مياه صافية]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_features] WHERE [beach_id] = N'BCH-261220140100-500' AND [feature] = N'تخييم')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_features] ([beach_id], [feature]) VALUES (N'BCH-261220140100-500', N'تخييم');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_features [BCH-261220140100-500/تخييم]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_features] WHERE [beach_id] = N'BCH-261220140100-500' AND [feature] = N'مناسب للعائلات')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_features] ([beach_id], [feature]) VALUES (N'BCH-261220140100-500', N'مناسب للعائلات');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_features [BCH-261220140100-500/مناسب للعائلات]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_features] WHERE [beach_id] = N'BCH-261220140100-500' AND [feature] = N'موقف سيارات')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_features] ([beach_id], [feature]) VALUES (N'BCH-261220140100-500', N'موقف سيارات');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_features [BCH-261220140100-500/موقف سيارات]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_features] WHERE [beach_id] = N'BCH-261220140100-500' AND [feature] = N'مياه صافية')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_features] ([beach_id], [feature]) VALUES (N'BCH-261220140100-500', N'مياه صافية');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_features [BCH-261220140100-500/مياه صافية]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_features] WHERE [beach_id] = N'BCH-261220140926-181' AND [feature] = N'دورات مياه')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_features] ([beach_id], [feature]) VALUES (N'BCH-261220140926-181', N'دورات مياه');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_features [BCH-261220140926-181/دورات مياه]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_features] WHERE [beach_id] = N'BCH-261220140926-181' AND [feature] = N'رياضات مائية')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_features] ([beach_id], [feature]) VALUES (N'BCH-261220140926-181', N'رياضات مائية');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_features [BCH-261220140926-181/رياضات مائية]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_features] WHERE [beach_id] = N'BCH-261220140926-181' AND [feature] = N'سباحة آمنة')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_features] ([beach_id], [feature]) VALUES (N'BCH-261220140926-181', N'سباحة آمنة');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_features [BCH-261220140926-181/سباحة آمنة]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_features] WHERE [beach_id] = N'BCH-261220140926-181' AND [feature] = N'مطاعم قريبة')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_features] ([beach_id], [feature]) VALUES (N'BCH-261220140926-181', N'مطاعم قريبة');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_features [BCH-261220140926-181/مطاعم قريبة]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_features] WHERE [beach_id] = N'BCH-261220140926-181' AND [feature] = N'مظلات وكراسي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_features] ([beach_id], [feature]) VALUES (N'BCH-261220140926-181', N'مظلات وكراسي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_features [BCH-261220140926-181/مظلات وكراسي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_features] WHERE [beach_id] = N'BCH-261220140926-181' AND [feature] = N'مناسب للعائلات')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_features] ([beach_id], [feature]) VALUES (N'BCH-261220140926-181', N'مناسب للعائلات');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_features [BCH-261220140926-181/مناسب للعائلات]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_features] WHERE [beach_id] = N'BCH-261220140926-181' AND [feature] = N'موقف سيارات')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_features] ([beach_id], [feature]) VALUES (N'BCH-261220140926-181', N'موقف سيارات');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_features [BCH-261220140926-181/موقف سيارات]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_features] WHERE [beach_id] = N'BCH-261220140926-181' AND [feature] = N'مياه صافية')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_features] ([beach_id], [feature]) VALUES (N'BCH-261220140926-181', N'مياه صافية');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_features [BCH-261220140926-181/مياه صافية]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+
+-- ---- beach_photos (10 rows)
+PRINT N'beach_photos';
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_photos] WHERE [beach_id] = N'BCH-261220135638-488' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_photos] ([beach_id], [photo_order], [photo_url]) VALUES (N'BCH-261220135638-488', 1, N'/uploads/beaches/beach-BCH-261220135638-488-1-1797767799134.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_photos [BCH-261220135638-488/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_photos] WHERE [beach_id] = N'BCH-261220135638-488' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_photos] ([beach_id], [photo_order], [photo_url]) VALUES (N'BCH-261220135638-488', 2, N'/uploads/beaches/beach-BCH-261220135638-488-2-1797767799210.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_photos [BCH-261220135638-488/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_photos] WHERE [beach_id] = N'BCH-261220140100-500' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_photos] ([beach_id], [photo_order], [photo_url]) VALUES (N'BCH-261220140100-500', 1, N'/uploads/beaches/beach-BCH-261220140100-500-1-1797768061110.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_photos [BCH-261220140100-500/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_photos] WHERE [beach_id] = N'BCH-261220140100-500' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_photos] ([beach_id], [photo_order], [photo_url]) VALUES (N'BCH-261220140100-500', 2, N'/uploads/beaches/beach-BCH-261220140100-500-2-1797768061327.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_photos [BCH-261220140100-500/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_photos] WHERE [beach_id] = N'BCH-261220140100-500' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_photos] ([beach_id], [photo_order], [photo_url]) VALUES (N'BCH-261220140100-500', 3, N'/uploads/beaches/beach-BCH-261220140100-500-3-1797768061488.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_photos [BCH-261220140100-500/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_photos] WHERE [beach_id] = N'BCH-261220140926-181' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_photos] ([beach_id], [photo_order], [photo_url]) VALUES (N'BCH-261220140926-181', 1, N'/uploads/beaches/beach-BCH-261220140926-181-1-1797768566291.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_photos [BCH-261220140926-181/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_photos] WHERE [beach_id] = N'BCH-261220140926-181' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_photos] ([beach_id], [photo_order], [photo_url]) VALUES (N'BCH-261220140926-181', 2, N'/uploads/beaches/beach-BCH-261220140926-181-2-1797768566713.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_photos [BCH-261220140926-181/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_photos] WHERE [beach_id] = N'BCH-261220140926-181' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_photos] ([beach_id], [photo_order], [photo_url]) VALUES (N'BCH-261220140926-181', 3, N'/uploads/beaches/beach-BCH-261220140926-181-3-1797768566905.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_photos [BCH-261220140926-181/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_photos] WHERE [beach_id] = N'BCH-261220140926-181' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_photos] ([beach_id], [photo_order], [photo_url]) VALUES (N'BCH-261220140926-181', 4, N'/uploads/beaches/beach-BCH-261220140926-181-4-1797768567803.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_photos [BCH-261220140926-181/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[beach_photos] WHERE [beach_id] = N'BCH-261220140926-181' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[beach_photos] ([beach_id], [photo_order], [photo_url]) VALUES (N'BCH-261220140926-181', 5, N'/uploads/beaches/beach-BCH-261220140926-181-5-1797768568374.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped beach_photos [BCH-261220140926-181/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+
 -- ---- daily_trips (4 rows)
 PRINT N'daily_trips';
 IF NOT EXISTS (SELECT 1 FROM dbo.[daily_trips] WHERE [daily_trip_id] = 'DT-261101000658-1420')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[daily_trips] ([daily_trip_id], [trip_title], [price_per_seat], [is_active], [max_capacity], [guide_license_number], [departure_city], [vehicle_plate], [restaurant_id], [guide_approval_status], [guide_requested_at], [guide_reply_expired]) VALUES ('DT-261101000658-1420', N'رحلة إلى لبدة.. عبق التاريخ وسحر الحضارة.', 100.00, 1, 50, 'TG-8632', N'طرابلس', '232323', NULL, N'وافق المرشد', NULL, 0);
+  INSERT INTO dbo.[daily_trips] ([daily_trip_id], [trip_title], [price_per_seat], [is_active], [max_capacity], [guide_license_number], [departure_city], [vehicle_plate], [restaurant_id], [guide_approval_status], [guide_requested_at], [guide_reply_expired], [created_at]) VALUES ('DT-261101000658-1420', N'رحلة إلى لبدة.. عبق التاريخ وسحر الحضارة.', 100.00, 1, 50, 'TG-8632', N'طرابلس', '232323', NULL, N'وافق المرشد', NULL, 0, '2026-11-01T00:06:58.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2343,7 +2822,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[daily_trips] WHERE [daily_trip_id] = 'DT-261103100914-9000')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[daily_trips] ([daily_trip_id], [trip_title], [price_per_seat], [is_active], [max_capacity], [guide_license_number], [departure_city], [vehicle_plate], [restaurant_id], [guide_approval_status], [guide_requested_at], [guide_reply_expired]) VALUES ('DT-261103100914-9000', N'رحلة صبراتة السياحية – تاريخ وبحر وترفيه', 200.00, 1, 50, 'M-8374', N'طرابلس', '232323', NULL, N'وافق المرشد', NULL, 0);
+  INSERT INTO dbo.[daily_trips] ([daily_trip_id], [trip_title], [price_per_seat], [is_active], [max_capacity], [guide_license_number], [departure_city], [vehicle_plate], [restaurant_id], [guide_approval_status], [guide_requested_at], [guide_reply_expired], [created_at]) VALUES ('DT-261103100914-9000', N'رحلة صبراتة السياحية – تاريخ وبحر وترفيه', 200.00, 1, 50, 'M-8374', N'طرابلس', '232323', NULL, N'وافق المرشد', NULL, 0, '2026-11-03T10:09:14.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2353,7 +2832,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[daily_trips] WHERE [daily_trip_id] = 'DT-261103103217-1717')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[daily_trips] ([daily_trip_id], [trip_title], [price_per_seat], [is_active], [max_capacity], [guide_license_number], [departure_city], [vehicle_plate], [restaurant_id], [guide_approval_status], [guide_requested_at], [guide_reply_expired]) VALUES ('DT-261103103217-1717', N'طرابلس التاريخية – جولة بين التراث والبحر', 300.00, 1, 25, 'E-65352', N'طرابلس', '34343', NULL, N'وافق المرشد', NULL, 0);
+  INSERT INTO dbo.[daily_trips] ([daily_trip_id], [trip_title], [price_per_seat], [is_active], [max_capacity], [guide_license_number], [departure_city], [vehicle_plate], [restaurant_id], [guide_approval_status], [guide_requested_at], [guide_reply_expired], [created_at]) VALUES ('DT-261103103217-1717', N'طرابلس التاريخية – جولة بين التراث والبحر', 300.00, 1, 25, 'E-65352', N'طرابلس', '34343', NULL, N'وافق المرشد', NULL, 0, '2026-11-03T10:32:17.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2363,7 +2842,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[daily_trips] WHERE [daily_trip_id] = 'DT-261109120728-5955')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[daily_trips] ([daily_trip_id], [trip_title], [price_per_seat], [is_active], [max_capacity], [guide_license_number], [departure_city], [vehicle_plate], [restaurant_id], [guide_approval_status], [guide_requested_at], [guide_reply_expired]) VALUES ('DT-261109120728-5955', N'رحلة استكشافية إلى غدامس', 250.00, 1, 25, 'G-98762', N'طرابلس', '34343', NULL, N'وافق المرشد', NULL, 0);
+  INSERT INTO dbo.[daily_trips] ([daily_trip_id], [trip_title], [price_per_seat], [is_active], [max_capacity], [guide_license_number], [departure_city], [vehicle_plate], [restaurant_id], [guide_approval_status], [guide_requested_at], [guide_reply_expired], [created_at]) VALUES ('DT-261109120728-5955', N'رحلة استكشافية إلى غدامس', 250.00, 1, 25, 'G-98762', N'طرابلس', '34343', NULL, N'وافق المرشد', NULL, 0, '2026-11-09T12:07:28.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2376,7 +2855,7 @@ PRINT N'drivers';
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '29874')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('29874', N'كريم عبدالله', '0926353733', '120019373673', '20271202', '93763', '3465224', 'karem@gmail.com', N'نشط', '$2y$12$8hGMGmF9.M3pNnS80L07A.2u5AX7j5A3EWjeGDQcrN9RU20OvvM6a', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('29874', N'كريم عبدالله', '0926353733', '120019373673', '20271202', '93763', '3465224', 'karem@gmail.com', N'نشط', '$2y$12$8hGMGmF9.M3pNnS80L07A.2u5AX7j5A3EWjeGDQcrN9RU20OvvM6a', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2386,7 +2865,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '3746567')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('3746567', N'عمر سالم', '0928746647', '120048762526', '20281231', '847463', '58738', 'omar@gmail.com', N'نشط', '$2y$12$B2oQwJ0SDKl7NNNRxG77/OLu/zh1GnIagJgTYINf83gXREf7CQx/u', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('3746567', N'عمر سالم', '0928746647', '120048762526', '20281231', '847463', '58738', 'omar@gmail.com', N'نشط', '$2y$12$B2oQwJ0SDKl7NNNRxG77/OLu/zh1GnIagJgTYINf83gXREf7CQx/u', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2396,7 +2875,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '456278')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('456278', N'كمال علي', '0915637388', '119897654345', '20281231', '356765', '67456783', 'kkmal@gmail.com', N'نشط', '$2y$12$wKbeqRuuctqYckmfgJuAZ.xey/.ESdV4kAKNy4Pd2gY8tsJ4V8c1C', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('456278', N'كمال علي', '0915637388', '119897654345', '20281231', '356765', '67456783', 'kkmal@gmail.com', N'نشط', '$2y$12$wKbeqRuuctqYckmfgJuAZ.xey/.ESdV4kAKNy4Pd2gY8tsJ4V8c1C', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2406,7 +2885,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '456378')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('456378', N'سامي الصيد', '0934526673', '119948464788', '20291231', '9383677', '567888', 'sami@gmail.com', N'نشط', '$2y$12$.f5WL5fnuUaIu0u61h/8mOLgc.7vCyBD1gSJThp2pXqj6adHX.2SS', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('456378', N'سامي الصيد', '0934526673', '119948464788', '20291231', '9383677', '567888', 'sami@gmail.com', N'نشط', '$2y$12$.f5WL5fnuUaIu0u61h/8mOLgc.7vCyBD1gSJThp2pXqj6adHX.2SS', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2416,7 +2895,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '4763537')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('4763537', N'سامي محمد', '0926474546', '119974356787', '20271231', '563738', '87654', 'sami2@gmail.com', N'نشط', '$2y$12$0hPUq7XHKC6Q7vOZyB9KPeFRAiSUFgfkFDSGtzy0psjX/frKcwkni', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('4763537', N'سامي محمد', '0926474546', '119974356787', '20271231', '563738', '87654', 'sami2@gmail.com', N'نشط', '$2y$12$0hPUq7XHKC6Q7vOZyB9KPeFRAiSUFgfkFDSGtzy0psjX/frKcwkni', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2426,7 +2905,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '5787766')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('5787766', N'جمال أحمد', '0926654466', '120008654323', '20271231', '9383677', '57898765', 'jamal@gmail.com', N'نشط', '$2y$12$8HIr5kBjS6TRp/yu1AFmVeOErtVJ/xPUkDabFuKu1sjpsllgqE.YS', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('5787766', N'جمال أحمد', '0926654466', '120008654323', '20271231', '9383677', '57898765', 'jamal@gmail.com', N'نشط', '$2y$12$8HIr5kBjS6TRp/yu1AFmVeOErtVJ/xPUkDabFuKu1sjpsllgqE.YS', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2436,7 +2915,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '62353')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('62353', N'اسماعيل امحمد', '0927653535', '120054426388', '20290112', '9383677', '56783', 'ismail@gmail.com', N'نشط', '$2y$12$PCsLqkD.CIrBWfTea5DcWuJ0DUzhFkArbfYH09QU1CKOZMJAgYkQW', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('62353', N'اسماعيل امحمد', '0927653535', '120054426388', '20290112', '9383677', '56783', 'ismail@gmail.com', N'نشط', '$2y$12$PCsLqkD.CIrBWfTea5DcWuJ0DUzhFkArbfYH09QU1CKOZMJAgYkQW', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2446,7 +2925,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '625278')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('625278', N'محمد صلاح', '0924568827', '119999826254', '20271231', '5433225', '5328', 'mmoh@gmail.com', N'نشط', '$2y$12$y6/74wq.Mu4b3BOxw7Xb2.V1XIsV7nckCtUk1Po0xW1QLJC6ArnmW', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('625278', N'محمد صلاح', '0924568827', '119999826254', '20271231', '5433225', '5328', 'mmoh@gmail.com', N'نشط', '$2y$12$y6/74wq.Mu4b3BOxw7Xb2.V1XIsV7nckCtUk1Po0xW1QLJC6ArnmW', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2456,7 +2935,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '635378')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('635378', N'معمر الورفلي', '0934527772', '120003765456', '20281231', '5433225', '583772', 'moamer@gmail.com', N'نشط', '$2y$12$vVbvslWzLHucWSx99hFUquqnVjMCo8UDS8FdbUp0ZzDAxXjUiapdq', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('635378', N'معمر الورفلي', '0934527772', '120003765456', '20281231', '5433225', '583772', 'moamer@gmail.com', N'نشط', '$2y$12$vVbvslWzLHucWSx99hFUquqnVjMCo8UDS8FdbUp0ZzDAxXjUiapdq', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2466,7 +2945,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '65367')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('65367', N'طه القمودي', '0935527282', '119998736666', '20271231', '847463', '87637', 'taha@gmail.com', N'نشط', '$2y$12$Zf1S1/neLM7ndRkHioPSQe9WpbZFYUW6RLCc9h1T/hS3AyQlPxKxK', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('65367', N'طه القمودي', '0935527282', '119998736666', '20271231', '847463', '87637', 'taha@gmail.com', N'نشط', '$2y$12$Zf1S1/neLM7ndRkHioPSQe9WpbZFYUW6RLCc9h1T/hS3AyQlPxKxK', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2476,7 +2955,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '656560')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('656560', N'مصطفى احمد', '0917305055', '119893455654', '20291231', '126543', '34343', 'mostufa@gmail.com', N'نشط', '$2y$12$nojHudCXX.389JiDwohTdepbeArQZFa14U/Ccla.STwxyjDK0LY0W', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('656560', N'مصطفى احمد', '0917305055', '119893455654', '20291231', '126543', '34343', 'mostufa@gmail.com', N'نشط', '$2y$12$nojHudCXX.389JiDwohTdepbeArQZFa14U/Ccla.STwxyjDK0LY0W', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2486,7 +2965,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '656565')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('656565', N'علي ميلاد', '0917305044', '120013455654', '20261030', '126543', '67654', 'alimeelad@gmail.com', N'موقوف', '$2y$12$/QjjhehXQXfakLZijDuUpufvRtJWvor1VkP2.voTGjbeeewPB12.O', N'متاح', NULL, '2026-12-16T22:14:28.450');
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('656565', N'علي ميلاد', '0917305044', '120013455654', '20261030', '126543', '67654', 'alimeelad@gmail.com', N'موقوف', '$2y$12$/QjjhehXQXfakLZijDuUpufvRtJWvor1VkP2.voTGjbeeewPB12.O', N'متاح', NULL, '2026-12-16T22:14:28.450', '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2496,7 +2975,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '736378')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('736378', N'محمد صليل', '0947678364', '119973355555', '20281231', '847463', '534235', 'mooh@gmail.com', N'نشط', '$2y$12$N0eykSsdlkvnBZrffnrDeurerRyrRUiagyL7NPZaXPKzXpo6dJ.ce', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('736378', N'محمد صليل', '0947678364', '119973355555', '20281231', '847463', '534235', 'mooh@gmail.com', N'نشط', '$2y$12$N0eykSsdlkvnBZrffnrDeurerRyrRUiagyL7NPZaXPKzXpo6dJ.ce', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2506,7 +2985,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '76557')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('76557', N'عبدالرزاق محمد', '0926455536', '120012344432', '20291231', '9383677', '57443', 'abd@gmail.com', N'نشط', '$2y$12$M.Dg.BJTuyDo4vNecLE/g.cUNAaOisFE00Aj19VtMX/SyTCtWK0s.', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('76557', N'عبدالرزاق محمد', '0926455536', '120012344432', '20291231', '9383677', '57443', 'abd@gmail.com', N'نشط', '$2y$12$M.Dg.BJTuyDo4vNecLE/g.cUNAaOisFE00Aj19VtMX/SyTCtWK0s.', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2516,7 +2995,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '82525')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('82525', N'حمدي بن يوسف', '0916524262', '199253673892', '20281231', '9383677', '56289333', 'hamdy@gmail.com', N'نشط', '$2y$12$7RY4Nv7yvkaGoumrC4NT1.4vLDIsWl928chLKp2aPLi4wpQrpTq7a', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('82525', N'حمدي بن يوسف', '0916524262', '199253673892', '20281231', '9383677', '56289333', 'hamdy@gmail.com', N'نشط', '$2y$12$7RY4Nv7yvkaGoumrC4NT1.4vLDIsWl928chLKp2aPLi4wpQrpTq7a', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2526,7 +3005,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '873537')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('873537', N'معاذ سامي', '0917363677', '120008376364', '20271231', '9383677', '5213', 'moaad@gmail.com', N'نشط', '$2y$12$NfeBQSnYLmHUVQ.QbwQ/2exeHV5oiSzcz/nhOpvLFMnKwXVaJFaUW', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('873537', N'معاذ سامي', '0917363677', '120008376364', '20271231', '9383677', '5213', 'moaad@gmail.com', N'نشط', '$2y$12$NfeBQSnYLmHUVQ.QbwQ/2exeHV5oiSzcz/nhOpvLFMnKwXVaJFaUW', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2536,7 +3015,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '87464243')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('87464243', N'محمد الحاراتي', '0944183341', '120997465243', '20291231', '126543', '2564398', 'mohamed@gmail.com', N'نشط', '$2y$12$7rtflMJF2dIxFshFMZRJ6uuKXX5aORYM.SzFSMppV1XHwPTdxXtlm', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('87464243', N'محمد الحاراتي', '0944183341', '120997465243', '20291231', '126543', '2564398', 'mohamed@gmail.com', N'نشط', '$2y$12$7rtflMJF2dIxFshFMZRJ6uuKXX5aORYM.SzFSMppV1XHwPTdxXtlm', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2546,7 +3025,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '87643456')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('87643456', N'عبدالرحمن عزالدين', '0932554377', '120037654345', '20281206', '93763', '8765434567', 'abdo@gmail.com', N'نشط', '$2y$12$8slq3RREbdPBcaYOevzLceFWG8OfKaNoRdB1uZlRyOHVR9qzQmaiW', N'متاح', N'في الانتظار', NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('87643456', N'عبدالرحمن عزالدين', '0932554377', '120037654345', '20281206', '93763', '8765434567', 'abdo@gmail.com', N'نشط', '$2y$12$8slq3RREbdPBcaYOevzLceFWG8OfKaNoRdB1uZlRyOHVR9qzQmaiW', N'متاح', N'في الانتظار', NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2556,7 +3035,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '8765')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('8765', N'سالم خالد', '0916343673', '119959876545', '20271231', '563738', '7654', 'salem@gmail.com', N'نشط', '$2y$12$RH51XEfMdbZ0/Qcd3jhdpuKuek0d5j4HpFj6zHb2Dj3qUvHEAjvhK', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('8765', N'سالم خالد', '0916343673', '119959876545', '20271231', '563738', '7654', 'salem@gmail.com', N'نشط', '$2y$12$RH51XEfMdbZ0/Qcd3jhdpuKuek0d5j4HpFj6zHb2Dj3qUvHEAjvhK', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2566,7 +3045,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '87654')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('87654', N'كمال الحاراتي', '0915375327', '119997654368', '20280131', '5433225', '573563', 'kamal@gmail.com', N'نشط', '$2y$12$VL5pj4dgJtc261os1rJV9uvNFruAIM3EuBGDkZM1F5HTI3kBlCuEG', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('87654', N'كمال الحاراتي', '0915375327', '119997654368', '20280131', '5433225', '573563', 'kamal@gmail.com', N'نشط', '$2y$12$VL5pj4dgJtc261os1rJV9uvNFruAIM3EuBGDkZM1F5HTI3kBlCuEG', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2576,7 +3055,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '87655')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('87655', N'عبدالكريم محمد', '0926357735', '119928765434', '20281231', '563738', '6543', 'karem2@gmail.com', N'نشط', '$2y$12$UI9QfvXw7ceFgzG7ZAhUfuHet48OyWX8gG6.dQeImutLSWRcDzXlG', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('87655', N'عبدالكريم محمد', '0926357735', '119928765434', '20281231', '563738', '6543', 'karem2@gmail.com', N'نشط', '$2y$12$UI9QfvXw7ceFgzG7ZAhUfuHet48OyWX8gG6.dQeImutLSWRcDzXlG', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2586,7 +3065,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '876566')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('876566', N'انس خالد', '0925678997', '119987654323', '20270312', '356765', '7645622', 'anas@gmail.com', N'نشط', '$2y$12$moJ/Q58sMj.5fHTLvNlbZeuoc7ZJBOldtnk.XBjZFSiqvo1YmsD82', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('876566', N'انس خالد', '0925678997', '119987654323', '20270312', '356765', '7645622', 'anas@gmail.com', N'نشط', '$2y$12$moJ/Q58sMj.5fHTLvNlbZeuoc7ZJBOldtnk.XBjZFSiqvo1YmsD82', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2596,7 +3075,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '876567')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('876567', N'علي الزنتاني', '0917353738', '119998765434', '20271231', '356765', '63783', 'alii@gmail.com', N'نشط', '$2y$12$ZsYSEAWoTrKyndRkhFISGusPXx8yRcktrlTacSjqrwXaDegBpQxXq', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('876567', N'علي الزنتاني', '0917353738', '119998765434', '20271231', '356765', '63783', 'alii@gmail.com', N'نشط', '$2y$12$ZsYSEAWoTrKyndRkhFISGusPXx8yRcktrlTacSjqrwXaDegBpQxXq', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2606,7 +3085,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '876588')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('876588', N'عبدالواحد سالم', '0926478499', '119928465434', '20271231', '356765', '567893', 'abddd@gmail.com', N'نشط', '$2y$12$HSrPQBEGrZFC2QoV7Mi5fu1FfwQx0LzdNw1KysFkbpeWxe57iqeqC', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('876588', N'عبدالواحد سالم', '0926478499', '119928465434', '20271231', '356765', '567893', 'abddd@gmail.com', N'نشط', '$2y$12$HSrPQBEGrZFC2QoV7Mi5fu1FfwQx0LzdNw1KysFkbpeWxe57iqeqC', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2616,7 +3095,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '878787')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('878787', N'صالح الزنتاني', '0917305047', '119905467765', '20261216', '356765', '7642336', 'salahez@gmail.com', N'موقوف', '$2y$12$cxtIq1TLCr3U/kJ2BXcMv.9fI1PJ3U6rU5BPu7BEAY8UpfbokNNmO', N'متاح', NULL, '2026-12-16T22:14:28.547');
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('878787', N'صالح الزنتاني', '0917305047', '119905467765', '20261216', '356765', '7642336', 'salahez@gmail.com', N'موقوف', '$2y$12$cxtIq1TLCr3U/kJ2BXcMv.9fI1PJ3U6rU5BPu7BEAY8UpfbokNNmO', N'متاح', NULL, '2026-12-16T22:14:28.547', '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2626,7 +3105,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '928376352')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('928376352', N'صلاح الورفلي', '0926357756', '165435667480', '20271231', '356765', '787878', 'salah@gmail.com', N'نشط', '$2y$12$dMeH9ifwweCOIyW2RKgsBOXlszGQIk5Adgi/2.RbokOoe2G7RzZoy', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('928376352', N'صلاح الورفلي', '0926357756', '165435667480', '20271231', '356765', '787878', 'salah@gmail.com', N'نشط', '$2y$12$dMeH9ifwweCOIyW2RKgsBOXlszGQIk5Adgi/2.RbokOoe2G7RzZoy', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2636,7 +3115,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '983788')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('983788', N'أحمد الزايدي', '0917363773', '120009374466', '20281231', '847463', '527398', 'ahmed@gmail.com', N'نشط', '$2y$12$a4tmbumLTuLCOAgQc9KAk.eIDfgINFdAxeCznxkSY4xOBfH133F.O', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('983788', N'أحمد الزايدي', '0917363773', '120009374466', '20281231', '847463', '527398', 'ahmed@gmail.com', N'نشط', '$2y$12$a4tmbumLTuLCOAgQc9KAk.eIDfgINFdAxeCznxkSY4xOBfH133F.O', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -2646,7 +3125,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[drivers] WHERE [driver_license_number] = '989564')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at]) VALUES ('989564', N'عماد الدين الشهوبي', '0924567765', '119807655432', '20281231', '126543', '232323', 'emaad@gmail.com', N'نشط', '$2y$12$PN0LAu/OA3kMYs3v17HRBuGes0dy6VS7UsMtQLhcVryW52NuPgam6', N'متاح', NULL, NULL);
+  INSERT INTO dbo.[drivers] ([driver_license_number], [full_name], [phone_number], [national_id_or_passport], [license_date_valid], [contract_number], [assigned_vehicle_plate], [email], [account_status], [password], [operational_status], [current_trip_stage], [licence_suspended_at], [created_at]) VALUES ('989564', N'عماد الدين الشهوبي', '0924567765', '119807655432', '20281231', '126543', '232323', 'emaad@gmail.com', N'نشط', '$2y$12$PN0LAu/OA3kMYs3v17HRBuGes0dy6VS7UsMtQLhcVryW52NuPgam6', N'متاح', NULL, NULL, '2026-10-01T00:00:00.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -5028,8 +5507,128 @@ BEGIN CATCH
  END CATCH
 END
 
--- ---- hotel_amenities (74 rows)
+-- ---- hotel_amenities (140 rows)
 PRINT N'hotel_amenities';
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '098765' AND [amenity] = N'مطعم فاخر')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('098765', N'مطعم فاخر');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [098765/مطعم فاخر]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '098765' AND [amenity] = N'موقف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('098765', N'موقف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [098765/موقف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '098765' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('098765', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [098765/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '34566' AND [amenity] = N'خدمة غرف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('34566', N'خدمة غرف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [34566/خدمة غرف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '34566' AND [amenity] = N'صالة رياضية')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('34566', N'صالة رياضية');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [34566/صالة رياضية]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '34566' AND [amenity] = N'مطعم فاخر')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('34566', N'مطعم فاخر');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [34566/مطعم فاخر]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '34566' AND [amenity] = N'موقف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('34566', N'موقف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [34566/موقف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '34566' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('34566', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [34566/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '34567887' AND [amenity] = N'مسبح')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('34567887', N'مسبح');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [34567887/مسبح]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '34567887' AND [amenity] = N'مطعم فاخر')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('34567887', N'مطعم فاخر');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [34567887/مطعم فاخر]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '34567887' AND [amenity] = N'موقف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('34567887', N'موقف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [34567887/موقف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '34567887' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('34567887', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [34567887/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '356782' AND [amenity] = N'خدمة غرف')
 BEGIN
  BEGIN TRY
@@ -5128,6 +5727,26 @@ BEGIN
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_amenities [4567633/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '5434576' AND [amenity] = N'خدمة غرف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('5434576', N'خدمة غرف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [5434576/خدمة غرف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '5434576' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('5434576', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [5434576/واي فاي]: ' + ERROR_MESSAGE();
  END CATCH
 END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '6432345' AND [amenity] = N'خدمة غرف')
@@ -5260,6 +5879,46 @@ BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_amenities [6542522/واي فاي]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '6543334' AND [amenity] = N'خدمة غرف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('6543334', N'خدمة غرف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [6543334/خدمة غرف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '6543334' AND [amenity] = N'مطعم فاخر')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('6543334', N'مطعم فاخر');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [6543334/مطعم فاخر]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '6543334' AND [amenity] = N'موقف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('6543334', N'موقف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [6543334/موقف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '6543334' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('6543334', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [6543334/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '6653673' AND [amenity] = N'خدمة غرف')
 BEGIN
  BEGIN TRY
@@ -5320,6 +5979,26 @@ BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_amenities [68564523/واي فاي]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '7654322' AND [amenity] = N'مسبح')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('7654322', N'مسبح');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [7654322/مسبح]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '7654322' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('7654322', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [7654322/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '7654434' AND [amenity] = N'خدمة غرف')
 BEGIN
  BEGIN TRY
@@ -5368,6 +6047,46 @@ BEGIN
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_amenities [7654434/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '7655444' AND [amenity] = N'خدمة غرف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('7655444', N'خدمة غرف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [7655444/خدمة غرف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '7655444' AND [amenity] = N'مطعم فاخر')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('7655444', N'مطعم فاخر');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [7655444/مطعم فاخر]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '7655444' AND [amenity] = N'موقف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('7655444', N'موقف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [7655444/موقف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '7655444' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('7655444', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [7655444/واي فاي]: ' + ERROR_MESSAGE();
  END CATCH
 END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '865323' AND [amenity] = N'خدمة غرف')
@@ -5460,6 +6179,56 @@ BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_amenities [8736782/واي فاي]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '8746535' AND [amenity] = N'خدمة غرف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('8746535', N'خدمة غرف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [8746535/خدمة غرف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '8746535' AND [amenity] = N'صالة رياضية')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('8746535', N'صالة رياضية');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [8746535/صالة رياضية]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '8746535' AND [amenity] = N'مطعم فاخر')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('8746535', N'مطعم فاخر');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [8746535/مطعم فاخر]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '8746535' AND [amenity] = N'موقف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('8746535', N'موقف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [8746535/موقف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '8746535' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('8746535', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [8746535/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '876543' AND [amenity] = N'إطلالة بحرية')
 BEGIN
  BEGIN TRY
@@ -5510,6 +6279,296 @@ BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_amenities [876543/مطعم فاخر]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '87654345' AND [amenity] = N'خدمة غرف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('87654345', N'خدمة غرف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [87654345/خدمة غرف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '87654345' AND [amenity] = N'صالة رياضية')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('87654345', N'صالة رياضية');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [87654345/صالة رياضية]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '87654345' AND [amenity] = N'مطعم فاخر')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('87654345', N'مطعم فاخر');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [87654345/مطعم فاخر]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '87654345' AND [amenity] = N'موقف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('87654345', N'موقف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [87654345/موقف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '87654345' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('87654345', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [87654345/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '87654356' AND [amenity] = N'خدمة غرف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('87654356', N'خدمة غرف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [87654356/خدمة غرف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '87654356' AND [amenity] = N'صالة رياضية')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('87654356', N'صالة رياضية');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [87654356/صالة رياضية]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '87654356' AND [amenity] = N'مطعم فاخر')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('87654356', N'مطعم فاخر');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [87654356/مطعم فاخر]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '87654356' AND [amenity] = N'موقف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('87654356', N'موقف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [87654356/موقف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '87654356' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('87654356', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [87654356/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '8765445' AND [amenity] = N'خدمة غرف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('8765445', N'خدمة غرف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [8765445/خدمة غرف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '8765445' AND [amenity] = N'مطعم فاخر')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('8765445', N'مطعم فاخر');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [8765445/مطعم فاخر]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '8765445' AND [amenity] = N'موقف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('8765445', N'موقف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [8765445/موقف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '8765445' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('8765445', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [8765445/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '876545678' AND [amenity] = N'شاطئ خاص')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('876545678', N'شاطئ خاص');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [876545678/شاطئ خاص]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '876545678' AND [amenity] = N'موقف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('876545678', N'موقف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [876545678/موقف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '876545678' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('876545678', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [876545678/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '876546' AND [amenity] = N'إطلالة بحرية')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('876546', N'إطلالة بحرية');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [876546/إطلالة بحرية]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '876546' AND [amenity] = N'خدمة غرف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('876546', N'خدمة غرف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [876546/خدمة غرف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '876546' AND [amenity] = N'مسبح')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('876546', N'مسبح');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [876546/مسبح]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '876546' AND [amenity] = N'مطعم فاخر')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('876546', N'مطعم فاخر');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [876546/مطعم فاخر]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '876546' AND [amenity] = N'موقف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('876546', N'موقف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [876546/موقف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '876546' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('876546', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [876546/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '876547' AND [amenity] = N'خدمة غرف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('876547', N'خدمة غرف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [876547/خدمة غرف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '876547' AND [amenity] = N'مطعم فاخر')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('876547', N'مطعم فاخر');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [876547/مطعم فاخر]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '876547' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('876547', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [876547/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '877665' AND [amenity] = N'شاطئ خاص')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('877665', N'شاطئ خاص');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [877665/شاطئ خاص]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '877665' AND [amenity] = N'مسبح')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('877665', N'مسبح');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [877665/مسبح]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '877665' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('877665', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [877665/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '8786543' AND [amenity] = N'خدمة غرف')
 BEGIN
  BEGIN TRY
@@ -5538,6 +6597,36 @@ BEGIN
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_amenities [8786543/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '8876544' AND [amenity] = N'مسبح')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('8876544', N'مسبح');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [8876544/مسبح]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '8876544' AND [amenity] = N'موقف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('8876544', N'موقف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [8876544/موقف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '8876544' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('8876544', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [8876544/واي فاي]: ' + ERROR_MESSAGE();
  END CATCH
 END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '897654' AND [amenity] = N'إطلالة بحرية')
@@ -5660,6 +6749,56 @@ BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_amenities [98765/واي فاي]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '9876546' AND [amenity] = N'خدمة غرف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('9876546', N'خدمة غرف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [9876546/خدمة غرف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '9876546' AND [amenity] = N'صالة رياضية')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('9876546', N'صالة رياضية');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [9876546/صالة رياضية]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '9876546' AND [amenity] = N'مطعم فاخر')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('9876546', N'مطعم فاخر');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [9876546/مطعم فاخر]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '9876546' AND [amenity] = N'موقف')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('9876546', N'موقف');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [9876546/موقف]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = '9876546' AND [amenity] = N'واي فاي')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_amenities] ([hotel_id], [amenity]) VALUES ('9876546', N'واي فاي');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_amenities [9876546/واي فاي]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_amenities] WHERE [hotel_id] = 'TRI-2312' AND [amenity] = N'خدمة غرف')
 BEGIN
  BEGIN TRY
@@ -5771,8 +6910,158 @@ BEGIN CATCH
  END CATCH
 END
 
--- ---- hotel_photos (90 rows)
+-- ---- hotel_photos (190 rows)
 PRINT N'hotel_photos';
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '098765' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('098765', 1, N'/uploads/hotels/hotel-098765-1-1797676809151.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [098765/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '098765' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('098765', 2, N'/uploads/hotels/hotel-098765-2-1797676809558.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [098765/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '098765' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('098765', 3, N'/uploads/hotels/hotel-098765-3-1797676810014.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [098765/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '098765' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('098765', 4, N'/uploads/hotels/hotel-098765-4-1797676810334.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [098765/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '098765' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('098765', 5, N'/uploads/hotels/hotel-098765-5-1797676810908.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [098765/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '34566' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('34566', 1, N'/uploads/hotels/hotel-34566-1-1797764402834.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [34566/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '34566' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('34566', 2, N'/uploads/hotels/hotel-34566-2-1797764402918.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [34566/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '34566' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('34566', 3, N'/uploads/hotels/hotel-34566-3-1797764402973.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [34566/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '34566' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('34566', 4, N'/uploads/hotels/hotel-34566-4-1797764403056.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [34566/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '34566' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('34566', 5, N'/uploads/hotels/hotel-34566-5-1797764403101.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [34566/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '34567887' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('34567887', 1, N'/uploads/hotels/hotel-34567887-1-1797676162032.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [34567887/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '34567887' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('34567887', 2, N'/uploads/hotels/hotel-34567887-2-1797676162228.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [34567887/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '34567887' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('34567887', 3, N'/uploads/hotels/hotel-34567887-3-1797676162378.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [34567887/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '34567887' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('34567887', 4, N'/uploads/hotels/hotel-34567887-4-1797676162549.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [34567887/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '34567887' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('34567887', 5, N'/uploads/hotels/hotel-34567887-5-1797676162726.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [34567887/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '356782' AND [photo_order] = 1)
 BEGIN
  BEGIN TRY
@@ -5923,6 +7212,56 @@ BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_photos [4567633/5]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '5434576' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('5434576', 1, N'/uploads/hotels/hotel-5434576-1-1797673556511.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [5434576/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '5434576' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('5434576', 2, N'/uploads/hotels/hotel-5434576-2-1797673556766.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [5434576/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '5434576' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('5434576', 3, N'/uploads/hotels/hotel-5434576-3-1797673556963.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [5434576/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '5434576' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('5434576', 4, N'/uploads/hotels/hotel-5434576-4-1797673557136.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [5434576/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '5434576' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('5434576', 5, N'/uploads/hotels/hotel-5434576-5-1797673557292.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [5434576/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '6432345' AND [photo_order] = 1)
 BEGIN
  BEGIN TRY
@@ -6021,6 +7360,56 @@ BEGIN
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_photos [6542522/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '6543334' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('6543334', 1, N'/uploads/hotels/hotel-6543334-1-1797675237534.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [6543334/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '6543334' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('6543334', 2, N'/uploads/hotels/hotel-6543334-2-1797675237824.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [6543334/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '6543334' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('6543334', 3, N'/uploads/hotels/hotel-6543334-3-1797675238130.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [6543334/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '6543334' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('6543334', 4, N'/uploads/hotels/hotel-6543334-4-1797675238420.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [6543334/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '6543334' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('6543334', 5, N'/uploads/hotels/hotel-6543334-5-1797675238713.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [6543334/5]: ' + ERROR_MESSAGE();
  END CATCH
 END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '6653673' AND [photo_order] = 1)
@@ -6173,6 +7562,106 @@ BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_photos [68564523/5]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '7654322' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('7654322', 1, N'/uploads/hotels/hotel-7654322-1-1797678333852.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [7654322/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '7654322' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('7654322', 2, N'/uploads/hotels/hotel-7654322-2-1797678334091.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [7654322/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '7654322' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('7654322', 3, N'/uploads/hotels/hotel-7654322-3-1797678334350.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [7654322/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '7654322' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('7654322', 4, N'/uploads/hotels/hotel-7654322-4-1797678334783.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [7654322/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '7654322' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('7654322', 5, N'/uploads/hotels/hotel-7654322-5-1797678335296.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [7654322/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '76544333' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('76544333', 1, N'/uploads/hotels/hotel-76544333-1-1797680482301.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [76544333/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '76544333' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('76544333', 2, N'/uploads/hotels/hotel-76544333-2-1797680482385.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [76544333/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '76544333' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('76544333', 3, N'/uploads/hotels/hotel-76544333-3-1797680482471.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [76544333/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '76544333' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('76544333', 4, N'/uploads/hotels/hotel-76544333-4-1797680482606.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [76544333/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '76544333' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('76544333', 5, N'/uploads/hotels/hotel-76544333-5-1797680482667.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [76544333/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '7654434' AND [photo_order] = 1)
 BEGIN
  BEGIN TRY
@@ -6221,6 +7710,106 @@ BEGIN
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_photos [7654434/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '7655444' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('7655444', 1, N'/uploads/hotels/hotel-7655444-1-1797680037193.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [7655444/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '7655444' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('7655444', 2, N'/uploads/hotels/hotel-7655444-2-1797680037236.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [7655444/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '7655444' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('7655444', 3, N'/uploads/hotels/hotel-7655444-3-1797680037273.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [7655444/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '7655444' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('7655444', 4, N'/uploads/hotels/hotel-7655444-4-1797680037429.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [7655444/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '7655444' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('7655444', 5, N'/uploads/hotels/hotel-7655444-5-1797680037452.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [7655444/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '77655532' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('77655532', 1, N'/uploads/hotels/hotel-77655532-1-1797681082607.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [77655532/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '77655532' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('77655532', 2, N'/uploads/hotels/hotel-77655532-2-1797681082693.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [77655532/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '77655532' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('77655532', 3, N'/uploads/hotels/hotel-77655532-3-1797681082772.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [77655532/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '77655532' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('77655532', 4, N'/uploads/hotels/hotel-77655532-4-1797681082897.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [77655532/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '77655532' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('77655532', 5, N'/uploads/hotels/hotel-77655532-5-1797681083043.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [77655532/5]: ' + ERROR_MESSAGE();
  END CATCH
 END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '865323' AND [photo_order] = 1)
@@ -6373,6 +7962,56 @@ BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_photos [8738474/5]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8746535' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8746535', 1, N'/uploads/hotels/hotel-8746535-1-1797763604978.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8746535/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8746535' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8746535', 2, N'/uploads/hotels/hotel-8746535-2-1797763605135.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8746535/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8746535' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8746535', 3, N'/uploads/hotels/hotel-8746535-3-1797763605232.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8746535/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8746535' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8746535', 4, N'/uploads/hotels/hotel-8746535-4-1797763605334.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8746535/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8746535' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8746535', 5, N'/uploads/hotels/hotel-8746535-5-1797763605406.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8746535/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876543' AND [photo_order] = 1)
 BEGIN
  BEGIN TRY
@@ -6423,6 +8062,356 @@ BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_photos [876543/5]: ' + ERROR_MESSAGE();
  END CATCH
 END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '87654345' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('87654345', 1, N'/uploads/hotels/hotel-87654345-1-1797765309359.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [87654345/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '87654345' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('87654345', 2, N'/uploads/hotels/hotel-87654345-2-1797765309450.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [87654345/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '87654345' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('87654345', 3, N'/uploads/hotels/hotel-87654345-3-1797765309529.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [87654345/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '87654345' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('87654345', 4, N'/uploads/hotels/hotel-87654345-4-1797765309606.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [87654345/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '87654345' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('87654345', 5, N'/uploads/hotels/hotel-87654345-5-1797765309696.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [87654345/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '87654356' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('87654356', 1, N'/uploads/hotels/hotel-87654356-1-1797764891006.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [87654356/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '87654356' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('87654356', 2, N'/uploads/hotels/hotel-87654356-2-1797764891071.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [87654356/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '87654356' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('87654356', 3, N'/uploads/hotels/hotel-87654356-3-1797764891124.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [87654356/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '87654356' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('87654356', 4, N'/uploads/hotels/hotel-87654356-4-1797764891170.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [87654356/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '87654356' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('87654356', 5, N'/uploads/hotels/hotel-87654356-5-1797764891241.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [87654356/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8765445' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8765445', 1, N'/uploads/hotels/hotel-8765445-1-1797675642139.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8765445/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8765445' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8765445', 2, N'/uploads/hotels/hotel-8765445-2-1797675642452.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8765445/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8765445' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8765445', 3, N'/uploads/hotels/hotel-8765445-3-1797675642939.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8765445/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8765445' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8765445', 4, N'/uploads/hotels/hotel-8765445-4-1797675643203.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8765445/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8765445' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8765445', 5, N'/uploads/hotels/hotel-8765445-5-1797675643594.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8765445/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876545678' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876545678', 1, N'/uploads/hotels/hotel-876545678-1-1797677353406.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876545678/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876545678' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876545678', 2, N'/uploads/hotels/hotel-876545678-2-1797677353488.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876545678/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876545678' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876545678', 3, N'/uploads/hotels/hotel-876545678-3-1797677353705.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876545678/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876545678' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876545678', 4, N'/uploads/hotels/hotel-876545678-4-1797677354048.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876545678/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876545678' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876545678', 5, N'/uploads/hotels/hotel-876545678-5-1797677354344.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876545678/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876546' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876546', 1, N'/uploads/hotels/hotel-876546-1-1797765936686.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876546/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876546' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876546', 2, N'/uploads/hotels/hotel-876546-2-1797765936760.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876546/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876546' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876546', 3, N'/uploads/hotels/hotel-876546-3-1797765936828.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876546/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876546' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876546', 4, N'/uploads/hotels/hotel-876546-4-1797765936900.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876546/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876546' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876546', 5, N'/uploads/hotels/hotel-876546-5-1797765936974.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876546/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876547' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876547', 1, N'/uploads/hotels/hotel-876547-1-1797676494554.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876547/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876547' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876547', 2, N'/uploads/hotels/hotel-876547-2-1797676494729.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876547/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876547' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876547', 3, N'/uploads/hotels/hotel-876547-3-1797676494886.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876547/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876547' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876547', 4, N'/uploads/hotels/hotel-876547-4-1797676495038.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876547/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '876547' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('876547', 5, N'/uploads/hotels/hotel-876547-5-1797676495196.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [876547/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '877665' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('877665', 1, N'/uploads/hotels/hotel-877665-1-1797682543028.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [877665/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '877665' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('877665', 2, N'/uploads/hotels/hotel-877665-2-1797682543068.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [877665/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '877665' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('877665', 3, N'/uploads/hotels/hotel-877665-3-1797682543107.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [877665/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '877665' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('877665', 4, N'/uploads/hotels/hotel-877665-4-1797682543448.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [877665/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '877665' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('877665', 5, N'/uploads/hotels/hotel-877665-5-1797682543587.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [877665/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8786543' AND [photo_order] = 1)
 BEGIN
  BEGIN TRY
@@ -6471,6 +8460,106 @@ BEGIN
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_photos [8786543/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8876544' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8876544', 1, N'/uploads/hotels/hotel-8876544-1-1797681932418.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8876544/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8876544' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8876544', 2, N'/uploads/hotels/hotel-8876544-2-1797681932603.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8876544/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8876544' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8876544', 3, N'/uploads/hotels/hotel-8876544-3-1797681932788.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8876544/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8876544' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8876544', 4, N'/uploads/hotels/hotel-8876544-4-1797681932874.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8876544/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8876544' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8876544', 5, N'/uploads/hotels/hotel-8876544-5-1797681933077.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8876544/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8877665' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8877665', 1, N'/uploads/hotels/hotel-8877665-1-1797681503616.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8877665/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8877665' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8877665', 2, N'/uploads/hotels/hotel-8877665-2-1797681503689.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8877665/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8877665' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8877665', 3, N'/uploads/hotels/hotel-8877665-3-1797681503726.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8877665/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8877665' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8877665', 4, N'/uploads/hotels/hotel-8877665-4-1797681503805.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8877665/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '8877665' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('8877665', 5, N'/uploads/hotels/hotel-8877665-5-1797681503896.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [8877665/5]: ' + ERROR_MESSAGE();
  END CATCH
 END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '897654' AND [photo_order] = 1)
@@ -6571,6 +8660,56 @@ BEGIN
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped hotel_photos [98765/5]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '9876546' AND [photo_order] = 1)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('9876546', 1, N'/uploads/hotels/hotel-9876546-1-1797765550798.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [9876546/1]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '9876546' AND [photo_order] = 2)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('9876546', 2, N'/uploads/hotels/hotel-9876546-2-1797765550871.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [9876546/2]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '9876546' AND [photo_order] = 3)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('9876546', 3, N'/uploads/hotels/hotel-9876546-3-1797765550947.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [9876546/3]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '9876546' AND [photo_order] = 4)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('9876546', 4, N'/uploads/hotels/hotel-9876546-4-1797765551022.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [9876546/4]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = '9876546' AND [photo_order] = 5)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[hotel_photos] ([hotel_id], [photo_order], [photo_url]) VALUES ('9876546', 5, N'/uploads/hotels/hotel-9876546-5-1797765551116.jpg');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped hotel_photos [9876546/5]: ' + ERROR_MESSAGE();
  END CATCH
 END
 IF NOT EXISTS (SELECT 1 FROM dbo.[hotel_photos] WHERE [hotel_id] = 'TRI-2312' AND [photo_order] = 1)
@@ -7435,7 +9574,7 @@ PRINT N'multi_day_trips';
 IF NOT EXISTS (SELECT 1 FROM dbo.[multi_day_trips] WHERE [weekly_trip_id] = 'WT-261103115802-7835')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[multi_day_trips] ([weekly_trip_id], [trip_title], [start_date], [end_date], [max_capacity], [seat_per_price], [guide_license_number], [is_active], [departure_city], [vehicle_plate], [guide_approval_status], [guide_requested_at], [guide_reply_expired]) VALUES ('WT-261103115802-7835', N'اكتشف الجبل الأخضر – رحلة بين آثار قورينا وسحر الطبيعة', '20270112', '20270116', 25, 1680.00, 'A-7215', 1, N'بنغازي', '8765434567', N'وافق المرشد', NULL, 0);
+  INSERT INTO dbo.[multi_day_trips] ([weekly_trip_id], [trip_title], [start_date], [end_date], [max_capacity], [seat_per_price], [guide_license_number], [is_active], [departure_city], [vehicle_plate], [guide_approval_status], [guide_requested_at], [guide_reply_expired], [created_at]) VALUES ('WT-261103115802-7835', N'اكتشف الجبل الأخضر – رحلة بين آثار قورينا وسحر الطبيعة', '20270112', '20270116', 25, 1680.00, 'A-7215', 1, N'بنغازي', '8765434567', N'وافق المرشد', NULL, 0, '2026-11-03T11:58:02.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -7443,7 +9582,7 @@ BEGIN CATCH
  END CATCH
 END
 
--- ---- notifications (225 rows)
+-- ---- notifications (204 rows)
 PRINT N'notifications';
 IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1793260327310-406')
 BEGIN
@@ -7483,86 +9622,6 @@ BEGIN
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped notifications [notif-1793261619996-721]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1793265519302-967')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1793265519302-967', N'chat', N'💬 رسالة جديدة في الشات بوت', N'أرسل شركة المدى لنقل الركاب (شركة نقل سياحي): "السلم عليكم"', N'admin', N'/dashboard/admin', 1, '2026-10-29T11:18:39.303', N'chat-1793265516951', NULL, NULL, NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1793265519302-967]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1793265550344-945')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1793265550344-945', N'chat', N'💬 رسالة جديدة في الشات بوت', N'أرسل شركة المدى لنقل الركاب (شركة نقل سياحي): "اريد ان اتواصل معكم لتجديد العقد قبل انتهائه المده"', N'admin', N'/dashboard/admin', 1, '2026-10-29T11:19:10.343', N'chat-1793265547812', NULL, NULL, NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1793265550344-945]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1793265599578-307')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1793265599578-307', N'chat', N'💬 رد جديد من إدارة منصة دلّني', N'رد المشرف الإداري: "وعليم السلام"', N'company', N'/dashboard/transport?tab=support', 0, '2026-10-29T11:19:59.580', NULL, NULL, NULL, NULL, '126543', NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1793265599578-307]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1793265628521-731')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1793265628521-731', N'chat', N'💬 رد جديد من إدارة منصة دلّني', N'رد المشرف الإداري: "قم بزيارة ارقرب فرع للمنصة واحضر وياريت يحضر الرئي..."', N'company', N'/dashboard/transport?tab=support', 0, '2026-10-29T11:20:28.523', NULL, NULL, NULL, NULL, '126543', NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1793265628521-731]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1793269780717-802')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1793269780717-802', N'chat', N'💬 رسالة جديدة في الشات بوت', N'أرسل محمد الحاراتي (سائق معتمد): "السلام عليكم عندي استفسار منك"', N'admin', N'/dashboard/admin', 1, '2026-10-29T12:29:40.717', N'chat-1793269780258', NULL, NULL, NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1793269780717-802]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1793269782590-993')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1793269782590-993', N'chat', N'💬 رسالة جديدة في الشات بوت', N'أرسل محمد الحاراتي (سائق معتمد): "💳 استفسار بخصوص الدفع أو المستحقات"', N'admin', N'/dashboard/admin', 1, '2026-10-29T12:29:42.590', N'chat-1793269782204', NULL, NULL, NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1793269782590-993]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1793270341126-943')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1793270341126-943', N'chat', N'💬 رد جديد من إدارة منصة دلّني', N'رد المشرف الإداري: "وعليكم السلام"', N'driver', N'/dashboard/driver?tab=support', 1, '2026-10-29T12:39:01.127', NULL, NULL, NULL, '87464243', NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1793270341126-943]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1793270345009-232')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1793270345009-232', N'chat', N'💬 رد جديد من إدارة منصة دلّني', N'رد المشرف الإداري: "تفضل"', N'driver', N'/dashboard/driver?tab=support', 0, '2026-10-29T12:39:05.010', NULL, NULL, NULL, '87464243', NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1793270345009-232]: ' + ERROR_MESSAGE();
  END CATCH
 END
 IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1793308305734-456')
@@ -8666,126 +10725,6 @@ BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped notifications [notif-1796673300040-4094]: ' + ERROR_MESSAGE();
  END CATCH
 END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1796810525995-8923')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1796810525995-8923', N'chat', N'💬 رسالة دعم جديدة من مروان طابله', N'السلام عليكم', N'admin', N'/dashboard/admin?tab=inquiries_chat', 1, '2026-12-09T12:02:05.997', N'support-msg-1', NULL, NULL, NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1796810525995-8923]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1796810665597-9993')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1796810665597-9993', N'chat', N'💬 رسالة دعم جديدة من مروان طابله', N'💳 استفسار بخصوص الدفع أو المستحقات', N'admin', N'/dashboard/admin?tab=inquiries_chat', 1, '2026-12-09T12:04:25.597', N'support-msg-2', NULL, NULL, NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1796810665597-9993]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1796810685249-8736')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1796810685249-8736', N'chat', N'💬 رد جديد من إدارة منصة دلّني', N'رد المشرف الإداري: "أهلاً وسهلاً! كيف يمكنني مساعدتك؟"', N'guide', N'/dashboard/guide?tab=support', 1, '2026-12-09T12:04:45.253', NULL, NULL, 'M-8374', NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1796810685249-8736]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1796810759731-9084')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1796810759731-9084', N'chat', N'💬 رد جديد من إدارة منصة دلّني', N'رد المشرف الإداري: "أهلاً وسهلاً! كيف يمكنني مساعدتك؟"', N'guide', N'/dashboard/guide?tab=support', 1, '2026-12-09T12:05:59.733', NULL, NULL, 'M-8374', NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1796810759731-9084]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1796810829243-5861')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1796810829243-5861', N'chat', N'💬 رسالة دعم جديدة من على صلاح', N'🚨 مشكلة عاجلة بحاجة لمساعدة الإدارة', N'admin', N'/dashboard/admin?tab=inquiries_chat', 1, '2026-12-09T12:07:09.243', N'support-msg-3', NULL, NULL, NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1796810829243-5861]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1796810852090-1891')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1796810852090-1891', N'chat', N'💬 رد جديد من إدارة منصة دلّني', N'رد المشرف الإداري: "أهلاً وسهلاً! كيف يمكنني مساعدتك؟"', N'tourist', N'/dashboard/tourist?tab=support', 1, '2026-12-09T12:07:32.097', NULL, 'A855Q76', NULL, NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1796810852090-1891]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1797072432061-4742')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1797072432061-4742', N'chat', N'رد جديد من إدارة دلّني', N'تمت مراجعة طلبك بنجاح ✅', N'guide', N'/dashboard/guide?tab=support', 1, '2026-12-17T00:33:47.473', N'support-out-7451f59261bb4411-4', NULL, 'M-8374', NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1797072432061-4742]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1797072485350-6431')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1797072485350-6431', N'chat', N'رد جديد من إدارة دلّني', N'سيتواصل معك أحد المشرفين قريباً', N'tourist', N'/dashboard/tourist?tab=support', 1, '2026-12-14T11:37:30.750', N'support-out-bd2681b8228ab154-5', 'A855Q76', NULL, NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1797072485350-6431]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1797072521046-5339')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1797072521046-5339', N'chat', N'رسالة دعم جديدة من على صلاح', N'مشكلة عاجلة بحاجة لمساعدة الإدارة', N'admin', N'/dashboard/admin?tab=inquiries_chat&chat=tourist-A855Q76', 1, '2026-12-14T11:37:45.023', N'support-in-bd2681b8228ab154-6', NULL, NULL, NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1797072521046-5339]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1797072835469-7023')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1797072835469-7023', N'chat', N'رسالة دعم جديدة من مروان طابله', N'اقتراح لتحسين خدمات المنصة', N'admin', N'/dashboard/admin?tab=inquiries_chat&chat=guide-M-8374', 1, '2026-12-17T00:33:38.240', N'support-in-7451f59261bb4411-7', NULL, NULL, NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1797072835469-7023]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1797237674789-3955')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1797237674789-3955', N'chat', N'رسالة دعم جديدة من زائر', N'مشكلة عاجلة بحاجة لمساعدة الإدارة', N'admin', N'/dashboard/admin?tab=inquiries_chat&chat=visitor-1797237671934-ziq058dq', 1, '2026-12-14T10:41:14.790', N'support-in-7c9fbef016735827-13', NULL, NULL, NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1797237674789-3955]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1797241147086-2545')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1797241147086-2545', N'chat', N'رسالة دعم جديدة من على شادي', N'مشكلة عاجلة بحاجة لمساعدة الإدارة', N'admin', N'/dashboard/admin?tab=inquiries_chat&chat=tourist-1200376772628', 1, '2026-12-14T11:39:07.087', N'support-in-0277c9cc6ec1c84c-17', NULL, NULL, NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1797241147086-2545]: ' + ERROR_MESSAGE();
- END CATCH
-END
 IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1797241848911-7261')
 BEGIN
  BEGIN TRY
@@ -8894,26 +10833,6 @@ BEGIN
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped notifications [notif-1797280924322-8776]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1797280984448-1409')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1797280984448-1409', N'chat', N'رسالة دعم جديدة من شركة الصفوة لتاجير السيارات', N'مشكلة عاجلة بحاجة لمساعدة الإدارة', N'admin', N'/dashboard/admin?tab=inquiries_chat&chat=transport-847463', 1, '2026-12-14T22:43:04.447', N'support-in-f8e94477e020ea0d-18', NULL, NULL, NULL, NULL, NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1797280984448-1409]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1797281022369-3131')
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1797281022369-3131', N'chat', N'رد جديد من إدارة دلّني', N'أهلاً وسهلاً! كيف يمكنني مساعدتك؟', N'company', N'/dashboard/transport?tab=support', 1, '2026-12-14T22:43:42.370', N'support-out-f8e94477e020ea0d-19', NULL, NULL, NULL, '847463', NULL);
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped notifications [notif-1797281022369-3131]: ' + ERROR_MESSAGE();
  END CATCH
 END
 IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1797281453282-1371')
@@ -9689,11 +11608,21 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1797548246843-8783')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1797548246843-8783', N'contract', N'تم تقييد حساب المرشد (فادي عمر)', N'قُيِّد حساب المرشد (فادي عمر) برقم (W-82778) تلقائياً، لأن ترخيص الإرشاد ينتهي بتاريخ 2027-01-01. يعود الحساب بعد تجديد الترخيص.', N'admin', N'/dashboard/admin?tab=guides&focus=W-82778', 0, '2026-12-18T00:57:26.843', N'licence-restricted-guide-W-82778-2027-01-01-admin', NULL, NULL, NULL, NULL, NULL);
+  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1797548246843-8783', N'contract', N'تم تقييد حساب المرشد (فادي عمر)', N'قُيِّد حساب المرشد (فادي عمر) برقم (W-82778) تلقائياً، لأن ترخيص الإرشاد ينتهي بتاريخ 2027-01-01. يعود الحساب بعد تجديد الترخيص.', N'admin', N'/dashboard/admin?tab=guides&focus=W-82778', 1, '2026-12-18T00:57:26.843', N'licence-restricted-guide-W-82778-2027-01-01-admin', NULL, NULL, NULL, NULL, NULL);
   SET @added += 1;
 END TRY
 BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped notifications [notif-1797548246843-8783]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[notifications] WHERE [id] = 'notif-1797672904827-9139')
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[notifications] ([id], [type], [title], [body], [recipient_role], [link], [is_read], [created_at], [dedupe_key], [tourist_id], [guide_license_number], [driver_license_number], [company_contract_number], [organizer_id]) VALUES ('notif-1797672904827-9139', N'system', N'تنظيف البيانات اليومي', N'حُذف: 3 رمز دخول منتهٍ.', N'admin', N'/dashboard/admin', 1, '2026-12-19T11:35:04.827', N'data-retention-20261219113504', NULL, NULL, NULL, NULL, NULL);
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped notifications [notif-1797672904827-9139]: ' + ERROR_MESSAGE();
  END CATCH
 END
 
@@ -9702,7 +11631,7 @@ PRINT N'offers_daily_trips';
 IF NOT EXISTS (SELECT 1 FROM dbo.[offers_daily_trips] WHERE [offer_daily_id] = 'DO-261103131916-9957')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[offers_daily_trips] ([offer_daily_id], [daily_trip_id], [offer_title], [description], [percent_discount], [offer_image_url], [start_date], [end_date], [badge]) VALUES ('DO-261103131916-9957', 'DT-261103100914-9000', N'عرض خاص: رحلة صبراتة السياحية – تاريخ وبحر وترفيه', N'خصم حصري ومميز على رحلة رحلة صبراتة السياحية – تاريخ وبحر وترفيه المنشأة ضمن برنامج دلّني للسياحة اليومية.', 20.00, '/uploads/trips/DO-261103131916-9957-offer-1793704756782.jpg', '20261103', '20261108', N'خصم 20%');
+  INSERT INTO dbo.[offers_daily_trips] ([offer_daily_id], [daily_trip_id], [offer_title], [description], [percent_discount], [offer_image_url], [start_date], [end_date], [badge], [created_at]) VALUES ('DO-261103131916-9957', 'DT-261103100914-9000', N'عرض خاص: رحلة صبراتة السياحية – تاريخ وبحر وترفيه', N'خصم حصري ومميز على رحلة رحلة صبراتة السياحية – تاريخ وبحر وترفيه المنشأة ضمن برنامج دلّني للسياحة اليومية.', 20.00, '/uploads/trips/DO-261103131916-9957-offer-1793704756782.jpg', '20261103', '20261108', N'خصم 20%', '2026-11-03T13:19:16.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -9715,7 +11644,7 @@ PRINT N'offers_multi_day_trips';
 IF NOT EXISTS (SELECT 1 FROM dbo.[offers_multi_day_trips] WHERE [offer_weekly_id] = 'WO-261107132602-7899')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[offers_multi_day_trips] ([offer_weekly_id], [weekly_trip_id], [offer_title], [description], [discount_percentage], [offer_image_url], [start_date], [end_date], [badge]) VALUES ('WO-261107132602-7899', 'WT-261103115802-7835', N'عرض الأسبوع: اكتشف الجبل الأخضر – رحلة بين آثار قورينا وسحر الطبيعة', N'خصم مميز وحصري على رحلة اكتشف الجبل الأخضر – رحلة بين آثار قورينا وسحر الطبيعة المنشأة في دلّني شاملة المبيت والجولات.', 30.00, '/assets/dest-cyrene-apollo.jpg', '20261107', '20270131', N'خصم 30%');
+  INSERT INTO dbo.[offers_multi_day_trips] ([offer_weekly_id], [weekly_trip_id], [offer_title], [description], [discount_percentage], [offer_image_url], [start_date], [end_date], [badge], [created_at]) VALUES ('WO-261107132602-7899', 'WT-261103115802-7835', N'عرض الأسبوع: اكتشف الجبل الأخضر – رحلة بين آثار قورينا وسحر الطبيعة', N'خصم مميز وحصري على رحلة اكتشف الجبل الأخضر – رحلة بين آثار قورينا وسحر الطبيعة المنشأة في دلّني شاملة المبيت والجولات.', 30.00, '/assets/dest-cyrene-apollo.jpg', '20261107', '20270131', N'خصم 30%', '2026-11-07T13:26:02.000');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -9723,29 +11652,9 @@ BEGIN CATCH
  END CATCH
 END
 
--- ---- personal_access_tokens (26 rows)
+-- ---- personal_access_tokens (25 rows)
 PRINT N'personal_access_tokens';
 SET IDENTITY_INSERT dbo.[personal_access_tokens] ON;
-IF NOT EXISTS (SELECT 1 FROM dbo.[personal_access_tokens] WHERE [id] = 155)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[personal_access_tokens] ([id], [tokenable_type], [tokenable_id], [name], [token], [abilities], [last_used_at], [expires_at], [created_at], [updated_at]) VALUES (155, N'App\Models\Tourist', N'AD4435TY', N'tourist-token', N'61164c9708adacfd7302f6d2716d9d5abf0edf3943fea90f3d2ea6d422735749', N'["role:tourist"]', '2026-11-18T12:13:05.133', '2026-12-18T10:09:54.903', '2026-11-18T10:09:54.913', '2026-11-18T12:13:05.133');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped personal_access_tokens [155]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[personal_access_tokens] WHERE [id] = 157)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[personal_access_tokens] ([id], [tokenable_type], [tokenable_id], [name], [token], [abilities], [last_used_at], [expires_at], [created_at], [updated_at]) VALUES (157, N'App\Models\TourGuide', N'E-65352', N'guide-token', N'd483d8d491b6b495c3672a30865360b036511ffa17bdfd0d4f94a654e53a6103', N'["role:guide"]', '2026-11-18T17:20:51.703', '2026-12-18T17:20:44.777', '2026-11-18T17:20:44.787', '2026-11-18T17:20:51.703');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped personal_access_tokens [157]: ' + ERROR_MESSAGE();
- END CATCH
-END
 IF NOT EXISTS (SELECT 1 FROM dbo.[personal_access_tokens] WHERE [id] = 166)
 BEGIN
  BEGIN TRY
@@ -9976,14 +11885,24 @@ BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped personal_access_tokens [259]: ' + ERROR_MESSAGE();
  END CATCH
 END
-IF NOT EXISTS (SELECT 1 FROM dbo.[personal_access_tokens] WHERE [id] = 260)
+IF NOT EXISTS (SELECT 1 FROM dbo.[personal_access_tokens] WHERE [id] = 261)
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[personal_access_tokens] ([id], [tokenable_type], [tokenable_id], [name], [token], [abilities], [last_used_at], [expires_at], [created_at], [updated_at]) VALUES (260, N'App\Models\User', N'1', N'admin-token', N'48db63cc7ac50102b471f15d22d82176413ac4292a9123a75a718b9f03a86771', N'["role:admin"]', '2026-12-18T01:01:19.457', '2027-01-16T23:13:43.230', '2026-12-17T23:13:43.250', '2026-12-18T01:01:19.457');
+  INSERT INTO dbo.[personal_access_tokens] ([id], [tokenable_type], [tokenable_id], [name], [token], [abilities], [last_used_at], [expires_at], [created_at], [updated_at]) VALUES (261, N'App\Models\User', N'1', N'admin-token', N'f68c2b297184746479075ae3410547e62984859c25f9f04eea4e374865ad906d', N'["role:admin"]', '2026-12-19T14:18:46.073', '2027-01-17T20:49:46.990', '2026-12-18T20:49:47.080', '2026-12-19T14:18:46.073');
   SET @added += 1;
 END TRY
 BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped personal_access_tokens [260]: ' + ERROR_MESSAGE();
+  SET @skipped += 1; PRINT N'  skipped personal_access_tokens [261]: ' + ERROR_MESSAGE();
+ END CATCH
+END
+IF NOT EXISTS (SELECT 1 FROM dbo.[personal_access_tokens] WHERE [id] = 264)
+BEGIN
+ BEGIN TRY
+  INSERT INTO dbo.[personal_access_tokens] ([id], [tokenable_type], [tokenable_id], [name], [token], [abilities], [last_used_at], [expires_at], [created_at], [updated_at]) VALUES (264, N'App\Models\User', N'1', N'admin-token', N'ec287633a6fe56f92262332b3b18a924e38607cac441efbaf46f42ca78f82846', N'["role:admin"]', '2026-12-21T20:45:17.937', '2027-01-18T11:59:02.247', '2026-12-19T11:59:02.250', '2026-12-21T20:45:17.937');
+  SET @added += 1;
+END TRY
+BEGIN CATCH
+  SET @skipped += 1; PRINT N'  skipped personal_access_tokens [264]: ' + ERROR_MESSAGE();
  END CATCH
 END
 SET IDENTITY_INSERT dbo.[personal_access_tokens] OFF;
@@ -10508,231 +12427,6 @@ BEGIN CATCH
   SET @skipped += 1; PRINT N'  skipped support_conversations [transport-847463]: ' + ERROR_MESSAGE();
  END CATCH
 END
-
--- ---- support_messages (22 rows)
-PRINT N'support_messages';
-SET IDENTITY_INSERT dbo.[support_messages] ON;
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 1)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (1, N'guide-M-8374', 0, NULL, N'السلام عليكم', 1, '2026-12-09T12:02:05.827');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [1]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 2)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (2, N'guide-M-8374', 0, NULL, N'💳 استفسار بخصوص الدفع أو المستحقات', 1, '2026-12-09T12:04:25.587');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [2]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 3)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (3, N'tourist-A855Q76', 0, NULL, N'🚨 مشكلة عاجلة بحاجة لمساعدة الإدارة', 1, '2026-12-09T12:07:09.233');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [3]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 4)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (4, N'guide-M-8374', 1, 1, N'أهلاً وسهلاً! كيف يمكنني مساعدتك؟', 1, '2026-12-12T12:47:12.033');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [4]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 5)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (5, N'tourist-A855Q76', 1, 1, N'أهلاً وسهلاً! كيف يمكنني مساعدتك؟', 1, '2026-12-12T12:48:05.337');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [5]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 6)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (6, N'tourist-A855Q76', 0, NULL, N'💳 استفسار بخصوص الدفع أو المستحقات', 1, '2026-12-12T12:48:40.993');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [6]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 7)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (7, N'guide-M-8374', 0, NULL, N'🚨 مشكلة عاجلة بحاجة لمساعدة الإدارة', 1, '2026-12-12T12:53:55.437');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [7]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 8)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (8, N'guide-M-8374', 1, 1, N'يمكنك الحجز من صفحة الرحلات', 1, '2026-12-12T12:54:28.077');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [8]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 9)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (9, N'tourist-A855Q76', 0, NULL, N'🚨 مشكلة عاجلة بحاجة لمساعدة الإدارة', 1, '2026-12-12T14:10:34.780');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [9]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 10)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (10, N'tourist-A855Q76', 1, 1, N'سيتواصل معك أحد المشرفين قريباً', 1, '2026-12-12T14:11:12.193');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [10]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 11)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (11, N'tourist-A855Q76', 0, NULL, N'💳 استفسار بخصوص الدفع أو المستحقات', 1, '2026-12-12T14:40:32.437');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [11]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 12)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (12, N'tourist-A855Q76', 0, NULL, N'💳 استفسار بخصوص الدفع أو المستحقات', 1, '2026-12-12T14:40:45.380');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [12]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 14)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (14, N'tourist-A855Q76', 0, NULL, N'مشكلة عاجلة بحاجة لمساعدة الإدارة', 1, '2026-12-14T11:36:29.017');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [14]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 15)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (15, N'tourist-A855Q76', 1, 1, N'سيتواصل معك أحد المشرفين قريباً', 1, '2026-12-14T11:37:30.727');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [15]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 16)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (16, N'tourist-A855Q76', 0, NULL, N'مشكلة عاجلة بحاجة لمساعدة الإدارة', 1, '2026-12-14T11:37:45.013');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [16]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 17)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (17, N'tourist-1200376772628', 0, NULL, N'مشكلة عاجلة بحاجة لمساعدة الإدارة', 1, '2026-12-14T11:39:07.067');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [17]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 18)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (18, N'transport-847463', 0, NULL, N'مشكلة عاجلة بحاجة لمساعدة الإدارة', 1, '2026-12-14T22:43:04.430');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [18]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 19)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (19, N'transport-847463', 1, 1, N'أهلاً وسهلاً! كيف يمكنني مساعدتك؟', 1, '2026-12-14T22:43:42.347');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [19]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 20)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (20, N'guide-M-8374', 0, NULL, N'استفسار بخصوص الدفع أو المستحقات', 1, '2026-12-17T00:33:16.703');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [20]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 21)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (21, N'guide-M-8374', 1, 1, N'أهلاً وسهلاً! كيف يمكنني مساعدتك؟', 1, '2026-12-17T00:33:28.823');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [21]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 22)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (22, N'guide-M-8374', 0, NULL, N'اقتراح لتحسين خدمات المنصة', 1, '2026-12-17T00:33:38.230');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [22]: ' + ERROR_MESSAGE();
- END CATCH
-END
-IF NOT EXISTS (SELECT 1 FROM dbo.[support_messages] WHERE [id] = 23)
-BEGIN
- BEGIN TRY
-  INSERT INTO dbo.[support_messages] ([id], [session_id], [from_admin], [admin_id], [body], [is_read], [created_at]) VALUES (23, N'guide-M-8374', 1, 1, N'تمت مراجعة طلبك بنجاح ✅', 1, '2026-12-17T00:33:47.460');
-  SET @added += 1;
-END TRY
-BEGIN CATCH
-  SET @skipped += 1; PRINT N'  skipped support_messages [23]: ' + ERROR_MESSAGE();
- END CATCH
-END
-SET IDENTITY_INSERT dbo.[support_messages] OFF;
 
 -- ---- tourist_experiences (2 rows)
 PRINT N'tourist_experiences';
@@ -12050,5 +13744,5 @@ BEGIN CATCH
  END CATCH
 END
 
-PRINT N'Done. Added: ' + CAST(@added AS NVARCHAR(10)) + N', skipped (clash): ' + CAST(@skipped AS NVARCHAR(10)) + N', already there: the rest of 1185.';
+PRINT N'Done. Added: ' + CAST(@added AS NVARCHAR(10)) + N', skipped (clash): ' + CAST(@skipped AS NVARCHAR(10)) + N', already there: the rest of 1354.';
 SET NOEXEC OFF;

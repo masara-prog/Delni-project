@@ -84,6 +84,10 @@ class TripCard extends StatelessWidget {
                       MetaItem(icon: Icons.event_rounded, text: context.date(t.startDate)),
                   ],
                 ),
+                if (t.featuredReviewText.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  FeaturedReviewQuote(name: t.featuredReviewName, text: t.featuredReviewText),
+                ],
                 const SizedBox(height: 12),
                 const Divider(),
                 const SizedBox(height: 10),
@@ -102,6 +106,50 @@ class TripCard extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A tourist's comment quoted on a trip card: initial, "by" and the name and two lines of the comment.
+class FeaturedReviewQuote extends StatelessWidget {
+  final String name;
+  final String text;
+  const FeaturedReviewQuote({super.key, required this.name, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final who = name.isEmpty ? context.tr('سائح', 'Tourist') : name;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 11,
+                backgroundColor: AppColors.accent,
+                child: Text(who.characters.first,
+                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(context.tr('بواسطة $who', 'By $who'),
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: AppText.caption.copyWith(fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text('“$text”', maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: AppText.body.copyWith(fontSize: 13, height: 1.45)),
         ],
       ),
     );

@@ -28,7 +28,7 @@ class PlaceController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $query = PlaceTourist::query()->orderBy('city');
+        $query = PlaceTourist::query()->orderBy('created_at')->orderBy('place_id');
         foreach (['city', 'category', 'region'] as $filter) {
             if ($request->filled($filter) && $request->input($filter) !== 'all') {
                 $query->where($filter, $request->input($filter));

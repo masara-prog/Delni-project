@@ -52,7 +52,7 @@ class PrivateTripController extends Controller
                 'g.full_name as guide_name', 'g.phone_number as guide_phone', 'g.price_per_day as guide_daily_rate',
                 'v.vehicle_type as vehicle_model', 'v.seating_capacity as vehicle_capacity', 'v.daily_rate as vehicle_daily_rate',
                 'v.vehicle_image', 'v.vehicle_status', 'tc.company_name as transport_company_name', 'tc.phone_number as transport_company_phone')
-            ->orderByDesc('pt.created_at');
+            ->orderBy('pt.created_at');
         if ($request->filled('tourist_id')) {
             $query->where('pt.tourist_id', $request->input('tourist_id'));
         }
