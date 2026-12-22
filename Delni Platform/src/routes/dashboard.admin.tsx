@@ -2,6 +2,7 @@ import { RestaurantFormModal } from "@/components/AdminRestaurantForm";
 import { platformConfirm, platformNotify } from "@/components/PlatformAlert";
 import { AccountEditModal, AdminAdvertisersSection, EditAccountButton, driverEdit, guideEdit, touristEdit, type AccountEdit } from "@/components/AdminAccountEdit";
 import { searchParam } from "@/lib/searchParam";
+import { AdminFormShell } from "@/components/AdminFormShell";
 import { registrationRank, dateFromId, newestFirst } from "@/lib/registrationRank";
 import { ChipFiltered, type ChipGroup } from "@/components/ChipFilters";
 import { RowNo } from "@/components/RowNo";
@@ -13,8 +14,8 @@ import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-ro
 import { useState, useMemo, useEffect, useRef, type ReactNode } from "react";
 import { Backpack, Camera as CameraIcon, Gem, Gift, Printer, Megaphone, ShoppingBag, Building2, Camera, CarFront, Check, ConciergeBell, Dumbbell, FileText, Landmark, MapPin, Sparkles, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi, Search, X } from "lucide-react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
-import { AdminMallsSection } from "@/components/AdminMalls";
-import { AdminExploreSection } from "@/components/AdminExplore";
+import { AdminMallsSection, MallAddDialog } from "@/components/AdminMalls";
+import { AdminExploreSection, ExploreAddDialog } from "@/components/AdminExplore";
 import { AdminExperiencesSection, AdminSouvenirsSection } from "@/components/AdminContent";
 import { AdminTripHighlights, TakeAlongField, syncTakeAlong, useTakeRows, validateTakeRows } from "@/components/AdminTripHighlights";
 import { AdminRestaurantBranches } from "@/components/AdminRestaurantBranches";
@@ -444,7 +445,6 @@ function mapRestaurantRow(r: any): Restaurant {
     partnership_status: r.partnership_status || "نشط",
     discount_percentage: Number(r.discount_percentage) || 0,
     description: r.description || "",
-    working_hours: r.working_hours || "",
     google_maps_url: r.google_maps_url || "",
     features: Array.isArray(r.features) ? r.features : [],
     contract_start_date: r.contract_start_date || "",
@@ -699,7 +699,6 @@ function toRestaurantPayload(r: any) {
     city: r.city,
     phone_number: r.phone,
     description: r.description,
-    working_hours: r.working_hours,
     features: Array.isArray(r.features) ? r.features : [],
     google_maps_url: r.google_maps_url,
     discount_percentage: Number(r.discount_percentage) || 0,
@@ -715,7 +714,7 @@ function toRestaurantPayload(r: any) {
 }
 
 type Hotel = { id: string; created_at?: string; hotel_id?: string; name: string; city: string; address: string; phone: string; stars: number; bookings_count: number; rating_avg: number; partnership_status: "نشط" | "معلق" | "موقوف" | string; hotel_photo_1: string; hotel_photo_2: string; hotel_photo_3: string; hotel_photo_4: string; hotel_photo_5: string; description?: string; google_maps_url?: string; working_hours?: string; property_type?: "hotel" | "resort" | "apartment" | "heritage" | string; discount_percentage?: number; whatsapp?: string; amenities?: string[]; contract_start_date?: string; contract_end_date?: string };
-type Restaurant = { id: string; created_at?: string; facility_id?: string; name: string; type: string; category?: string; city: string; address: string; phone: string; rating_avg: number; facility_image_1: string; facility_image_2: string; facility_image_3: string; facility_image_4: string; facility_image_5: string; description?: string; google_maps_url?: string; working_hours?: string; discount_percentage?: number; whatsapp?: string; partnership_status?: "نشط" | "معلق" | "موقوف" | string; contract_start_date?: string; contract_end_date?: string; features?: string | string[] };
+type Restaurant = { id: string; created_at?: string; facility_id?: string; name: string; type: string; category?: string; city: string; address: string; phone: string; rating_avg: number; facility_image_1: string; facility_image_2: string; facility_image_3: string; facility_image_4: string; facility_image_5: string; description?: string; google_maps_url?: string; discount_percentage?: number; whatsapp?: string; partnership_status?: "نشط" | "معلق" | "موقوف" | string; contract_start_date?: string; contract_end_date?: string; features?: string | string[] };
 // Names joined by the Laravel bookings list (tourist and trip)
 type BookingNames = { tourist_name?: string; tourist_phone?: string; trip_title?: string };
 
@@ -926,6 +925,8 @@ function AdminDashboard() {
   const [showAddEvent, setShowAddEvent] = useState(false);
   // Quick actions «إضافة شاطئ» / «إضافة حرفة»: open that section with its add dialog
   const [exploreNew, setExploreNew] = useState<"beach" | "craft" | null>(null);
+  // «إضافة مول / شاطئ / حرفة» from the overview: the add window opens over the page you are on
+  const [quickAdd, setQuickAdd] = useState<"mall" | "beach" | "craft" | null>(null);
 
   useEffect(() => {
     const session = getStoredSession();
@@ -2154,17 +2155,17 @@ function AdminDashboard() {
                 <QuickAction
                   icon={<ShoppingBag className="w-5 h-5 text-[#00736F]" aria-hidden="true" />}
                   label="إضافة مول"
-                  onClick={() => { setActive("malls"); setMallNewRequest((n) => n + 1); }}
+                  onClick={() => setQuickAdd("mall")}
                 />
                 <QuickAction
                   icon={<Waves className="w-5 h-5 text-[#0E7490]" aria-hidden="true" />}
                   label="إضافة شاطئ أو بحيرة"
-                  onClick={() => { setActive("beaches"); setExploreNew("beach"); }}
+                  onClick={() => setQuickAdd("beach")}
                 />
                 <QuickAction
                   icon={<Gem className="w-5 h-5 text-[#B45309]" aria-hidden="true" />}
                   label="إضافة حرفة يدوية"
-                  onClick={() => { setActive("crafts"); setExploreNew("craft"); }}
+                  onClick={() => setQuickAdd("craft")}
                 />
                 <QuickAction icon={<AppIcon name="target" />} label="عرض يومي" onClick={() => setShowAddDailyOffer(true)} />
                 <QuickAction icon={<AppIcon name="gift" />} label="عرض رحلة متعددة الأيام" onClick={() => setShowAddWeeklyOffer(true)} />
@@ -3736,6 +3737,16 @@ function AdminDashboard() {
       )}
       {trackingTrip && <BusTrackerModal kind={trackingTrip.kind} tripId={trackingTrip.id} onClose={() => setTrackingTrip(null)} />}
 
+      {quickAdd === "mall" && (
+        <MallAddDialog
+          onClose={() => setQuickAdd(null)}
+          renderMapPicker={({ city, currentUrl, onSelect, onClose }) => (
+            <LocationMapPickerModal initialCity={city} currentUrl={currentUrl} onSelect={onSelect} onClose={onClose} />
+          )}
+        />
+      )}
+      {(quickAdd === "beach" || quickAdd === "craft") && <ExploreAddDialog key={quickAdd} kind={quickAdd} onClose={() => setQuickAdd(null)} />}
+
       {active === "malls" && (
         <AdminMallsSection
           newRequest={mallNewRequest}
@@ -3823,7 +3834,6 @@ function AdminDashboard() {
                     { label: "النوع", value: r.type },
                     { label: "المدينة", value: r.city },
                     { label: "الهاتف", value: r.phone },
-                    { label: "ساعات العمل", value: r.working_hours || "" },
                     { label: "الخصم لرواد دلّني", value: r.discount_percentage ? `${r.discount_percentage}%` : "لا يوجد" },
                     { label: "فترة العقد", value: r.contract_start_date || r.contract_end_date ? `${r.contract_start_date || "—"} ← ${r.contract_end_date || "مستمر"}` : "" },
                     { label: "الحالة", value: r.partnership_status === "موقوف" ? "موقوف (مخفي من المنصة)" : "نشط (معروض بالمنصة)" },
@@ -10257,17 +10267,7 @@ function ImageFilePicker({ label, value, onChange }: { label: string; value: str
 }
 
 function ModalShell({ title, children, onClose, maxWidth = "max-w-lg" }: { title: string; children: React.ReactNode; onClose: () => void; maxWidth?: string }) {
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-4 overflow-y-auto animate-overlay-in">
-      <div className={`w-full ${maxWidth} bg-white rounded-3xl shadow-glow overflow-hidden my-6 animate-dialog-in`}>
-        <div className="p-4 bg-gradient-sea text-white flex justify-between items-center">
-          <h3 className="text-base font-black">{title}</h3>
-          <button type="button" onClick={onClose} className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 grid place-items-center text-xs transition">✕</button>
-        </div>
-        <div className="p-5 max-h-[85vh] overflow-y-auto">{children}</div>
-      </div>
-    </div>
-  );
+  return <AdminFormShell title={title} onClose={onClose} maxWidth={maxWidth}>{children}</AdminFormShell>;
 }
 
 // A mobile number (09 + 8 digits); places that answer a landline (hotels, restaurants) may also give a Tripoli

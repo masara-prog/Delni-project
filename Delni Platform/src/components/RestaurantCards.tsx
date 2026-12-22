@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { BadgePercent, Car, ChevronLeft, ChevronRight, Clock, CreditCard, Images, MapPin, Navigation, Sparkles, Store, Trees, Wifi } from "lucide-react";
+import { BadgePercent, Car, ChevronLeft, ChevronRight, CreditCard, Images, MapPin, Navigation, Sparkles, Store, Trees, Wifi } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { formatDistance } from "@/lib/nearby";
 
@@ -14,7 +14,6 @@ export type CardRestaurant = {
   category: string;
   city: string;
   photos: string[];
-  hours: string;
   specialty: string;
   discountPct?: number;
   features: string[];
@@ -185,7 +184,6 @@ export function SpotlightRestaurant({ r, distance, nearest, isAr, onOpen }: { r:
         </div>
         {r.specialty && <p className="relative text-[13px] leading-6 text-white/70 line-clamp-2 max-w-xl">{r.specialty}</p>}
         <div className="relative flex flex-wrap items-center gap-2.5">
-          {r.hours && <span className="inline-flex items-center gap-1.5 text-xs font-black px-3 py-1.5 rounded-full bg-white/10"><Clock className="w-3.5 h-3.5" aria-hidden="true" />{r.hours}</span>}
           <FeatureIcons features={r.features} isAr={isAr} light />
         </div>
         <div className="relative flex flex-wrap items-center gap-3 pt-1">
@@ -255,11 +253,7 @@ export function RestaurantCard({ r, index, seen, distance, nearest, isAr, onOpen
         </div>
         {r.specialty && <p className="text-[12px] leading-[1.35rem] text-slate-500 line-clamp-2">{r.specialty}</p>}
         <div className="mt-auto pt-2 flex items-center justify-between gap-2 border-t border-slate-100">
-          {r.hours ? (
-            <span className="inline-flex items-center gap-1 text-[11px] font-black text-emerald-800 min-w-0"><Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{r.hours}</span></span>
-          ) : (
-            <FeatureIcons features={r.features} isAr={isAr} />
-          )}
+          <FeatureIcons features={r.features} isAr={isAr} />
           <span className="shrink-0 inline-flex items-center gap-0.5 text-[11.5px] font-black text-[#D96B27]">
             {isAr ? "التفاصيل" : "Details"}
             <ChevronLeft className={`w-4 h-4 transition-transform group-hover:-translate-x-1 ${isAr ? "" : "rotate-180 group-hover:translate-x-1"}`} aria-hidden="true" />

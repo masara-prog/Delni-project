@@ -3,6 +3,7 @@ import heroImg from "@/assets/hero-leptis.jpg";
 import { useLanguage } from "@/lib/i18n";
 import { getStoredSession } from "@/lib/api";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { PlaceDetailsShell } from "@/components/PlaceDetailsShell";
 import type { CityDestinationItem } from "@/lib/attractionsData";
 import {
   ChevronLeft,
@@ -188,95 +189,59 @@ export function LandmarkDetailsModal({
     ...(!isUnescoSite ? [{ id: "trips", label: isAr ? "تفاصيل الرحلات الخاصة" : "Private Tours Info", icon: <Compass className="w-3.5 h-3.5" /> }] : []),
   ];
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md animate-fade-in" dir={dir}>
-      <div className="bg-white rounded-3xl max-w-5xl w-full overflow-hidden shadow-md border border-slate-200 max-h-[94vh] flex flex-col relative text-slate-900 animate-in fade-in zoom-in-95 duration-200">
-        
-        {/* 1. Grand Hero Photo Showcase for the City Landmark */}
-        <div className="relative h-72 sm:h-96 md:h-[420px] w-full overflow-hidden bg-slate-900 shrink-0 group">
-          <img
-            src={photo}
-            alt={city.name}
-            className="w-full h-full object-cover transition duration-700 ease-out group-hover:scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-black/25 pointer-events-none" />
-
-          {/* Floating Top Controls */}
-          <div className="absolute top-4 right-4 left-4 z-30 flex items-center justify-between">
-            <span className="bg-white/95 backdrop-blur-md text-[#00736F] text-xs font-black px-3.5 py-1.5 rounded-full border border-teal-100 shadow-md flex items-center gap-1.5">
-              <Landmark className="w-3.5 h-3.5 text-[#00736F]" />
-              <span>{isAr ? "معلم سياحي موثق" : "Verified Landmark"}</span>
-            </span>
-
-            <div className="flex items-center gap-2">
-              <FavoriteButton
-                itemType="landmark"
-                itemId={city.id}
-                itemTitle={city.name}
-                size="md"
-                className="bg-white/95 backdrop-blur-md text-slate-700 hover:text-red-500 shadow-md border border-slate-200"
-              />
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-9 h-9 rounded-full bg-white/95 backdrop-blur-md text-slate-700 hover:text-black hover:bg-white flex items-center justify-center transition cursor-pointer shadow-md border border-slate-200"
-                title={isAr ? "إغلاق" : "Close"}
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Bottom Title Overlay */}
-          <div className="absolute bottom-4 right-4 left-4 z-20 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-white">
-            <div className="drop-shadow-lg space-y-1">
-              <div className="text-xl sm:text-3xl font-black text-white">{isAr ? city.name : city.nameEn}</div>
-              <div className="text-xs sm:text-sm text-amber-300 font-bold flex items-center gap-2 drop-shadow">
-                <Sparkles className="w-4 h-4 shrink-0" />
-                <span>{isAr ? city.subtitle : city.subtitleEn}</span>
-              </div>
-            </div>
-            <div className="px-3.5 py-1.5 rounded-xl bg-black/60 backdrop-blur-md border border-white/20 text-xs font-bold text-slate-100 flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-amber-300" />
-              <span>{city.region}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* 2. Scrollable Body Content Below Showcase */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-5 text-right bg-[#FAFBFD]">
-          
-          {/* Header Section: City Title + Region Badges + Rating */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 rounded-xl bg-[#00736F] text-white font-black text-xs shadow-xs inline-flex items-center gap-1">
-                <MapPin className="w-3 h-3" />
-                <span>{city.region}</span>
+  const footerNode = (
+    <div className="w-full">
+          {isUnescoSite ? (
+            <div className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs text-center">
+              <Landmark className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>
+                {isAr
+                  ? "موقع تراث عالمي محمي (اليونسكو) — متاح للزيارة حصرياً عبر الرحلات المجدولة المعتمدة ولا تقام رحلات خاصة فردية حمايةً للآثار"
+                  : "UNESCO Protected World Heritage Site — Accessible exclusively via authorized scheduled tours to ensure heritage preservation"}
               </span>
-              <span className="px-3 py-1 rounded-xl bg-amber-50 text-[#D96B27] font-black text-xs border border-amber-200 shadow-xs inline-flex items-center gap-1">
-                <Landmark className="w-3 h-3" />
-                <span>{isAr ? city.categoryTag : city.categoryTagEn}</span>
-              </span>
-              <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 text-xs font-black shadow-xs">
-                <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                <span>{avgRating} / 5</span>
-                <span className="text-slate-500 font-bold">({reviewsList.length} {isAr ? "تقييم" : "reviews"})</span>
-              </div>
             </div>
-
-            {/* Google Maps link button */}
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(city.mapQuery || city.name)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-4 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-[#00736F] font-black text-xs border border-teal-200 shadow-xs flex items-center gap-1.5 transition cursor-pointer"
+          ) : (
+            <button
+              type="button"
+              onClick={onBookPrivate}
+              className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-[#00736F] hover:bg-[#00224f] text-white font-black text-xs sm:text-sm shadow-lg transition cursor-pointer flex items-center justify-center gap-2 active:scale-98"
             >
-              <MapPin className="w-4 h-4" />
-              <span>{isAr ? "عرض الموقع في خرائط Google" : "View Map"}</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
+              <Compass className="w-4 h-4" />
+              <span>{isAr ? "إنشاء رحلة خاصة لهذا المعلم (مع اختيار المرشد والمركبة)" : "Create Custom Trip for this Landmark"}</span>
+            </button>
+          )}
+    </div>
+  );
 
+  return (
+    <PlaceDetailsShell
+      title={isAr ? city.name : city.nameEn || city.name}
+      place={city.region}
+      tag={isAr ? city.categoryTag : city.categoryTagEn || city.categoryTag}
+      photos={[city.img, ...(city.photos ?? [])].filter((src, i, all) => src && all.indexOf(src) === i)}
+      fallbackPhotos={[photo]}
+      accent="#00736F"
+      onClose={onClose}
+      topActions={<FavoriteButton itemType="landmark" itemId={city.id} itemTitle={city.name} size="md" />}
+      badges={
+        <>
+          <span className="inline-flex items-center gap-1.5 ps-1.5 pe-3 py-1 rounded-full bg-amber-50 text-amber-900 ring-1 ring-amber-200 text-xs font-black">
+            <span className="w-6 h-6 rounded-full grid place-items-center bg-amber-400 text-white"><Star className="w-3.5 h-3.5 fill-white" /></span>
+            {avgRating} / 5
+            <span className="font-bold text-amber-700/80">({reviewsList.length} {isAr ? "تقييم" : "reviews"})</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 ps-1.5 pe-3 py-1 rounded-full bg-teal-50 text-[#00736F] ring-1 ring-teal-200 text-xs font-black">
+            <span className="w-6 h-6 rounded-full grid place-items-center bg-[#00736F] text-white"><Landmark className="w-3.5 h-3.5" /></span>
+            {isUnescoSite ? (isAr ? "تراث عالمي (اليونسكو)" : "UNESCO World Heritage") : isAr ? "معلم سياحي موثق" : "Verified landmark"}
+          </span>
+          {(isAr ? city.subtitle : city.subtitleEn) && (
+            <span className="w-full text-sm font-bold text-[#D96B27] flex items-center gap-1.5"><Sparkles className="w-4 h-4 shrink-0" />{isAr ? city.subtitle : city.subtitleEn}</span>
+          )}
+        </>
+      }
+      mapsUrl={city.mapQuery || city.name}
+      footer={footerNode}
+    >
           {/* Interactive Modal Tab Switcher */}
           <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-200/70 border border-slate-300/60 overflow-x-auto">
             {modalTabs.map((tab) => (
@@ -565,32 +530,8 @@ export function LandmarkDetailsModal({
             </div>
           )}
 
-        </div>
-
-        {/* Modal Footer Action Button: ONLY for NON-UNESCO landmarks */}
-        <div className="p-4 bg-white border-t border-slate-200 flex items-center justify-center shrink-0">
-          {isUnescoSite ? (
-            <div className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs text-center">
-              <Landmark className="w-4 h-4 text-amber-700 shrink-0" />
-              <span>
-                {isAr
-                  ? "موقع تراث عالمي محمي (اليونسكو) — متاح للزيارة حصرياً عبر الرحلات المجدولة المعتمدة ولا تقام رحلات خاصة فردية حمايةً للآثار"
-                  : "UNESCO Protected World Heritage Site — Accessible exclusively via authorized scheduled tours to ensure heritage preservation"}
-              </span>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={onBookPrivate}
-              className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-[#00736F] hover:bg-[#00224f] text-white font-black text-xs sm:text-sm shadow-lg transition cursor-pointer flex items-center justify-center gap-2 active:scale-98"
-            >
-              <Compass className="w-4 h-4" />
-              <span>{isAr ? "إنشاء رحلة خاصة لهذا المعلم (مع اختيار المرشد والمركبة)" : "Create Custom Trip for this Landmark"}</span>
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+    </PlaceDetailsShell>
   );
 }
+
 

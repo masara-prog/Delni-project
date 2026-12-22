@@ -17,6 +17,7 @@ import '../../widgets/slideshow.dart';
 import '../../widgets/states.dart';
 import '../shared/notifications_screen.dart';
 import '../tourist/detail_widgets.dart';
+import '../shared/support_chat_screen.dart';
 
 /// Driver dashboard (GET /dashboard/driver/{licence}): vehicle, assigned trips and the trip stage.
 /// The stage is changed from a trip's "Trip stages" button, which works only on the trip's own day(s),
@@ -331,6 +332,7 @@ class _DriverHomeState extends State<DriverHome> {
                 tone: Tone.orange,
                 onTap: () => open(const NotificationsScreen()),
               ),
+              const SupportChatTile(),
               const LanguageTile(),
               const SignOutTile(),
             ],

@@ -492,18 +492,18 @@ class RestaurantDetailsScreen extends StatelessWidget {
           '${r.type.isEmpty ? 'نكهات أصيلة' : 'نكهات ${r.type}'}${r.city.isEmpty ? '' : ' في قلب ${r.city}'} بانتظارك',
           'Authentic flavours${r.city.isEmpty ? '' : ' in the heart of ${r.city}'} await you'),
       facts: [
-        (Icons.schedule_rounded, context.tr('ساعات العمل', 'Hours'), r.workingHours.isNotEmpty ? r.workingHours : context.tr('يومياً', 'Daily')),
         (look.icon, context.tr('الصنف', 'Type'), look.label),
+        (Icons.location_city_rounded, context.tr('المدينة', 'City'), r.city.isNotEmpty ? r.city : '—'),
         branchCount > 1
             ? (Icons.storefront_rounded, context.tr('الفروع', 'Branches'), context.tr('$branchCount فروع', '$branchCount branches'))
-            : (Icons.location_city_rounded, context.tr('المدينة', 'City'), r.city),
+            : (Icons.local_offer_rounded, context.tr('خصم دلّني', 'Delni discount'), r.discountPercentage > 0 ? '${r.discountPercentage}%' : '—'),
       ],
       aboutTitle: context.tr('عن المطعم', 'About'),
       description: r.description,
       featuresTitle: context.tr('المزايا المتوفرة', 'Features'),
       features: r.features,
       phone: r.phone,
-      hours: r.workingHours,
+      hours: '',
       mapsUrl: r.mapsUrl,
       address: r.address,
       // Nearby places show as location-based ads on the restaurants list instead (as on the platform)

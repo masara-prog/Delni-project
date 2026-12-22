@@ -14,6 +14,7 @@ import '../../widgets/common.dart';
 import '../../widgets/delni_image.dart';
 import '../../widgets/states.dart';
 import '../auth/auth_widgets.dart';
+import '../shared/support_chat_screen.dart';
 
 const _organizerTypes = ['جهة حكومية', 'شركة خاصة', 'جمعية أهلية', 'فرد'];
 const _eventTypes = ['معرض', 'مهرجان', 'حفل', 'عرض أزياء', 'متحف', 'حديقة', 'فعالية ثقافية', 'فعالية رياضية', 'أخرى'];
@@ -244,7 +245,8 @@ class _AdvertiserHomeState extends State<AdvertiserHome> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   SheetHeader(title: s?.name ?? '', subtitle: s?.email, icon: Icons.campaign_rounded, tone: Tone.warning),
                   const SizedBox(height: Gap.lg),
-                  const LanguageTile(),
+                  const SupportChatTile(),
+              const LanguageTile(),
                   const SignOutTile(),
                 ]),
               ),

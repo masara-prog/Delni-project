@@ -6,7 +6,6 @@ import {
   Car,
   Check,
   ChefHat,
-  Clock3,
   CloudUpload,
   Coffee,
   CornerDownLeft,
@@ -48,7 +47,6 @@ type RestaurantRow = {
   phone: string;
   description?: string;
   google_maps_url?: string;
-  working_hours?: string;
   discount_percentage?: number;
   partnership_status?: string;
   contract_start_date?: string;
@@ -84,7 +82,6 @@ const FEATURES = [
   { id: "جلسات خارجية بالهواء الطلق", short: "جلسات خارجية", icon: Trees },
 ];
 
-const HOUR_PRESETS = ["8:00 ص – 11:00 م", "11:00 ص – 11:30 م", "12:00 م – 1:00 ص", "7:00 ص – 12:00 م", "24 ساعة"];
 
 const input =
   "w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none transition focus:border-[#00736F] focus:ring-4 focus:ring-[#00736F]/10";
@@ -152,7 +149,6 @@ export function RestaurantFormModal({
     phone: restaurant?.phone || "",
     description: restaurant?.description || "",
     google_maps_url: restaurant?.google_maps_url || "",
-    working_hours: restaurant?.working_hours || "",
     discount: restaurant?.discount_percentage ? String(restaurant.discount_percentage) : "",
     partnership_status: restaurant?.partnership_status === "موقوف" ? "موقوف" : "نشط",
     contract_end_date: restaurant?.contract_end_date || "",
@@ -227,7 +223,6 @@ export function RestaurantFormModal({
     city: !f.city ? "اختر المدينة" : "",
     google_maps_url: f.google_maps_url.trim() && !MAPS.test(f.google_maps_url.trim()) ? "الرابط يجب أن يكون من خرائط Google، أو اختر الموقع من الخريطة" : "",
     branches: branchError || "",
-    working_hours: !f.working_hours.trim() ? "اختر ساعات العمل أو اكتبها" : "",
     discount: discount > 100 ? "الخصم من 0 إلى 100%" : "",
     contract_end_date: !f.contract_end_date
       ? "حدد تاريخ نهاية العقد"
@@ -246,7 +241,7 @@ export function RestaurantFormModal({
   const groups = {
     info: ["name", "facility_id", "phone", "description"],
     place: ["city", "google_maps_url", "branches"],
-    hours: ["working_hours", "discount"],
+    hours: ["discount"],
     contract: ["contract_end_date"],
     photos: ["photos"],
   };
@@ -277,7 +272,6 @@ export function RestaurantFormModal({
       phone: f.phone,
       whatsapp: f.phone,
       discount_percentage: discount,
-      working_hours: f.working_hours.trim(),
       features,
       partnership_status: f.partnership_status,
       contract_start_date: contractStart,
@@ -419,22 +413,8 @@ export function RestaurantFormModal({
               {show("branches") && <p role="alert" className="ex-pop flex items-center gap-1 text-[11px] font-bold text-rose-600"><AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />{show("branches")}</p>}
             </FormSection>
 
-            <FormSection n={3} title="المواعيد والخدمات والخصم" sub="ما يحتاج السائح معرفته قبل أن يأتي" done={steps[2]} bad={groupBad(groups.hours)}>
-              <div className="flex flex-wrap gap-2">
-                {HOUR_PRESETS.map((h) => {
-                  const on = f.working_hours === h;
-                  return (
-                    <button key={h} type="button" aria-pressed={on} onClick={() => { setF((p) => ({ ...p, working_hours: h })); setTouched((t) => ({ ...t, working_hours: true })); }}
-                      className={`h-9 px-3.5 rounded-full text-xs font-black border cursor-pointer transition active:scale-[0.96] inline-flex items-center gap-1.5 ${on ? "bg-[#00736F] border-[#00736F] text-white shadow-[0_8px_18px_-10px_rgba(0,115,111,.9)]" : "bg-white border-slate-200 text-slate-700 hover:border-[#00736F]/50"}`}>
-                      <Clock3 className="w-3.5 h-3.5" aria-hidden="true" />{h}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="grid sm:grid-cols-[1fr_180px] gap-3">
-                <Field label="ساعات العمل" required error={show("working_hours")} hint="اختر من الأعلى أو اكتبها بنفسك، مثل: 9:00 ص – 12:00 م، والجمعة من 2 م">
-                  <input className={`${input} ${ring("working_hours")}`} value={f.working_hours} onChange={set("working_hours")} {...inv("working_hours")} maxLength={100} placeholder="مثال: 11:00 ص – 11:30 م" />
-                </Field>
+            <FormSection n={3} title="الخدمات والخصم" sub="ما يحتاج السائح معرفته قبل أن يأتي" done={steps[2]} bad={groupBad(groups.hours)}>
+              <div className="max-w-[220px]">
                 <Field label="خصم رواد دلّني" error={show("discount")} hint="اتركه فارغاً إن لم يوجد">
                   <span className="relative block">
                     <BadgePercent className="w-4 h-4 absolute top-1/2 -translate-y-1/2 right-3 text-[#C2410C]" aria-hidden="true" />
@@ -548,9 +528,6 @@ export function RestaurantFormModal({
                 </div>
               </div>
               <div className="p-3.5 space-y-2.5">
-                {f.working_hours.trim() && (
-                  <p className="text-[11px] font-black text-emerald-800 bg-emerald-50 inline-flex items-center gap-1 px-2 py-1 rounded-full"><Clock3 className="w-3 h-3" aria-hidden="true" />{f.working_hours}</p>
-                )}
                 <p className="text-[12px] leading-6 text-slate-600 line-clamp-3 min-h-[3rem]">{f.description.trim() || "ستظهر النبذة هنا."}</p>
                 {features.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">

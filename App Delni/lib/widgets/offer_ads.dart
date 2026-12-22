@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
 import 'delni_image.dart';
-import 'discount_tag.dart';
 
 /// One ad: a trip offer, an event or a hotel / restaurant / mall discount, or a place near the open trip.
 class OfferAdItem {
@@ -143,6 +142,16 @@ class _OfferCarouselState extends State<OfferCarousel> {
   }
 }
 
+/// The colour of the kind chip on the photo (as on the platform): hotel blue, restaurant orange, mall violet…
+Color _kindColor(IconData icon) {
+  if (icon == Icons.hotel_rounded) return const Color(0xFF0EA5E9);
+  if (icon == Icons.restaurant_rounded) return AppColors.brandOrange;
+  if (icon == Icons.local_mall_rounded) return const Color(0xFF8B5CF6);
+  if (icon == Icons.campaign_rounded) return const Color(0xFFF59E0B);
+  return AppColors.primary;
+}
+
+/// The «قريب منك الآن» look of the platform: a navy header, a big photo with the name on it, and a call to action.
 class _AdCard extends StatelessWidget {
   final OfferAdItem ad;
   final String position;
@@ -160,8 +169,17 @@ class _AdCard extends StatelessWidget {
     required this.onHold,
   });
 
+  static const _navy = Color(0xFF0B1727);
+  static const _amber = Color(0xFFFBBF24);
+
   @override
   Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final cta = ad.price.isNotEmpty
+        ? ad.price
+        : ad.discount > 0
+            ? context.tr('خصم ${ad.discount}% لرواد دلّني', '${ad.discount}% off with Delni')
+            : context.tr('اكتشف المكان', 'Discover');
     return Semantics(
       button: true,
       label: '${context.tr(ad.kindAr, ad.kindEn)}: ${ad.title}',
@@ -175,138 +193,163 @@ class _AdCard extends StatelessWidget {
           if (v.abs() > 150) onSwipe(v < 0 ? 1 : -1);
         },
         child: Container(
-          height: 108,
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppColors.border),
-            boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.12), blurRadius: 24, offset: const Offset(0, 10))],
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [BoxShadow(color: _navy.withValues(alpha: 0.35), blurRadius: 30, offset: const Offset(0, 14))],
           ),
-          padding: const EdgeInsets.all(10),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              // The photo, with the discount on it
-              SizedBox(
-                width: 88,
-                height: 88,
-                child: Stack(
-                  fit: StackFit.expand,
+              // Header
+              Container(
+                color: _navy,
+                padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
+                child: Row(
                   children: [
-                    DelniImage(ad.image, borderRadius: BorderRadius.circular(16), fallbackIcon: ad.icon),
-                    if (ad.discount > 0)
-                      PositionedDirectional(
-                        bottom: 6,
-                        start: 6,
-                        child: DiscountTag(percent: ad.discount, compact: true),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(20)),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                    Container(
+                      width: 26,
+                      height: 26,
+                      decoration: const BoxDecoration(color: _amber, shape: BoxShape.circle),
+                      child: const Icon(Icons.campaign_rounded, size: 15, color: _navy),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            ad.near ? context.tr('قريب منك الآن', 'Near you now') : context.tr('عروض دلّني', 'Delni offers'),
+                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900),
+                          ),
+                          Row(
                             children: [
-                              Icon(ad.icon, size: 12, color: AppColors.primary),
-                              const SizedBox(width: 4),
-                              Text(
-                                context.tr(ad.kindAr, ad.kindEn),
-                                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.primary),
+                              Icon(ad.near ? Icons.my_location_rounded : Icons.local_offer_outlined, size: 10, color: Colors.white60),
+                              const SizedBox(width: 3),
+                              Flexible(
+                                child: Text(
+                                  ad.near ? context.tr('حسب موقعك · إعلان', 'By your location · Ad') : context.tr('عرض حصري لرواد دلّني · إعلان', 'Members deal · Ad'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white60, fontSize: 10, fontWeight: FontWeight.w700),
+                                ),
                               ),
                             ],
                           ),
-                        ),
-                        if (position.isNotEmpty) ...[
-                          const SizedBox(width: 6),
-                          Text(position, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.mutedText)),
                         ],
-                      ],
+                      ),
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      ad.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: AppColors.navy, height: 1.2),
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        Icon(Icons.location_on_rounded, size: 13, color: ad.near ? AppColors.accent : AppColors.mutedText),
-                        const SizedBox(width: 3),
-                        Expanded(
-                          child: Text(
-                            ad.subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: ad.near ? FontWeight.w800 : FontWeight.w600,
-                              color: ad.near ? AppColors.accent : AppColors.mutedText,
-                            ),
-                          ),
+                    if (position.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+                        child: Text(position, textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w900)),
+                      ),
+                    const SizedBox(width: 6),
+                    InkResponse(
+                      onTap: onClose,
+                      radius: 20,
+                      child: Tooltip(
+                        message: context.tr('إخفاء لمدة 5 دقائق', 'Hide for 5 minutes'),
+                        child: Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.1), shape: BoxShape.circle),
+                          child: const Icon(Icons.close_rounded, size: 16, color: Colors.white),
                         ),
-                      ],
+                      ),
                     ),
-                    if (ad.price.isNotEmpty || ad.detail.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      ad.price.isNotEmpty
-                          ? Row(
-                            children: [
-                              Text(ad.price, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: AppColors.primary)),
-                              if (ad.oldPrice.isNotEmpty) ...[
-                                const SizedBox(width: 6),
-                                Text(ad.oldPrice, style: const TextStyle(fontSize: 11, color: AppColors.mutedText, decoration: TextDecoration.lineThrough)),
-                              ],
-                            ],
-                          )
-                          : Text(
-                            ad.detail,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.mutedText),
-                          ),
-                    ],
                   ],
                 ),
               ),
-              // Close (comes back in five minutes) and a hint that the card opens
-              Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  InkResponse(
-                    onTap: onClose,
-                    radius: 22,
-                    child: Tooltip(
-                      message: context.tr('إخفاء لمدة 5 دقائق', 'Hide for 5 minutes'),
-                      child: Container(
-                        width: 28,
-                        height: 28,
-                        decoration: const BoxDecoration(color: AppColors.sand, shape: BoxShape.circle),
-                        child: const Icon(Icons.close_rounded, size: 16, color: AppColors.mutedText),
+              // The photo, with the kind, the discount, the name and the place on it
+              SizedBox(
+                height: 118,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    DelniImage(ad.image, fallbackIcon: ad.icon),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xD9000000), Color(0x33000000), Colors.transparent]),
                       ),
                     ),
-                  ),
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: const BoxDecoration(color: AppColors.orangeSoft, shape: BoxShape.circle),
-                    child: Icon(
-                      Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-                      size: 18,
-                      color: AppColors.brandOrange,
+                    PositionedDirectional(
+                      top: 8,
+                      start: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(color: _kindColor(ad.icon), borderRadius: BorderRadius.circular(20)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(ad.icon, size: 12, color: Colors.white),
+                            const SizedBox(width: 4),
+                            Text(context.tr(ad.kindAr, ad.kindEn), style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w900)),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                    if (ad.discount > 0)
+                      PositionedDirectional(
+                        top: 8,
+                        end: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(color: _amber, borderRadius: BorderRadius.circular(20)),
+                          child: Text('-${ad.discount}%', textDirection: TextDirection.ltr, style: const TextStyle(color: _navy, fontSize: 11, fontWeight: FontWeight.w900)),
+                        ),
+                      ),
+                    PositionedDirectional(
+                      start: 10,
+                      end: 10,
+                      bottom: 8,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(ad.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900, height: 1.2)),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
+                                  child: Text(ad.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                                ),
+                              ),
+                              if (ad.detail.isNotEmpty && ad.price.isEmpty) ...[
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(ad.detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700)),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // The call to action
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(cta, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.primary, fontSize: 12.5, fontWeight: FontWeight.w900)),
+                    ),
+                    if (ad.oldPrice.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      Text(ad.oldPrice, style: const TextStyle(fontSize: 11, color: AppColors.mutedText, decoration: TextDecoration.lineThrough)),
+                    ],
+                    Icon(rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, size: 18, color: AppColors.primary),
+                    const Spacer(),
+                    Text(context.tr('اسحب للتالي', 'Swipe for more'), style: const TextStyle(fontSize: 10, color: AppColors.mutedText, fontWeight: FontWeight.w600)),
+                  ],
+                ),
               ),
             ],
           ),

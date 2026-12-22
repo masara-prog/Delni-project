@@ -34,7 +34,6 @@ class RestaurantCafe extends Model
         'facility_image_3',
         'facility_image_4',
         'facility_image_5',
-        'working_hours',
         'google_maps_url',
         'discount_percentage',
         'contract_start_date',

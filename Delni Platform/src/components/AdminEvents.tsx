@@ -261,6 +261,7 @@ function Row({ label, value }: { label: string; value?: React.ReactNode }) {
 }
 
 function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; onClose: () => void; onChanged: (e: DelniEvent, message: string) => void }) {
+  const [photo, setPhoto] = useState(event.cover_image);
   const [home, setHome] = useState(event.show_on_home);
   const [notes, setNotes] = useState(event.admin_notes ?? "");
   const [rejecting, setRejecting] = useState(false);
@@ -302,10 +303,12 @@ function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; on
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl" onClick={onClose}>
-      <div className="w-full max-w-3xl bg-[#F4F6F8] rounded-3xl overflow-hidden my-6 animate-dialog-in" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={event.title}>
-        <div className="relative h-40 bg-slate-900">
-          <img src={event.cover_image} alt="" className="w-full h-full object-cover opacity-80" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+      <div className="w-full max-w-3xl bg-[#F4F6F8] rounded-3xl overflow-hidden my-3 flex flex-col max-h-[calc(100dvh-1.5rem)] animate-dialog-in" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={event.title}>
+        {/* The whole photo is shown (contain) over a blurred copy of itself, so nothing at its top or bottom is cut off */}
+        <div className="relative shrink-0 h-[min(18rem,34dvh)] bg-slate-900 overflow-hidden">
+          <img src={photo} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-60" />
+          <img src={photo} alt={event.title} className="relative w-full h-full object-contain" />
+          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/85 to-transparent" />
           <button type="button" onClick={onClose} aria-label="إغلاق" className="absolute top-3 end-3 w-9 h-9 rounded-full bg-white/90 grid place-items-center cursor-pointer"><X className="w-4 h-4" aria-hidden="true" /></button>
           <div className="absolute bottom-3 inset-x-4 text-white">
             <div className="text-xs font-bold opacity-80">{event.event_type} · {event.status}</div>
@@ -313,7 +316,7 @@ function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; on
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-4 max-h-[68vh] overflow-y-auto">
+        <div className="p-4 sm:p-5 space-y-4 flex-1 min-h-0 overflow-y-auto">
           <section className="bg-white rounded-2xl p-4">
             <h4 className="font-black text-sm mb-2">الفعالية</h4>
             <Row label="الموعد" value={`${eventDates(event)}${eventTime(event) ? ` · ${eventTime(event)}` : ""}`} />
@@ -323,7 +326,12 @@ function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; on
             <Row label="الوصف" value={<span className="font-normal whitespace-pre-line">{event.description}</span>} />
             {eventPhotos(event).length > 1 && (
               <div className="flex gap-2 pt-2">
-                {eventPhotos(event).map((p) => <img key={p} src={p} alt="" className="w-20 h-14 rounded-lg object-cover" />)}
+                {eventPhotos(event).map((p) => (
+                  <button key={p} type="button" onClick={() => setPhoto(p)} aria-label="عرض الصورة في الأعلى" aria-pressed={p === photo}
+                    className={`rounded-lg overflow-hidden cursor-pointer ring-2 transition ${p === photo ? "ring-[#00736F]" : "ring-transparent hover:ring-slate-300"}`}>
+                    <img src={p} alt="" className="w-20 h-14 object-cover" />
+                  </button>
+                ))}
               </div>
             )}
           </section>
@@ -412,7 +420,7 @@ function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; on
           {error && <div role="alert" className="p-3 rounded-xl bg-rose-50 text-rose-800 text-xs font-bold">{error}</div>}
         </div>
 
-        <div className="p-4 bg-white border-t border-slate-200 flex flex-wrap gap-2 justify-end">
+        <div className="shrink-0 p-4 bg-white border-t border-slate-200 flex flex-wrap gap-2 justify-end">
           {pending && !rejecting && (
             <>
               <button type="button" onClick={() => setRejecting(true)} className="h-11 px-5 rounded-xl bg-rose-50 text-rose-700 text-sm font-black cursor-pointer">رفض</button>

@@ -160,7 +160,7 @@ function SouvenirForm({ row, places, onClose, onSaved }: { row: Souvenir | null;
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 overflow-y-auto" dir="rtl">
       <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#F4F6F8] rounded-3xl overflow-hidden my-6 text-right">
-        <div className="p-5 bg-[#0B1424] text-white flex items-center justify-between">
+        <div className="relative overflow-hidden p-5 pb-7 text-white flex items-center justify-between" style={{ background: "linear-gradient(120deg,#5A2A0C,#B45309 60%,#F0A045)" }}><svg aria-hidden className="ex-wave absolute -bottom-1 inset-x-0 w-[200%] h-10 opacity-25 pointer-events-none" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 20 Q 75 0 150 20 T 300 20 T 450 20 T 600 20 T 750 20 T 900 20 T 1050 20 T 1200 20 V40 H0z" fill="#fff" /></svg>
           <h3 className="font-black">{row ? "تعديل المنتج" : "إضافة منتج من معلم"}</h3>
           <button type="button" onClick={onClose} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-white/10 grid place-items-center cursor-pointer"><X className="w-4 h-4" /></button>
         </div>

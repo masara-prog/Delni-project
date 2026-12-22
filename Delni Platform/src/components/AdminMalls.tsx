@@ -167,6 +167,32 @@ export function AdminMallsSection({
   );
 }
 
+/** The add form alone, opened from the overview's «إضافة مول» quick action without leaving the overview */
+export function MallAddDialog({
+  renderMapPicker,
+  onClose,
+}: {
+  renderMapPicker: (props: { city: string; currentUrl: string; onSelect: (url: string) => void; onClose: () => void }) => ReactNode;
+  onClose: () => void;
+}) {
+  const [ids, setIds] = useState<string[]>([]);
+  useEffect(() => {
+    apiGetMalls(true).then((rows) => setIds(rows.map(mapMall).map((m) => m.id))).catch(() => {});
+  }, []);
+  return (
+    <MallFormModal
+      mall={null}
+      existingIds={ids}
+      renderMapPicker={renderMapPicker}
+      onClose={onClose}
+      onSaved={(message) => {
+        platformNotify(message);
+        onClose();
+      }}
+    />
+  );
+}
+
 /* ===================== The add / edit form ===================== */
 
 const input =

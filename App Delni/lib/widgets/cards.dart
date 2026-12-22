@@ -443,10 +443,6 @@ class RestaurantCard extends StatelessWidget {
                 Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.h3),
                 const SizedBox(height: 4),
                 if (r.city.isNotEmpty) MetaItem(icon: Icons.place_outlined, text: r.city),
-                if (r.workingHours.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  MetaItem(icon: Icons.schedule_rounded, text: r.workingHours),
-                ],
                 if (r.branches.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   MetaItem(icon: Icons.storefront_rounded, text: context.tr('${r.branches.length + 1} فروع', '${r.branches.length + 1} branches'), color: AppColors.primary),

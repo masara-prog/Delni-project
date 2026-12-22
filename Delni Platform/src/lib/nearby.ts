@@ -97,6 +97,17 @@ export function placePosition(mapsUrl?: string | null, city?: string | null): { 
   return c ? { at: c.at, approx: true } : null;
 }
 
+/**
+ * How far a whole city's group of places is: the middle (median) distance of its places, not the nearest one, so a
+ * place entered with the wrong city (e.g. a Tripoli address under «بنغازي») does not pull the whole city to the top.
+ */
+export function cityDistance(kms: number[]): number {
+  const known = kms.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!known.length) return Number.POSITIVE_INFINITY;
+  const mid = Math.floor(known.length / 2);
+  return known.length % 2 ? known[mid] : (known[mid - 1] + known[mid]) / 2;
+}
+
 /** Great-circle distance in kilometres. */
 export function distanceKm(a: LatLng, b: LatLng): number {
   const R = 6371;

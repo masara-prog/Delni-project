@@ -10,7 +10,7 @@ import { restaurantBranches, branchesByDistance, type Branch } from "@/lib/branc
 import { apiGetRestaurants } from "@/lib/api";
 import { Search, MapPin, X, UtensilsCrossed, Clock, Heart, Phone, ChevronLeft, SearchX, ArrowUpDown, LocateFixed, BadgePercent, Star, Loader2, Store, Navigation } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { formatDistance, orderByDistance, useNearby, LIBYA_CITIES } from "@/lib/nearby";
+import { cityDistance, formatDistance, orderByDistance, useNearby, LIBYA_CITIES } from "@/lib/nearby";
 
 import { AppIcon } from "@/components/AppIcon";
 import { restaurantCategory, type RestaurantCategory } from "@/lib/restaurantCategory";
@@ -39,7 +39,6 @@ type Restaurant = {
   ratingWord: string;
   reviewsCount: number;
   priceRange: string;
-  hours: string;
   specialty: string;
   photos: string[];
   signatureDishes: string[];
@@ -215,11 +214,6 @@ function RestaurantDetailsView({
                 {/* City Tag */}
                 <span className="px-3 py-1 rounded-xl bg-white/10 border border-white/15 text-slate-200 font-black">
                   <AppIcon name="pin" /> {restaurant.city}
-                </span>
-
-                {/* Hours Tag */}
-                <span className="px-3 py-1 rounded-xl bg-white/5 border border-white/10 text-slate-400 font-bold">
-                  <AppIcon name="clock" /> {restaurant.hours}
                 </span>
               </div>
 
@@ -501,17 +495,10 @@ function RestaurantDetailsView({
               <div className="rounded-3xl bg-slate-800/60 border border-white/10 p-6 sm:p-8 space-y-5 backdrop-blur-xl animate-in fade-in duration-300 shadow-md">
                 <div className="flex items-center gap-2.5 text-amber-400 font-black text-lg sm:text-xl">
                   <span><AppIcon name="pin" /></span>
-                  <h2>{isAr ? "الموقع الجغرافي وساعات العمل" : "Location & Operating Hours"}</h2>
+                  <h2>{isAr ? "الموقع الجغرافي" : "Location"}</h2>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
-                  <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
-                    <div className="text-slate-400 font-bold flex items-center gap-1.5">
-                      <span><AppIcon name="clock" /></span>
-                      <span>{isAr ? "ساعات العمل اليومية:" : "Daily Hours:"}</span>
-                    </div>
-                    <div className="font-black text-white text-base">{restaurant.hours}</div>
-                  </div>
                   <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
                     <div className="text-slate-400 font-bold flex items-center gap-1.5">
                       <span><AppIcon name="idea" /></span>
@@ -748,7 +735,6 @@ function mapAdminRestaurantToPublic(r: any, isAr: boolean): Restaurant {
     ratingWord: isAr ? (Number(r.rating_avg) > 0 ? "تقييم معتمد" : "جديد") : (Number(r.rating_avg) > 0 ? "Rated" : "New"),
     reviewsCount: Number(r.reviews_count) || 0,
     priceRange: isAr ? "حسب الطلب" : "On Demand",
-    hours: r.working_hours || "",
     specialty: r.description || "",
     description: r.description || "",
     discountPct: Number(r.discount_percentage) || 0,
@@ -976,8 +962,8 @@ function RestaurantsPage() {
           </h1>
           <p className="mt-4 text-white/95 max-w-2xl text-base sm:text-lg leading-relaxed">
             {isAr
-              ? "دليل المطاعم الشعبية والبحرية والمقاهي في المدن الليبية: الأطباق، ساعات العمل، الموقع على الخريطة ورقم التواصل — وخصومات خاصة لرواد دلّني."
-              : "A guide to traditional and seafood restaurants and cafés across Libya: dishes, opening hours, the map and the phone number — with special discounts for Delni visitors."}
+              ? "دليل المطاعم الشعبية والبحرية والمقاهي في المدن الليبية: الأطباق، الموقع على الخريطة ورقم التواصل — وخصومات خاصة لرواد دلّني."
+              : "A guide to traditional and seafood restaurants and cafés across Libya: dishes, the map and the phone number — with special discounts for Delni visitors."}
           </p>
         </div>
       </div>
@@ -1240,7 +1226,7 @@ function RestaurantResults({
     const byCity = new Map<string, Restaurant[]>();
     for (const r of rest) byCity.set(r.city.trim() || "—", [...(byCity.get(r.city.trim() || "—") ?? []), r]);
     const km = (r: Restaurant) => distances.get(id(r))?.km ?? Number.POSITIVE_INFINITY;
-    const groups = [...byCity.entries()].map(([city, items]) => ({ city, items, near: Math.min(...items.map(km)) }));
+    const groups = [...byCity.entries()].map(([city, items]) => ({ city, items, near: cityDistance(items.map(km)) }));
     groups.sort((a, b) => a.near - b.near || b.items.length - a.items.length || a.city.localeCompare(b.city, "ar"));
     const singles = groups.filter((g) => g.items.length === 1);
     for (const g of groups) if (g.items.length > 1 || singles.length < 2) rows.push({ key: g.city, title: isAr ? `مطاعم ${g.city}` : `Restaurants in ${g.city}`, sub: sub(g.items), items: g.items });
