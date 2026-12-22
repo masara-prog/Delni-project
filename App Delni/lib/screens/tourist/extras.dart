@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../api_service.dart';
 import '../../core/age.dart';
 import '../../core/i18n.dart';
@@ -550,7 +551,7 @@ class TripExtrasButtons extends StatelessWidget {
           ),
         );
     return Row(children: [
-      btn(Icons.card_giftcard_rounded, context.tr('ماذا تأخذ معك؟', 'What to take home?'), AppColors.brandOrange,
+      btn(Icons.backpack_rounded, context.tr('ماذا تأخذ معك؟', 'What to take?'), AppColors.brandOrange,
           () => showAppSheet<void>(context, expand: true, builder: (_) => _SouvenirsSheet(tripType: tripType, tripId: tripId))),
       const SizedBox(width: 8),
       btn(Icons.calculate_outlined, context.tr('احسب مصاريفك', 'Estimate costs'), AppColors.primary,
@@ -558,6 +559,35 @@ class TripExtrasButtons extends StatelessWidget {
     ]);
   }
 }
+
+/// One thing of «ماذا تأخذ معك؟»: an admin suggestion (trip_highlights) or a souvenir of the trip's landmarks
+class _TakeItem {
+  final String id;
+  final String category;
+  final String title;
+  final String description;
+  final String place;
+  final String photo;
+  const _TakeItem(this.id, this.category, this.title, this.description, this.place, this.photo);
+}
+
+/// The categories as on the platform: label, icon and colour
+const Map<String, (String, String, IconData, Color)> _takeCategories = {
+  'غرض': ('احمله معك', 'Carry with you', Icons.backpack_rounded, Color(0xFF0F766E)),
+  'لباس': ('لباس مناسب', 'What to wear', Icons.checkroom_rounded, Color(0xFFBE123C)),
+  'أكلة': ('أكلة تتذوّقها', 'A dish to taste', Icons.restaurant_rounded, Color(0xFFC2410C)),
+  'أثر': ('أثر لا تفوّته', 'Don\'t miss', Icons.account_balance_rounded, Color(0xFFB45309)),
+  'تجربة': ('تجربة', 'Experience', Icons.auto_awesome_rounded, Color(0xFF0E7490)),
+  'منظر': ('منظر يستحق صورة', 'A view to photograph', Icons.photo_camera_rounded, Color(0xFF0369A1)),
+  'هدية': ('هدية تعود بها', 'A gift to bring back', Icons.card_giftcard_rounded, Color(0xFF6D28D9)),
+};
+
+/// The three moments of the trip the items belong to
+const List<(String, String, String, String, IconData, List<String>)> _takePhases = [
+  ('قبل أن تخرج', 'Before you leave', 'احمله معك', 'Pack it', Icons.backpack_rounded, ['غرض', 'لباس']),
+  ('في الطريق', 'On the way', 'جرّب وشاهد', 'Taste and see', Icons.auto_awesome_rounded, ['أكلة', 'أثر', 'تجربة', 'منظر']),
+  ('عند العودة', 'Coming back', 'خذه معك', 'Bring it home', Icons.shopping_bag_rounded, ['هدية']),
+];
 
 class _SouvenirsSheet extends StatefulWidget {
   const _SouvenirsSheet({required this.tripType, required this.tripId});
@@ -569,69 +599,194 @@ class _SouvenirsSheet extends StatefulWidget {
 }
 
 class _SouvenirsSheetState extends State<_SouvenirsSheet> {
-  List<Souvenir>? _items;
+  List<_TakeItem>? _items;
+  // «حقيبتي»: what the tourist already got ready, kept on the phone for this trip
+  Set<String> _done = {};
+  String get _bagKey => 'delni_bag_${widget.tripType}_${widget.tripId}';
 
   @override
   void initState() {
     super.initState();
-    ApiService.fetchTripSouvenirs(widget.tripType, widget.tripId).then((l) {
-      if (mounted) setState(() => _items = l ?? []);
+    Future.wait([
+      ApiService.fetchTripHighlights(widget.tripType, widget.tripId),
+      ApiService.fetchTripSouvenirs(widget.tripType, widget.tripId),
+    ]).then((r) {
+      final hl = (r[0] as List<TripHighlight>?) ?? [];
+      final sv = (r[1] as List<Souvenir>?) ?? [];
+      if (mounted) {
+        setState(() => _items = [
+              for (final h in hl) _TakeItem('h${h.id}', _takeCategories.containsKey(h.category) ? h.category : 'تجربة', h.title, h.description, h.place, h.photo),
+              for (final s in sv) _TakeItem('s${s.id}', 'هدية', s.name, '', s.place, s.photo),
+            ]);
+      }
     });
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => _done = (p.getStringList(_bagKey) ?? const []).toSet());
+    });
+  }
+
+  Future<void> _toggle(String id) async {
+    setState(() => _done.contains(id) ? _done.remove(id) : _done.add(id));
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList(_bagKey, _done.toList());
   }
 
   @override
   Widget build(BuildContext context) {
-    final groups = <String, List<Souvenir>>{};
-    for (final s in _items ?? <Souvenir>[]) {
-      groups.putIfAbsent(s.place, () => []).add(s);
-    }
+    final items = _items ?? const <_TakeItem>[];
+    final ready = items.where((i) => _done.contains(i.id)).length;
     return ListView(
       padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.xl),
       children: [
         SheetHeader(
-          title: context.tr('ماذا تأخذ معك من هذه الرحلة؟', 'What to take home from this trip?'),
-          subtitle: context.tr('ما يميّز كل مدينة في الرحلة ولا تجده بسهولة في مكان آخر', 'What each city of the trip is known for'),
-          icon: Icons.card_giftcard_rounded,
+          title: context.tr('ماذا تأخذ معك؟', 'What to take with you?'),
+          subtitle: context.tr('ما تحمله قبل أن تخرج، وما تجرّبه في الطريق، وما تعود به', 'What to pack, what to try on the way and what to bring back'),
+          icon: Icons.backpack_rounded,
           tone: Tone.orange,
         ),
         const SizedBox(height: Gap.lg),
         if (_items == null) const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())),
-        if (_items != null && groups.isEmpty)
+        if (_items != null && items.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 40),
-            child: Text(context.tr('لم تُضف توصيات لمدن هذه الرحلة بعد.', 'No recommendations for this trip yet.'), style: AppText.bodyMuted, textAlign: TextAlign.center),
+            child: Text(context.tr('لم تُضف اقتراحات لهذه الرحلة بعد.', 'No suggestions for this trip yet.'), style: AppText.bodyMuted, textAlign: TextAlign.center),
           ),
-        for (final g in groups.entries) ...[
-          Text(context.tr('من ${g.key}', 'From ${g.key}'), style: AppText.h3),
-          const SizedBox(height: 8),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.85,
-            children: [
-              for (final s in g.value)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Stack(fit: StackFit.expand, children: [
-                    DelniImage(s.photo),
-                    const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.center, colors: [Colors.black87, Colors.transparent]))),
-                    PositionedDirectional(
-                      start: 10,
-                      end: 10,
-                      bottom: 10,
-                      child: Text(s.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5)),
+        if (items.isNotEmpty) ...[
+          // My bag: how much is ready
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFF0B1727), Color(0xFF134E4A)]),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(color: Color(0xFFFBBF24), shape: BoxShape.circle),
+                child: const Icon(Icons.luggage_rounded, color: Color(0xFF0B1727), size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(context.tr('حقيبتي', 'My bag'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14.5)),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: items.isEmpty ? 0 : ready / items.length),
+                      duration: const Duration(milliseconds: 450),
+                      builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 6, backgroundColor: Colors.white24, color: const Color(0xFFFBBF24)),
                     ),
-                  ]),
-                ),
-            ],
+                  ),
+                ]),
+              ),
+              const SizedBox(width: 12),
+              Text('$ready / ${items.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+            ]),
           ),
-          const SizedBox(height: Gap.lg),
+          const SizedBox(height: 6),
+          Text(context.tr('اضغط على أي اقتراح لتضع عليه علامة «جاهز».', 'Tap a suggestion to mark it ready.'), style: AppText.caption),
+          const SizedBox(height: Gap.md),
         ],
-        Text(context.tr('الصور للعرض والتوصية فقط، ولا تُباع عبر المنصة.', 'Photos are recommendations only; nothing is sold here.'), style: AppText.caption),
+        for (final phase in _takePhases)
+          if (items.any((i) => phase.$6.contains(i.category))) ...[
+            Row(children: [
+              Icon(phase.$5, size: 20, color: AppColors.primary),
+              const SizedBox(width: 6),
+              Text(context.tr(phase.$1, phase.$2), style: AppText.h3),
+              const SizedBox(width: 8),
+              Text(context.tr(phase.$3, phase.$4), style: AppText.caption),
+            ]),
+            const SizedBox(height: 8),
+            for (final it in items.where((i) => phase.$6.contains(i.category))) _takeTile(context, it),
+            const SizedBox(height: Gap.md),
+          ],
+        if (items.isNotEmpty)
+          Text(context.tr('الصور للعرض والتوصية فقط، ولا تُباع عبر المنصة.', 'Photos are recommendations only; nothing is sold here.'), style: AppText.caption),
       ],
+    );
+  }
+
+  Widget _takeTile(BuildContext context, _TakeItem it) {
+    final cat = _takeCategories[it.category]!;
+    final done = _done.contains(it.id);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: done ? cat.$4.withValues(alpha: 0.08) : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => _toggle(it.id),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: done ? cat.$4.withValues(alpha: 0.5) : AppColors.border),
+            ),
+            child: Row(children: [
+              SizedBox(
+                width: 64,
+                height: 64,
+                child: it.photo.isNotEmpty
+                    ? DelniImage(it.photo, borderRadius: BorderRadius.circular(14), fallbackIcon: cat.$3)
+                    : Container(
+                        decoration: BoxDecoration(color: cat.$4.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+                        child: Icon(cat.$3, color: cat.$4, size: 28),
+                      ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: cat.$4.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(cat.$3, size: 12, color: cat.$4),
+                      const SizedBox(width: 4),
+                      Text(context.tr(cat.$1, cat.$2), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: cat.$4)),
+                    ]),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(it.title,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.navy,
+                        decoration: done ? TextDecoration.lineThrough : null,
+                      )),
+                  if (it.description.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(it.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.caption),
+                  ],
+                  if (it.place.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Row(children: [
+                      const Icon(Icons.location_on_rounded, size: 12, color: AppColors.mutedText),
+                      const SizedBox(width: 2),
+                      Expanded(child: Text(it.place, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption)),
+                    ]),
+                  ],
+                ]),
+              ),
+              const SizedBox(width: 8),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: done ? cat.$4 : Colors.transparent,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: done ? cat.$4 : AppColors.border, width: 2),
+                ),
+                child: done ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
+              ),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }

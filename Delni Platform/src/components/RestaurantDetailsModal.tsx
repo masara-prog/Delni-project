@@ -5,7 +5,7 @@ import { DiscountPassButton } from "@/components/DiscountPass";
 import { RestaurantBranches } from "@/components/RestaurantBranches";
 import { PlaceDetailsShell, DetailsButton, type DetailFact } from "@/components/PlaceDetailsShell";
 import type { Branch } from "@/lib/branches";
-import { BadgePercent, Check, ChefHat, Clock, Coins, Link2, MapPin, MessageCircle, Phone, Soup, Star, Store } from "lucide-react";
+import { BadgePercent, Check, Coins, Link2, MapPin, MessageCircle, Phone, Soup, Star, Store } from "lucide-react";
 
 export type RestaurantData = {
   id: string;
@@ -20,7 +20,6 @@ export type RestaurantData = {
   ratingWord: string;
   reviewsCount: number;
   priceRange: string;
-  hours: string;
   specialty: string;
   photos: string[];
   signatureDishes?: string[];
@@ -67,10 +66,8 @@ export function RestaurantDetailsModal({
   };
 
   const facts: DetailFact[] = [
-    { icon: Clock, label: "ساعات العمل", value: r.hours || undefined },
     { icon: Soup, label: "نوع المأكولات", value: r.type || undefined },
     { icon: MapPin, label: "المدينة", value: r.city, sub: r.address && r.address !== r.city ? r.address : undefined },
-    { icon: ChefHat, label: "التخصص", value: r.specialty || undefined },
     { icon: Coins, label: "الأسعار", value: r.priceRange || undefined },
     { icon: Store, label: "الفروع", value: branches.length > 1 ? `${branches.length} فروع` : undefined },
     { icon: BadgePercent, label: "خصم دلّني", value: discountPct > 0 ? `${discountPct}%` : undefined, sub: discountPct > 0 ? "بتصريح الخصم" : undefined },

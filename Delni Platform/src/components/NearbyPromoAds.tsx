@@ -36,7 +36,7 @@ const active = (x: any) => String(x?.partnership_status || "") !== "موقوف";
 
 /**
  * Location-based promotion: a small rotating ad in the corner of the restaurants and malls pages, showing the partner
- * places of the *other* kinds (hotels, malls, restaurants) closest to the tourist's own position (GPS or chosen city).
+ * places of the page's own kind (hotels on the hotels page, restaurants on the restaurants page…) closest to the tourist's own position (GPS or chosen city).
  * Nothing shows until the position is known. It can be folded to a pill or closed for the session.
  */
 export function NearbyPromoAds({ page, origin, isAr }: { page: Kind; origin: LatLng | null; isAr: boolean }) {
@@ -94,7 +94,7 @@ export function NearbyPromoAds({ page, origin, isAr }: { page: Kind; origin: Lat
     const malls = data.malls.filter(active);
 
     const groups: Ad[][] = [];
-    if (page !== "hotel")
+    if (page === "hotel")
       groups.push(
         near(
           hotels.map((h) => ({
@@ -109,7 +109,7 @@ export function NearbyPromoAds({ page, origin, isAr }: { page: Kind; origin: Lat
           (i) => String(hotels[i].google_maps_url || ""),
         ),
       );
-    if (page !== "restaurant")
+    if (page === "restaurant")
       groups.push(
         near(
           restaurants.map((r) => ({
@@ -124,7 +124,7 @@ export function NearbyPromoAds({ page, origin, isAr }: { page: Kind; origin: Lat
           (i) => String(restaurants[i].google_maps_url || ""),
         ),
       );
-    if (page !== "mall")
+    if (page === "mall")
       groups.push(
         near(
           malls.map((m) => ({

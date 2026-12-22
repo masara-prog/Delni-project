@@ -9,10 +9,9 @@ import { HotelDetailsModal, type HotelData } from "@/components/HotelDetailsModa
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { apiGetHotels } from "@/lib/api";
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { formatDistance, orderByDistance, useNearby, LIBYA_CITIES } from "@/lib/nearby";
+import { cityDistance, formatDistance, orderByDistance, useNearby, LIBYA_CITIES } from "@/lib/nearby";
 import { HotelCard, SpotlightHotel } from "@/components/HotelCards";
 import { ShelfRow } from "@/components/RestaurantCards";
-import { NearbyPromoAds } from "@/components/NearbyPromoAds";
 
 export const Route = createFileRoute("/hotels")({
   head: () => ({
@@ -1278,7 +1277,6 @@ function HotelsPage() {
       />
 
 
-      <NearbyPromoAds page="hotel" origin={origin} isAr={isAr} />
 
       <Footer />
     </div>
@@ -1365,7 +1363,7 @@ function HotelResults({
     const byCity = new Map<string, HotelData[]>();
     for (const h of rest) byCity.set(h.city.trim() || "—", [...(byCity.get(h.city.trim() || "—") ?? []), h]);
     const km = (h: HotelData) => distances.get(id(h))?.km ?? Number.POSITIVE_INFINITY;
-    const groups = [...byCity.entries()].map(([city, items]) => ({ city, items, near: Math.min(...items.map(km)) }));
+    const groups = [...byCity.entries()].map(([city, items]) => ({ city, items, near: cityDistance(items.map(km)) }));
     groups.sort((a, b) => a.near - b.near || b.items.length - a.items.length || a.city.localeCompare(b.city, "ar"));
     const singles = groups.filter((g) => g.items.length === 1);
     for (const g of groups) if (g.items.length > 1 || singles.length < 2) rows.push({ key: g.city, title: isAr ? `الإقامة في ${g.city}` : `Stays in ${g.city}`, sub: sub(g.items), items: g.items });

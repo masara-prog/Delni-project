@@ -99,6 +99,26 @@ class Souvenir {
       Souvenir(id: jStr(j['souvenir_id']), name: jStr(j['souvenir_name']), photo: jStr(j['photo_url']), place: jStr(j['place_name']));
 }
 
+/// «لا تفوّتها»: what the admin suggests for a trip (a thing to carry, clothes, a dish, a landmark, an experience,
+/// a view or a gift). Rows of trip_highlights, as on the platform.
+class TripHighlight {
+  final String id;
+  final String category; // غرض | لباس | أكلة | أثر | تجربة | منظر | هدية
+  final String title;
+  final String description;
+  final String place;
+  final String photo;
+  TripHighlight({required this.id, required this.category, required this.title, this.description = '', this.place = '', this.photo = ''});
+  factory TripHighlight.fromJson(Map<String, dynamic> j) => TripHighlight(
+        id: jStr(j['highlight_id']),
+        category: jStr(j['category']),
+        title: jStr(j['title']),
+        description: jStr(j['description']),
+        place: jStr(j['location_name']),
+        photo: jStr(j['photo_url']),
+      );
+}
+
 /// Delni discount pass (QR) of a hotel, restaurant or promotional ad.
 class DiscountPass {
   final String code;

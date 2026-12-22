@@ -415,7 +415,6 @@ class Restaurant {
   final String address;
   final String phone;
   final String description;
-  final String workingHours;
   final int discountPercentage;
   final List<String> photos;
   final List<String> features;
@@ -435,7 +434,6 @@ class Restaurant {
     this.address = '',
     this.phone = '',
     this.description = '',
-    this.workingHours = '',
     this.discountPercentage = 0,
     this.photos = const [],
     this.features = const [],
@@ -456,7 +454,7 @@ class Restaurant {
 
   /// The main branch (this record) followed by the other branches, in the admin's order.
   List<RestaurantBranch> get allBranches => [
-        RestaurantBranch(id: '$id-main', name: 'الفرع الرئيسي', city: city, address: address, mapsUrl: mapsUrl, phone: phone, hours: workingHours, main: true),
+        RestaurantBranch(id: '$id-main', name: 'الفرع الرئيسي', city: city, address: address, mapsUrl: mapsUrl, phone: phone, main: true),
         ...branches,
       ];
 
@@ -468,7 +466,6 @@ class Restaurant {
         address: jPick(j, ['address_details', 'address']),
         phone: jStr(j['phone_number']),
         description: jStr(j['description']),
-        workingHours: jStr(j['working_hours']),
         discountPercentage: jInt(j['discount_percentage']),
         photos: _photos(j, 'facility_image_'),
         features: jStrings(j['features']),

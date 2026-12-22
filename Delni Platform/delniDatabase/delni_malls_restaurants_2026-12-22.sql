@@ -28,7 +28,7 @@ PRINT N'restaurants_cafes';
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = '345434')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('345434', N'مطعم فالنسيا', N'وجبات سريعة وعالمية', N'طرابلس', '0911801039', N'يُعد مطعم فالنسيا من المطاعم الموجودة في منطقة قصر بن غشير، ويقدم مجموعة متنوعة من الوجبات السريعة والسندوتشات', N'11:00 ص – 11:30 م', N'https://maps.app.goo.gl/KGm8WnuNq8ob7hN39', 2, '20261218', '20270623', N'نشط', '2026-12-18T02:37:25.891');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('345434', N'مطعم فالنسيا', N'وجبات سريعة وعالمية', N'طرابلس', '0911801039', N'يُعد مطعم فالنسيا من المطاعم الموجودة في منطقة قصر بن غشير، ويقدم مجموعة متنوعة من الوجبات السريعة والسندوتشات', N'https://maps.app.goo.gl/KGm8WnuNq8ob7hN39', 2, '20261218', '20270623', N'نشط', '2026-12-18T02:37:25.891');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -38,7 +38,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = '3464323')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('3464323', N'مطعم تقسيم', N'مأكولات شعبية وتراثية', N'طرابلس', '0917000035', N'يُعد من أبرز الوجهات لعشاق المأكولات التركية والمتوسطية، ويتميز بتجربة طعام أصيلة وأجواء مريحة.', N'11:00 ص – 11:30 م', N'https://www.google.com/maps/dir/?api=1&destination=%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%AD%D9%8A%D8%A9%2C%20%D8%B7%D8%B1%D8%A7%D8%A8%D9%84%D8%B3%2C%20%D8%B4%D8%B9%D8%A8%D9%8A%D8%A9%20%D8%B7%D8%B1%D8%A7%D8%A8%D9%84%D8%B3', 5, '20261103', '20271231', N'نشط', '2026-11-03T13:45:56.985');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('3464323', N'مطعم تقسيم', N'مأكولات شعبية وتراثية', N'طرابلس', '0917000035', N'يُعد من أبرز الوجهات لعشاق المأكولات التركية والمتوسطية، ويتميز بتجربة طعام أصيلة وأجواء مريحة.', N'https://www.google.com/maps/dir/?api=1&destination=%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%AD%D9%8A%D8%A9%2C%20%D8%B7%D8%B1%D8%A7%D8%A8%D9%84%D8%B3%2C%20%D8%B4%D8%B9%D8%A8%D9%8A%D8%A9%20%D8%B7%D8%B1%D8%A7%D8%A8%D9%84%D8%B3', 5, '20261103', '20271231', N'نشط', '2026-11-03T13:45:56.985');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -48,8 +48,8 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = '8765434')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('8765434', N'مطعم الروبيان', N'مأكولات بحرية وأسماك', N'طرابلس', '0910332000', N'تبي تعزم...قوي قلبك واعزم صح 😉🐟🦐
-يستقبلكم مطعم الروبيان لإقامة عزوماتكم ومناسباتكم، وسط أجواء مميزة وتجربة بحرية متكاملة، مع تشكيلة متنوعة من الأصناف البحرية التي تلبي مختلف الأذواق.👌🔥', N'12:00 ظهراً – 12:00 ليلاً.', N'https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.google.com%2Fmaps%2Fdir%2F%3Fapi%3D1%26destination%3D32.878127505485%252C13.143639564514&h=AUBWETgve8ZED0fR1EHF82Gki2HU6toCxs1qUB04D2aCZO6I5DPIyj2FlFk4j2M_i1F8KS5DPaYv29ZTXyvLYyEbjAiyVzswVI1_zQhSGtBfbXiBk6O9-o05Y1pXL76reSUncEmgZ7nreMFbo8rPQw', 0, '20261108', '20281231', N'موقوف', '2026-11-08T13:40:02.772');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('8765434', N'مطعم الروبيان', N'مأكولات بحرية وأسماك', N'طرابلس', '0910332000', N'تبي تعزم...قوي قلبك واعزم صح 😉🐟🦐
+يستقبلكم مطعم الروبيان لإقامة عزوماتكم ومناسباتكم، وسط أجواء مميزة وتجربة بحرية متكاملة، مع تشكيلة متنوعة من الأصناف البحرية التي تلبي مختلف الأذواق.👌🔥', N'https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.google.com%2Fmaps%2Fdir%2F%3Fapi%3D1%26destination%3D32.878127505485%252C13.143639564514&h=AUBWETgve8ZED0fR1EHF82Gki2HU6toCxs1qUB04D2aCZO6I5DPIyj2FlFk4j2M_i1F8KS5DPaYv29ZTXyvLYyEbjAiyVzswVI1_zQhSGtBfbXiBk6O9-o05Y1pXL76reSUncEmgZ7nreMFbo8rPQw', 0, '20261108', '20281231', N'موقوف', '2026-11-08T13:40:02.772');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -59,7 +59,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-1')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-1', N'فورنو  بيتزا', N'وجبات سريعة', N'طرابلس', '0914600046', N'ن مطاعم البيتزا المعروفة في طرابلس، ويقدم تشكيلة متنوعة من البيتزا بنكهات وإضافات مختلفة، ليمنح عشاق البيتزا تجربة شهية ومميزة.', N'9:00 ص – 1:00 ص', N'https://maps.app.goo.gl/wKDyqHVjxupY9xUe7', 3, '20261218', '20270630', N'نشط', '2026-12-18T19:34:22.708');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-1', N'فورنو  بيتزا', N'وجبات سريعة', N'طرابلس', '0914600046', N'ن مطاعم البيتزا المعروفة في طرابلس، ويقدم تشكيلة متنوعة من البيتزا بنكهات وإضافات مختلفة، ليمنح عشاق البيتزا تجربة شهية ومميزة.', N'https://maps.app.goo.gl/wKDyqHVjxupY9xUe7', 3, '20261218', '20270630', N'نشط', '2026-12-18T19:34:22.708');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -69,7 +69,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-12')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-12', N'Pause Café – باوز كافيه', N'مأكولات شعبية وتراثية', N'بنغازي', '0924390003', N'مكان مناسب للاستمتاع بالقهوة والمشروبات المتنوعة ووجبات الإفطار في أجواء هادئة.', N'8:00 ص – 12:00 م', N'https://maps.app.goo.gl/8Wfa6t1Giah5MXWHA', 8, '20261219', '20271231', N'نشط', '2026-12-19T03:36:11.626');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-12', N'Pause Café – باوز كافيه', N'مأكولات شعبية وتراثية', N'بنغازي', '0924390003', N'مكان مناسب للاستمتاع بالقهوة والمشروبات المتنوعة ووجبات الإفطار في أجواء هادئة.', N'https://maps.app.goo.gl/8Wfa6t1Giah5MXWHA', 8, '20261219', '20271231', N'نشط', '2026-12-19T03:36:11.626');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -79,7 +79,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-13')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-13', N'Caffe Benghuzzi – قهوة بن غزي', N'كافيه ومقهى عصري', N'بنغازي', '0944444907', N'مقهى يقدم تجربة قهوة مميزة لعشاق المشروبات الكلاسيكية والإسبريسو.', N'8:00 ص – 11:00 م', N'https://maps.app.goo.gl/Mn4GANNMV2NGmVPQ8', 4, '20261219', '20270630', N'نشط', '2026-12-19T03:42:07.888');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-13', N'Caffe Benghuzzi – قهوة بن غزي', N'كافيه ومقهى عصري', N'بنغازي', '0944444907', N'مقهى يقدم تجربة قهوة مميزة لعشاق المشروبات الكلاسيكية والإسبريسو.', N'https://maps.app.goo.gl/Mn4GANNMV2NGmVPQ8', 4, '20261219', '20270630', N'نشط', '2026-12-19T03:42:07.888');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -89,7 +89,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-14')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-14', N'Rancilio Café – رانشيلو كافيه', N'مأكولات شعبية وتراثية', N'بنغازي', '0916526161', N'مقهى يهتم بتقديم القهوة والمشروبات المختصة، ويضم خيارات تناسب محبي القهوة اليومية.', N'8:00 ص – 12:00 ص', N'https://maps.app.goo.gl/y6WKugU13tQUnZKx9', 6, '20261219', '20271231', N'نشط', '2026-12-19T03:50:58.612');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-14', N'Rancilio Café – رانشيلو كافيه', N'مأكولات شعبية وتراثية', N'بنغازي', '0916526161', N'مقهى يهتم بتقديم القهوة والمشروبات المختصة، ويضم خيارات تناسب محبي القهوة اليومية.', N'https://maps.app.goo.gl/y6WKugU13tQUnZKx9', 6, '20261219', '20271231', N'نشط', '2026-12-19T03:50:58.612');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -99,7 +99,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-15')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-15', N'توسكانا – Toscana', N'وجبات سريعة', N'بنغازي', '0926314504', N'يقدم البيتزا والباستا والبرغر والسندويشات والمشروبات.', N'12:00 م – 1:00 ص', N'https://maps.app.goo.gl/vSX8U8QrGjLXTdFF7', 3, '20261219', '20270630', N'نشط', '2026-12-19T03:57:43.715');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-15', N'توسكانا – Toscana', N'وجبات سريعة', N'بنغازي', '0926314504', N'يقدم البيتزا والباستا والبرغر والسندويشات والمشروبات.', N'https://maps.app.goo.gl/vSX8U8QrGjLXTdFF7', 3, '20261219', '20270630', N'نشط', '2026-12-19T03:57:43.715');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -109,7 +109,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-16')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-16', N'مطعم باي', N'وجبات سريعة', N'أجدابيا', '0920310090', N'يقدم تشكيله متنوعة من الوجبات السريعة  المختلفة بنكهات رائعة', N'11:00 ص – 12:30 ص', N'https://maps.app.goo.gl/yzzUKaaNdiWUzcBq6', 10, '20261219', '20271231', N'نشط', '2026-12-19T04:08:19.856');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-16', N'مطعم باي', N'وجبات سريعة', N'أجدابيا', '0920310090', N'يقدم تشكيله متنوعة من الوجبات السريعة  المختلفة بنكهات رائعة', N'https://maps.app.goo.gl/yzzUKaaNdiWUzcBq6', 10, '20261219', '20271231', N'نشط', '2026-12-19T04:08:19.856');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -119,7 +119,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-17')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-17', N'بيتزا تايم', N'وجبات سريعة', N'طرابلس', '0946361011', N'تمتعوا بتجربة مميزة لعشاق البيتزا والنكهات الشهية في بيتزا تايم', N'12:00 م – 1:00 ص', N'https://maps.app.goo.gl/aoY5Zw85G7ojcrXB9', 4, '20261220', '20271231', N'نشط', '2026-12-20T03:26:00.941');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-17', N'بيتزا تايم', N'وجبات سريعة', N'طرابلس', '0946361011', N'تمتعوا بتجربة مميزة لعشاق البيتزا والنكهات الشهية في بيتزا تايم', N'https://maps.app.goo.gl/aoY5Zw85G7ojcrXB9', 4, '20261220', '20271231', N'نشط', '2026-12-20T03:26:00.941');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -129,7 +129,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-18')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-18', N'كافى شحات', N'كافيه ومقهى عصري', N'سبها', '0914131608', N'☕ **مقهى مميز يجمع بين الأجواء الهادئة والمشروبات اللذيذة، وجهتك المثالية للاسترخاء والاستمتاع بأجمل الأوقات.**', N'8:00 ص – 1:00 ص', N'https://maps.app.goo.gl/E815JzLvpikLBsCL8', 0, '20261220', '20270630', N'نشط', '2026-12-20T03:54:41.031');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-18', N'كافى شحات', N'كافيه ومقهى عصري', N'سبها', '0914131608', N'☕ **مقهى مميز يجمع بين الأجواء الهادئة والمشروبات اللذيذة، وجهتك المثالية للاسترخاء والاستمتاع بأجمل الأوقات.**', N'https://maps.app.goo.gl/E815JzLvpikLBsCL8', 0, '20261220', '20270630', N'نشط', '2026-12-20T03:54:41.031');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -139,9 +139,9 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-19')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-19', N'كافي 219', N'كافيه ومقهى عصري', N'طرابلس', '0922199219', N'☕ **كافي 219 – بني وليد**
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-19', N'كافي 219', N'كافيه ومقهى عصري', N'طرابلس', '0922199219', N'☕ **كافي 219 – بني وليد**
 
-وجهتك للاستمتاع بأشهى المشروبات والقهوة في أجواء مميزة ومريحة، حيث يلتقي المذاق الرائع بالجلسات الجميلة لقضاء أوقات ممتعة مع الأصدقاء.', N'7:00 ص – 12:00 م', N'https://maps.app.goo.gl/AMw83h7Z2rq8ctei7', 5, '20261220', '20271231', N'نشط', '2026-12-20T04:46:23.931');
+وجهتك للاستمتاع بأشهى المشروبات والقهوة في أجواء مميزة ومريحة، حيث يلتقي المذاق الرائع بالجلسات الجميلة لقضاء أوقات ممتعة مع الأصدقاء.', N'https://maps.app.goo.gl/AMw83h7Z2rq8ctei7', 5, '20261220', '20271231', N'نشط', '2026-12-20T04:46:23.931');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -151,7 +151,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-2')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-2', N'مقهى عشق', N'كافيه ومقهى عصري', N'طرابلس', '0930000533', N'يُعد مقهى عشق وجهة مميزة لعشاق القهوة والأجواء الهادئة، حيث يجمع بين المشروبات المتنوعة والجلسات المريحة، ليمنح زواره مساحة مثالية للاسترخاء والاستمتاع بأوقات جميلة.', N'8:00 ص – 11:00 م', N'https://maps.app.goo.gl/bTq1GL1Xiwj2Vqxj7', 8, '20261218', '20271231', N'نشط', '2026-12-18T20:09:10.905');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-2', N'مقهى عشق', N'كافيه ومقهى عصري', N'طرابلس', '0930000533', N'يُعد مقهى عشق وجهة مميزة لعشاق القهوة والأجواء الهادئة، حيث يجمع بين المشروبات المتنوعة والجلسات المريحة، ليمنح زواره مساحة مثالية للاسترخاء والاستمتاع بأوقات جميلة.', N'https://maps.app.goo.gl/bTq1GL1Xiwj2Vqxj7', 8, '20261218', '20271231', N'نشط', '2026-12-18T20:09:10.905');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -161,7 +161,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-20')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-20', N'فلامينغو كافى', N'كافيه ومقهى عصري', N'صبراتة', '0922400030', N'Coffee juices sweets crepe & pancakes', N'7:00 ص – 12:00 م', N'https://maps.app.goo.gl/q25jQZimJciijUPc6', 8, '20261220', '20271231', N'نشط', '2026-12-20T04:55:31.029');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-20', N'فلامينغو كافى', N'كافيه ومقهى عصري', N'صبراتة', '0922400030', N'Coffee juices sweets crepe & pancakes', N'https://maps.app.goo.gl/q25jQZimJciijUPc6', 8, '20261220', '20271231', N'نشط', '2026-12-20T04:55:31.029');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -171,7 +171,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-21')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-21', N'الطبجي لسندويتشات', N'وجبات سريعة', N'طرابلس', '0924295465', N'يكاد ان يكون متحف تتذوق فيه اطيب السندويشات', N'8:00 ص – 7:00 م', N'https://maps.app.goo.gl/axY2TpN5fpfsfuMG7', 0, '20261220', '20271231', N'نشط', '2026-12-20T20:04:52.218');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-21', N'الطبجي لسندويتشات', N'وجبات سريعة', N'طرابلس', '0924295465', N'يكاد ان يكون متحف تتذوق فيه اطيب السندويشات', N'https://maps.app.goo.gl/axY2TpN5fpfsfuMG7', 0, '20261220', '20271231', N'نشط', '2026-12-20T20:04:52.218');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -181,7 +181,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-22')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-22', N'شباك - Shubbak', N'كافيه ومقهى عصري', N'طرابلس', '0915665555', N'شبــاكـ ،قهوة ومخبوزات تروي ذاكرة المكان', N'8:00 ص – 11:00 م', N'https://maps.app.goo.gl/m2xcuP9GqVdx8vvQ8', 3, '20261220', '20271231', N'نشط', '2026-12-20T20:11:06.133');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-22', N'شباك - Shubbak', N'كافيه ومقهى عصري', N'طرابلس', '0915665555', N'شبــاكـ ،قهوة ومخبوزات تروي ذاكرة المكان', N'https://maps.app.goo.gl/m2xcuP9GqVdx8vvQ8', 3, '20261220', '20271231', N'نشط', '2026-12-20T20:11:06.133');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -191,7 +191,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-23')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-23', N'مقهى باديه', N'كافيه ومقهى عصري', N'طرابلس', '0926602170', N'حاجة زمنية على الخفيف زيارتكم تشرفنا', N'8:00 ص – 11:00 م', N'https://maps.app.goo.gl/zhjepeJqTAMaQnPZ9', 2, '20261220', '20271231', N'نشط', '2026-12-20T20:15:55.921');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-23', N'مقهى باديه', N'كافيه ومقهى عصري', N'طرابلس', '0926602170', N'حاجة زمنية على الخفيف زيارتكم تشرفنا', N'https://maps.app.goo.gl/zhjepeJqTAMaQnPZ9', 2, '20261220', '20271231', N'نشط', '2026-12-20T20:15:55.921');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -201,7 +201,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-24')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-24', N'لاكورنو كافي', N'وجبات سريعة', N'طرابلس', '0918197355', N'كافي يقدم مجموعة من السندوتشات بيتزا  وعصائر', N'900 ص – 12:00 م', N'https://maps.app.goo.gl/kwxNdfSUc269jnhu6', 2, '20261220', '20270630', N'نشط', '2026-12-20T20:25:29.614');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-24', N'لاكورنو كافي', N'وجبات سريعة', N'طرابلس', '0918197355', N'كافي يقدم مجموعة من السندوتشات بيتزا  وعصائر', N'https://maps.app.goo.gl/kwxNdfSUc269jnhu6', 2, '20261220', '20270630', N'نشط', '2026-12-20T20:25:29.614');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -211,7 +211,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-25')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-25', N'مطعم بوريتو', N'وجبات سريعة', N'البيضاء', '0919998993', N'مطعم متخصص في تحضير ساندويتشات البوريتو المكسيكية الطازجة بمكونات عالية الجودة ونكهات أصيلة', N'11:00 م – 1:00 ص', N'https://maps.app.goo.gl/3YJLTpQ8GWqKffMU8', 0, '20261221', '20270630', N'نشط', '2026-12-21T01:49:41.132');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-25', N'مطعم بوريتو', N'وجبات سريعة', N'البيضاء', '0919998993', N'مطعم متخصص في تحضير ساندويتشات البوريتو المكسيكية الطازجة بمكونات عالية الجودة ونكهات أصيلة', N'https://maps.app.goo.gl/3YJLTpQ8GWqKffMU8', 0, '20261221', '20270630', N'نشط', '2026-12-21T01:49:41.132');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -221,7 +221,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-26')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-26', N'بيت البرجر - Burger House', N'وجبات سريعة', N'بنغازي', '0919552044', N'إنضم إلينا في مغامرة تذوق لن تنساها !', N'12:00 م – 1:00 ص', N'https://maps.app.goo.gl/2rrRPfsUZQrcscix7', 4, '20261221', '20271231', N'نشط', '2026-12-21T01:54:04.835');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-26', N'بيت البرجر - Burger House', N'وجبات سريعة', N'بنغازي', '0919552044', N'إنضم إلينا في مغامرة تذوق لن تنساها !', N'https://maps.app.goo.gl/2rrRPfsUZQrcscix7', 4, '20261221', '20271231', N'نشط', '2026-12-21T01:54:04.835');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -231,8 +231,8 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-27')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-27', N'كويك بايت - Quick Bite', N'مأكولات شعبية وتراثية', N'البيضاء', '0935222881', N'كويك بايت 🍔
-خوذلك جرعة سعادة', N'11:00 ص – 12:00 م', N'https://maps.app.goo.gl/yX625tsCd7BxGz5f7', 0, '20261221', '20271231', N'نشط', '2026-12-21T02:02:18.368');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-27', N'كويك بايت - Quick Bite', N'مأكولات شعبية وتراثية', N'البيضاء', '0935222881', N'كويك بايت 🍔
+خوذلك جرعة سعادة', N'https://maps.app.goo.gl/yX625tsCd7BxGz5f7', 0, '20261221', '20271231', N'نشط', '2026-12-21T02:02:18.368');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -242,7 +242,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-28')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-28', N'ريكسوس كافي', N'وجبات سريعة', N'الزاوية', '0926567000', N'بيتك ومطرحك للإستمتاع بالاكل', N'12:00 م – 1:00 ص', N'https://maps.app.goo.gl/K7odAVLeU6uqVZrJ6', 4, '20261221', '20271231', N'نشط', '2026-12-21T02:24:33.107');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-28', N'ريكسوس كافي', N'وجبات سريعة', N'الزاوية', '0926567000', N'بيتك ومطرحك للإستمتاع بالاكل', N'https://maps.app.goo.gl/K7odAVLeU6uqVZrJ6', 4, '20261221', '20271231', N'نشط', '2026-12-21T02:24:33.107');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -252,7 +252,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-29')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-29', N'Pavlova Bakery & Pastry', N'مأكولات شعبية وتراثية', N'بنغازي', '0930570070', N'لكل صنف قصـــة', N'9:00 ص – 12:00 م', N'https://maps.app.goo.gl/VTUrHoFh4DFaUMSK8', 6, '20261221', '20271231', N'نشط', '2026-12-21T02:56:57.254');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-29', N'Pavlova Bakery & Pastry', N'مأكولات شعبية وتراثية', N'بنغازي', '0930570070', N'لكل صنف قصـــة', N'https://maps.app.goo.gl/VTUrHoFh4DFaUMSK8', 6, '20261221', '20271231', N'نشط', '2026-12-21T02:56:57.254');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -262,7 +262,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-3')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-3', N'كودو', N'مأكولات شعبية وتراثية', N'طرابلس', '0915528630', N'وجهة مميزة لمحبي الوجبات السريعة، حيث يقدم تشكيلة متنوعة من السندويتشات والبرغر والدجاج والوجبات الشهية، بنكهة مميزة وخيارات تناسب مختلف الأذواق.', N'11:00 ص – 12:30 ص', N'https://maps.app.goo.gl/LQSTyUiodkL81zCKA', 5, '20261218', '20271231', N'نشط', '2026-12-18T21:44:23.619');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-3', N'كودو', N'مأكولات شعبية وتراثية', N'طرابلس', '0915528630', N'وجهة مميزة لمحبي الوجبات السريعة، حيث يقدم تشكيلة متنوعة من السندويتشات والبرغر والدجاج والوجبات الشهية، بنكهة مميزة وخيارات تناسب مختلف الأذواق.', N'https://maps.app.goo.gl/LQSTyUiodkL81zCKA', 5, '20261218', '20271231', N'نشط', '2026-12-18T21:44:23.619');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -272,7 +272,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-30')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-30', N'Chicago restaurant شيكاغو', N'وجبات سريعة', N'درنة', '0929491777', N'لحضة سعادتك تبدأ مع شيكاغو (Chicago)', N'11:00 ص – 11:30 م', N'https://maps.app.goo.gl/DBmLgxVgXURkAbVb8', 2, '20261221', '20270630', N'نشط', '2026-12-21T03:33:16.319');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-30', N'Chicago restaurant شيكاغو', N'وجبات سريعة', N'درنة', '0929491777', N'لحضة سعادتك تبدأ مع شيكاغو (Chicago)', N'https://maps.app.goo.gl/DBmLgxVgXURkAbVb8', 2, '20261221', '20270630', N'نشط', '2026-12-21T03:33:16.319');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -282,7 +282,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-31')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-31', N'Karo Cafe‎‏.', N'كافيه ومقهى عصري', N'درنة', '0928949444', N'Welcome to Karo Cafe, where comfort meets community, embrace tranquility in our cozy haven, perfect for work, study, or simply unwinding with loved ones. Friends can enjoy their time together over a cup of warmth and creativity in every sip.', N'8:00 ص – 11:00 م', N'https://maps.app.goo.gl/uFBRgHSfq6Mzw3GQ7', 3, '20261221', '20271231', N'نشط', '2026-12-21T03:39:29.499');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-31', N'Karo Cafe‎‏.', N'كافيه ومقهى عصري', N'درنة', '0928949444', N'Welcome to Karo Cafe, where comfort meets community, embrace tranquility in our cozy haven, perfect for work, study, or simply unwinding with loved ones. Friends can enjoy their time together over a cup of warmth and creativity in every sip.', N'https://maps.app.goo.gl/uFBRgHSfq6Mzw3GQ7', 3, '20261221', '20271231', N'نشط', '2026-12-21T03:39:29.499');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -292,7 +292,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-32')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-32', N'كافيه الصحابه - Al-Sahaba Cafe', N'كافيه ومقهى عصري', N'درنة', '0915804405', N'مش بس قهوة… عندنا حكاية طعم', N'8:00 ص – 11:00 م', N'https://maps.app.goo.gl/MRzHgM65sTiafxbU9', 4, '20261221', '20271231', N'نشط', '2026-12-21T03:47:25.837');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-32', N'كافيه الصحابه - Al-Sahaba Cafe', N'كافيه ومقهى عصري', N'درنة', '0915804405', N'مش بس قهوة… عندنا حكاية طعم', N'https://maps.app.goo.gl/MRzHgM65sTiafxbU9', 4, '20261221', '20271231', N'نشط', '2026-12-21T03:47:25.837');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -302,7 +302,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-33')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-33', N'مطعم لاقونـا - Laguna Restaurant', N'وجبات سريعة', N'مصراتة', '0910800017', N'طعم يكمّل الحلاوة في كل لقمة', N'10:00 ص – 12:00 م', N'https://maps.app.goo.gl/V8VgcoX14DfXbfzF8', 2, '20261221', '20271231', N'نشط', '2026-12-21T21:51:53.212');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-33', N'مطعم لاقونـا - Laguna Restaurant', N'وجبات سريعة', N'مصراتة', '0910800017', N'طعم يكمّل الحلاوة في كل لقمة', N'https://maps.app.goo.gl/V8VgcoX14DfXbfzF8', 2, '20261221', '20271231', N'نشط', '2026-12-21T21:51:53.212');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -312,7 +312,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-34')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-34', N'مطعم العمده', N'وجبات سريعة', N'أوباري', '0946908805', N'نقدم لكم أشهى الأطباق بأعلي جودة وأطيب مذاق', N'11:00 ص – 11:30 م', N'https://maps.app.goo.gl/KtegzAsx4NeJ2UAF8', 2, '20261221', '20270630', N'نشط', '2026-12-21T22:41:02.497');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-34', N'مطعم العمده', N'وجبات سريعة', N'أوباري', '0946908805', N'نقدم لكم أشهى الأطباق بأعلي جودة وأطيب مذاق', N'https://maps.app.goo.gl/KtegzAsx4NeJ2UAF8', 2, '20261221', '20270630', N'نشط', '2026-12-21T22:41:02.497');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -322,7 +322,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-35')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-35', N'مقهي البلاس the palace cafe', N'كافيه ومقهى عصري', N'صبراتة', '0921409393', N'للحظات الحلوة… نكهة تستحق الاختيار.', N'7:00 ص – 12:00 م', N'https://maps.app.goo.gl/eRx23EaoK6CXioL77', 8, '20261221', '20271231', N'نشط', '2026-12-21T23:00:26.611');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-35', N'مقهي البلاس the palace cafe', N'كافيه ومقهى عصري', N'صبراتة', '0921409393', N'للحظات الحلوة… نكهة تستحق الاختيار.', N'https://maps.app.goo.gl/eRx23EaoK6CXioL77', 8, '20261221', '20271231', N'نشط', '2026-12-21T23:00:26.611');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -332,7 +332,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-36')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-36', N'سبيادجا . Spiaggia Cafe & Restaurant', N'مأكولات شعبية وتراثية', N'الخمس', '0935600082', N'افيه بإطلالة بحرية على شاطى سبيادجا في مدينة الخمس', N'7:00 ص – 12:00 م', N'https://maps.app.goo.gl/5PpaGpGvKZeNTwFu6', 10, '20261221', '20271231', N'نشط', '2026-12-21T23:11:20.300');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-36', N'سبيادجا . Spiaggia Cafe & Restaurant', N'مأكولات شعبية وتراثية', N'الخمس', '0935600082', N'افيه بإطلالة بحرية على شاطى سبيادجا في مدينة الخمس', N'https://maps.app.goo.gl/5PpaGpGvKZeNTwFu6', 10, '20261221', '20271231', N'نشط', '2026-12-21T23:11:20.300');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -342,7 +342,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-4')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-4', N'CAVE', N'كافيه ومقهى عصري', N'طرابلس', '0916230333', N'يقدم الايس كريم الايطالي المميز مع قائمة واسعة من ,المشروبات الساخنة والباردة ,المخبوزات', N'8:00 ص – 11:00 م', N'https://maps.app.goo.gl/nQdhNicCtJ5Rdus6A', 4, '20261218', '20271231', N'نشط', '2026-12-18T21:52:45.471');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-4', N'CAVE', N'كافيه ومقهى عصري', N'طرابلس', '0916230333', N'يقدم الايس كريم الايطالي المميز مع قائمة واسعة من ,المشروبات الساخنة والباردة ,المخبوزات', N'https://maps.app.goo.gl/nQdhNicCtJ5Rdus6A', 4, '20261218', '20271231', N'نشط', '2026-12-18T21:52:45.471');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -352,7 +352,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-5')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-5', N'بالبن', N'كافيه ومقهى عصري', N'طرابلس', '0926555857', N'تجربة مميزة لعشاق الوجبات الشهية، من خلال قائمة متنوعة تجمع بين النكهات اللذيذة والتقديم المميز، ليكون وجهة مناسبة للاستمتاع بوجبة ممتعة مع العائلة والأصدقاء.', N'9:00 ص – 11:00 م', N'https://maps.app.goo.gl/7DZhECJiqTZWwYtV7', 5, '20261218', '20271231', N'نشط', '2026-12-18T22:01:59.952');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-5', N'بالبن', N'كافيه ومقهى عصري', N'طرابلس', '0926555857', N'تجربة مميزة لعشاق الوجبات الشهية، من خلال قائمة متنوعة تجمع بين النكهات اللذيذة والتقديم المميز، ليكون وجهة مناسبة للاستمتاع بوجبة ممتعة مع العائلة والأصدقاء.', N'https://maps.app.goo.gl/7DZhECJiqTZWwYtV7', 5, '20261218', '20271231', N'نشط', '2026-12-18T22:01:59.952');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -362,7 +362,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-6')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-6', N'مايو برغر', N'وجبات سريعة', N'مصراتة', '0922127012', N'استمتع بمذاق البرغر الشهي المحضّر بعناية، مع تشكيلة من السندويتشات والإضافات المميزة التي تجمع بين جودة المكونات وغنى النكهات، لتكون كل وجبة تجربة تستحق التكرار.', N'11:00 ص – 12:30 ص', N'https://maps.app.goo.gl/jyk7uq3Y2JkpN7by5', 4, '20261218', '20271231', N'نشط', '2026-12-18T23:25:23.981');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-6', N'مايو برغر', N'وجبات سريعة', N'مصراتة', '0922127012', N'استمتع بمذاق البرغر الشهي المحضّر بعناية، مع تشكيلة من السندويتشات والإضافات المميزة التي تجمع بين جودة المكونات وغنى النكهات، لتكون كل وجبة تجربة تستحق التكرار.', N'https://maps.app.goo.gl/jyk7uq3Y2JkpN7by5', 4, '20261218', '20271231', N'نشط', '2026-12-18T23:25:23.981');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -372,7 +372,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-7')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-7', N'ماندو', N'وجبات سريعة', N'طرابلس', '0911109500', N'شكيلة شهية من البرغر والسندويشات المحضّرة بمكونات لذيذة ونكهات مميزة، ليمنح عشاق الوجبات السريعة تجربة مليئة بالطعم الرائع في كل لقمة.', N'11:00 ص – 12:30 ص', N'https://maps.app.goo.gl/jabb1eAaAviUVnf69', 6, '20261218', '20271231', N'نشط', '2026-12-18T23:37:24.219');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-7', N'ماندو', N'وجبات سريعة', N'طرابلس', '0911109500', N'شكيلة شهية من البرغر والسندويشات المحضّرة بمكونات لذيذة ونكهات مميزة، ليمنح عشاق الوجبات السريعة تجربة مليئة بالطعم الرائع في كل لقمة.', N'https://maps.app.goo.gl/jabb1eAaAviUVnf69', 6, '20261218', '20271231', N'نشط', '2026-12-18T23:37:24.219');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -382,7 +382,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-8')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-8', N'كارفي', N'كافيه ومقهى عصري', N'طرابلس', '0921000241', N'يومك المِثالي يبدأ من كارڤي', N'8:00 ص – 11:00 م', N'https://maps.app.goo.gl/W9VDSD5xVStMRMos9', 2, '20261218', '20271231', N'نشط', '2026-12-18T23:46:37.428');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-8', N'كارفي', N'كافيه ومقهى عصري', N'طرابلس', '0921000241', N'يومك المِثالي يبدأ من كارڤي', N'https://maps.app.goo.gl/W9VDSD5xVStMRMos9', 2, '20261218', '20271231', N'نشط', '2026-12-18T23:46:37.428');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -392,7 +392,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'caf-9')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-9', N'Arabica – أرابيكا', N'كافيه ومقهى عصري', N'بنغازي', '0911233355', N'مقهى عصري يقدم تشكيلة من القهوة والمشروبات الساخنة والباردة في أجواء مريحة.', N'8:00 ص – 12:00 م', N'https://maps.app.goo.gl/FJ1Ra1HwXx4qQfgq6', 10, '20261219', '20270630', N'نشط', '2026-12-19T02:10:10.120');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('caf-9', N'Arabica – أرابيكا', N'كافيه ومقهى عصري', N'بنغازي', '0911233355', N'مقهى عصري يقدم تشكيلة من القهوة والمشروبات الساخنة والباردة في أجواء مريحة.', N'https://maps.app.goo.gl/FJ1Ra1HwXx4qQfgq6', 10, '20261219', '20270630', N'نشط', '2026-12-19T02:10:10.120');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -402,7 +402,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-1')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-1', N'مطعم فتوش', N'مطاعم عالمية', N'طرابلس', '0911990800', N'فتوش فن الضيافة اللبنانية والشامية', N'11:00 ص – 11:30 م', N'https://maps.app.goo.gl/cm1kt7uQ31XuNPiZ8', 3, '20261218', '20271231', N'موقوف', '2026-12-18T17:05:44.743');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-1', N'مطعم فتوش', N'مطاعم عالمية', N'طرابلس', '0911990800', N'فتوش فن الضيافة اللبنانية والشامية', N'https://maps.app.goo.gl/cm1kt7uQ31XuNPiZ8', 3, '20261218', '20271231', N'موقوف', '2026-12-18T17:05:44.743');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -412,7 +412,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-10')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-10', N'مطعم السيندباد', N'مأكولات بحرية وأسماك', N'طرابلس', '0942879798', N'استمتع بتجربة بحرية لا تُنسى في مطعم سندباد للمأكولات البحرية، حيث تلتقي نضارة البحر بروعة النكهات، مع تشكيلة شهية من الأسماك والروبيان والمأكولات البحرية المحضّرة بعناية.', N'11:00 ص – 12:30 w', N'https://maps.app.goo.gl/xFmfpvRuWzyA44349', 7, '20261218', '20270630', N'نشط', '2026-12-18T23:19:02.074');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-10', N'مطعم السيندباد', N'مأكولات بحرية وأسماك', N'طرابلس', '0942879798', N'استمتع بتجربة بحرية لا تُنسى في مطعم سندباد للمأكولات البحرية، حيث تلتقي نضارة البحر بروعة النكهات، مع تشكيلة شهية من الأسماك والروبيان والمأكولات البحرية المحضّرة بعناية.', N'https://maps.app.goo.gl/xFmfpvRuWzyA44349', 7, '20261218', '20270630', N'نشط', '2026-12-18T23:19:02.074');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -422,7 +422,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-11')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-11', N'dipndip', N'مطاعم عالمية', N'طرابلس', '0919464444', N'يقدم المطعم تجربة متكاملة لعشاق الطعام، مع قائمة متنوعة تجمع بين الأطباق', N'8:00 ص – 12:00 ص', N'https://maps.app.goo.gl/tpx2pJVRzdaZrQjy6', 0, '20261218', '20271231', N'نشط', '2026-12-18T23:58:09.886');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-11', N'dipndip', N'مطاعم عالمية', N'طرابلس', '0919464444', N'يقدم المطعم تجربة متكاملة لعشاق الطعام، مع قائمة متنوعة تجمع بين الأطباق', N'https://maps.app.goo.gl/tpx2pJVRzdaZrQjy6', 0, '20261218', '20271231', N'نشط', '2026-12-18T23:58:09.886');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -432,7 +432,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-12')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-12', N'بيزا Pisa', N'مطاعم عالمية', N'بنغازي', '0927222223', N'مطعم ومقهى في مدينة بنغازي، يقدم مزيجًا رائعًا من المأكولات والمشروبات الممتازة للسياح والمقيمين.', N'8:00 ص – 11:00 م', N'https://maps.app.goo.gl/haMwoWb1Bf6jKrRx5', 10, '20261219', '20270311', N'نشط', '2026-12-19T01:27:50.734');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-12', N'بيزا Pisa', N'مطاعم عالمية', N'بنغازي', '0927222223', N'مطعم ومقهى في مدينة بنغازي، يقدم مزيجًا رائعًا من المأكولات والمشروبات الممتازة للسياح والمقيمين.', N'https://maps.app.goo.gl/haMwoWb1Bf6jKrRx5', 10, '20261219', '20270311', N'نشط', '2026-12-19T01:27:50.734');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -442,7 +442,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-13')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-13', N'Mood Restaurant & Cafe', N'مطاعم عالمية', N'بنغازي', '0913099888', N'استمتع بتجربة تجمع بين روعة المذاق وتنوع المطابخ العالمية، من الأطباق الإيطالية والمكسيكية إلى البرغر والبيتزا والمعكرونة، مع تشكيلة مميزة من المشروبات والقهوة', N'8:00 ص – 12:00 م', N'https://maps.app.goo.gl/g5V4j2Vq8E9pctPi6', 12, '20261219', '20271231', N'نشط', '2026-12-19T01:34:16.983');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-13', N'Mood Restaurant & Cafe', N'مطاعم عالمية', N'بنغازي', '0913099888', N'استمتع بتجربة تجمع بين روعة المذاق وتنوع المطابخ العالمية، من الأطباق الإيطالية والمكسيكية إلى البرغر والبيتزا والمعكرونة، مع تشكيلة مميزة من المشروبات والقهوة', N'https://maps.app.goo.gl/g5V4j2Vq8E9pctPi6', 12, '20261219', '20271231', N'نشط', '2026-12-19T01:34:16.983');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -452,7 +452,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-14')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-14', N'مطعم نارنج Naranj Restaurant', N'مطاعم عالمية', N'بنغازي', '0912340011', N'نقدم تجربة مذهلة لمحبّي وعشاق المطبخ التركي الأصيل نجمع بين الأصالة والتميُّز لتقديم تجربة تناول طعام استثنائية تأخذ الضُّيوف في رحلة شهية عبر تراث الطهي التركي.', N'10:00 ص – 11:00 م', N'https://maps.app.goo.gl/y2nD7bAoiZiF6HxU7', 8, '20261219', '20271231', N'نشط', '2026-12-19T01:40:48.876');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-14', N'مطعم نارنج Naranj Restaurant', N'مطاعم عالمية', N'بنغازي', '0912340011', N'نقدم تجربة مذهلة لمحبّي وعشاق المطبخ التركي الأصيل نجمع بين الأصالة والتميُّز لتقديم تجربة تناول طعام استثنائية تأخذ الضُّيوف في رحلة شهية عبر تراث الطهي التركي.', N'https://maps.app.goo.gl/y2nD7bAoiZiF6HxU7', 8, '20261219', '20271231', N'نشط', '2026-12-19T01:40:48.876');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -462,7 +462,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-15')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-15', N'مطعم بالة للأسماك', N'مأكولات بحرية وأسماك', N'بنغازي', '0946778766', N'تمتع بتجربة بحرية مميزة في مطعم بالة، حيث تلتقي نضارة الأسماك بروعة النكهات، مع تشكيلة شهية من الأسماك الطازجة والمشوية والروبيان والمأكولات البحرية، لتعيش تجربة غنية بمذاق البحر.', N'12:00 م – 1:00 ص', N'https://maps.app.goo.gl/Yr3iuf2Dt2w8cewL8', 2, '20261219', '20271231', N'نشط', '2026-12-19T01:47:29.679');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-15', N'مطعم بالة للأسماك', N'مأكولات بحرية وأسماك', N'بنغازي', '0946778766', N'تمتع بتجربة بحرية مميزة في مطعم بالة، حيث تلتقي نضارة الأسماك بروعة النكهات، مع تشكيلة شهية من الأسماك الطازجة والمشوية والروبيان والمأكولات البحرية، لتعيش تجربة غنية بمذاق البحر.', N'https://maps.app.goo.gl/Yr3iuf2Dt2w8cewL8', 2, '20261219', '20271231', N'نشط', '2026-12-19T01:47:29.679');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -472,7 +472,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-16')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-16', N'بيت الشواء', N'مطاعم عالمية', N'بنغازي', '0928038999', N'منذ عام 1978 نواصل خبرتنا بمسيرة عريقة يفتخر بها مستلهمة من إرث الأجداد وشغف الأجيال، لنقدم في بيت الشواء أشهى أصناف المشويات', N'11:00 ص – 12:30 م', N'https://maps.app.goo.gl/GSnirhGEmKgR1PM16', 10, '20261219', '20271231', N'نشط', '2026-12-19T01:56:16.616');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-16', N'بيت الشواء', N'مطاعم عالمية', N'بنغازي', '0928038999', N'منذ عام 1978 نواصل خبرتنا بمسيرة عريقة يفتخر بها مستلهمة من إرث الأجداد وشغف الأجيال، لنقدم في بيت الشواء أشهى أصناف المشويات', N'https://maps.app.goo.gl/GSnirhGEmKgR1PM16', 10, '20261219', '20271231', N'نشط', '2026-12-19T01:56:16.616');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -482,7 +482,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-17')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-17', N'المطعم التركي شحات', N'مطاعم عالمية', N'شحات', '0926510001', N'تميز المطعم التركي الأصيل بأجوائه الدافئة والضيافة العالية وتشكيلة واسعة من المشاوي التركية ، مع جلسات خارجية تطل علي جمال طبيعة مدينة شحات ، وخدمة سريعة ومضيافة', N'11:00 ص – 11:30 م', N'https://maps.app.goo.gl/qKeperdV4skb6f9M8', 4, '20261220', '20271231', N'نشط', '2026-12-20T03:14:55.456');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-17', N'المطعم التركي شحات', N'مطاعم عالمية', N'شحات', '0926510001', N'تميز المطعم التركي الأصيل بأجوائه الدافئة والضيافة العالية وتشكيلة واسعة من المشاوي التركية ، مع جلسات خارجية تطل علي جمال طبيعة مدينة شحات ، وخدمة سريعة ومضيافة', N'https://maps.app.goo.gl/qKeperdV4skb6f9M8', 4, '20261220', '20271231', N'نشط', '2026-12-20T03:14:55.456');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -492,7 +492,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-18')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-18', N'مطعم قورينا للوجبات الشعبية', N'مأكولات شعبية وتراثية', N'شحات', '0924370853', N'زبائننا الكرام نسعى دآئــمــاً لتقديم أفضل الخدمـات الّتي تليق بــكم', N'9:00 ص – 12:00 ص', N'https://maps.app.goo.gl/xr7X7eYkRqCyhPoS9', 5, '20261220', '20271231', N'نشط', '2026-12-20T03:36:58.112');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-18', N'مطعم قورينا للوجبات الشعبية', N'مأكولات شعبية وتراثية', N'شحات', '0924370853', N'زبائننا الكرام نسعى دآئــمــاً لتقديم أفضل الخدمـات الّتي تليق بــكم', N'https://maps.app.goo.gl/xr7X7eYkRqCyhPoS9', 5, '20261220', '20271231', N'نشط', '2026-12-20T03:36:58.112');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -502,7 +502,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-19')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-19', N'مطعم الضيافة', N'مأكولات شعبية وتراثية', N'زوارة', '0919551717', N'مطعم يقدم أشهى الأطباق التقليدية بنكهات أصيلة وجودة مميزة، ليمنحكم تجربة تجمع بين المذاق الليبي الأصيل وكرم الضيافة.', N'11:00 ص – 11:30 م', N'https://maps.app.goo.gl/iMVTGcW72orMqNu57', 6, '20261220', '20271231', N'نشط', '2026-12-20T04:02:11.166');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-19', N'مطعم الضيافة', N'مأكولات شعبية وتراثية', N'زوارة', '0919551717', N'مطعم يقدم أشهى الأطباق التقليدية بنكهات أصيلة وجودة مميزة، ليمنحكم تجربة تجمع بين المذاق الليبي الأصيل وكرم الضيافة.', N'https://maps.app.goo.gl/iMVTGcW72orMqNu57', 6, '20261220', '20271231', N'نشط', '2026-12-20T04:02:11.166');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -512,7 +512,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-2')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-2', N'مطعم الفصول الأربعة', N'مأكولات شعبية وتراثية', N'طرابلس', '0927504444', N'وجهة مميزة لمحبي الأكلات الشعبية الليبية، حيث يقدم مجموعة من الأطباق التقليدية التي تتميز بالنكهة الأصيلة والطابع الليبي الأصيل', N'11:00 ص – 11:30 م', N'https://maps.app.goo.gl/mv6GqgUp7C8M8n5v7', 4, '20261218', '20271231', N'نشط', '2026-12-18T17:15:37.753');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-2', N'مطعم الفصول الأربعة', N'مأكولات شعبية وتراثية', N'طرابلس', '0927504444', N'وجهة مميزة لمحبي الأكلات الشعبية الليبية، حيث يقدم مجموعة من الأطباق التقليدية التي تتميز بالنكهة الأصيلة والطابع الليبي الأصيل', N'https://maps.app.goo.gl/mv6GqgUp7C8M8n5v7', 4, '20261218', '20271231', N'نشط', '2026-12-18T17:15:37.753');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -522,7 +522,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-20')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-20', N'الوطني للمشاوي والمكرونة', N'مأكولات شعبية وتراثية', N'طرابلس', '0912035444', N'استمتعوا بأصالة المطبخ الليبي مع المبكبكة الليبية', N'12:00 م – 1:00 ص', N'https://maps.app.goo.gl/6sRzPXrsvGscFp4U6', 2, '20261220', '20270630', N'نشط', '2026-12-20T18:08:48.817');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-20', N'الوطني للمشاوي والمكرونة', N'مأكولات شعبية وتراثية', N'طرابلس', '0912035444', N'استمتعوا بأصالة المطبخ الليبي مع المبكبكة الليبية', N'https://maps.app.goo.gl/6sRzPXrsvGscFp4U6', 2, '20261220', '20270630', N'نشط', '2026-12-20T18:08:48.817');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -532,7 +532,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-21')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-21', N'Dolce Sky', N'مطاعم عالمية', N'مصراتة', '0917654432', N'في Dolce Sky، لكل لحظة تفاصيلها الخاصة..', N'8:00 ص – 12:00 م', N'https://maps.app.goo.gl/K16M3SLAmQL4NqLVA', 3, '20261220', '20271231', N'نشط', '2026-12-20T18:22:53.285');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-21', N'Dolce Sky', N'مطاعم عالمية', N'مصراتة', '0917654432', N'في Dolce Sky، لكل لحظة تفاصيلها الخاصة..', N'https://maps.app.goo.gl/K16M3SLAmQL4NqLVA', 3, '20261220', '20271231', N'نشط', '2026-12-20T18:22:53.285');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -542,7 +542,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-22')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-22', N'Dolce Cafe & Restaurant', N'مطاعم عالمية', N'مصراتة', '0910264444', N'كافي ومطعم عائلي نقدم جميع أصناف الوجبات الشرقية والغربية', N'7:00 ص – 12:00 م', N'https://maps.app.goo.gl/vBRNPXd8k2Pdupjs5', 4, '20261220', '20271231', N'نشط', '2026-12-20T18:35:53.525');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-22', N'Dolce Cafe & Restaurant', N'مطاعم عالمية', N'مصراتة', '0910264444', N'كافي ومطعم عائلي نقدم جميع أصناف الوجبات الشرقية والغربية', N'https://maps.app.goo.gl/vBRNPXd8k2Pdupjs5', 4, '20261220', '20271231', N'نشط', '2026-12-20T18:35:53.525');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -552,7 +552,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-23')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-23', N'مطعم الروشة Raoucheh Restaurant', N'مطاعم عالمية', N'طرابلس', '0915815858', N'الروشة حيث تلتقي الجودة بفن الضيافة', N'9:00 ص – 12:00 م', N'https://maps.app.goo.gl/25BFZYgD7GU4k8Gg9', 5, '20261220', '20271231', N'نشط', '2026-12-20T18:42:45.333');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-23', N'مطعم الروشة Raoucheh Restaurant', N'مطاعم عالمية', N'طرابلس', '0915815858', N'الروشة حيث تلتقي الجودة بفن الضيافة', N'https://maps.app.goo.gl/25BFZYgD7GU4k8Gg9', 5, '20261220', '20271231', N'نشط', '2026-12-20T18:42:45.333');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -562,7 +562,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-24')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-24', N'Andalousia Resto & Galleria - أندلسية', N'مطاعم عالمية', N'طرابلس', '0910601888', N'أندلسية، تجربة طعام فاخرة مع إطلالة تاريخية', N'7:00 ص – 12:00 م', N'https://maps.app.goo.gl/sQgLFCKusT64X5d29', 10, '20261220', '20271231', N'نشط', '2026-12-20T19:00:54.327');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-24', N'Andalousia Resto & Galleria - أندلسية', N'مطاعم عالمية', N'طرابلس', '0910601888', N'أندلسية، تجربة طعام فاخرة مع إطلالة تاريخية', N'https://maps.app.goo.gl/sQgLFCKusT64X5d29', 10, '20261220', '20271231', N'نشط', '2026-12-20T19:00:54.327');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -572,7 +572,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-25')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-25', N'قصر درغوت', N'مطاعم عالمية', N'طرابلس', '0920080818', N'مطعم ومقهى لاصحاب الاذواق الرفيعه يقدم المطعم التركي والليبي بصوره مميزة', N'7:00 ص – 12:00 م', N'https://maps.app.goo.gl/2vmg1fguUNB2Zb31A', 4, '20261220', '20271231', N'نشط', '2026-12-20T19:54:40.873');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-25', N'قصر درغوت', N'مطاعم عالمية', N'طرابلس', '0920080818', N'مطعم ومقهى لاصحاب الاذواق الرفيعه يقدم المطعم التركي والليبي بصوره مميزة', N'https://maps.app.goo.gl/2vmg1fguUNB2Zb31A', 4, '20261220', '20271231', N'نشط', '2026-12-20T19:54:40.873');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -582,8 +582,8 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-26')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-26', N'Casa Morischi', N'مأكولات شعبية وتراثية', N'طرابلس', '0910753636', N'كازاموريسكي حيث المكان يجتمع فيه الفن والطعم الاصيل
-متحف ومطعم واجواء ثراتية', N'8:00 ص – 12:00 م', N'https://maps.app.goo.gl/H8pErPJqBqeZM6jq8', 2, '20261220', '20271231', N'نشط', '2026-12-20T20:40:37.891');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-26', N'Casa Morischi', N'مأكولات شعبية وتراثية', N'طرابلس', '0910753636', N'كازاموريسكي حيث المكان يجتمع فيه الفن والطعم الاصيل
+متحف ومطعم واجواء ثراتية', N'https://maps.app.goo.gl/H8pErPJqBqeZM6jq8', 2, '20261220', '20271231', N'نشط', '2026-12-20T20:40:37.891');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -593,7 +593,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-27')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-27', N'مطعم كاليفورنيا', N'مأكولات بحرية وأسماك', N'زوارة', '0911154499', N'في مطعم كاليفورنيا… الطعم يبدأ من الشغف وينتهي بالإبداع', N'10:00 ص – 12:00 م', N'https://maps.app.goo.gl/PBZmdnaGfksUQrpZ7', 4, '20261220', '20271231', N'نشط', '2026-12-20T21:47:14.617');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-27', N'مطعم كاليفورنيا', N'مأكولات بحرية وأسماك', N'زوارة', '0911154499', N'في مطعم كاليفورنيا… الطعم يبدأ من الشغف وينتهي بالإبداع', N'https://maps.app.goo.gl/PBZmdnaGfksUQrpZ7', 4, '20261220', '20271231', N'نشط', '2026-12-20T21:47:14.617');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -603,7 +603,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-28')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-28', N'المذاق البكستاني', N'مطاعم عالمية', N'طرابلس', '0918002803', N'أول مطعم باكستاني اصيل في ليبيا ، يقدم أفضل طعم للمأكولات الباكستانية بطابع باكستاني كامل', N'10:00 ص – 12:00 م', N'https://maps.app.goo.gl/baw4Zm4fVrWYmaCN7', 0, '20261220', '20270630', N'نشط', '2026-12-20T22:44:06.031');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-28', N'المذاق البكستاني', N'مطاعم عالمية', N'طرابلس', '0918002803', N'أول مطعم باكستاني اصيل في ليبيا ، يقدم أفضل طعم للمأكولات الباكستانية بطابع باكستاني كامل', N'https://maps.app.goo.gl/baw4Zm4fVrWYmaCN7', 0, '20261220', '20270630', N'نشط', '2026-12-20T22:44:06.031');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -613,7 +613,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-29')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-29', N'شوايا  - SteakHouse', N'مأكولات شعبية وتراثية', N'طرابلس', '0928885360', N'قدم لكم كل ماهو شهي في عالم المشويات وبنكهات مختلفة ، لنجعل تجربتك مميزة', N'10:00 ص – 12:00 م', N'https://maps.app.goo.gl/uKiXfgXWxrT3g6Fa7', 5, '20261221', '20271231', N'نشط', '2026-12-21T01:41:51.142');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-29', N'شوايا  - SteakHouse', N'مأكولات شعبية وتراثية', N'طرابلس', '0928885360', N'قدم لكم كل ماهو شهي في عالم المشويات وبنكهات مختلفة ، لنجعل تجربتك مميزة', N'https://maps.app.goo.gl/uKiXfgXWxrT3g6Fa7', 5, '20261221', '20271231', N'نشط', '2026-12-21T01:41:51.142');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -623,7 +623,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-3')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-3', N'مطعم الروبيان', N'مأكولات بحرية وأسماك', N'طرابلس', '0910332000', N'ن المطاعم المميزة في طرابلس المتخصصة في المأكولات البحرية، حيث يقدم تشكيلة متنوعة من الأسماك الطازجة والروبيان والكالاماري والمشويات البحرية، إلى جانب السلطات والشوربات، في أجواء مريحة تناسب العائلات ومحبي المأكولات البحرية.', N'11:00 م – 12:00 ص', N'https://maps.app.goo.gl/F2FDxw9RTY8mGcBD8', 4, '20261218', '20271221', N'نشط', '2026-12-18T17:35:30.030');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-3', N'مطعم الروبيان', N'مأكولات بحرية وأسماك', N'طرابلس', '0910332000', N'ن المطاعم المميزة في طرابلس المتخصصة في المأكولات البحرية، حيث يقدم تشكيلة متنوعة من الأسماك الطازجة والروبيان والكالاماري والمشويات البحرية، إلى جانب السلطات والشوربات، في أجواء مريحة تناسب العائلات ومحبي المأكولات البحرية.', N'https://maps.app.goo.gl/F2FDxw9RTY8mGcBD8', 4, '20261218', '20271221', N'نشط', '2026-12-18T17:35:30.030');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -633,7 +633,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-30')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-30', N'مطعم اسطنبول السياحي', N'مأكولات شعبية وتراثية', N'البيضاء', '0925445449', N'قدم لكم افضل الوجبات الغربيه والشرقيه والاسماك', N'12:00 م – 1:00 ص', N'https://maps.app.goo.gl/nePhtd9c24iWX3ji9', 12, '20261221', '20271231', N'نشط', '2026-12-21T02:41:54.188');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-30', N'مطعم اسطنبول السياحي', N'مأكولات شعبية وتراثية', N'البيضاء', '0925445449', N'قدم لكم افضل الوجبات الغربيه والشرقيه والاسماك', N'https://maps.app.goo.gl/nePhtd9c24iWX3ji9', 12, '20261221', '20271231', N'نشط', '2026-12-21T02:41:54.188');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -643,7 +643,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-31')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-31', N'Tiboda Fine Dining Restaurant', N'مأكولات شعبية وتراثية', N'بنغازي', '0916767333', N'حُمل علي عاتقنا ان نكون واجهة بنغازي الأولى | تيبودا', N'11:00 ص – 11:30 م', N'https://maps.app.goo.gl/81aMpP7YnuySg3D57', 2, '20261221', '20271231', N'نشط', '2026-12-21T02:51:40.774');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-31', N'Tiboda Fine Dining Restaurant', N'مأكولات شعبية وتراثية', N'بنغازي', '0916767333', N'حُمل علي عاتقنا ان نكون واجهة بنغازي الأولى | تيبودا', N'https://maps.app.goo.gl/81aMpP7YnuySg3D57', 2, '20261221', '20271231', N'نشط', '2026-12-21T02:51:40.774');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -653,8 +653,8 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-32')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-32', N'مطعم وكافي الديوان الليبي - Libyan Diwan Restaurant and Cafe', N'مأكولات شعبية وتراثية', N'بنغازي', '0916057712', N'مختص في تقديم الأكلات الليبية الأصيلة، بطاقم نسائي بالكامل.
-يمتاز بنكهات بيتية وجودة عالية باستخدام اللحم الوطني الطازج.', N'9:00 ص – 11:30 م', N'https://maps.app.goo.gl/nyGat6x9AteegdSs5', 4, '20261221', '20271231', N'نشط', '2026-12-21T03:07:00.079');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-32', N'مطعم وكافي الديوان الليبي - Libyan Diwan Restaurant and Cafe', N'مأكولات شعبية وتراثية', N'بنغازي', '0916057712', N'مختص في تقديم الأكلات الليبية الأصيلة، بطاقم نسائي بالكامل.
+يمتاز بنكهات بيتية وجودة عالية باستخدام اللحم الوطني الطازج.', N'https://maps.app.goo.gl/nyGat6x9AteegdSs5', 4, '20261221', '20271231', N'نشط', '2026-12-21T03:07:00.079');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -664,7 +664,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-33')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-33', N'المنارة للمأكولات البحرية The Lighthouse', N'مأكولات بحرية وأسماك', N'البيضاء', '0910315903', N'بين عالم البحر وسحر المذاق… حكايتنا تبدأ', N'9:00 ص – 11:00 م', N'https://maps.app.goo.gl/hsQrfEVNAagrNKrp8', 3, '20261221', '20271231', N'نشط', '2026-12-21T03:15:49.787');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-33', N'المنارة للمأكولات البحرية The Lighthouse', N'مأكولات بحرية وأسماك', N'البيضاء', '0910315903', N'بين عالم البحر وسحر المذاق… حكايتنا تبدأ', N'https://maps.app.goo.gl/hsQrfEVNAagrNKrp8', 3, '20261221', '20271231', N'نشط', '2026-12-21T03:15:49.787');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -674,7 +674,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-34')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-34', N'مطعم وكافي- Golden Food', N'مطاعم عالمية', N'درنة', '0943921575', N'وجهتكم المميزة لعالم المذاق والجودة، نقدم لكم تشكيلة متنوعة من أشهى الأكلات الغربية', N'900 ص – 12:00 م', N'https://maps.app.goo.gl/jJWDmfBAzNttpQhR7', 5, '20261221', '20271231', N'نشط', '2026-12-21T03:23:34.627');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-34', N'مطعم وكافي- Golden Food', N'مطاعم عالمية', N'درنة', '0943921575', N'وجهتكم المميزة لعالم المذاق والجودة، نقدم لكم تشكيلة متنوعة من أشهى الأكلات الغربية', N'https://maps.app.goo.gl/jJWDmfBAzNttpQhR7', 5, '20261221', '20271231', N'نشط', '2026-12-21T03:23:34.627');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -684,7 +684,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-35')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-35', N'مطعم قورينا للمأكولات الشعبية', N'مأكولات شعبية وتراثية', N'مصراتة', '0916114555', N'مكانك الاول لتتعرف على الاكلات الليبية العريقة', N'12:00 م – 1:00 ص', N'https://maps.app.goo.gl/F3Mwu9euN2LavAVUA', 5, '20261221', '20271231', N'نشط', '2026-12-21T21:57:55.235');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-35', N'مطعم قورينا للمأكولات الشعبية', N'مأكولات شعبية وتراثية', N'مصراتة', '0916114555', N'مكانك الاول لتتعرف على الاكلات الليبية العريقة', N'https://maps.app.goo.gl/F3Mwu9euN2LavAVUA', 5, '20261221', '20271231', N'نشط', '2026-12-21T21:57:55.235');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -694,7 +694,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-36')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-36', N'مطعم السفرة', N'مأكولات شعبية وتراثية', N'مصراتة', '0920264961', N'المطعم الاول في مدينة مصراتة المتخصص في البراك والعصبان', N'11:00 ص – 11:30 م', N'https://maps.app.goo.gl/BhUeuBqn6HMTdpUm9', 4, '20261221', '20271231', N'نشط', '2026-12-21T22:03:58.311');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-36', N'مطعم السفرة', N'مأكولات شعبية وتراثية', N'مصراتة', '0920264961', N'المطعم الاول في مدينة مصراتة المتخصص في البراك والعصبان', N'https://maps.app.goo.gl/BhUeuBqn6HMTdpUm9', 4, '20261221', '20271231', N'نشط', '2026-12-21T22:03:58.311');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -704,8 +704,8 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-37')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-37', N'Alma Restaurant', N'مطاعم عالمية', N'مصراتة', '0918718000', N'ي كل لقمة قصة ،  وفي كل طبق بصمة  
-ألما  توقيعُ من الفخامة في كل طبق', N'10:00 ص – 12:00 م', N'https://maps.app.goo.gl/a6C1THjMfbXbArML6', 7, '20261221', '20271231', N'نشط', '2026-12-21T22:12:27.603');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-37', N'Alma Restaurant', N'مطاعم عالمية', N'مصراتة', '0918718000', N'ي كل لقمة قصة ،  وفي كل طبق بصمة  
+ألما  توقيعُ من الفخامة في كل طبق', N'https://maps.app.goo.gl/a6C1THjMfbXbArML6', 7, '20261221', '20271231', N'نشط', '2026-12-21T22:12:27.603');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -715,7 +715,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-38')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-38', N'ألانيا جريل - Alanya Grill', N'مأكولات شعبية وتراثية', N'طرابلس', '0916649090', N'ي الأنيا جريل نُتقن كل التفاصيل لنأخذك في رحلة ممتعة تجد فيها كل النكهات', N'11:00 ص – 11:30 م', N'https://maps.app.goo.gl/NBFBAB7ZSnPqE5A76', 8, '20261221', '20271231', N'نشط', '2026-12-21T22:27:17.479');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-38', N'ألانيا جريل - Alanya Grill', N'مأكولات شعبية وتراثية', N'طرابلس', '0916649090', N'ي الأنيا جريل نُتقن كل التفاصيل لنأخذك في رحلة ممتعة تجد فيها كل النكهات', N'https://maps.app.goo.gl/NBFBAB7ZSnPqE5A76', 8, '20261221', '20271231', N'نشط', '2026-12-21T22:27:17.479');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -725,7 +725,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-39')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-39', N'Portofino Cafe & ltalian Cuisine', N'مطاعم عالمية', N'طرابلس', '0936667786', N'تذوق الطعم الأصيل واستمتع بتجرِبة لاتُنسى', N'800 ص – 12:00 م', N'https://maps.app.goo.gl/DPw1N86ErwPcmQYx9', 4, '20261221', '20271231', N'نشط', '2026-12-21T22:35:35.430');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-39', N'Portofino Cafe & ltalian Cuisine', N'مطاعم عالمية', N'طرابلس', '0936667786', N'تذوق الطعم الأصيل واستمتع بتجرِبة لاتُنسى', N'https://maps.app.goo.gl/DPw1N86ErwPcmQYx9', 4, '20261221', '20271231', N'نشط', '2026-12-21T22:35:35.430');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -735,7 +735,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-40')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-40', N'مطعم ومقهي غرناطة - Gernata Restaurant', N'مطاعم عالمية', N'صبراتة', '0915608244', N'موعـدكم مـع تجـربة إستثـنائيـة فـي غـرناطـ', N'9:00 ص – 12:00 م', N'https://maps.app.goo.gl/nz1rFJfeYYg5gXto9', 2, '20261221', '20271231', N'نشط', '2026-12-21T22:50:47.739');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-40', N'مطعم ومقهي غرناطة - Gernata Restaurant', N'مطاعم عالمية', N'صبراتة', '0915608244', N'موعـدكم مـع تجـربة إستثـنائيـة فـي غـرناطـ', N'https://maps.app.goo.gl/nz1rFJfeYYg5gXto9', 2, '20261221', '20271231', N'نشط', '2026-12-21T22:50:47.739');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -745,7 +745,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-5')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-5', N'قصر الوالي', N'مطاعم عالمية', N'طرابلس', '0911926666', N'تجربة مميزة لعشاق المأكولات، من خلال تشكيلة متنوعة من الأطباق والمأكولات الشهية، في أجواء تجمع بين الراحة وحسن الضياف', N'11:00 ص – 12:30 ص', N'https://maps.app.goo.gl/PiVM3EomfHzL2vQ39', 6, '20261218', '20270630', N'نشط', '2026-12-18T17:45:52.910');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-5', N'قصر الوالي', N'مطاعم عالمية', N'طرابلس', '0911926666', N'تجربة مميزة لعشاق المأكولات، من خلال تشكيلة متنوعة من الأطباق والمأكولات الشهية، في أجواء تجمع بين الراحة وحسن الضياف', N'https://maps.app.goo.gl/PiVM3EomfHzL2vQ39', 6, '20261218', '20270630', N'نشط', '2026-12-18T17:45:52.910');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -755,7 +755,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-6')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-6', N'مطعم سيدي بوسعيد', N'مطاعم عالمية', N'طرابلس', '0920006433', N'تجربة مميزة لعشاق المأكولات التونسية، من خلال أطباق تجمع بين النكهات الأصيلة والتقاليد التونسية، في أجواء مريحة ومرحّبة.', N'8:00 ص – 11:00 م', N'https://maps.app.goo.gl/8UGY9PeVAXwsmdhz8', 4, '20261218', '20270630', N'نشط', '2026-12-18T18:02:05.996');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-6', N'مطعم سيدي بوسعيد', N'مطاعم عالمية', N'طرابلس', '0920006433', N'تجربة مميزة لعشاق المأكولات التونسية، من خلال أطباق تجمع بين النكهات الأصيلة والتقاليد التونسية، في أجواء مريحة ومرحّبة.', N'https://maps.app.goo.gl/8UGY9PeVAXwsmdhz8', 4, '20261218', '20270630', N'نشط', '2026-12-18T18:02:05.996');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -765,7 +765,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-7')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-7', N'مطعم المشوار', N'مطاعم عالمية', N'طرابلس', '0940060008', N'في مطعم المشوار، استمتع بتجربة طعام مميزة تجمع بين أصالة المذاق الشرقي وتنوع الأطباق الشهية، من المشاوي والمقبلات إلى أشهى الأطباق، في أجواء راقية تضفي على زيارتك مذاقاً لا يُنسى.', N'9:00 ص – 11:00 م', N'https://maps.app.goo.gl/JfhDXEzeBCaevB4GA', 3, '20261218', '20270630', N'نشط', '2026-12-18T19:54:00.422');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-7', N'مطعم المشوار', N'مطاعم عالمية', N'طرابلس', '0940060008', N'في مطعم المشوار، استمتع بتجربة طعام مميزة تجمع بين أصالة المذاق الشرقي وتنوع الأطباق الشهية، من المشاوي والمقبلات إلى أشهى الأطباق، في أجواء راقية تضفي على زيارتك مذاقاً لا يُنسى.', N'https://maps.app.goo.gl/JfhDXEzeBCaevB4GA', 3, '20261218', '20270630', N'نشط', '2026-12-18T19:54:00.422');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -775,7 +775,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-8')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-8', N'الوليمة', N'مطاعم عالمية', N'طرابلس', '0918905555', N'دم مطعم الوليمة تجربة مميزة لعشاق المذاق الأصيل، من خلال تشكيلة متنوعة من الأطباق الشهية التي تجمع بين جودة المكونات وروعة التحضير، في أجواء ترحب بالعائلات والأصدقاء.', N'11:00 ص – 11:11 م', N'https://maps.app.goo.gl/LYexvDbdpQjq2TaM6', 5, '20261218', '20271231', N'نشط', '2026-12-18T21:17:07.155');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-8', N'الوليمة', N'مطاعم عالمية', N'طرابلس', '0918905555', N'دم مطعم الوليمة تجربة مميزة لعشاق المذاق الأصيل، من خلال تشكيلة متنوعة من الأطباق الشهية التي تجمع بين جودة المكونات وروعة التحضير، في أجواء ترحب بالعائلات والأصدقاء.', N'https://maps.app.goo.gl/LYexvDbdpQjq2TaM6', 5, '20261218', '20271231', N'نشط', '2026-12-18T21:17:07.155');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -785,7 +785,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'res-9')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-9', N'مطعم السفير للماكولات الهندية', N'مطاعم عالمية', N'طرابلس', '0916464305', N'تجربة مميزة لعشاق المذاق الهندي الأصيل، من خلال أطباق غنية بالتوابل والنكهات الشرقية، تجمع بين تنوع الوصفات وروعة التحضير، لتأخذ زواره في رحلة شهية إلى المطبخ الهندي.', N'11:00 ص – 11:30 م', N'https://maps.app.goo.gl/oTkRWAULsiiFXupZ8', 6, '20261218', '20271231', N'نشط', '2026-12-18T23:11:50.895');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('res-9', N'مطعم السفير للماكولات الهندية', N'مطاعم عالمية', N'طرابلس', '0916464305', N'تجربة مميزة لعشاق المذاق الهندي الأصيل، من خلال أطباق غنية بالتوابل والنكهات الشرقية، تجمع بين تنوع الوصفات وروعة التحضير، لتأخذ زواره في رحلة شهية إلى المطبخ الهندي.', N'https://maps.app.goo.gl/oTkRWAULsiiFXupZ8', 6, '20261218', '20271231', N'نشط', '2026-12-18T23:11:50.895');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -795,7 +795,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'TU8263')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('TU8263', N'مطعم فتوش اللبناني', N'مأكولات شعبية وتراثية', N'طرابلس', '0911990800', N'شركة فتوش للخدمات والاستثمار السياحي تقدم تجربة طعام لبنانية راقية ضمن أجواء أنيقة وهادئة. نحرص على تقديم خدمة متميزة تضاهي أرقى المطاعم، مع الالتزام بالجودة والطابع الشرقي الأصيل.', N'11:00 ص – 11:30 م', N'https://www.bing.com/maps?&mepi=0~~Embedded~Address_Link&ty=18&q=Fattoush%20Lebanese%20Restaurant&ss=ypid.YNC9FE3742D9A59CA9&ppois=32.872806549072266_13.124260902404785_Fattoush%20Lebanese%20Restaurant_YNC9FE3742D9A59CA9~&cp=32.872807~13.124261&v=2&sV=1&FORM=MPSRPL', 0, '20261207', '20271231', N'نشط', '2026-12-07T22:17:43.748');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('TU8263', N'مطعم فتوش اللبناني', N'مأكولات شعبية وتراثية', N'طرابلس', '0911990800', N'شركة فتوش للخدمات والاستثمار السياحي تقدم تجربة طعام لبنانية راقية ضمن أجواء أنيقة وهادئة. نحرص على تقديم خدمة متميزة تضاهي أرقى المطاعم، مع الالتزام بالجودة والطابع الشرقي الأصيل.', N'https://www.bing.com/maps?&mepi=0~~Embedded~Address_Link&ty=18&q=Fattoush%20Lebanese%20Restaurant&ss=ypid.YNC9FE3742D9A59CA9&ppois=32.872806549072266_13.124260902404785_Fattoush%20Lebanese%20Restaurant_YNC9FE3742D9A59CA9~&cp=32.872807~13.124261&v=2&sV=1&FORM=MPSRPL', 0, '20261207', '20271231', N'نشط', '2026-12-07T22:17:43.748');
   SET @added += 1;
 END TRY
 BEGIN CATCH

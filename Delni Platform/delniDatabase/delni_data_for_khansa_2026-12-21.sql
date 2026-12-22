@@ -1782,7 +1782,7 @@ PRINT N'restaurants_cafes';
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = '3464323')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('3464323', N'مطعم تقسيم', N'مأكولات شعبية وتراثية', N'طرابلس', '0917000035', N'يُعد من أبرز الوجهات لعشاق المأكولات التركية والمتوسطية، ويتميز بتجربة طعام أصيلة وأجواء مريحة.', N'11:00 ص – 11:30 م', N'https://www.google.com/maps/dir/?api=1&destination=%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%AD%D9%8A%D8%A9%2C%20%D8%B7%D8%B1%D8%A7%D8%A8%D9%84%D8%B3%2C%20%D8%B4%D8%B9%D8%A8%D9%8A%D8%A9%20%D8%B7%D8%B1%D8%A7%D8%A8%D9%84%D8%B3', 5, '20261103', '20271231', N'نشط', '2026-11-03T13:45:56.985');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('3464323', N'مطعم تقسيم', N'مأكولات شعبية وتراثية', N'طرابلس', '0917000035', N'يُعد من أبرز الوجهات لعشاق المأكولات التركية والمتوسطية، ويتميز بتجربة طعام أصيلة وأجواء مريحة.', N'https://www.google.com/maps/dir/?api=1&destination=%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%AD%D9%8A%D8%A9%2C%20%D8%B7%D8%B1%D8%A7%D8%A8%D9%84%D8%B3%2C%20%D8%B4%D8%B9%D8%A8%D9%8A%D8%A9%20%D8%B7%D8%B1%D8%A7%D8%A8%D9%84%D8%B3', 5, '20261103', '20271231', N'نشط', '2026-11-03T13:45:56.985');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -1792,8 +1792,8 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = '8765434')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('8765434', N'مطعم الروبيان', N'مأكولات بحرية وأسماك', N'طرابلس', '0910332000', N'تبي تعزم...قوي قلبك واعزم صح 😉🐟🦐
-يستقبلكم مطعم الروبيان لإقامة عزوماتكم ومناسباتكم، وسط أجواء مميزة وتجربة بحرية متكاملة، مع تشكيلة متنوعة من الأصناف البحرية التي تلبي مختلف الأذواق.👌🔥', N'12:00 ظهراً – 12:00 ليلاً.', N'https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.google.com%2Fmaps%2Fdir%2F%3Fapi%3D1%26destination%3D32.878127505485%252C13.143639564514&h=AUBWETgve8ZED0fR1EHF82Gki2HU6toCxs1qUB04D2aCZO6I5DPIyj2FlFk4j2M_i1F8KS5DPaYv29ZTXyvLYyEbjAiyVzswVI1_zQhSGtBfbXiBk6O9-o05Y1pXL76reSUncEmgZ7nreMFbo8rPQw', 0, '20261108', '20281231', N'نشط', '2026-11-08T13:40:02.772');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('8765434', N'مطعم الروبيان', N'مأكولات بحرية وأسماك', N'طرابلس', '0910332000', N'تبي تعزم...قوي قلبك واعزم صح 😉🐟🦐
+يستقبلكم مطعم الروبيان لإقامة عزوماتكم ومناسباتكم، وسط أجواء مميزة وتجربة بحرية متكاملة، مع تشكيلة متنوعة من الأصناف البحرية التي تلبي مختلف الأذواق.👌🔥', N'https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.google.com%2Fmaps%2Fdir%2F%3Fapi%3D1%26destination%3D32.878127505485%252C13.143639564514&h=AUBWETgve8ZED0fR1EHF82Gki2HU6toCxs1qUB04D2aCZO6I5DPIyj2FlFk4j2M_i1F8KS5DPaYv29ZTXyvLYyEbjAiyVzswVI1_zQhSGtBfbXiBk6O9-o05Y1pXL76reSUncEmgZ7nreMFbo8rPQw', 0, '20261108', '20281231', N'نشط', '2026-11-08T13:40:02.772');
   SET @added += 1;
 END TRY
 BEGIN CATCH
@@ -1803,7 +1803,7 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.[restaurants_cafes] WHERE [facility_id] = 'TU8263')
 BEGIN
  BEGIN TRY
-  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [working_hours], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('TU8263', N'مطعم فتوش اللبناني', N'مأكولات شعبية وتراثية', N'طرابلس', '0911990800', N'شركة فتوش للخدمات والاستثمار السياحي تقدم تجربة طعام لبنانية راقية ضمن أجواء أنيقة وهادئة. نحرص على تقديم خدمة متميزة تضاهي أرقى المطاعم، مع الالتزام بالجودة والطابع الشرقي الأصيل.', N'11:00 ص – 11:30 م', N'https://www.bing.com/maps?&mepi=0~~Embedded~Address_Link&ty=18&q=Fattoush%20Lebanese%20Restaurant&ss=ypid.YNC9FE3742D9A59CA9&ppois=32.872806549072266_13.124260902404785_Fattoush%20Lebanese%20Restaurant_YNC9FE3742D9A59CA9~&cp=32.872807~13.124261&v=2&sV=1&FORM=MPSRPL', 0, '20261207', '20271231', N'نشط', '2026-12-07T22:17:43.748');
+  INSERT INTO dbo.[restaurants_cafes] ([facility_id], [facility_name], [facility_type], [city], [phone_number], [description], [google_maps_url], [discount_percentage], [contract_start_date], [contract_end_date], [partnership_status], [created_at]) VALUES ('TU8263', N'مطعم فتوش اللبناني', N'مأكولات شعبية وتراثية', N'طرابلس', '0911990800', N'شركة فتوش للخدمات والاستثمار السياحي تقدم تجربة طعام لبنانية راقية ضمن أجواء أنيقة وهادئة. نحرص على تقديم خدمة متميزة تضاهي أرقى المطاعم، مع الالتزام بالجودة والطابع الشرقي الأصيل.', N'https://www.bing.com/maps?&mepi=0~~Embedded~Address_Link&ty=18&q=Fattoush%20Lebanese%20Restaurant&ss=ypid.YNC9FE3742D9A59CA9&ppois=32.872806549072266_13.124260902404785_Fattoush%20Lebanese%20Restaurant_YNC9FE3742D9A59CA9~&cp=32.872807~13.124261&v=2&sV=1&FORM=MPSRPL', 0, '20261207', '20271231', N'نشط', '2026-12-07T22:17:43.748');
   SET @added += 1;
 END TRY
 BEGIN CATCH

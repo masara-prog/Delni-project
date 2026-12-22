@@ -16,7 +16,6 @@ import { Footer } from "@/components/Footer";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { MallDetailsModal } from "@/components/MallDetailsModal";
 import { MallShelves } from "@/components/MallShelves";
-import { NearbyPromoAds } from "@/components/NearbyPromoAds";
 import { MallPulse, SoonShowcase } from "@/components/ExploreSignatures";
 import { useLanguage } from "@/lib/i18n";
 import { apiGetMalls } from "@/lib/api";
@@ -345,7 +344,6 @@ function MallsPage() {
       <MallDetailsModal mall={selected} onClose={() => setSelected(null)} />
 
       {/* Hotels and restaurants near the tourist, as a rotating promotion */}
-      <NearbyPromoAds page="mall" origin={origin} isAr={isAr} />
       <Footer />
     </div>
   );

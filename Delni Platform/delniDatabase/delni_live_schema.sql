@@ -449,7 +449,6 @@ BEGIN
         [facility_image_3] NVARCHAR(MAX) NULL,
         [facility_image_4] NVARCHAR(MAX) NULL,
         [facility_image_5] NVARCHAR(MAX) NULL,
-        [working_hours] NVARCHAR(100) NULL,
         [google_maps_url] NVARCHAR(500) NULL,
         [discount_percentage] INT NULL,
         [contract_start_date] DATE NULL,

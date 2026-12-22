@@ -128,6 +128,29 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
   );
 }
 
+/** The add dialog alone, opened from the overview's quick actions without leaving the overview */
+export function ExploreAddDialog({ kind, onClose }: { kind: Kind; onClose: () => void }) {
+  const [places, setPlaces] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    if (kind === "craft")
+      apiGetPlaces().then((list) =>
+        setPlaces(list.map((p) => ({ id: String(p.place_id), name: String(p.place_name || p.city || p.place_id) })).sort((a, b) => a.name.localeCompare(b.name, "ar"))),
+      );
+  }, [kind]);
+  return (
+    <ExploreFormModal
+      kind={kind}
+      row={null}
+      places={places}
+      onClose={onClose}
+      onSaved={(message) => {
+        platformNotify(message);
+        onClose();
+      }}
+    />
+  );
+}
+
 function Field({ label, hint, required, error, children }: { label: string; hint?: string; required?: boolean; error?: string; children: ReactNode }) {
   return (
     <label className="block space-y-1.5">

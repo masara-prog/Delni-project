@@ -64,7 +64,7 @@ List<OfferAdItem> restaurantAds(BuildContext context, List<Restaurant>? restaura
         subtitle: r.city,
         image: r.imageUrl,
         discount: r.discountPercentage,
-        detail: [r.type, r.workingHours].where((x) => x.trim().isNotEmpty).join(' · '),
+        detail: r.type.trim(),
         page: () => RestaurantDetailsScreen(restaurant: r),
       ),
 ];
@@ -85,6 +85,29 @@ List<OfferAdItem> eventAds(BuildContext context, List<DelniEvent>? events) => [
         page: () => EventDetailsScreen(event: e),
       ),
 ];
+
+/// Every mall as an ad (malls have no discount): the ones near the tourist first, with their distance
+List<OfferAdItem> mallAds(BuildContext context, CatalogStore c) {
+  final near = nearbyAds(context, c, {'mall'});
+  final shown = near.map((a) => a.key.replaceFirst('me-mall-', '')).toSet();
+  return [
+    ...near,
+    for (final m in c.malls ?? <Mall>[])
+      if (!m.isSuspended && !shown.contains(m.id))
+        OfferAdItem(
+          key: 'mall-${m.id}',
+          icon: Icons.local_mall_rounded,
+          kindAr: 'مول ومركز تجاري',
+          kindEn: 'Shopping mall',
+          title: m.name,
+          subtitle: m.city,
+          image: m.imageUrl,
+          discount: 0,
+          detail: m.storesCount > 0 ? context.tr('${m.storesCount} محلاً', '${m.storesCount} stores') : '',
+          page: () => MallDetailsScreen(mall: m),
+        ),
+  ];
+}
 
 /// Places near the tourist (device location or picked city), within 50 km, nearest first: hotels, restaurants and/or
 /// malls, as promotional ads. Same as the platform: nearby places are promoted, not listed inside a place's details.
@@ -136,8 +159,8 @@ List<OfferAdItem> nearbyAds(BuildContext context, CatalogStore c, Set<String> ki
   return found.take(8).map((e) => e.$2).toList();
 }
 
-/// The ads at the bottom of the tourist's screens: the home tab shows every discount; each Explore section shows its
-/// own kind (trips, hotels, restaurants, malls); the other tabs show none.
+/// The ads at the bottom of the tourist's screens (as on the platform): the home tab shows every ad (all the discounts
+/// and all the malls); each Explore section shows only its own kind (trips, hotels, restaurants, malls); the other tabs none.
 class ShellOfferAds extends StatelessWidget {
   const ShellOfferAds({super.key});
 
@@ -159,14 +182,15 @@ class ShellOfferAds extends StatelessWidget {
             ...eventAds(context, c.events),
             ...hotelAds(context, c.hotels),
             ...restaurantAds(context, c.restaurants),
+            ...mallAds(context, c),
           ];
         } else if (tab == 1) {
           where = 'explore-$section';
           items = switch (section) {
             0 => tripAds(context, c.trips),
             2 => hotelAds(context, c.hotels),
-            3 => [...restaurantAds(context, c.restaurants), ...nearbyAds(context, c, {'hotel', 'mall'})],
-            4 => nearbyAds(context, c, {'hotel', 'restaurant'}),
+            3 => restaurantAds(context, c.restaurants),
+            4 => mallAds(context, c),
             _ => const <OfferAdItem>[],
           };
         } else {

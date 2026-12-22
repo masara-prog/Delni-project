@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { BadgePercent, BedDouble, CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Megaphone, ShoppingBag, Star, Ticket, UtensilsCrossed, X } from "lucide-react";
+import { BadgePercent, BedDouble, ChevronLeft, ChevronRight, LocateFixed, Megaphone, ShoppingBag, UtensilsCrossed, X } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { apiGetDailyOffers, apiGetHotels, apiGetMalls, apiGetRestaurants, apiGetWeeklyOffers } from "@/lib/api";
 import { hoursLabel, mapMall } from "@/lib/malls";
@@ -168,8 +168,8 @@ async function loadAds(): Promise<OfferAd[]> {
       to: "/restaurants",
       search: { open: String(r.facility_id) },
       mapsUrl: r.google_maps_url || "",
-      detailAr: [oneLine(r.facility_type), oneLine(r.working_hours)].filter(Boolean).join(" · "),
-      detailEn: [oneLine(r.facility_type), oneLine(r.working_hours)].filter(Boolean).join(" · "),
+      detailAr: oneLine(r.facility_type),
+      detailEn: oneLine(r.facility_type),
       detailIcon: "clock",
       blurb: oneLine(r.description),
       ctaAr: "عرض المطعم",
@@ -210,6 +210,24 @@ function savedPosition(): LatLng | null {
     return null;
   }
 }
+
+// The picture shown when an ad's own photo cannot be loaded
+const KIND_PHOTO: Record<OfferAd["kind"], string> = {
+  trip: "/assets/libya/sabratha-theatre.jpg",
+  hotel: "/assets/ai_hotel.jpg",
+  restaurant: "/assets/restaurant-libya.jpg",
+  mall: "/assets/dest-tripoli.jpg",
+  event: "/assets/libya/sabratha-theatre.jpg",
+};
+
+// The coloured kind chip on the photo (same colours as the "near you now" box)
+const KIND_TONE: Record<OfferAd["kind"], string> = {
+  trip: "bg-[#00736F]",
+  hotel: "bg-sky-500",
+  restaurant: "bg-[#D96B27]",
+  mall: "bg-violet-500",
+  event: "bg-amber-500",
+};
 
 const NEAR_YOU_KM = 30;
 // Each page shows only its own ads (hotel deals on the hotels page, and so on); the home page shows them all.
@@ -274,7 +292,7 @@ export function OfferAds() {
 
   const ordered = useMemo(() => {
     const seen = new Set<string>();
-    // The home page shows the discounts, and the malls too (those near the tourist, see below)
+    // The home page shows every ad (all the discounts and all the malls); each other page only its own kind
     const forPage = pageKind ? ads.filter((a) => a.kind === pageKind) : ads.filter((a) => a.discount > 0 || a.kind === "mall");
     const withDistance = forPage.map((a) => {
       if (!origin || !a.mapsUrl) return { a, km: Infinity };
@@ -287,8 +305,6 @@ export function OfferAds() {
     });
     // Places near the tourist first (nearest first), then the biggest discounts
     const rest = withDistance
-      // On the home page a mall is an ad only when it is near the tourist (it has no discount to show)
-      .filter((x) => pageKind || x.a.kind !== "mall" || x.km <= NEAR_YOU_KM)
       .sort((x, y) => x.km - y.km || y.a.discount - x.a.discount)
       .map((x) => x.a);
     const nearTrip = pageKind === "trip" ? context : [];
@@ -398,9 +414,10 @@ export function OfferAds() {
       {shown.map((ad) => {
         const look = KIND_LABEL[ad.kind];
         const Icon = look.icon;
-        const DetailIcon = ad.detailIcon === "star" ? Star : ad.detailIcon === "clock" ? Clock : CalendarDays;
         const detail = isAr ? ad.detailAr : ad.detailEn;
         const Arrow = isAr ? ChevronLeft : ChevronRight;
+        const near = isAr ? ad.nearAr : ad.nearEn;
+        const position = ordered.findIndex((a) => a.key === ad.key) + 1;
         return (
           <div
             key={ad.key}
@@ -420,111 +437,123 @@ export function OfferAds() {
             tabIndex={0}
             onClick={() => open(ad)}
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), open(ad))}
-            className={`${leaving === ad.key ? "offer-ad-leave" : "offer-ad"} pointer-events-auto group relative shrink-0 rounded-[22px] bg-white border border-slate-200/80 shadow-[0_18px_40px_-16px_rgba(15,23,42,0.45)] overflow-hidden cursor-pointer text-start hover:shadow-[0_22px_48px_-16px_rgba(0,115,111,0.5)] hover:-translate-y-0.5 transition-all outline-none focus-visible:ring-4 focus-visible:ring-[#00736F]/30`}
+            className={`${leaving === ad.key ? "offer-ad-leave" : "offer-ad"} pointer-events-auto group relative shrink-0 rounded-3xl bg-white ring-1 ring-black/5 shadow-[0_24px_60px_-20px_rgba(11,23,39,0.55)] overflow-hidden cursor-pointer text-start outline-none focus-visible:ring-4 focus-visible:ring-[#00736F]/30`}
           >
-            {/* Photo, with the kind and the discount on it */}
-            <div className="relative h-36 bg-slate-900 overflow-hidden">
-              <img
-                src={ad.image}
-                alt=""
-                loading="lazy"
-                onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = "hidden")}
-                className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-700"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
+            {/* Header (the "near you now" look, on every page) */}
+            <div className="relative flex items-center justify-between gap-2 px-3 py-2 bg-[#0B1727] text-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-7 h-7 rounded-full bg-amber-400 text-[#0B1727] grid place-items-center shrink-0">
+                  <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[12px] font-black truncate">
+                    {ad.nearAr ? (isAr ? "قريب منك الآن" : "Near you now") : isAr ? "عروض دلّني" : "Delni offers"}
+                  </div>
+                  <div className="text-[10px] font-bold text-white/60 inline-flex items-center gap-1">
+                    {ad.nearAr ? <LocateFixed className="w-3 h-3" aria-hidden="true" /> : <BadgePercent className="w-3 h-3" aria-hidden="true" />}
+                    {ad.nearAr ? (isAr ? "حسب موقعك · إعلان" : "By your location · Ad") : isAr ? "عرض حصري لرواد دلّني · إعلان" : "Members deal · Ad"}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                {queue.length > 1 && (
+                  <span className="h-6 px-2 rounded-full bg-white/10 text-[10.5px] font-black grid place-items-center tabular-nums" dir="ltr">
+                    {position} / {ordered.length}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => close(ad.key)}
+                  aria-label={isAr ? "إغلاق الإعلان" : "Close"}
+                  title={isAr ? "يظهر من جديد بعد 5 دقائق" : "Comes back in 5 minutes"}
+                  className="w-7 h-7 rounded-full bg-white/10 hover:bg-red-500 grid place-items-center transition cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
               {/* Time until the next ad (paused under the pointer) */}
               {queue.length > 1 && (
-                <span className="absolute top-0 inset-x-0 h-1 bg-white/25" aria-hidden="true">
+                <span className="absolute bottom-0 inset-x-0 h-0.5 bg-white/10" aria-hidden="true">
                   <span
                     key={ad.key}
-                    className="block h-full bg-[#D96B27] offer-ad-progress"
+                    className="block h-full bg-amber-400 offer-ad-progress"
                     style={{ animationDuration: `${ROTATE_EVERY}ms`, animationPlayState: hover ? "paused" : "running" }}
                   />
                 </span>
               )}
+            </div>
+
+            {/* The ad: photo with the kind, the discount, the name and the place on it */}
+            <div className="relative h-40 overflow-hidden bg-slate-900">
+              <img
+                src={ad.image}
+                alt=""
+                loading="lazy"
+                onError={(e) => {
+                  // A broken photo: the kind's own picture instead of an empty dark box
+                  const img = e.currentTarget as HTMLImageElement;
+                  const fallback = KIND_PHOTO[ad.kind];
+                  if (!img.src.endsWith(fallback)) img.src = fallback;
+                }}
+                className="w-full h-full object-cover transition-transform duration-[1200ms] group-hover:scale-110"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+              <span className={`absolute top-2.5 start-2.5 inline-flex items-center gap-1 text-[10.5px] font-black text-white px-2 py-1 rounded-full ${KIND_TONE[ad.kind]}`}>
+                <Icon className="w-3 h-3" aria-hidden="true" />
+                {isAr ? look.ar : look.en}
+              </span>
+              {ad.discount > 0 && (
+                <span className="absolute top-2.5 end-2.5 text-[11px] font-black px-2 py-1 rounded-full bg-amber-400 text-[#0B1727] tabular-nums"><bdi dir="ltr">-{ad.discount}%</bdi></span>
+              )}
               {queue.length > 1 && (
-                <div className="absolute bottom-2.5 end-2.5 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                  <button type="button" onClick={() => step(-1)} aria-label={isAr ? "الإعلان السابق" : "Previous"} className="w-7 h-7 rounded-full bg-white/90 hover:bg-white text-slate-700 grid place-items-center shadow cursor-pointer">
+                <div className="absolute top-1/2 -translate-y-1/2 inset-x-1.5 flex justify-between pointer-events-none" onClick={(e) => e.stopPropagation()}>
+                  <button type="button" onClick={() => step(-1)} aria-label={isAr ? "الإعلان السابق" : "Previous"} className="pointer-events-auto w-7 h-7 rounded-full bg-black/40 hover:bg-black/65 text-white grid place-items-center backdrop-blur cursor-pointer transition">
                     {isAr ? <ChevronRight className="w-4 h-4" aria-hidden="true" /> : <ChevronLeft className="w-4 h-4" aria-hidden="true" />}
                   </button>
-                  <span className="h-7 px-2 rounded-full bg-black/45 text-white text-[11px] font-black grid place-items-center tabular-nums backdrop-blur" dir="ltr">
-                    {ordered.findIndex((a) => a.key === ad.key) + 1} / {ordered.length}
-                  </span>
-                  <button type="button" onClick={() => step(1)} aria-label={isAr ? "الإعلان التالي" : "Next"} className="w-7 h-7 rounded-full bg-white/90 hover:bg-white text-slate-700 grid place-items-center shadow cursor-pointer">
+                  <button type="button" onClick={() => step(1)} aria-label={isAr ? "الإعلان التالي" : "Next"} className="pointer-events-auto w-7 h-7 rounded-full bg-black/40 hover:bg-black/65 text-white grid place-items-center backdrop-blur cursor-pointer transition">
                     {isAr ? <ChevronLeft className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
                   </button>
                 </div>
               )}
-              <span className={`absolute top-2.5 start-2.5 inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-1 rounded-full bg-white/95 shadow-sm ${look.tone.split(" ")[0]}`}>
-                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                {isAr ? look.ar : look.en}
+              <div className="absolute bottom-0 inset-x-0 p-3 text-white">
+                <h4 className="text-base font-black leading-tight truncate">{ad.title}</h4>
+                <div className="mt-1 flex items-center gap-2 text-[11px] font-bold min-w-0">
+                  <span className="text-white/80 truncate">{ad.place}</span>
+                  {near ? (
+                    <span className="shrink-0 px-2 py-0.5 rounded-full bg-white/20 backdrop-blur">{near.replace(/^(قريب منك|Near you) · /, "")}</span>
+                  ) : detail ? (
+                    <span className="truncate px-2 py-0.5 rounded-full bg-white/20 backdrop-blur">{detail}</span>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+
+            {/* Call to action and the dots */}
+            <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+              <span className="text-[12px] font-black text-[#00736F] inline-flex items-center gap-1 group-hover:gap-2 transition-all min-w-0">
+                <span className="truncate">
+                  {ad.price
+                    ? `${isAr ? ad.unitAr || "" : ad.unitEn || ""} ${ad.price} ${isAr ? "د.ل" : "LYD"}`.trim()
+                    : ad.discount > 0
+                      ? isAr ? `خصم ${ad.discount}% لرواد دلّني` : `${ad.discount}% off with Delni`
+                      : isAr ? ad.ctaAr || "اكتشف المكان" : ad.ctaEn || "Discover"}
+                </span>
+                <Arrow className="w-4 h-4 shrink-0" aria-hidden="true" />
               </span>
-              {ad.discount > 0 && (
-                <span className="absolute bottom-2.5 start-2.5 rounded-xl bg-[#D96B27] text-white px-2.5 py-1 shadow-lg leading-none">
-                  <span className="block text-[9.5px] font-bold opacity-90">{isAr ? "خصم" : "Save"}</span>
-                  <span className="block text-xl font-black tabular-nums">{ad.discount}%</span>
+              {queue.length > 1 && (
+                <span className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                  {ordered.slice(0, 6).map(({ key: k }, i) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => goTo(k)}
+                      aria-label={isAr ? `الإعلان ${i + 1}` : `Ad ${i + 1}`}
+                      className={`h-1.5 rounded-full transition-all cursor-pointer ${k === ad.key ? "w-5 bg-[#00736F]" : "w-1.5 bg-slate-300 hover:bg-slate-400"}`}
+                    />
+                  ))}
                 </span>
               )}
             </div>
-
-            {/* Details */}
-            <div className="p-3.5 pt-3">
-              <h3 className="text-[15px] font-black text-[#0F172A] leading-snug line-clamp-2">{ad.title}</h3>
-              <p className="mt-1.5 flex items-center gap-1 text-[12px] font-semibold text-slate-500 min-w-0">
-                <MapPin className={`w-3.5 h-3.5 shrink-0 ${ad.nearAr ? "text-emerald-600" : "text-[#00736F]"}`} aria-hidden="true" />
-                <span className={`truncate ${ad.nearAr ? "text-emerald-700 font-black" : ""}`}>{ad.nearAr ? (isAr ? ad.nearAr : ad.nearEn) : ad.place}</span>
-              </p>
-              {detail && (
-                <p className="mt-1 flex items-center gap-1 text-[12px] font-semibold text-slate-500 min-w-0">
-                  <DetailIcon className={`w-3.5 h-3.5 shrink-0 ${ad.detailIcon === "star" ? "text-amber-500" : "text-[#00736F]"}`} aria-hidden="true" />
-                  <span className={`truncate ${ad.detailIcon === "star" ? "text-amber-600" : ""}`}>{detail}</span>
-                </p>
-              )}
-              {ad.blurb && <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500 line-clamp-2">{ad.blurb}</p>}
-
-              <div className="mt-3 flex items-end justify-between gap-2">
-                {ad.price ? (
-                  <p className="flex items-baseline gap-1.5 min-w-0">
-                    <span className="text-[10.5px] font-bold text-slate-500">{isAr ? ad.unitAr : ad.unitEn}</span>
-                    <span className="text-lg font-black text-[#00736F] tabular-nums">{ad.price} {isAr ? "د.ل" : "LYD"}</span>
-                    {ad.oldPrice ? <span className="text-xs text-slate-400 line-through tabular-nums">{ad.oldPrice}</span> : null}
-                  </p>
-                ) : (
-                  <span className="text-[11px] font-bold text-slate-400">{ad.kind === "mall" ? (isAr ? "مول قريب منك" : "A mall near you") : isAr ? "عرض حصري لرواد دلّني" : "Delni members deal"}</span>
-                )}
-                <span className="shrink-0 inline-flex items-center gap-1 h-8 px-3.5 rounded-full bg-[#D96B27] group-hover:bg-[#C45C1C] text-white text-[12px] font-black transition-colors">
-                  {isAr ? ad.ctaAr || "التفاصيل" : ad.ctaEn || "Details"}
-                  <Arrow className="w-3.5 h-3.5" aria-hidden="true" />
-                </span>
-              </div>
-            </div>
-
-            {queue.length > 1 && (
-              <div className="flex justify-center gap-1 pb-2.5 -mt-1" onClick={(e) => e.stopPropagation()}>
-                {ordered.slice(0, 8).map(({ key: k }, i) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => goTo(k)}
-                    aria-label={isAr ? `الإعلان ${i + 1}` : `Ad ${i + 1}`}
-                    className={`h-1.5 rounded-full transition-all cursor-pointer ${k === ad.key ? "w-5 bg-[#D96B27]" : "w-1.5 bg-slate-300 hover:bg-slate-400"}`}
-                  />
-                ))}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                close(ad.key);
-              }}
-              aria-label={isAr ? "إغلاق الإعلان" : "Close"}
-              title={isAr ? "يظهر من جديد بعد 5 دقائق" : "Comes back in 5 minutes"}
-              className="absolute top-2.5 end-2.5 w-8 h-8 rounded-full bg-white/95 hover:bg-red-50 hover:text-red-600 text-slate-600 shadow grid place-items-center cursor-pointer transition-colors"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
           </div>
         );
       })}

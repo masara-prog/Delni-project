@@ -135,7 +135,6 @@ class FacilityController extends Controller
             'partnership_status' => 'nullable|string|max:50',
             'google_maps_url' => 'nullable|string|max:500',
             'description' => ['nullable', 'string', 'max:3000', 'regex:/\p{L}{3,}/u'],
-            'working_hours' => 'nullable|string|max:100',
             'discount_percentage' => 'nullable|integer|between:0,100',
             'contract_start_date' => 'nullable|date',
             'contract_end_date' => "{$required}|date|after_or_equal:" . $this->startDateFor($request, $existing),
@@ -156,7 +155,7 @@ class FacilityController extends Controller
         $id = trim($data['facility_id']);
         $values = $this->changedValues($data, [
             'facility_name', 'facility_type', 'city', 'phone_number', 'partnership_status',
-            'google_maps_url', 'description', 'working_hours', 'discount_percentage', 'contract_end_date',
+            'google_maps_url', 'description', 'discount_percentage', 'contract_end_date',
         ]);
         $this->reactivateOnRenewal($values, $existing, $request);
         $values += $this->changedPhotos($data, 'facility_image_', "restaurant-{$id}", 'restaurants');

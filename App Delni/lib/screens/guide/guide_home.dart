@@ -20,6 +20,7 @@ import '../tourist/explore_tab.dart';
 import '../tourist/detail_widgets.dart';
 import 'guide_profile_edit.dart';
 import 'guide_tools.dart';
+import '../shared/support_chat_screen.dart';
 
 /// Guide dashboard (GET /dashboard/guide/{licence}): assigned trips, passengers, availability, profile.
 class GuideHome extends StatefulWidget {
@@ -382,6 +383,7 @@ class _GuideHomeState extends State<GuideHome> {
                 tone: Tone.orange,
                 onTap: () => open(const NotificationsScreen()),
               ),
+              const SupportChatTile(),
               const LanguageTile(),
               const SignOutTile(),
             ],

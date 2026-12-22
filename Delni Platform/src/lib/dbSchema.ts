@@ -180,7 +180,6 @@ export interface RestaurantCafe {
   facility_image_3?: string | null; // NVARCHAR(MAX)
   facility_image_4?: string | null; // NVARCHAR(MAX)
   facility_image_5?: string | null; // NVARCHAR(MAX)
-  working_hours?: string | null; // VARCHAR(100)
   google_maps_url?: string | null; // VARCHAR(500)
   discount_percentage?: number | null; // INT
   contract_start_date?: string | null; // VARCHAR(50)

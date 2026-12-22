@@ -735,6 +735,19 @@ class ApiService {
     }
   }
 
+  /// Support chat with the administration (the account's own conversation). Null = could not load.
+  static Future<List<Map<String, dynamic>>?> fetchSupportMessages() async {
+    final d = await _getJson('/support/messages', auth: true, seconds: 10);
+    if (d == null) return null;
+    return jMaps(d is Map ? d['data'] : d).toList();
+  }
+
+  static Future<ApiResult> sendSupportMessage(String body) => _send('POST', '/support/messages', {'body': body});
+
+  /// «لا تفوّتها»: the admin's suggestions for a trip (daily / weekly)
+  static Future<List<TripHighlight>?> fetchTripHighlights(String tripType, String tripId) =>
+      _getList('/trips/${tripType == 'daily' ? 'daily' : 'weekly'}/${Uri.encodeComponent(tripId)}/highlights', TripHighlight.fromJson);
+
   static Future<List<Souvenir>?> fetchTripSouvenirs(String tripType, String tripId) =>
       _getList('/souvenirs?trip_type=$tripType&trip_id=${Uri.encodeComponent(tripId)}', Souvenir.fromJson);
 
