@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  AlertCircle, Anchor, Bath, Camera, Check, CloudUpload, Droplet, Droplets, Eye, EyeOff, Fish, Gem, ImagePlus, Landmark, Loader2, MapPin, Mountain, Pencil, Plus,
+  AlertCircle, Anchor, Bath, Camera, Check, CloudUpload, Compass, Droplet, Droplets, Eye, EyeOff, Fish, Gem, ImagePlus, Landmark, Loader2, MapPin, Mountain, Pencil, Plus,
   CornerDownLeft, Sailboat, Search, ShieldCheck, Sparkles, SquareParking, Sun, Tent, Ticket, Trash2, TreePalm, Umbrella, Users, UtensilsCrossed, Waves, X, type LucideIcon,
 } from "lucide-react";
 import { SectionCard } from "@/components/DashboardShell";
@@ -11,9 +11,15 @@ import { fileToCompressedDataUrl } from "@/lib/imageCompress";
 import { enterToNextField, focusFirstInvalid } from "@/lib/formKeys";
 
 type Kind = "beach" | "craft";
-const CITIES = ["طرابلس", "بنغازي", "مصراتة", "الزاوية", "صبراتة", "زوارة", "الخمس", "زليتن", "سرت", "البيضاء", "شحات", "سوسة", "درنة", "طبرق", "أجدابيا", "رأس لانوف", "البريقة"];
-const BEACH_TYPES = ["رملي", "صخري", "خليج", "جزيرة", "بحيرة"];
-const BEACH_FEATURES = ["مياه صافية", "مناسب للعائلات", "سباحة آمنة", "غوص", "صيد", "مظلات وكراسي", "مطاعم قريبة", "موقف سيارات", "دورات مياه", "إطلالة أثرية", "رياضات مائية", "تخييم"];
+// Coast, desert south and mountains: beaches are on the coast, lakes and oases are mostly in the south (Ubari, Ghat, Ghadames…)
+const CITY_GROUPS: { label: string; cities: string[] }[] = [
+  { label: "الساحل", cities: ["طرابلس", "بنغازي", "مصراتة", "الزاوية", "صبراتة", "زوارة", "الخمس", "زليتن", "سرت", "البيضاء", "شحات", "سوسة", "درنة", "طبرق", "أجدابيا", "رأس لانوف", "البريقة"] },
+  { label: "الجنوب والصحراء", cities: ["أوباري", "غات", "غدامس", "سبها", "مرزق", "جرمة", "الكفرة", "هون", "ودان", "براك", "جالو", "أوجلة"] },
+  { label: "الجبل", cities: ["نالوت", "غريان", "يفرن", "الجبل الأخضر"] },
+];
+const CITIES = CITY_GROUPS.flatMap((g) => g.cities);
+const BEACH_TYPES = ["رملي", "صخري", "خليج", "جزيرة", "بحيرة", "بحيرة صحراوية", "واحة"];
+const BEACH_FEATURES = ["مياه صافية", "مناسب للعائلات", "سباحة آمنة", "غوص", "صيد", "مظلات وكراسي", "مطاعم قريبة", "موقف سيارات", "دورات مياه", "إطلالة أثرية", "رياضات مائية", "تخييم", "كثبان رملية", "نخيل", "رحلات سفاري", "تزلج على الرمال"];
 const MAPS = /^https?:\/\/((www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/i;
 const input = "w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none transition focus:border-[#00736F] focus:ring-4 focus:ring-[#00736F]/10";
 // The same rules as the server: words with letters, and materials written as letters separated by commas
@@ -22,7 +28,7 @@ const WORDS = /\p{L}{3,}/u;
 const MATERIALS = /^[\p{L}\s،,\-]+$/u;
 
 const CONF = {
-  beach: { title: "شواطئ ليبيا", add: "إضافة شاطئ", icon: Waves, color: "#0E7490", idKey: "beach_id", nameKey: "beach_name", img: "beach_image_", page: "صفحة شواطئ ليبيا" },
+  beach: { title: "الشواطئ والبحيرات", add: "إضافة شاطئ أو بحيرة", icon: Waves, color: "#0E7490", idKey: "beach_id", nameKey: "beach_name", img: "beach_image_", page: "صفحة شواطئ ليبيا" },
   craft: { title: "الحرف اليدوية الليبية", add: "إضافة حرفة", icon: Gem, color: "#B45309", idKey: "craft_id", nameKey: "craft_name", img: "craft_image_", page: "صفحة الحرف اليدوية" },
 } as const;
 
@@ -79,7 +85,7 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
       <div className="space-y-4 text-right">
         <label className="flex items-center gap-2 h-11 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-[#00736F]">
           <Search className="w-4 h-4 text-slate-400" aria-hidden="true" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={kind === "beach" ? "ابحث باسم الشاطئ أو المدينة" : "ابحث باسم الحرفة أو المعلم"} className="flex-1 text-sm outline-none bg-transparent" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={kind === "beach" ? "ابحث باسم الشاطئ أو البحيرة أو المدينة" : "ابحث باسم الحرفة أو المعلم"} className="flex-1 text-sm outline-none bg-transparent" />
         </label>
         {rows === null ? (
           <div className="py-10 text-center text-sm text-slate-500"><Loader2 className="w-5 h-5 mx-auto animate-spin" aria-hidden="true" /></div>
@@ -141,10 +147,10 @@ function Field({ label, hint, required, error, children }: { label: string; hint
 }
 
 // Each beach type and feature with its own icon, so the admin picks by sight
-const TYPE_ICONS: Record<string, LucideIcon> = { رملي: Sun, صخري: Mountain, خليج: Anchor, جزيرة: TreePalm, بحيرة: Droplets };
+const TYPE_ICONS: Record<string, LucideIcon> = { رملي: Sun, صخري: Mountain, خليج: Anchor, جزيرة: TreePalm, بحيرة: Droplets, "بحيرة صحراوية": Droplets, واحة: TreePalm };
 const FEATURE_ICONS: Record<string, LucideIcon> = {
   "مياه صافية": Droplet, "مناسب للعائلات": Users, "سباحة آمنة": ShieldCheck, غوص: Waves, صيد: Fish, "مظلات وكراسي": Umbrella,
-  "مطاعم قريبة": UtensilsCrossed, "موقف سيارات": SquareParking, "دورات مياه": Bath, "إطلالة أثرية": Landmark, "رياضات مائية": Sailboat, تخييم: Tent,
+  "مطاعم قريبة": UtensilsCrossed, "موقف سيارات": SquareParking, "دورات مياه": Bath, "إطلالة أثرية": Landmark, "رياضات مائية": Sailboat, تخييم: Tent, "كثبان رملية": Mountain, نخيل: TreePalm, "رحلات سفاري": Compass, "تزلج على الرمال": Mountain,
 };
 
 function Section({ n, title, done, children }: { n: number; title: string; done: boolean; children: ReactNode }) {
@@ -205,7 +211,7 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
   const fee = Number(f.entry_fee);
   const errs: Record<string, string> = {
     name: !name
-      ? beach ? "اكتب اسم الشاطئ" : "اكتب اسم الحرفة"
+      ? beach ? "اكتب اسم الشاطئ أو البحيرة" : "اكتب اسم الحرفة"
       : name.length < 3 ? "الاسم قصير، 3 أحرف على الأقل" : !LETTERS.test(name) ? "اكتب الاسم بالحروف، لا بالأرقام فقط" : "",
     where: beach ? (!f.city ? "اختر المدينة" : "") : !f.place_id ? "اختر المعلم السياحي" : "",
     fee: beach && paid ? (!f.entry_fee ? "اكتب رسوم الدخول، أو اختر «مجاني»" : !(fee >= 1 && fee <= 1000) ? "الرسوم من 1 إلى 1000 دينار" : "") : "",
@@ -291,16 +297,21 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
 
         <div className="grid lg:grid-cols-[1fr_300px] gap-4 p-4 sm:p-5 max-h-[68vh] overflow-y-auto">
           <div className="space-y-4 min-w-0">
-            <Section n={1} title={beach ? "اسم الشاطئ ومكانه" : "اسم الحرفة ومكانها"} done={steps[0]}>
+            <Section n={1} title={beach ? "الاسم والمكان" : "اسم الحرفة ومكانها"} done={steps[0]}>
               <div className="grid sm:grid-cols-2 gap-3">
-                <Field label={beach ? "اسم الشاطئ" : "اسم الحرفة"} required error={show("name")}>
-                  <input className={`${input} ${ring("name")}`} value={f.name} onChange={set("name")} {...inv("name")} maxLength={200} autoFocus={isNew} placeholder={beach ? "مثال: شاطئ صبراتة الأثري" : "مثال: صناعة الفخار"} />
+                <Field label={beach ? "اسم الشاطئ أو البحيرة" : "اسم الحرفة"} required error={show("name")}>
+                  <input className={`${input} ${ring("name")}`} value={f.name} onChange={set("name")} {...inv("name")} maxLength={200} autoFocus={isNew} placeholder={beach ? "مثال: شاطئ صبراتة الأثري، أو بحيرة قبر عون" : "مثال: صناعة الفخار"} />
                 </Field>
                 {beach ? (
                   <Field label="المدينة" required error={show("where")}>
                     <select className={`${input} cursor-pointer ${ring("where")}`} value={f.city} onChange={set("city")} {...inv("where")}>
                       <option value="">اختر المدينة</option>
-                      {[...new Set([...(f.city && !CITIES.includes(f.city) ? [f.city] : []), ...CITIES])].map((x) => <option key={x}>{x}</option>)}
+                      {f.city && !CITIES.includes(f.city) && <option>{f.city}</option>}
+                      {CITY_GROUPS.map((g) => (
+                        <optgroup key={g.label} label={g.label}>
+                          {g.cities.map((x) => <option key={x}>{x}</option>)}
+                        </optgroup>
+                      ))}
                     </select>
                   </Field>
                 ) : (
@@ -315,8 +326,8 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
             </Section>
 
             {beach ? (
-              <Section n={2} title="نوع الشاطئ ومميزاته" done={steps[1]}>
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              <Section n={2} title="النوع والمميزات" done={steps[1]}>
+                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2">
                   {BEACH_TYPES.map((t) => {
                     const on = f.beach_type === t;
                     const Icon = TYPE_ICONS[t] ?? Waves;
@@ -351,7 +362,7 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
                 </div>
                 <div className="mt-4 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200/70">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[12.5px] font-black text-slate-700 inline-flex items-center gap-1.5"><Ticket className="w-4 h-4 text-[#0E7490]" aria-hidden="true" /> الدخول إلى الشاطئ</span>
+                    <span className="text-[12.5px] font-black text-slate-700 inline-flex items-center gap-1.5"><Ticket className="w-4 h-4 text-[#0E7490]" aria-hidden="true" /> الدخول</span>
                     <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white ring-1 ring-slate-200">
                       {[{ v: false, t: "مجاني" }, { v: true, t: "برسوم" }].map((o) => (
                         <button key={o.t} type="button" aria-pressed={paid === o.v} onClick={() => setPaid(o.v)}
@@ -421,7 +432,7 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
               <div className="space-y-3">
                 <Field label="الوصف" error={show("description")} hint={`${f.description.length} / 3000`}>
                   <textarea className={`${input} h-28 py-2.5 resize-y leading-7 ${ring("description")}`} value={f.description} onChange={set("description")} {...inv("description")} maxLength={3000}
-                    placeholder={beach ? "صف الشاطئ للسائح: الرمال، المياه، ما يميّزه، وكيف يصل إليه." : "صف الحرفة: تاريخها، طريقة صنعها، وما يميّزها."} />
+                    placeholder={beach ? "صفه للسائح: الرمال أو المياه، ما يميّزه، وكيف يصل إليه." : "صف الحرفة: تاريخها، طريقة صنعها، وما يميّزها."} />
                 </Field>
                 <Field label="رابط الموقع على خرائط Google" error={show("maps")}>
                   <div className="relative">
@@ -456,7 +467,7 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
                   </span>
                 )}
                 <div className="absolute bottom-2.5 inset-x-3 text-white">
-                  <h5 className="font-black text-[17px] leading-tight truncate">{f.name.trim() || (beach ? "اسم الشاطئ" : "اسم الحرفة")}</h5>
+                  <h5 className="font-black text-[17px] leading-tight truncate">{f.name.trim() || (beach ? "الاسم" : "اسم الحرفة")}</h5>
                   <p className="text-[11px] font-bold text-white/85 inline-flex items-center gap-1"><MapPin className="w-3 h-3" aria-hidden="true" />{(beach ? f.city : placeName) || "المكان"}</p>
                 </div>
               </div>

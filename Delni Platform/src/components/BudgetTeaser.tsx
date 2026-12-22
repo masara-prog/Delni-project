@@ -27,7 +27,7 @@ export function BudgetTeaser() {
         <span aria-hidden="true" className="absolute -bottom-28 right-1/3 w-72 h-72 rounded-full bg-teal-300/20 blur-3xl" />
         <div className="relative">
           <span className="inline-flex items-center gap-2 h-8 px-3.5 rounded-full bg-white/10 border border-white/20 text-xs font-black"><Wallet className="w-4 h-4 text-amber-300" aria-hidden="true" />مصروف الرحلة</span>
-          <h2 className="mt-4 text-3xl sm:text-5xl font-black tracking-tight leading-[1.1]">هل يكفي مصروفك؟<br /><span className="text-amber-300">اعرف قبل أن تسافر.</span></h2>
+          <h2 className="mt-4 text-2xl sm:text-4xl font-black tracking-tight leading-[1.1]">هل يكفي مصروفك؟<br /><span className="text-amber-300">اعرف قبل أن تسافر.</span></h2>
           <p className="mt-4 text-white/80 max-w-lg leading-relaxed">قل لنا كم ستأخذ معك ولكم شخص، وأجب عن أسئلة قصيرة عن نومك وأكلك واهتماماتك. نقول لك هل يكفي، وكم ينقصك، أو كم يفضل معك.</p>
           <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold text-white/85">
             {[[Wallet, "مبلغك"], [UtensilsCrossed, "أكلك"], [Landmark, "اهتماماتك"], [Gift, "هداياك"]].map(([Icon, label]: any) => (

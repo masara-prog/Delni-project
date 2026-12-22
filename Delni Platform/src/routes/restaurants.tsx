@@ -7,7 +7,6 @@ import { useLanguage } from "@/lib/i18n";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { RestaurantDetailsModal } from "@/components/RestaurantDetailsModal";
 import { restaurantBranches, branchesByDistance, type Branch } from "@/lib/branches";
-import { NearbyPromoAds } from "@/components/NearbyPromoAds";
 import { apiGetRestaurants } from "@/lib/api";
 import { Search, MapPin, X, UtensilsCrossed, Clock, Heart, Phone, ChevronLeft, SearchX, ArrowUpDown, LocateFixed, BadgePercent, Star, Loader2, Store, Navigation } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
@@ -1156,8 +1155,6 @@ function RestaurantsPage() {
         onClose={() => setSelectedRest(null)}
       />
 
-      {/* Hotels and malls near the tourist, as a rotating promotion */}
-      <NearbyPromoAds page="restaurant" origin={nearby.status === "ready" ? nearby.origin : null} isAr={isAr} />
 
 
       <Footer />

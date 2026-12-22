@@ -154,12 +154,16 @@ class ShellOfferAds extends StatelessWidget {
         final String where;
         if (tab == 0) {
           where = 'home';
-          items = [
-            ...tripAds(context, c.trips),
-            ...eventAds(context, c.events),
-            ...hotelAds(context, c.hotels),
-            ...restaurantAds(context, c.restaurants),
-          ];
+          // Location known: the places around the tourist first, nearest first (as on the platform), then the trip and event offers
+          final near = nearbyAds(context, c, {'hotel', 'restaurant', 'mall'});
+          items = near.isNotEmpty
+              ? [...near, ...tripAds(context, c.trips), ...eventAds(context, c.events)]
+              : [
+                  ...tripAds(context, c.trips),
+                  ...eventAds(context, c.events),
+                  ...hotelAds(context, c.hotels),
+                  ...restaurantAds(context, c.restaurants),
+                ];
         } else if (tab == 1) {
           where = 'explore-$section';
           items = switch (section) {

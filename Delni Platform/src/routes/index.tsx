@@ -309,7 +309,7 @@ function Hero() {
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-36 pb-10 md:pt-44 md:pb-16">
         <div className="max-w-3xl text-white animate-fade-up">
-          <h1 className="text-5xl md:text-7xl font-black leading-[1.1] mb-6 drop-shadow-lg">
+          <h1 className="text-4xl md:text-6xl font-black leading-[1.12] tracking-tight mb-5 drop-shadow-lg">
             {language === 'ar' ? (
               <>
                 رحلتك تبدأ من
@@ -322,7 +322,7 @@ function Hero() {
               </>
             )}
           </h1>
-          <p className="text-lg md:text-xl text-white/90 max-w-2xl leading-relaxed">
+          <p className="text-base md:text-lg text-white/90 max-w-2xl leading-relaxed">
             {language === 'ar'
               ? 'احجز فنادقك، رحلاتك، ووسائل نقلك في أجمل معالم ليبيا — من صخور أكاكوس إلى مدرج صبراتة، تجربة سياحية عصرية وموثوقة بين يديك.'
               : 'Book your hotels, desert tours, and transportation across Libya’s finest heritage & natural wonders — a modern & secure travel experience.'}
@@ -368,7 +368,7 @@ function SearchCard() {
     { id: "restaurants", label: isAr ? "المطاعم" : "Dining", icon: <Icon.Utensils className="w-4 h-4" />, to: "/restaurants", hint: isAr ? "اسم المطعم أو المدينة..." : "Restaurant or city..." },
     { id: "events", label: isAr ? "الفعاليات" : "Events", icon: <Megaphone className="w-4 h-4" />, to: "/events", hint: isAr ? "معرض، مهرجان، حفل أو مدينة..." : "Exhibition, festival, concert or city..." },
     { id: "malls", label: isAr ? "المولات" : "Malls", icon: <ShoppingBag className="w-4 h-4" />, to: "/malls", hint: isAr ? "اسم المول أو خدمة..." : "Mall or service..." },
-    { id: "beaches", label: isAr ? "الشواطئ" : "Beaches", icon: <Waves className="w-4 h-4" />, to: "/beaches", hint: isAr ? "اسم الشاطئ أو المدينة..." : "Beach or city..." },
+    { id: "beaches", label: isAr ? "شواطئ وبحيرات" : "Beaches & lakes", icon: <Waves className="w-4 h-4" />, to: "/beaches", hint: isAr ? "اسم الشاطئ أو المدينة..." : "Beach or city..." },
     { id: "crafts", label: isAr ? "الحرف" : "Crafts", icon: <Gem className="w-4 h-4" />, to: "/handicrafts", hint: isAr ? "اسم الحرفة أو المعلم..." : "Craft or landmark..." },
     { id: "guides", label: isAr ? "المرشدون" : "Guides", icon: <Icon.Users className="w-4 h-4" />, to: "/guides", hint: isAr ? "اسم المرشد، مدينة، أو لغة..." : "Guide, city or language..." },
     { id: "cars", label: isAr ? "النقل" : "Transport", icon: <Icon.Car className="w-4 h-4" />, to: "/transport", hint: isAr ? "نوع المركبة أو الشركة..." : "Vehicle or company..." },
@@ -591,7 +591,7 @@ function Destinations() {
                   <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-white/95 backdrop-blur text-xs font-bold text-primary">{d.tripType}</div>
                   <div className="absolute bottom-0 inset-x-0 p-6 text-white">
                     <div className="text-xs opacity-80">{d.tag}</div>
-                    <h3 className="text-2xl font-black mt-1 mb-2">{d.name}</h3>
+                    <h3 className="text-xl font-black mt-1 mb-2">{d.name}</h3>
                     <div className="flex items-center justify-between">
                       <span className="text-gold font-bold text-sm">{d.price}</span>
                       <span className="inline-flex items-center gap-1 text-sm font-black bg-white/20 backdrop-blur px-3 py-1 rounded-full group-hover:bg-gold group-hover:text-gold-foreground transition">
@@ -642,12 +642,12 @@ function WhyUs() {
 
         <div>
           <Reveal>
-            <h2 className="text-4xl md:text-5xl font-black leading-tight text-foreground">
+            <h2 className="text-3xl md:text-4xl font-black tracking-tight leading-tight text-foreground">
               {language === 'ar' ? "خبرة ليبية،" : "Libyan Expertise,"}
               <br />
               <span className="text-gradient-sea">{language === 'ar' ? "تقنية عصرية." : "Modern Technology."}</span>
             </h2>
-            <p className="mt-4 text-muted-foreground text-lg leading-relaxed">
+            <p className="mt-4 text-muted-foreground text-base leading-relaxed">
               {language === 'ar'
                 ? "دلّني منصة متكاملة تجمع لك أفضل مقدمي الخدمات السياحية في ليبيا — من الفنادق وشركات النقل إلى المرشدين المحليين، بواجهة سهلة وتجربة موثوقة. ونؤمن بأن ليبيا تستحق أن تُكتشف، فكل رحلة تحجزها معنا تدعم السياحة الليبية وأهلها من مرشدين وسائقين وأصحاب فنادق ومطاعم."
                 : "Delni is an integrated platform bringing you the best tourism service providers in Libya — from hotels and transport to local guides, with an easy interface and reliable experience. We believe Libya deserves to be discovered, and every trip you book with us supports Libyan tourism and the guides, drivers, hotels and restaurants behind it."}
@@ -734,10 +734,10 @@ function CTABanner() {
           </div>
           <div className="relative p-10 md:p-16 text-white text-center">
             <Reveal>
-              <h2 className="text-3xl md:text-5xl font-black leading-tight max-w-3xl mx-auto drop-shadow-md">
+              <h2 className="text-2xl md:text-4xl font-black tracking-tight leading-tight max-w-3xl mx-auto drop-shadow-md">
                 {language === 'ar' ? "جاهز لاكتشاف ليبيا؟" : "Ready to discover Libya?"}
               </h2>
-              <p className="mt-4 text-white/95 max-w-xl mx-auto text-lg font-bold drop-shadow-sm">
+              <p className="mt-4 text-white/95 max-w-xl mx-auto text-base font-bold drop-shadow-sm">
                 {language === 'ar' ? "رحلات يومية ومتعددة الأيام وخاصة، مرشدون معتمدون، ونقل موثوق — كلها في مكان واحد." : "Daily, multi-day and private trips, certified guides and reliable transport — all in one place."}
               </p>
               <div className="mt-8 flex flex-wrap gap-4 justify-center">
@@ -773,8 +773,8 @@ function SectionHeading({ eyebrow, title, desc }: { eyebrow: string; title: stri
   return (
     <div className="text-center max-w-2xl mx-auto">
       {/* eyebrow kept in the signature for callers; the heading carries the section on its own */}
-      <h2 data-eyebrow={eyebrow} className="text-4xl md:text-5xl font-black text-[#0B132B] leading-tight">{title}</h2>
-      <p className="mt-3 text-muted-foreground text-lg">{desc}</p>
+      <h2 data-eyebrow={eyebrow} className="text-3xl md:text-4xl font-black tracking-tight text-[#0B132B] leading-tight">{title}</h2>
+      <p className="mt-3 text-muted-foreground text-base">{desc}</p>
     </div>
   );
 }
@@ -857,8 +857,8 @@ function TripTypes() {
               </div>
             </div>
             <div className="p-8 lg:p-12">
-              <h3 className="text-3xl md:text-4xl font-black text-foreground leading-tight">{current.title}</h3>
-              <p className="mt-4 text-muted-foreground text-lg leading-relaxed">{current.desc}</p>
+              <h3 className="text-2xl md:text-3xl font-black tracking-tight text-foreground leading-tight">{current.title}</h3>
+              <p className="mt-4 text-muted-foreground text-base leading-relaxed">{current.desc}</p>
               <div className="mt-6 grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-2xl bg-orange-50 border border-orange-200">
                   <div className="text-xs text-orange-600 font-bold">{language === 'ar' ? "السعر" : "Price"}</div>
@@ -911,7 +911,7 @@ function HowItWorks() {
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <Reveal>
           <div className="text-center max-w-2xl mx-auto">
-            <h2 className="text-4xl md:text-5xl font-black text-foreground leading-tight">
+            <h2 className="text-3xl md:text-4xl font-black tracking-tight text-foreground leading-tight">
               {isAr ? "رحلتك في " : "Your trip in "}
               <span className="text-gradient-sea">{isAr ? "ثلاث خطوات" : "three steps"}</span>
             </h2>
@@ -931,7 +931,7 @@ function HowItWorks() {
                   <div className="relative w-full h-full grid place-items-center text-[#00736F]"><st.icon className="w-9 h-9" strokeWidth={1.75} aria-hidden /></div>
                   <span className="absolute -top-1 -end-1 w-8 h-8 rounded-full bg-[#00736F] text-white text-sm font-black grid place-items-center shadow-md ring-4 ring-[#F8F5EF]">{k + 1}</span>
                 </div>
-                <h3 className="mt-6 text-xl font-black text-foreground">{st.title}</h3>
+                <h3 className="mt-6 text-lg font-black text-foreground">{st.title}</h3>
                 <p className="mt-2 text-muted-foreground leading-relaxed">{st.text}</p>
               </li>
             </Reveal>
@@ -970,7 +970,7 @@ function Places() {
                     <div className="text-xs opacity-80 flex items-center gap-1">
                       <Icon.Pin className="w-3 h-3" /> {p.city}
                     </div>
-                    <h3 className="text-xl font-black">{p.name}</h3>
+                    <h3 className="text-lg font-black">{p.name}</h3>
                   </div>
                 </div>
                 <div className="p-5 flex items-center justify-between">

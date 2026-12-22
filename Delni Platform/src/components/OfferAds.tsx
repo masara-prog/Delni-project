@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { BadgePercent, BedDouble, CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Megaphone, ShoppingBag, Star, Ticket, UtensilsCrossed, X } from "lucide-react";
+import { BadgePercent, BedDouble, ChevronLeft, ChevronRight, LocateFixed, MapPin, Megaphone, Navigation, ShoppingBag, UtensilsCrossed, X } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { apiGetDailyOffers, apiGetHotels, apiGetMalls, apiGetRestaurants, apiGetWeeklyOffers } from "@/lib/api";
 import { hoursLabel, mapMall } from "@/lib/malls";
@@ -201,20 +201,47 @@ async function loadAds(): Promise<OfferAd[]> {
   ].filter((a) => a.title);
 }
 
-/** The position the tourist already chose on a "nearby" page (GPS or a city); never asks for it by itself */
+const POSITION_KEY = "dalni_my_location";
+/** The position the tourist already gave on this visit (GPS or a chosen city) */
 function savedPosition(): LatLng | null {
   try {
-    const s = JSON.parse(sessionStorage.getItem("dalni_my_location") || "null");
+    const s = JSON.parse(sessionStorage.getItem(POSITION_KEY) || "null");
     return s && Number.isFinite(s.lat) && Number.isFinite(s.lng) ? { lat: s.lat, lng: s.lng } : null;
   } catch {
     return null;
   }
 }
 
-const NEAR_YOU_KM = 30;
-// Each page shows only its own ads (hotel deals on the hotels page, and so on); the home page shows them all.
-// The trips page also shows the places near the trip being viewed. Other pages show none.
-const PAGE_KIND: Record<string, OfferAd["kind"]> = { "/hotels": "hotel", "/restaurants": "restaurant", "/malls": "mall", "/events": "event", "/trips": "trip" };
+function rememberPosition(at: LatLng) {
+  try {
+    sessionStorage.setItem(POSITION_KEY, JSON.stringify({ ...at, city: null }));
+  } catch {}
+}
+/** Asks the browser for the position; `quiet` only reads it when the visitor already allowed it (no prompt) */
+async function readPosition(quiet: boolean): Promise<LatLng | null> {
+  if (typeof window === "undefined" || !("geolocation" in navigator) || !window.isSecureContext) return null;
+  if (quiet) {
+    try {
+      const st = await navigator.permissions?.query({ name: "geolocation" as PermissionName });
+      if (!st || st.state !== "granted") return null;
+    } catch {
+      return null;
+    }
+  }
+  return new Promise((resolve) =>
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => resolve(null),
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 5 * 60 * 1000 },
+    ),
+  );
+}
+
+const NEAR_YOU_KM = 50;
+// Hotels, restaurants and malls pages show the partner places of those three kinds, nearest first.
+// The events and trips pages show their own offers (the trips page also the places near the open trip). The home page shows all.
+const PLACES: OfferAd["kind"][] = ["hotel", "restaurant", "mall"];
+const PAGE_KINDS: Record<string, OfferAd["kind"][]> = { "/hotels": PLACES, "/restaurants": PLACES, "/malls": PLACES, "/events": ["event"], "/trips": ["trip"] };
 const HIDDEN = /^\/(dashboard|auth|login|signup|events\/(checkin|request))/;
 
 /**
@@ -228,8 +255,8 @@ export function OfferAds() {
   const isAr = language === "ar";
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname }).replace(/(.)\/+$/, "$1");
-  const pageKind = PAGE_KIND[pathname];
-  const hidden = HIDDEN.test(pathname) || (pathname !== "/" && !pageKind);
+  const pageKinds = PAGE_KINDS[pathname];
+  const hidden = HIDDEN.test(pathname) || (pathname !== "/" && !pageKinds);
 
   const [ads, setAds] = useState<OfferAd[]>([]);
   // A details window (hotel, restaurant, mall…) locks the page's scrolling while it is open: the ad steps aside
@@ -252,16 +279,27 @@ export function OfferAds() {
     let alive = true;
     loadAds().then((list) => alive && setAds(list));
     setSnoozed(readSnoozed());
-    setOrigin(savedPosition());
+    const saved = savedPosition();
+    setOrigin(saved);
+    // Already allowed before: read the position quietly so the nearest places come first
+    if (!saved)
+      readPosition(true).then((at) => {
+        if (!alive || !at) return;
+        rememberPosition(at);
+        setOrigin(at);
+      });
+    // A position chosen on a page (GPS or a city) is picked up within a few seconds
+    const watch = setInterval(() => {
+      const now = savedPosition();
+      setOrigin((o) => (now && (!o || o.lat !== now.lat || o.lng !== now.lng) ? now : o));
+    }, 3000);
     const onContext = () => setContext(contextAds);
     window.addEventListener(CONTEXT_EVENT, onContext);
     // Snoozed cards come back once their five minutes are over
-    const tick = setInterval(() => {
-      setSnoozed(readSnoozed());
-      setOrigin(savedPosition());
-    }, 20000);
+    const tick = setInterval(() => setSnoozed(readSnoozed()), 20000);
     return () => {
       alive = false;
+      clearInterval(watch);
       window.removeEventListener(CONTEXT_EVENT, onContext);
       clearInterval(tick);
     };
@@ -274,26 +312,36 @@ export function OfferAds() {
 
   const ordered = useMemo(() => {
     const seen = new Set<string>();
-    // The home page shows the discounts, and the malls too (those near the tourist, see below)
-    const forPage = pageKind ? ads.filter((a) => a.kind === pageKind) : ads.filter((a) => a.discount > 0 || a.kind === "mall");
+    const forPage = pageKinds ? ads.filter((a) => pageKinds.includes(a.kind)) : ads.filter((a) => a.discount > 0 || a.kind === "mall");
     const withDistance = forPage.map((a) => {
-      if (!origin || !a.mapsUrl) return { a, km: Infinity };
-      const pos = placePosition(a.mapsUrl, a.place);
-      if (!pos) return { a, km: Infinity };
+      const pos = origin && a.mapsUrl ? placePosition(a.mapsUrl, a.place) : null;
+      if (!origin || !pos) return { a, km: Infinity };
       const km = distanceKm(origin, pos.at);
-      return km <= NEAR_YOU_KM
-        ? { a: { ...a, nearAr: `قريب منك · ${formatDistance(km, pos.approx, true)}`, nearEn: `Near you · ${formatDistance(km, pos.approx, false)}` }, km }
-        : { a, km };
+      return { a: { ...a, nearAr: formatDistance(km, pos.approx, true), nearEn: formatDistance(km, pos.approx, false) }, km };
     });
-    // Places near the tourist first (nearest first), then the biggest discounts
-    const rest = withDistance
-      // On the home page a mall is an ad only when it is near the tourist (it has no discount to show)
-      .filter((x) => pageKind || x.a.kind !== "mall" || x.km <= NEAR_YOU_KM)
-      .sort((x, y) => x.km - y.km || y.a.discount - x.a.discount)
-      .map((x) => x.a);
-    const nearTrip = pageKind === "trip" ? context : [];
-    return [...nearTrip, ...rest].filter((a) => !snoozed[a.key] && !seen.has(a.key) && (seen.add(a.key), true));
-  }, [ads, context, origin, pageKind, snoozed]);
+    let rest: typeof withDistance;
+    if (origin) {
+      // By distance: the places around the tourist, nearest first (all of them by distance if none is close)
+      const near = withDistance.filter((x) => x.km <= NEAR_YOU_KM);
+      rest = (near.length ? near : withDistance.filter((x) => x.a.kind !== "mall")).sort((x, y) => x.km - y.km || y.a.discount - x.a.discount);
+    } else {
+      // Position not known yet: the biggest discounts (malls need a position, they have no discount)
+      rest = withDistance.filter((x) => x.a.kind !== "mall").sort((x, y) => y.a.discount - x.a.discount);
+    }
+    const nearTrip = pathname === "/trips" ? context : [];
+    return [...nearTrip, ...rest.map((x) => x.a)].filter((a) => !snoozed[a.key] && !seen.has(a.key) && (seen.add(a.key), true));
+  }, [ads, context, origin, pageKinds, pathname, snoozed]);
+
+  const [locating, setLocating] = useState(false);
+  const locate = async () => {
+    setLocating(true);
+    const at = await readPosition(false);
+    setLocating(false);
+    if (at) {
+      rememberPosition(at);
+      setOrigin(at);
+    }
+  };
 
   // One card at a time (the user asked for a single changing box instead of a stack)
   const slots = 1;
@@ -350,16 +398,6 @@ export function OfferAds() {
     };
   }, [rotating, slots, queue]);
 
-  // Arrows and dots: move to another ad at once (the timer starts again from there)
-  const step = (by: number) => {
-    setLeaving(null);
-    setQueue((q) => (q.length < 2 ? q : by > 0 ? [...q.slice(1), q[0]] : [q[q.length - 1], ...q.slice(0, -1)]));
-  };
-  const goTo = (key: string) => setQueue((q) => {
-    const i = q.indexOf(key);
-    return i <= 0 ? q : [...q.slice(i), ...q.slice(0, i)];
-  });
-
   // The cards that stay glide to their new places (from where they were before the turn)
   useLayoutEffect(() => {
     const was = before.current;
@@ -391,16 +429,15 @@ export function OfferAds() {
 
   return (
     <aside
-      className="offer-ads fixed right-3 sm:right-4 bottom-4 z-[120] flex flex-col-reverse gap-2.5 w-[320px] max-w-[calc(100vw-1.5rem)] pointer-events-none"
+      className="offer-ads fixed right-3 sm:right-4 bottom-4 z-[120] w-[300px] max-w-[calc(100vw-1.5rem)] pointer-events-none"
       dir={isAr ? "rtl" : "ltr"}
       aria-label={isAr ? "عروض وخصومات دلّني" : "Delni offers"}
     >
       {shown.map((ad) => {
         const look = KIND_LABEL[ad.kind];
         const Icon = look.icon;
-        const DetailIcon = ad.detailIcon === "star" ? Star : ad.detailIcon === "clock" ? Clock : CalendarDays;
-        const detail = isAr ? ad.detailAr : ad.detailEn;
         const Arrow = isAr ? ChevronLeft : ChevronRight;
+        const near = ad.nearAr ? (isAr ? ad.nearAr : ad.nearEn) : "";
         return (
           <div
             key={ad.key}
@@ -420,111 +457,105 @@ export function OfferAds() {
             tabIndex={0}
             onClick={() => open(ad)}
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), open(ad))}
-            className={`${leaving === ad.key ? "offer-ad-leave" : "offer-ad"} pointer-events-auto group relative shrink-0 rounded-[22px] bg-white border border-slate-200/80 shadow-[0_18px_40px_-16px_rgba(15,23,42,0.45)] overflow-hidden cursor-pointer text-start hover:shadow-[0_22px_48px_-16px_rgba(0,115,111,0.5)] hover:-translate-y-0.5 transition-all outline-none focus-visible:ring-4 focus-visible:ring-[#00736F]/30`}
+            className={`${leaving === ad.key ? "offer-ad-leave" : "offer-ad"} oa-card pointer-events-auto group relative rounded-[20px] p-[1.5px] cursor-pointer text-start outline-none focus-visible:ring-4 focus-visible:ring-[#00736F]/30`}
           >
-            {/* Photo, with the kind and the discount on it */}
-            <div className="relative h-36 bg-slate-900 overflow-hidden">
-              <img
-                src={ad.image}
-                alt=""
-                loading="lazy"
-                onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = "hidden")}
-                className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-700"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
+            {/* Thin moving light around the edge: the only "look at me" motion */}
+            <span className="oa-ring absolute inset-0 rounded-[20px]" aria-hidden="true" />
+            <div className="relative flex gap-3 rounded-[18.5px] bg-white/95 backdrop-blur-md p-2.5 pe-3 shadow-[0_16px_36px_-18px_rgba(15,23,42,0.55)] group-hover:shadow-[0_20px_40px_-18px_rgba(0,115,111,0.55)] transition-shadow overflow-hidden">
+              {/* Photo with the discount */}
+              <div className="relative w-[88px] h-[88px] shrink-0 rounded-2xl overflow-hidden bg-slate-200">
+                <img
+                  src={ad.image}
+                  alt=""
+                  loading="lazy"
+                  onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = "hidden")}
+                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent" />
+                {near && (
+                  <span className="absolute top-1.5 inset-x-1.5 inline-flex items-center justify-center gap-0.5 rounded-md bg-white/95 text-[#00736F] text-[10px] font-black py-0.5 shadow-sm" dir={isAr ? "rtl" : "ltr"}>
+                    <Navigation className="w-2.5 h-2.5" aria-hidden="true" />
+                    <span className="truncate">{near}</span>
+                  </span>
+                )}
+                {ad.discount > 0 ? (
+                  <span className="oa-badge absolute bottom-1.5 inset-x-1.5 rounded-lg bg-[#D96B27] text-white text-center leading-none py-1 shadow-md">
+                    <span className="text-[15px] font-black tabular-nums">{ad.discount}%</span>
+                    <span className="ms-1 text-[9.5px] font-bold opacity-90">{isAr ? "خصم" : "off"}</span>
+                  </span>
+                ) : (
+                  <span className={`absolute bottom-1.5 start-1.5 w-6 h-6 rounded-lg grid place-items-center bg-white/95 ${look.tone.split(" ")[0]}`}>
+                    <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                  </span>
+                )}
+              </div>
+
+              {/* Text */}
+              <div className="flex-1 min-w-0 flex flex-col py-0.5">
+                <div className="flex items-center gap-1.5 pe-6">
+                  <span className={`inline-flex items-center gap-1 text-[10.5px] font-black px-2 py-0.5 rounded-full ${look.tone}`}>
+                    <Icon className="w-3 h-3" aria-hidden="true" />
+                    {isAr ? look.ar : look.en}
+                  </span>
+                </div>
+                <h3 className="mt-1 text-[13.5px] font-black text-[#0F172A] leading-snug truncate">{ad.title}</h3>
+                <p className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold min-w-0 text-slate-500">
+                  <MapPin className="w-3 h-3 shrink-0 text-[#00736F]" aria-hidden="true" />
+                  <span className="truncate">{ad.place}</span>
+                </p>
+                <div className="mt-auto pt-1.5 flex items-center justify-between gap-2">
+                  {ad.price ? (
+                    <span className="text-[13px] font-black text-[#00736F] tabular-nums truncate">
+                      {ad.price} {isAr ? "د.ل" : "LYD"}
+                      {ad.oldPrice ? <span className="ms-1 text-[10.5px] font-semibold text-slate-400 line-through">{ad.oldPrice}</span> : null}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-0.5 text-[12px] font-black text-[#D96B27] group-hover:gap-1.5 transition-all">
+                      {isAr ? ad.ctaAr || "التفاصيل" : ad.ctaEn || "Details"}
+                      <Arrow className="w-3.5 h-3.5" aria-hidden="true" />
+                    </span>
+                  )}
+                  {!origin && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        locate();
+                      }}
+                      disabled={locating}
+                      className="shrink-0 inline-flex items-center gap-1 h-6 px-2 rounded-full bg-[#00736F]/10 text-[#00736F] text-[10.5px] font-black hover:bg-[#00736F] hover:text-white transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      <LocateFixed className={`w-3 h-3 ${locating ? "animate-spin" : ""}`} aria-hidden="true" />
+                      {isAr ? "الأقرب لي" : "Nearest"}
+                    </button>
+                  )}
+                </div>
+              </div>
+
               {/* Time until the next ad (paused under the pointer) */}
               {queue.length > 1 && (
-                <span className="absolute top-0 inset-x-0 h-1 bg-white/25" aria-hidden="true">
+                <span className="absolute bottom-0 inset-x-0 h-[3px] bg-slate-100" aria-hidden="true">
                   <span
                     key={ad.key}
-                    className="block h-full bg-[#D96B27] offer-ad-progress"
+                    className="block h-full bg-gradient-to-l from-[#D96B27] to-[#00736F] offer-ad-progress"
                     style={{ animationDuration: `${ROTATE_EVERY}ms`, animationPlayState: hover ? "paused" : "running" }}
                   />
                 </span>
               )}
-              {queue.length > 1 && (
-                <div className="absolute bottom-2.5 end-2.5 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                  <button type="button" onClick={() => step(-1)} aria-label={isAr ? "الإعلان السابق" : "Previous"} className="w-7 h-7 rounded-full bg-white/90 hover:bg-white text-slate-700 grid place-items-center shadow cursor-pointer">
-                    {isAr ? <ChevronRight className="w-4 h-4" aria-hidden="true" /> : <ChevronLeft className="w-4 h-4" aria-hidden="true" />}
-                  </button>
-                  <span className="h-7 px-2 rounded-full bg-black/45 text-white text-[11px] font-black grid place-items-center tabular-nums backdrop-blur" dir="ltr">
-                    {ordered.findIndex((a) => a.key === ad.key) + 1} / {ordered.length}
-                  </span>
-                  <button type="button" onClick={() => step(1)} aria-label={isAr ? "الإعلان التالي" : "Next"} className="w-7 h-7 rounded-full bg-white/90 hover:bg-white text-slate-700 grid place-items-center shadow cursor-pointer">
-                    {isAr ? <ChevronLeft className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
-                  </button>
-                </div>
-              )}
-              <span className={`absolute top-2.5 start-2.5 inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-1 rounded-full bg-white/95 shadow-sm ${look.tone.split(" ")[0]}`}>
-                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                {isAr ? look.ar : look.en}
-              </span>
-              {ad.discount > 0 && (
-                <span className="absolute bottom-2.5 start-2.5 rounded-xl bg-[#D96B27] text-white px-2.5 py-1 shadow-lg leading-none">
-                  <span className="block text-[9.5px] font-bold opacity-90">{isAr ? "خصم" : "Save"}</span>
-                  <span className="block text-xl font-black tabular-nums">{ad.discount}%</span>
-                </span>
-              )}
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  close(ad.key);
+                }}
+                aria-label={isAr ? "إغلاق الإعلان" : "Close"}
+                title={isAr ? "يظهر من جديد بعد 5 دقائق" : "Comes back in 5 minutes"}
+                className="absolute top-2 end-2 w-6 h-6 rounded-full text-slate-400 hover:bg-red-50 hover:text-red-600 grid place-items-center cursor-pointer transition-colors"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
             </div>
-
-            {/* Details */}
-            <div className="p-3.5 pt-3">
-              <h3 className="text-[15px] font-black text-[#0F172A] leading-snug line-clamp-2">{ad.title}</h3>
-              <p className="mt-1.5 flex items-center gap-1 text-[12px] font-semibold text-slate-500 min-w-0">
-                <MapPin className={`w-3.5 h-3.5 shrink-0 ${ad.nearAr ? "text-emerald-600" : "text-[#00736F]"}`} aria-hidden="true" />
-                <span className={`truncate ${ad.nearAr ? "text-emerald-700 font-black" : ""}`}>{ad.nearAr ? (isAr ? ad.nearAr : ad.nearEn) : ad.place}</span>
-              </p>
-              {detail && (
-                <p className="mt-1 flex items-center gap-1 text-[12px] font-semibold text-slate-500 min-w-0">
-                  <DetailIcon className={`w-3.5 h-3.5 shrink-0 ${ad.detailIcon === "star" ? "text-amber-500" : "text-[#00736F]"}`} aria-hidden="true" />
-                  <span className={`truncate ${ad.detailIcon === "star" ? "text-amber-600" : ""}`}>{detail}</span>
-                </p>
-              )}
-              {ad.blurb && <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500 line-clamp-2">{ad.blurb}</p>}
-
-              <div className="mt-3 flex items-end justify-between gap-2">
-                {ad.price ? (
-                  <p className="flex items-baseline gap-1.5 min-w-0">
-                    <span className="text-[10.5px] font-bold text-slate-500">{isAr ? ad.unitAr : ad.unitEn}</span>
-                    <span className="text-lg font-black text-[#00736F] tabular-nums">{ad.price} {isAr ? "د.ل" : "LYD"}</span>
-                    {ad.oldPrice ? <span className="text-xs text-slate-400 line-through tabular-nums">{ad.oldPrice}</span> : null}
-                  </p>
-                ) : (
-                  <span className="text-[11px] font-bold text-slate-400">{ad.kind === "mall" ? (isAr ? "مول قريب منك" : "A mall near you") : isAr ? "عرض حصري لرواد دلّني" : "Delni members deal"}</span>
-                )}
-                <span className="shrink-0 inline-flex items-center gap-1 h-8 px-3.5 rounded-full bg-[#D96B27] group-hover:bg-[#C45C1C] text-white text-[12px] font-black transition-colors">
-                  {isAr ? ad.ctaAr || "التفاصيل" : ad.ctaEn || "Details"}
-                  <Arrow className="w-3.5 h-3.5" aria-hidden="true" />
-                </span>
-              </div>
-            </div>
-
-            {queue.length > 1 && (
-              <div className="flex justify-center gap-1 pb-2.5 -mt-1" onClick={(e) => e.stopPropagation()}>
-                {ordered.slice(0, 8).map(({ key: k }, i) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => goTo(k)}
-                    aria-label={isAr ? `الإعلان ${i + 1}` : `Ad ${i + 1}`}
-                    className={`h-1.5 rounded-full transition-all cursor-pointer ${k === ad.key ? "w-5 bg-[#D96B27]" : "w-1.5 bg-slate-300 hover:bg-slate-400"}`}
-                  />
-                ))}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                close(ad.key);
-              }}
-              aria-label={isAr ? "إغلاق الإعلان" : "Close"}
-              title={isAr ? "يظهر من جديد بعد 5 دقائق" : "Comes back in 5 minutes"}
-              className="absolute top-2.5 end-2.5 w-8 h-8 rounded-full bg-white/95 hover:bg-red-50 hover:text-red-600 text-slate-600 shadow grid place-items-center cursor-pointer transition-colors"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
           </div>
         );
       })}

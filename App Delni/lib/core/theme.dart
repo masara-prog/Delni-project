@@ -78,15 +78,15 @@ class Gap {
 }
 
 class AppText {
-  static const display = TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.navy, height: 1.18, letterSpacing: -0.6);
-  static const h1 = TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.navy, height: 1.25, letterSpacing: -0.4);
-  static const h2 = TextStyle(fontSize: 18.5, fontWeight: FontWeight.w800, color: AppColors.navy, height: 1.3, letterSpacing: -0.25);
-  static const h3 = TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppColors.navy, height: 1.4);
-  static const body = TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: AppColors.navy, height: 1.6);
-  static const bodyMuted = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: AppColors.mutedText, height: 1.6);
-  static const caption = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.mutedText, height: 1.4);
-  static const label = TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.navy);
-  static const price = TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.primary);
+  static const display = TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.navy, height: 1.18, letterSpacing: -0.6);
+  static const h1 = TextStyle(fontSize: 20.5, fontWeight: FontWeight.w800, color: AppColors.navy, height: 1.25, letterSpacing: -0.4);
+  static const h2 = TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: AppColors.navy, height: 1.3, letterSpacing: -0.25);
+  static const h3 = TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.navy, height: 1.4);
+  static const body = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: AppColors.navy, height: 1.6);
+  static const bodyMuted = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: AppColors.mutedText, height: 1.6);
+  static const caption = TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.mutedText, height: 1.4);
+  static const label = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.navy);
+  static const price = TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: AppColors.primary);
 }
 
 class AppTheme {
@@ -132,13 +132,13 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: TextStyle(fontFamily: fontFamily, fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.navy),
+        titleTextStyle: TextStyle(fontFamily: fontFamily, fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.navy),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        hintStyle: const TextStyle(color: Color(0xFF8A99A3), fontSize: 13.5, fontWeight: FontWeight.w500),
+        hintStyle: const TextStyle(color: Color(0xFF8A99A3), fontSize: 13, fontWeight: FontWeight.w500),
         labelStyle: const TextStyle(color: AppColors.mutedText, fontSize: 13, fontWeight: FontWeight.w600),
         floatingLabelStyle: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700),
         prefixIconColor: AppColors.mutedText,
@@ -157,18 +157,18 @@ class AppTheme {
           disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.4),
           disabledForegroundColor: Colors.white70,
           elevation: 0,
-          minimumSize: const Size(64, 54),
+          minimumSize: const Size(64, 50),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 15, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
-          minimumSize: const Size(64, 54),
+          minimumSize: const Size(64, 50),
           side: const BorderSide(color: AppColors.border, width: 1.4),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 14, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 13.5, fontWeight: FontWeight.w700),
         ),
       ),
       textButtonTheme: TextButtonThemeData(

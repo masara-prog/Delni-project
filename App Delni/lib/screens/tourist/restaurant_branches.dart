@@ -203,7 +203,7 @@ class _RestaurantBranchesSectionState extends State<RestaurantBranchesSection> {
               child: !_open
                   ? const SizedBox(width: double.infinity)
                   : SizedBox(
-                      height: 104,
+                      height: 122,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
@@ -238,6 +238,18 @@ class _RestaurantBranchesSectionState extends State<RestaurantBranchesSection> {
                                     child: Text(place(x.branch).isEmpty ? '—' : place(x.branch),
                                         maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption.copyWith(fontSize: 10.5)),
                                   ),
+                                  // The branch's own hours, or the restaurant's when it has none
+                                  if (x.branch.hours.trim().isNotEmpty)
+                                    Padding(
+                                      padding: const EdgeInsetsDirectional.only(start: 2, top: 2),
+                                      child: Row(children: [
+                                        const Icon(Icons.schedule_rounded, size: 13, color: AppColors.mutedText),
+                                        const SizedBox(width: 4),
+                                        Expanded(
+                                          child: Text(x.branch.hours, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption.copyWith(fontSize: 10.5)),
+                                        ),
+                                      ]),
+                                    ),
                                   const Spacer(),
                                   Row(children: [
                                     Expanded(

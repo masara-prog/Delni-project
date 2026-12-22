@@ -20,6 +20,9 @@ import { AdminTripHighlights, TakeAlongField, syncTakeAlong, useTakeRows, valida
 import { AdminRestaurantBranches } from "@/components/AdminRestaurantBranches";
 import { AddEventModal, AdminEventsSection } from "@/components/AdminEvents";
 import { HotelFormModal } from "@/components/AdminHotelForm";
+import { focusFirstInvalid } from "@/lib/formKeys";
+import { TripOfferFormModal, type OfferTrip } from "@/components/AdminTripOfferForm";
+import { FieldError, FormDialog, FormField, FormStep, formInput } from "@/components/AdminFormKit";
 import { LandmarkFormModal } from "@/components/AdminLandmarkForm";
 import { BusTrackerModal } from "@/components/BusTrackerModal";
 import { EventTicket } from "@/components/EventDetailsModal";
@@ -1736,12 +1739,11 @@ function AdminDashboard() {
     } catch {}
   };
   // Daily Trip Offers (DelniDB offers_daily_trips)
-  const saveOffer = async (kind: "daily" | "weekly", o: any, isNew: boolean) => {
+  const dailyOfferTrips = useMemo<OfferTrip[]>(() => dailyTrips.map((t) => ({ id: t.id, title: t.title, price: Number(t.price_per_seat) || 0, photo: t.photo || t.images?.[0], city: t.departure_city, where: t.destination || t.destination_city, active: t.is_active !== false })), [dailyTrips]);
+  const weeklyOfferTrips = useMemo<OfferTrip[]>(() => weeklyTrips.map((t) => ({ id: t.id, title: t.title, price: Number(t.seat_per_price) || 0, photo: t.photo || t.images?.[0], city: t.departure_city, where: t.destination || (t.destinations || []).join(" + "), active: t.is_active !== false })), [weeklyTrips]);
+  const saveOffer = async (kind: "daily" | "weekly", o: any, isNew: boolean): Promise<string | null> => {
     const res = kind === "daily" ? await apiCreateDailyOffer(o) : await apiCreateWeeklyOffer(o);
-    if (!res.success) {
-      alert("لم يتم حفظ العرض.\n" + res.error);
-      return;
-    }
+    if (!res.success) return res.error || "لم يتم حفظ العرض.";
     if (kind === "daily") {
       const row = mapDailyOfferRow(res.offer);
       setDailyOffers(prev => isNew ? [row, ...prev] : prev.map(x => (x.offer_daily_id || x.id) === row.offer_daily_id ? row : x));
@@ -1753,6 +1755,7 @@ function AdminDashboard() {
       if (isNew) setShowAddWeeklyOffer(false); else setEditingWeeklyOffer(null);
       platformNotify(isNew ? "تمت إضافة عرض الرحلة متعددة الأيام بنجاح." : "تم حفظ تعديلات عرض الرحلة متعددة الأيام بنجاح.");
     }
+    return null;
   };
   const endOffer = async (kind: "daily" | "weekly", id: string) => {
     if (!await platformConfirm("سيتم إنهاء هذا العرض ولن يظهر للسياح بعد الآن، دون حذفه. هل تريد المتابعة؟")) return;
@@ -1999,7 +2002,7 @@ function AdminDashboard() {
     { id: "events", label: isAr ? "العروض والفعاليات" : "Events", icon: <Megaphone className="w-[18px] h-[18px]" aria-hidden="true" />, badge: pendingEvents || undefined },
     { id: "landmarks", label: isAr ? "المعالم السياحية" : "Landmarks", icon: <AppIcon name="landmark" /> },
     { id: "advertisers", label: isAr ? "الشركاء الإعلانيون" : "Ad partners", icon: <Megaphone className="w-[18px] h-[18px]" aria-hidden="true" /> },
-    { id: "beaches", label: isAr ? "شواطئ ليبيا" : "Beaches", icon: <Waves className="w-[18px] h-[18px]" aria-hidden="true" /> },
+    { id: "beaches", label: isAr ? "الشواطئ والبحيرات" : "Beaches & lakes", icon: <Waves className="w-[18px] h-[18px]" aria-hidden="true" /> },
     { id: "crafts", label: isAr ? "الحرف اليدوية" : "Handicrafts", icon: <Gem className="w-[18px] h-[18px]" aria-hidden="true" /> },
     { id: "souvenirs", label: isAr ? "ماذا تأخذ من المعالم" : "Souvenirs", icon: <Gift className="w-[18px] h-[18px]" aria-hidden="true" /> },
     { id: "experiences", label: isAr ? "تجارب السياح" : "Tourist experiences", icon: <CameraIcon className="w-[18px] h-[18px]" aria-hidden="true" /> },
@@ -2155,7 +2158,7 @@ function AdminDashboard() {
                 />
                 <QuickAction
                   icon={<Waves className="w-5 h-5 text-[#0E7490]" aria-hidden="true" />}
-                  label="إضافة شاطئ"
+                  label="إضافة شاطئ أو بحيرة"
                   onClick={() => { setActive("beaches"); setExploreNew("beach"); }}
                 />
                 <QuickAction
@@ -4623,10 +4626,8 @@ function AdminDashboard() {
       {editingRestaurant && <RestaurantFormModal restaurant={editingRestaurant} existingRestaurants={restaurants} renderMapPicker={({ city, currentUrl, onSelect, onClose }) => <LocationMapPickerModal initialCity={city} currentUrl={currentUrl} onSelect={onSelect} onClose={onClose} />} onClose={() => setEditingRestaurant(null)} onSave={(r) => handleSaveRestaurant(r, false)} />}
       {showAddAttraction && <LandmarkFormModal existingAttractions={attractions} renderMapPicker={({ city, currentUrl, onSelect, onClose }) => <LocationMapPickerModal initialCity={city} currentUrl={currentUrl} onSelect={onSelect} onClose={onClose} />} onClose={() => setShowAddAttraction(false)} onSave={(a: any) => handleSaveAttraction(a, true)} />}
       {editingAttraction && <LandmarkFormModal attraction={editingAttraction} existingAttractions={attractions} renderMapPicker={({ city, currentUrl, onSelect, onClose }) => <LocationMapPickerModal initialCity={city} currentUrl={currentUrl} onSelect={onSelect} onClose={onClose} />} onClose={() => setEditingAttraction(null)} onSave={(a: any) => handleSaveAttraction(a, false)} />}
-      {showAddDailyOffer && <DailyOfferModal title="إضافة عرض رحلة يومية" dailyTrips={dailyTrips} onClose={() => setShowAddDailyOffer(false)} onSave={(o: any) => saveOffer("daily", o, true)} />}
-      {editingDailyOffer && <DailyOfferModal title="تعديل العرض اليومي" offer={editingDailyOffer} dailyTrips={dailyTrips} onClose={() => setEditingDailyOffer(null)} onSave={(o: any) => saveOffer("daily", o, false)} />}
-      {showAddWeeklyOffer && <WeeklyOfferModal title="إضافة عرض رحلة متعددة الأيام" weeklyTrips={weeklyTrips} onClose={() => setShowAddWeeklyOffer(false)} onSave={(o: any) => saveOffer("weekly", o, true)} />}
-      {editingWeeklyOffer && <WeeklyOfferModal title="تعديل عرض الرحلة متعددة الأيام" offer={editingWeeklyOffer} weeklyTrips={weeklyTrips} onClose={() => setEditingWeeklyOffer(null)} onSave={(o: any) => saveOffer("weekly", o, false)} />}
+      {(showAddDailyOffer || editingDailyOffer) && <TripOfferFormModal kind="daily" offer={editingDailyOffer || undefined} trips={dailyOfferTrips} onClose={() => { setShowAddDailyOffer(false); setEditingDailyOffer(null); }} onSave={(o) => saveOffer("daily", o, !editingDailyOffer)} />}
+      {(showAddWeeklyOffer || editingWeeklyOffer) && <TripOfferFormModal kind="weekly" offer={editingWeeklyOffer || undefined} trips={weeklyOfferTrips} onClose={() => { setShowAddWeeklyOffer(false); setEditingWeeklyOffer(null); }} onSave={(o) => saveOffer("weekly", o, !editingWeeklyOffer)} />}
       {selectedTouristDetail && (
         <TouristDetailsModal
           tourist={selectedTouristDetail}
@@ -5397,6 +5398,7 @@ function LocationMapPickerModal({
 }
 
 function AddCompanyModal({ companies = [], onClose, onAdd }: { companies?: Company[]; onClose: () => void; onAdd: (c: any) => Promise<string | null> }) {
+  const formRef = useRef<HTMLFormElement>(null);
   const [contractNo, setContractNo] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -5404,271 +5406,231 @@ function AddCompanyModal({ companies = [], onClose, onAdd }: { companies?: Compa
   const [address, setAddress] = useState("");
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
-  const [vehiclesCount, setVehiclesCount] = useState<number | string>("");
+  const [showPass, setShowPass] = useState(false);
+  const [vehiclesCount, setVehiclesCount] = useState("");
   const contractStartDate = new Date().toLocaleDateString("en-CA");
   const [contractEndDate, setContractEndDate] = useState("");
-  const [companyStatus, setCompanyStatus] = useState("نشطة");
+  const [companyStatus, setCompanyStatus] = useState<"نشطة" | "موقوفة">("نشطة");
   const [showMapPicker, setShowMapPicker] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
+  const [serverError, setServerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [tried, setTried] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [shake, setShake] = useState(0);
+  const touch = (k: string) => setTouched((x) => ({ ...x, [k]: true }));
+
+  const cleanPhone = phone.replace(/[\s-]/g, "");
+  const cleanAddress = address.trim();
+  const errors = useMemo(() => {
+    const e: Record<string, string> = {};
+    const c = contractNo.trim();
+    if (!c) e.contract = "اكتب رقم العقد الورقي";
+    else if (companies.some((x) => x.contract_number === c)) e.contract = "هذا الرقم مسجل لشركة أخرى";
+    if (!name.trim()) e.name = "اكتب اسم الشركة";
+    else if (name.trim().length < 3) e.name = "الاسم قصير جداً";
+    if (!cleanPhone) e.phone = "اكتب رقم الهاتف";
+    else if (!/^(09\d{8}|0[1-8]\d{7,8})$/.test(cleanPhone)) e.phone = "رقم ليبي غير صحيح (مثل 0912345678)";
+    if (!city) e.city = "اختر المدينة";
+    if (!cleanAddress) e.address = "حدد مقر الشركة على الخريطة";
+    else if (!/^https?:\/\//.test(cleanAddress) || !/(maps\.app\.goo\.gl|google\.[a-z.]+\/maps|maps\.google\.)/.test(cleanAddress)) e.address = "رابط خرائط Google غير صحيح";
+    if (!email.trim()) e.email = "اكتب البريد الإلكتروني";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) e.email = "بريد إلكتروني غير صحيح";
+    if (!pass) e.pass = "اكتب كلمة المرور";
+    else if (pass.length < 8) e.pass = "8 خانات على الأقل";
+    const v = Number(vehiclesCount);
+    if (!vehiclesCount) e.vehicles = "اكتب عدد المركبات";
+    else if (!Number.isInteger(v) || v < 1 || v > 500) e.vehicles = "عدد صحيح من 1 إلى 500";
+    if (!contractEndDate) e.end = "حدد تاريخ انتهاء العقد";
+    else if (contractEndDate <= contractStartDate || isNewPastDate(contractEndDate, null)) e.end = "يجب أن يكون بعد اليوم";
+    return e;
+  }, [contractNo, companies, name, cleanPhone, city, cleanAddress, email, pass, vehiclesCount, contractEndDate, contractStartDate]);
+  const show = (k: string) => (tried || touched[k] ? errors[k] : undefined);
+  const steps = [!errors.contract && !errors.name && !errors.phone && !errors.city, !errors.address && !errors.email && !errors.pass, !errors.vehicles && !errors.end];
+  const errorCount = Object.keys(errors).length;
+  const strength = pass.length === 0 ? 0 : pass.length < 8 ? 1 : (/[A-Za-z]/.test(pass) && /\d/.test(pass) ? 1 : 0) + (pass.length >= 12 ? 1 : 0) + (/[^A-Za-z0-9]/.test(pass) ? 1 : 0) + 1;
+
+  const addMonths = (n: number) => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + n);
+    return d.toLocaleDateString("en-CA");
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg("");
-
-    const cleanContract = contractNo.trim();
-    if (!cleanContract) {
-      setErrorMsg("يرجى إدخال رقم العقد المطابق للعقد الورقي (حقل إلزامي).");
-      return;
-    }
-    if (!/^\d+$/.test(cleanContract)) {
-      setErrorMsg("رقم عقد شركة النقل يجب أن يتكون من أرقام فقط.");
-      return;
-    }
-    if (companies.some(c => c.contract_number === cleanContract)) {
-      setErrorMsg("رقم عقد شركة النقل هذا مسجل مسبقاً لشركة أخرى في المنصة.");
-      return;
-    }
-
-    if (!name.trim()) {
-      setErrorMsg("يرجى إدخال اسم شركة النقل السياحي (حقل إلزامي).");
-      return;
-    }
-    if (!phone.trim()) {
-      setErrorMsg("يرجى إدخال رقم هاتف الشركة (حقل إلزامي).");
-      return;
-    }
-    const cleanPhone = phone.replace(/[\s-]/g, "");
-    if (!/^\d{9,10}$/.test(cleanPhone)) {
-      setErrorMsg("رقم هاتف الشركة يجب أن يتكون من 9 أو 10 أرقام فقط.");
-      return;
-    }
-    if (!city) {
-      setErrorMsg("يرجى اختيار المدينة المعتمدة للشركة (حقل إلزامي).");
-      return;
-    }
-    if (!address.trim()) {
-      setErrorMsg("يرجى تحديد موقع مقر شركة النقل على خرائط Google Maps (حقل إلزامي).");
-      return;
-    }
-    const cleanAddress = address.trim();
-    if (!cleanAddress.startsWith("http://") && !cleanAddress.startsWith("https://") && !cleanAddress.includes("maps.app.goo.gl") && !cleanAddress.includes("google.com/maps") && !cleanAddress.includes("maps.google.com")) {
-      setErrorMsg("يرجى إدخال أو تحديد رابط خرائط Google Maps صحيح لمقر الشركة.");
-      return;
-    }
-    if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email.trim())) {
-      setErrorMsg("يرجى إدخال بريد إلكتروني رسمي وصحيح للشركة (مثال: info@company.ly).");
-      return;
-    }
-    if (!pass.trim() || pass.trim().length < 8) {
-      setErrorMsg("كلمة المرور مطلوبة ويجب ألا تقل عن 8 خانات لتأمين حساب الشركة.");
+    setTried(true);
+    setServerError(null);
+    if (errorCount) {
+      setShake((n) => n + 1);
+      focusFirstInvalid(formRef.current);
       return;
     }
     const totalV = Number(vehiclesCount);
-    if (isNaN(totalV) || totalV <= 0) {
-      setErrorMsg("إجمالي عدد مركبات الأسطول يجب أن يكون رقماً صحيحاً أكبر من الصفر.");
-      return;
-    }
-    if (!contractEndDate) {
-      setErrorMsg("يرجى تحديد تاريخ انتهاء التعاقد.");
-      return;
-    }
-    if (contractEndDate <= contractStartDate) {
-      setErrorMsg("تاريخ انتهاء التعاقد يجب أن يكون بعد تاريخ بداية التعاقد (اليوم).");
-      return;
-    }
-    if (isNewPastDate(contractEndDate, null)) {
-      setErrorMsg("تاريخ انتهاء التعاقد يجب أن يكون تاريخاً قادماً.");
-      return;
-    }
-
     setSaving(true);
     const saveError = await onAdd({
-      contract_number: cleanContract,
+      contract_number: contractNo.trim(),
       contract_start_date: contractStartDate,
       contract_end_date: contractEndDate,
       name: name.trim(),
       company_name: name.trim(),
-      phone: phone.trim(),
-      phone_number: phone.trim(),
+      phone: cleanPhone,
+      phone_number: cleanPhone,
       city: city.trim(),
       address: cleanAddress,
       google_maps_url: cleanAddress,
       email: email.trim(),
-      pass: pass.trim(),
-      password: pass.trim(),
+      pass,
+      password: pass,
       total_vehicles: totalV,
       available_cars: totalV,
       status: companyStatus,
       verification_status: companyStatus,
     });
     setSaving(false);
-    if (saveError) setErrorMsg("لم يتم حفظ الشركة: " + saveError);
+    if (saveError) {
+      setServerError("لم يتم حفظ الشركة: " + saveError);
+      setShake((n) => n + 1);
+    }
   };
+
+  const bad = (k: string) => (show(k) ? "!border-rose-300 bg-rose-50/40" : "");
 
   return (
     <>
-      <ModalShell title="إضافة شركة نقل سياحي جديدة (كافة الحقول إلزامية)" onClose={onClose} maxWidth="max-w-3xl">
-        <form className="space-y-4 text-right" onSubmit={handleSubmit} autoComplete="off">
-          {errorMsg && (
-            <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs font-bold text-red-600 flex items-center gap-2.5 animate-in fade-in">
-              <span className="text-base"><AppIcon name="alert" /></span>
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {/* 1. البيانات الأساسية والعقد */}
-          <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3.5">
-            <div className="flex items-center gap-2 text-xs font-black text-[#00736F] border-b border-slate-200/80 pb-2">
-              <span><AppIcon name="building2" /></span>
-              <span>بيانات الشركة والتعاقد الرسمي</span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              <div>
-                <label className="text-xs font-bold text-slate-800 mb-1.5 block">
-                  رقم العقد الورقي (أرقام فقط) *
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  value={contractNo}
-                  onChange={(e) => setContractNo(e.target.value.replace(/\D/g, ""))}
-                  placeholder="أرقام فقط (مثال: 123445)"
-                  required
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-right focus:border-[#00736F] focus:ring-2 focus:ring-[#00736F]/15 outline-none text-xs font-semibold shadow-xs"
-                />
+      <FormDialog
+        formRef={formRef}
+        label="إضافة شركة نقل"
+        title="شركة نقل سياحي جديدة"
+        sub="بيانات العقد والحساب الذي تدخل به الشركة إلى لوحتها"
+        icon={CarFront}
+        decoIcon={Building2}
+        gradient="linear-gradient(135deg,#0B3442 0%,#00736F 55%,#0E8F7E 100%)"
+        steps={steps}
+        pendingText="أكمل الأقسام الثلاثة"
+        onClose={onClose}
+        onSubmit={handleSubmit}
+        liveError={serverError || (tried && errorCount ? `بقي ${errorCount} ${errorCount === 1 ? "حقل يحتاج" : "حقول تحتاج"} إلى تصحيح` : null)}
+        shake={shake}
+        saving={saving}
+        submitText="حفظ واعتماد الشركة"
+        aside={
+          <>
+            <div className="rounded-3xl bg-white ring-1 ring-slate-200 overflow-hidden shadow-[0_20px_40px_-28px_rgba(15,23,42,.6)]">
+              <div className="h-20 bg-[linear-gradient(135deg,#0B3442,#00736F)] relative">
+                <CarFront className="absolute -bottom-3 start-4 w-16 h-16 p-3.5 rounded-2xl bg-white text-[#00736F] shadow-lg" aria-hidden="true" />
               </div>
-
-              <Field label="اسم شركة النقل السياحي *" value={name} onChange={setName} placeholder="شركة السهم الذهبي للنقل" required />
-
-              <LibyanPhoneField label="رقم هاتف الشركة *" value={phone} onChange={setPhone} />
-
-              <div>
-                <label className="text-xs font-bold text-slate-800 mb-1.5 block">المدينة المعتمدة *</label>
-                <select
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  required
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-xs font-bold text-right bg-white focus:border-[#00736F] focus:ring-2 focus:ring-[#00736F]/15 outline-none shadow-xs"
-                >
-                  <option value="" disabled>اختر المدينة</option>
-                  <option value="طرابلس">طرابلس</option>
-                  <option value="بنغازي">بنغازي</option>
-                </select>
+              <div className="p-4 pt-6">
+                <p className="text-sm font-black text-slate-900 truncate">{name.trim() || "اسم الشركة"}</p>
+                <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500"><MapPin className="w-3 h-3" aria-hidden="true" /> {city || "المدينة"}</p>
+                <div className="mt-3 grid grid-cols-2 gap-2 text-center">
+                  <div className="rounded-xl bg-slate-50 p-2"><p className="text-lg font-black text-[#00736F] tabular-nums leading-none">{vehiclesCount || "0"}</p><p className="text-[10px] font-bold text-slate-500 mt-1">مركبة</p></div>
+                  <div className="rounded-xl bg-slate-50 p-2"><p className="text-[11px] font-black text-slate-700 tabular-nums leading-5">{contractEndDate || "—"}</p><p className="text-[10px] font-bold text-slate-500">نهاية العقد</p></div>
+                </div>
+                {contractNo && <p className="mt-2 text-[10.5px] font-bold text-slate-400 tabular-nums">عقد رقم {contractNo}</p>}
               </div>
+            </div>
+            <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+              <p className="text-[12px] font-black text-slate-700 mb-2">حالة الشركة</p>
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100">
+                {(["نشطة", "موقوفة"] as const).map((s) => (
+                  <button key={s} type="button" aria-pressed={companyStatus === s} onClick={() => setCompanyStatus(s)}
+                    className={`h-9 rounded-lg text-xs font-black cursor-pointer transition ${companyStatus === s ? (s === "نشطة" ? "bg-white text-emerald-700 shadow-sm" : "bg-white text-rose-700 shadow-sm") : "text-slate-500"}`}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        }
+      >
+        <FormStep n={1} title="بيانات الشركة والعقد" sub="كما في العقد الورقي" done={steps[0]} bad={!!(show("contract") || show("name") || show("phone") || show("city"))}>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <FormField label="اسم الشركة" required error={show("name")}>
+              <input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => touch("name")} placeholder="مثال: شركة السهم الذهبي للنقل" aria-invalid={!!show("name") || undefined} className={`${formInput} ${bad("name")}`} />
+            </FormField>
+            <FormField label="رقم العقد الورقي" required error={show("contract")} hint="أرقام فقط">
+              <input inputMode="numeric" value={contractNo} onChange={(e) => setContractNo(e.target.value.replace(/\D/g, ""))} onBlur={() => touch("contract")} placeholder="مثال: 123445" aria-invalid={!!show("contract") || undefined} className={`${formInput} tabular-nums ${bad("contract")}`} />
+            </FormField>
+            <FormField label="رقم الهاتف" required error={show("phone")}>
+              <input inputMode="tel" dir="ltr" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} onBlur={() => touch("phone")} placeholder="09XXXXXXXX" aria-invalid={!!show("phone") || undefined} className={`${formInput} text-right tabular-nums ${bad("phone")}`} />
+            </FormField>
+            <div className="space-y-1.5">
+              <span className="text-xs font-black text-slate-800">المدينة<span className="text-rose-600"> *</span></span>
+              <div role="radiogroup" aria-label="المدينة" className="grid grid-cols-2 gap-2">
+                {["طرابلس", "بنغازي"].map((c) => (
+                  <button key={c} type="button" role="radio" aria-checked={city === c} onClick={() => { setCity(c); touch("city"); }}
+                    className={`h-11 rounded-xl text-sm font-black transition cursor-pointer active:scale-[0.98] ${city === c ? "bg-[#00736F] text-white shadow-[0_10px_20px_-12px_rgba(0,115,111,.9)]" : `bg-white ring-1 ${show("city") ? "ring-rose-300" : "ring-slate-200"} text-slate-600 hover:ring-[#00736F]/40`}`}>
+                    {c}
+                  </button>
+                ))}
+              </div>
+              <FieldError text={show("city")} />
             </div>
           </div>
+        </FormStep>
 
-          {/* 2. الموقع الجغرافي وحساب الدخول */}
-          <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3.5">
-            <div className="flex items-center gap-2 text-xs font-black text-[#00736F] border-b border-slate-200/80 pb-2">
-              <span><AppIcon name="pin" /></span>
-              <span>الموقع الجغرافي وبيانات الحساب</span>
+        <FormStep n={2} title="المقر وحساب الدخول" sub="الشركة تدخل لوحتها بهذا البريد وكلمة المرور" done={steps[1]} bad={!!(show("address") || show("email") || show("pass"))}>
+          <FormField label="موقع المقر على الخريطة" required error={show("address")}>
+            <div className="flex gap-2">
+              <input dir="ltr" value={address} onChange={(e) => setAddress(e.target.value)} onBlur={() => touch("address")} placeholder="https://maps.google.com/?q=..." aria-invalid={!!show("address") || undefined} className={`${formInput} text-left ${bad("address")}`} />
+              <button type="button" onClick={() => setShowMapPicker(true)} className="h-11 px-3.5 shrink-0 rounded-xl bg-teal-50 text-[#00736F] text-xs font-black inline-flex items-center gap-1.5 hover:bg-teal-100 cursor-pointer">
+                <MapPin className="w-4 h-4" aria-hidden="true" /> من الخريطة
+              </button>
             </div>
+          </FormField>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {/* The browser must not fill in the admin's own saved login here: the company gets its own account */}
+            <FormField label="البريد الإلكتروني" required error={show("email")}>
+              <input type="email" dir="ltr" name="new-company-email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value.trim())} onBlur={() => touch("email")} placeholder="transport@company.ly" aria-invalid={!!show("email") || undefined} className={`${formInput} text-left ${bad("email")}`} />
+            </FormField>
+            <FormField label="كلمة المرور" required error={show("pass")}>
+              <div className="relative">
+                <input type={showPass ? "text" : "password"} dir="ltr" name="new-company-password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} onBlur={() => touch("pass")} placeholder="8 خانات على الأقل" aria-invalid={!!show("pass") || undefined} className={`${formInput} text-left !pl-16 ${bad("pass")}`} />
+                <button type="button" onClick={() => setShowPass((v) => !v)} className="absolute top-1/2 -translate-y-1/2 left-2 h-7 px-2 rounded-lg text-[11px] font-black text-slate-500 hover:bg-slate-100 cursor-pointer">{showPass ? "إخفاء" : "إظهار"}</button>
+              </div>
+              {pass && (
+                <span className="flex items-center gap-1.5 mt-1.5" aria-hidden="true">
+                  {[1, 2, 3, 4].map((n) => <span key={n} className={`h-1 flex-1 rounded-full transition-colors ${strength >= n ? (strength <= 1 ? "bg-rose-400" : strength === 2 ? "bg-amber-400" : "bg-emerald-500") : "bg-slate-200"}`} />)}
+                  <span className="text-[10.5px] font-bold text-slate-500 w-12 text-end">{strength <= 1 ? "ضعيفة" : strength === 2 ? "متوسطة" : "قوية"}</span>
+                </span>
+              )}
+            </FormField>
+          </div>
+        </FormStep>
 
-            <div>
-              <div className="flex justify-between items-center mb-1.5">
-                <label className="text-xs font-bold text-slate-800">موقع مقر الشركة (خرائط Google Maps) *</label>
-                <button
-                  type="button"
-                  onClick={() => setShowMapPicker(true)}
-                  className="text-xs font-bold text-[#00736F] hover:bg-teal-100 flex items-center gap-1.5 cursor-pointer bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200 transition shadow-xs"
-                >
-                  <AppIcon name="map" /> تحديد دقيق من الخريطة
+        <FormStep n={3} title="الأسطول ومدة العقد" sub={`يبدأ العقد اليوم ${contractStartDate}`} done={steps[2]} bad={!!(show("vehicles") || show("end"))}>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <span className="text-xs font-black text-slate-800">عدد مركبات الأسطول<span className="text-rose-600"> *</span></span>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => { setVehiclesCount(String(Math.max(1, (Number(vehiclesCount) || 1) - 1))); touch("vehicles"); }} className="w-11 h-11 shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 text-lg font-black cursor-pointer" aria-label="أقل">−</button>
+                <input inputMode="numeric" aria-label="عدد مركبات الأسطول" value={vehiclesCount} onChange={(e) => setVehiclesCount(e.target.value.replace(/\D/g, "").slice(0, 3))} onBlur={() => touch("vehicles")} placeholder="مثال: 5" aria-invalid={!!show("vehicles") || undefined} className={`${formInput} text-center tabular-nums ${bad("vehicles")}`} />
+                <button type="button" onClick={() => { setVehiclesCount(String(Math.min(500, (Number(vehiclesCount) || 0) + 1))); touch("vehicles"); }} className="w-11 h-11 shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 text-lg font-black cursor-pointer" aria-label="أكثر">+</button>
+              </div>
+              <FieldError text={show("vehicles")} />
+            </div>
+            <FormField label="تاريخ انتهاء العقد" required error={show("end")}>
+              <input type="date" min={minFutureDate(null)} value={contractEndDate} onChange={(e) => setContractEndDate(e.target.value)} onBlur={() => touch("end")} aria-invalid={!!show("end") || undefined} className={`${formInput} ${bad("end")}`} />
+            </FormField>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[{ t: "6 أشهر", n: 6 }, { t: "سنة", n: 12 }, { t: "سنتان", n: 24 }, { t: "3 سنوات", n: 36 }].map((p) => {
+              const v = addMonths(p.n);
+              return (
+                <button key={p.n} type="button" onClick={() => { setContractEndDate(v); touch("end"); }}
+                  className={`h-9 px-3.5 rounded-full text-xs font-black transition cursor-pointer active:scale-95 ${contractEndDate === v ? "bg-[#00736F] text-white" : "bg-slate-100 text-slate-600 hover:bg-teal-50 hover:text-[#00736F]"}`}>
+                  {p.t}
                 </button>
-              </div>
-              <input
-                type="text"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="https://maps.google.com/?q=... أو اختر من الخريطة مباشرة"
-                required
-                className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-right focus:border-[#00736F] focus:ring-2 focus:ring-[#00736F]/15 outline-none text-xs font-semibold shadow-xs"
-              />
-              <div className="flex justify-between items-center mt-1.5">
-                {address && (address.startsWith("http") || address.includes("maps")) ? (
-                  <a
-                    href={address.startsWith("http") ? address : `https://${address}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[11px] text-teal-700 hover:text-teal-900 font-bold flex items-center gap-1"
-                  >
-                    <AppIcon name="pin" /> معاينة رابط المقر في Google Maps ↗
-                  </a>
-                ) : (
-                  <span className="text-[11px] text-slate-500 font-medium">
-                    انقر "تحديد دقيق من الخريطة" لتحديد مقر الشركة بدقة
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
-              {/* The browser must not fill in the admin's own saved login here: the company gets its own account */}
-              <Field label="البريد الإلكتروني للشركة *" type="email" name="new-company-email" autoComplete="off" value={email} onChange={setEmail} placeholder="transport@company.ly" required />
-              <Field label="كلمة المرور للدخول *" type="password" name="new-company-password" autoComplete="new-password" value={pass} onChange={setPass} placeholder="8 خانات على الأقل" required />
-            </div>
+              );
+            })}
           </div>
-
-          {/* 3. سعة الأسطول وفترة التعاقد والحالة */}
-          <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3.5">
-            <div className="flex items-center gap-2 text-xs font-black text-[#00736F] border-b border-slate-200/80 pb-2">
-              <span><AppIcon name="chart" /></span>
-              <span>الأسطول والتعاقد</span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-3.5 gap-y-3">
-              <Field label="عدد مركبات الأسطول *" type="number" min={1} value={String(vehiclesCount)} onChange={v => setVehiclesCount(v)} placeholder="مثال: 5" required />
-              <div>
-                <label className="text-xs font-bold text-foreground mb-1 block">حالة الشركة *</label>
-                <select
-                  value={companyStatus}
-                  onChange={e => setCompanyStatus(e.target.value as any)}
-                  className="w-full h-10 px-3 rounded-xl border border-border bg-white text-right focus:border-primary outline-none text-xs font-semibold"
-                >
-                  <option value="نشطة">نشطة</option>
-                  <option value="موقوفة">موقوفة</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-bold text-foreground mb-1 block">تاريخ بداية التعاقد</label>
-                <input
-                  type="text"
-                  value={contractStartDate}
-                  readOnly
-                  className="w-full h-10 px-3 rounded-xl border border-border bg-slate-100 text-slate-600 text-right outline-none text-xs font-semibold font-mono cursor-not-allowed"
-                />
-              </div>
-              <Field label="تاريخ انتهاء التعاقد *" type="date" min={minFutureDate(null)} value={contractEndDate} onChange={setContractEndDate} required />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 justify-end pt-3 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-5 h-11 rounded-xl border border-slate-200 font-black text-xs text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-            >
-              إلغاء
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-6 h-11 rounded-xl bg-[#00736F] hover:bg-[#00224f] disabled:opacity-60 disabled:cursor-wait text-white font-black text-xs shadow-md transition cursor-pointer flex items-center gap-2"
-            >
-              <span>{saving ? "جاري الحفظ..." : "حفظ واعتماد الشركة في المنظومة"}</span>
-              <span>✓</span>
-            </button>
-          </div>
-        </form>
-      </ModalShell>
+        </FormStep>
+      </FormDialog>
 
       {showMapPicker && (
         <LocationMapPickerModal
           initialCity={city}
           currentUrl={address}
-          onSelect={(url) => setAddress(url)}
+          onSelect={(url) => { setAddress(url); touch("address"); }}
           onClose={() => setShowMapPicker(false)}
         />
       )}
@@ -10012,429 +9974,6 @@ function TouristDetailsModal({
 }
 
 /* ---- OFFER MODALS ---- */
-
-function DailyOfferModal({
-  title,
-  offer,
-  dailyTrips,
-  onClose,
-  onSave,
-}: {
-  title: string;
-  offer?: DailyOffer;
-  dailyTrips: DailyTrip[];
-  onClose: () => void;
-  onSave: (o: any) => void;
-}) {
-  const [tripId, setTripId] = useState(offer?.daily_trip_id || dailyTrips[0]?.id || "");
-  const selectedTrip = dailyTrips.find(t => t.id === tripId) || dailyTrips[0];
-
-  const [ot, setOt] = useState(offer?.offer_title || offer?.title_offer || (selectedTrip ? `عرض خاص: ${selectedTrip.title}` : ""));
-  const [desc, setDesc] = useState(offer?.description || (selectedTrip ? `خصم حصري ومميز على رحلة ${selectedTrip.title} المنشأة ضمن برنامج دلّني للسياحة اليومية.` : ""));
-  const [disc, setDisc] = useState(String(offer?.percent_discount || 15));
-  const [img, setImg] = useState(offer?.offer_image_url || offer?.url_image_offer || selectedTrip?.photo || "");
-  const [ds, setDs] = useState(offer?.start_date || offer?.date_start || new Date().toISOString().slice(0, 10));
-  const [de, setDe] = useState(offer?.end_date || offer?.date_end || "2026-10-30");
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const handleTripChange = (newTripId: string) => {
-    setTripId(newTripId);
-    const trip = dailyTrips.find(t => t.id === newTripId);
-    if (trip) {
-      if (!ot || ot.startsWith("عرض خاص:")) {
-        setOt(`عرض خاص: ${trip.title}`);
-      }
-      if (!desc || desc.includes("ضمن برنامج دلّني")) {
-        setDesc(`خصم حصري ومميز على رحلة ${trip.title} المنشأة ضمن برنامج دلّني للسياحة اليومية.`);
-      }
-      if (!img || img === "/assets/hero-leptis.jpg") {
-        setImg(trip.photo || "/assets/dest-leptis-theater.jpg");
-      }
-    }
-    if (errors.tripId) setErrors(e => ({ ...e, tripId: "" }));
-  };
-
-  const validate = () => {
-    const newErrors: Record<string, string> = {};
-    if (!tripId) newErrors.tripId = "يرجى اختيار الرحلة اليومية المستهدفة بالعرض";
-    if (!ot.trim()) newErrors.ot = "يرجى إدخال عنوان العرض";
-    if (!desc.trim()) newErrors.desc = "يرجى إدخال وصف العرض";
-    const discNum = Number(disc);
-    if (!disc || isNaN(discNum) || discNum < 1 || discNum > 100) newErrors.disc = "يجب أن تكون نسبة الخصم بين 1 و 100";
-    if (!ds) newErrors.ds = "يرجى تحديد تاريخ بداية العرض";
-    if (!de) newErrors.de = "يرجى تحديد تاريخ نهاية العرض";
-    if (ds && de && de < ds) newErrors.de = "تاريخ النهاية يجب أن يكون بعد تاريخ البداية";
-    setErrors(newErrors);
-    return Object.values(newErrors).every(v => !v);
-  };
-
-  return (
-    <ModalShell title={title} onClose={onClose} maxWidth="max-w-2xl">
-      <form
-        className="space-y-3.5 text-right"
-        onKeyDown={handleEnterKeyNext}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!validate()) return;
-          onSave({
-            ...(offer ? { id: offer.id, offer_daily_id: offer.offer_daily_id } : {}),
-            offer_title: ot.trim(),
-            title_offer: ot.trim(),
-            description: desc.trim(),
-            percent_discount: Number(disc),
-            offer_image_url: img,
-            url_image_offer: img,
-            daily_trip_id: tripId,
-            start_date: ds,
-            end_date: de,
-            date_start: ds,
-            date_end: de,
-          });
-        }}
-      >
-        {/* Notice of binding to created daily trip */}
-        <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-950 flex items-center justify-between">
-          <div className="space-y-0.5">
-            <span className="font-black text-sm block"><AppIcon name="tag" /> ربط العرض بالرحلات اليومية المنشأة:</span>
-            <p className="text-[11px] text-emerald-800">
-              يتم تطبيق العرض الترويجي والخصم على الرحلات اليومية المسجلة مسبقاً في المنصة.
-            </p>
-          </div>
-          <span className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-black text-xs">
-            {dailyTrips.length} رحلة منشأة
-          </span>
-        </div>
-
-        <div>
-          <label className="text-xs font-bold mb-1 block">اختر الرحلة اليومية المنشأة المستهدفة بالعرض <span className="text-red-500">*</span></label>
-          <select
-            value={tripId}
-            onChange={(e) => handleTripChange(e.target.value)}
-            className={`w-full h-11 px-3 rounded-xl border text-xs font-bold text-right bg-white transition-colors ${
-              errors.tripId ? "border-red-400 bg-red-50" : "border-slate-300"
-            }`}
-          >
-            {dailyTrips.length === 0 && <option value="">لا توجد رحلات يومية منشأة حالياً</option>}
-            {dailyTrips.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.title} — وجهة: {t.destination || "ليبيا"} — انطلاق: {t.departure_city || "طرابلس"} ({t.price_per_seat} د.ل)
-              </option>
-            ))}
-          </select>
-          {errors.tripId && <p className="text-red-500 text-[11px] font-bold mt-1">{errors.tripId}</p>}
-        </div>
-
-        <div>
-          <label className="text-xs font-bold mb-1 block">عنوان العرض الترويجي <span className="text-red-500">*</span></label>
-          <input
-            type="text"
-            value={ot}
-            onChange={e => { setOt(e.target.value); if (errors.ot) setErrors(ex => ({ ...ex, ot: "" })); }}
-            placeholder="مثال: عرض خاص على رحلة لبدة الكبرى"
-            className={`w-full h-11 px-3 rounded-xl border text-xs font-semibold text-right transition-colors ${
-              errors.ot ? "border-red-400 bg-red-50" : "border-slate-300"
-            }`}
-          />
-          {errors.ot && <p className="text-red-500 text-[11px] font-bold mt-1">{errors.ot}</p>}
-        </div>
-
-        <div>
-          <label className="text-xs font-bold mb-1 block">وصف وتفاصيل العرض <span className="text-red-500">*</span></label>
-          <textarea
-            value={desc}
-            onChange={e => { setDesc(e.target.value); if (errors.desc) setErrors(ex => ({ ...ex, desc: "" })); }}
-            rows={2}
-            placeholder="وصف تفصيلي للعرض والخصم المقدم..."
-            className={`w-full p-2.5 rounded-xl border text-xs font-semibold text-right transition-colors ${
-              errors.desc ? "border-red-400 bg-red-50" : "border-slate-300"
-            }`}
-          />
-          {errors.desc && <p className="text-red-500 text-[11px] font-bold mt-1">{errors.desc}</p>}
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="text-xs font-bold mb-1 block">نسبة الخصم % (1-100) <span className="text-red-500">*</span></label>
-            <input
-              type="number"
-              min="1" max="100"
-              value={disc}
-              onChange={e => { setDisc(e.target.value); if (errors.disc) setErrors(ex => ({ ...ex, disc: "" })); }}
-              className={`w-full h-11 px-3 rounded-xl border text-xs font-bold text-right transition-colors ${
-                errors.disc ? "border-red-400 bg-red-50" : "border-slate-300"
-              }`}
-            />
-            {errors.disc && <p className="text-red-500 text-[11px] font-bold mt-1">{errors.disc}</p>}
-          </div>
-          <div className="pt-5 text-xs text-slate-500 font-bold">
-            {selectedTrip && (
-              <span className="text-emerald-700 font-black">
-                السعر بعد الخصم: {Math.round(selectedTrip.price_per_seat * (1 - (Number(disc) || 0) / 100))} د.ل (بدلاً من {selectedTrip.price_per_seat} د.ل)
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="text-xs font-bold mb-1 block">تاريخ بداية العرض <span className="text-red-500">*</span></label>
-            <input
-              type="date"
-              value={ds}
-              onChange={e => { setDs(e.target.value); if (errors.ds) setErrors(ex => ({ ...ex, ds: "" })); }}
-              className={`w-full h-11 px-3 rounded-xl border text-xs font-bold text-right transition-colors ${
-                errors.ds ? "border-red-400 bg-red-50" : "border-slate-300"
-              }`}
-            />
-            {errors.ds && <p className="text-red-500 text-[11px] font-bold mt-1">{errors.ds}</p>}
-          </div>
-          <div>
-            <label className="text-xs font-bold mb-1 block">تاريخ نهاية العرض <span className="text-red-500">*</span></label>
-            <input
-              type="date"
-              value={de}
-              onChange={e => { setDe(e.target.value); if (errors.de) setErrors(ex => ({ ...ex, de: "" })); }}
-              className={`w-full h-11 px-3 rounded-xl border text-xs font-bold text-right transition-colors ${
-                errors.de ? "border-red-400 bg-red-50" : "border-slate-300"
-              }`}
-            />
-            {errors.de && <p className="text-red-500 text-[11px] font-bold mt-1">{errors.de}</p>}
-          </div>
-        </div>
-
-        <div className="pt-2 border-t border-border">
-        </div>
-
-        {/* Validation summary */}
-        {Object.values(errors).some(v => v) && (
-          <div className="p-3 bg-red-50 rounded-xl border border-red-200 text-xs text-red-700 font-bold">
-            <AppIcon name="alert" /> يرجى استكمال جميع الحقول المطلوبة المشار إليها ب☆ قبل حفظ العرض.
-          </div>
-        )}
-
-        <div className="flex gap-2 justify-end pt-2">
-          <button type="button" onClick={onClose} className="px-4 h-10 rounded-xl border font-black text-xs">
-            إلغاء
-          </button>
-          <button type="submit" className="px-5 h-10 rounded-xl bg-[#00736F] hover:bg-teal-900 text-white font-black text-xs shadow-md transition cursor-pointer">
-            حفظ العرض اليومي
-          </button>
-        </div>
-      </form>
-    </ModalShell>
-  );
-}
-
-function WeeklyOfferModal({
-  title,
-  offer,
-  weeklyTrips,
-  onClose,
-  onSave,
-}: {
-  title: string;
-  offer?: WeeklyOffer;
-  weeklyTrips: WeeklyTrip[];
-  onClose: () => void;
-  onSave: (o: any) => void;
-}) {
-  const [tripId, setTripId] = useState(offer?.weekly_trip_id || weeklyTrips[0]?.id || "");
-  const selectedTrip = weeklyTrips.find(t => t.id === tripId) || weeklyTrips[0];
-
-  const [ot, setOt] = useState(offer?.offer_title || (selectedTrip ? `عرض خاص: ${selectedTrip.title}` : ""));
-  const [desc, setDesc] = useState(offer?.description || (selectedTrip ? `خصم مميز وحصري على رحلة ${selectedTrip.title} المنشأة في دلّني شاملة المبيت والجولات.` : ""));
-  const [disc, setDisc] = useState(String(offer?.percent_discount || offer?.discount_percentage || 15));
-  const [img, setImg] = useState(offer?.offer_image_url || selectedTrip?.photo || "");
-  const [ds, setDs] = useState(offer?.start_date || offer?.date_start || new Date().toISOString().slice(0, 10));
-  const [de, setDe] = useState(offer?.end_date || offer?.date_end || "2026-10-30");
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const handleTripChange = (newTripId: string) => {
-    setTripId(newTripId);
-    const trip = weeklyTrips.find(t => t.id === newTripId);
-    if (trip) {
-      if (!ot || ot.startsWith("عرض خاص:")) {
-        setOt(`عرض خاص: ${trip.title}`);
-      }
-      if (!desc || desc.includes("شاملة المبيت")) {
-        setDesc(`خصم مميز وحصري على رحلة ${trip.title} المنشأة في دلّني شاملة المبيت والجولات.`);
-      }
-      if (!img || img === "/assets/hero-leptis.jpg") {
-        setImg(trip.photo || "/assets/dest-ubari-gaberoun.jpg");
-      }
-    }
-    if (errors.tripId) setErrors(e => ({ ...e, tripId: "" }));
-  };
-
-  const validate = () => {
-    const newErrors: Record<string, string> = {};
-    if (!tripId) newErrors.tripId = "يرجى اختيار الرحلة متعددة الأيام المستهدفة بالعرض";
-    if (!ot.trim()) newErrors.ot = "يرجى إدخال عنوان العرض";
-    if (!desc.trim()) newErrors.desc = "يرجى إدخال وصف العرض";
-    const discNum = Number(disc);
-    if (!disc || isNaN(discNum) || discNum < 1 || discNum > 100) newErrors.disc = "يجب أن تكون نسبة الخصم بين 1 و 100";
-    if (!ds) newErrors.ds = "يرجى تحديد تاريخ بداية العرض";
-    if (!de) newErrors.de = "يرجى تحديد تاريخ نهاية العرض";
-    if (ds && de && de < ds) newErrors.de = "تاريخ النهاية يجب أن يكون بعد تاريخ البداية";
-    setErrors(newErrors);
-    return Object.values(newErrors).every(v => !v);
-  };
-
-  return (
-    <ModalShell title={title} onClose={onClose} maxWidth="max-w-2xl">
-      <form
-        className="space-y-3.5 text-right"
-        onKeyDown={handleEnterKeyNext}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!validate()) return;
-          onSave({
-            ...(offer ? { id: offer.id, offer_weekly_id: offer.offer_weekly_id } : {}),
-            offer_title: ot.trim(),
-            description: desc.trim(),
-            discount_percentage: Number(disc),
-            percent_discount: Number(disc),
-            offer_image_url: img,
-            weekly_trip_id: tripId,
-            start_date: ds,
-            end_date: de,
-            date_start: ds,
-            date_end: de,
-          });
-        }}
-      >
-        {/* Notice of binding to created weekly trip */}
-        <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-950 flex items-center justify-between">
-          <div className="space-y-0.5">
-            <span className="font-black text-sm block"><AppIcon name="calendar" /> ربط العرض بالرحلات متعددة الأيام المنشأة:</span>
-            <p className="text-[11px] text-amber-800">
-              يتم تطبيق العرض الترويجي والخصم على الرحلات متعددة الأيام المسجلة مسبقاً في المنصة.
-            </p>
-          </div>
-          <span className="px-2.5 py-1 rounded-lg bg-amber-700 text-white font-black text-xs">
-            {weeklyTrips.length} رحلة منشأة
-          </span>
-        </div>
-
-        <div>
-          <label className="text-xs font-bold mb-1 block">اختر الرحلة متعددة الأيام المنشأة المستهدفة بالعرض <span className="text-red-500">*</span></label>
-          <select
-            value={tripId}
-            onChange={(e) => handleTripChange(e.target.value)}
-            className={`w-full h-11 px-3 rounded-xl border text-xs font-bold text-right bg-white transition-colors ${
-              errors.tripId ? "border-red-400 bg-red-50" : "border-slate-300"
-            }`}
-          >
-            {weeklyTrips.length === 0 && <option value="">لا توجد رحلات متعددة الأيام منشأة حالياً</option>}
-            {weeklyTrips.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.title} — وجهات: {t.destination || (t.destinations ? t.destinations.join(" + ") : "ليبيا")} — ({t.seat_per_price} د.ل)
-              </option>
-            ))}
-          </select>
-          {errors.tripId && <p className="text-red-500 text-[11px] font-bold mt-1">{errors.tripId}</p>}
-        </div>
-
-        <div>
-          <label className="text-xs font-bold mb-1 block">عنوان عرض الرحلة متعددة الأيام <span className="text-red-500">*</span></label>
-          <input
-            type="text"
-            value={ot}
-            onChange={e => { setOt(e.target.value); if (errors.ot) setErrors(ex => ({ ...ex, ot: "" })); }}
-            placeholder="مثال: عرض خاص على رحلة غدامس التراثية"
-            className={`w-full h-11 px-3 rounded-xl border text-xs font-semibold text-right transition-colors ${
-              errors.ot ? "border-red-400 bg-red-50" : "border-slate-300"
-            }`}
-          />
-          {errors.ot && <p className="text-red-500 text-[11px] font-bold mt-1">{errors.ot}</p>}
-        </div>
-
-        <div>
-          <label className="text-xs font-bold mb-1 block">وصف وتفاصيل العرض <span className="text-red-500">*</span></label>
-          <textarea
-            value={desc}
-            onChange={e => { setDesc(e.target.value); if (errors.desc) setErrors(ex => ({ ...ex, desc: "" })); }}
-            rows={2}
-            placeholder="وصف تفصيلي للعرض والخصم المقدم وما يشمله..."
-            className={`w-full p-2.5 rounded-xl border text-xs font-semibold text-right transition-colors ${
-              errors.desc ? "border-red-400 bg-red-50" : "border-slate-300"
-            }`}
-          />
-          {errors.desc && <p className="text-red-500 text-[11px] font-bold mt-1">{errors.desc}</p>}
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="text-xs font-bold mb-1 block">نسبة الخصم % (1-100) <span className="text-red-500">*</span></label>
-            <input
-              type="number"
-              min="1" max="100"
-              value={disc}
-              onChange={e => { setDisc(e.target.value); if (errors.disc) setErrors(ex => ({ ...ex, disc: "" })); }}
-              className={`w-full h-11 px-3 rounded-xl border text-xs font-bold text-right transition-colors ${
-                errors.disc ? "border-red-400 bg-red-50" : "border-slate-300"
-              }`}
-            />
-            {errors.disc && <p className="text-red-500 text-[11px] font-bold mt-1">{errors.disc}</p>}
-          </div>
-          <div className="pt-5 text-xs text-slate-500 font-bold">
-            {selectedTrip && (
-              <span className="text-amber-800 font-black">
-                السعر بعد الخصم: {Math.round(selectedTrip.seat_per_price * (1 - (Number(disc) || 0) / 100))} د.ل (بدلاً من {selectedTrip.seat_per_price} د.ل)
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="text-xs font-bold mb-1 block">تاريخ بداية العرض <span className="text-red-500">*</span></label>
-            <input
-              type="date"
-              value={ds}
-              onChange={e => { setDs(e.target.value); if (errors.ds) setErrors(ex => ({ ...ex, ds: "" })); }}
-              className={`w-full h-11 px-3 rounded-xl border text-xs font-bold text-right transition-colors ${
-                errors.ds ? "border-red-400 bg-red-50" : "border-slate-300"
-              }`}
-            />
-            {errors.ds && <p className="text-red-500 text-[11px] font-bold mt-1">{errors.ds}</p>}
-          </div>
-          <div>
-            <label className="text-xs font-bold mb-1 block">تاريخ نهاية العرض <span className="text-red-500">*</span></label>
-            <input
-              type="date"
-              value={de}
-              onChange={e => { setDe(e.target.value); if (errors.de) setErrors(ex => ({ ...ex, de: "" })); }}
-              className={`w-full h-11 px-3 rounded-xl border text-xs font-bold text-right transition-colors ${
-                errors.de ? "border-red-400 bg-red-50" : "border-slate-300"
-              }`}
-            />
-            {errors.de && <p className="text-red-500 text-[11px] font-bold mt-1">{errors.de}</p>}
-          </div>
-        </div>
-
-        <div className="pt-2 border-t border-border">
-        </div>
-
-        {/* Validation summary */}
-        {Object.values(errors).some(v => v) && (
-          <div className="p-3 bg-red-50 rounded-xl border border-red-200 text-xs text-red-700 font-bold">
-            <AppIcon name="alert" /> يرجى استكمال جميع الحقول المطلوبة المشار إليها ب☆ قبل حفظ العرض.
-          </div>
-        )}
-
-        <div className="flex gap-2 justify-end pt-2">
-          <button type="button" onClick={onClose} className="px-4 h-10 rounded-xl border font-black text-xs">
-            إلغاء
-          </button>
-          <button type="submit" className="px-5 h-10 rounded-xl bg-[#00736F] hover:bg-teal-900 text-white font-black text-xs shadow-md transition cursor-pointer">
-            حفظ عرض الرحلة متعددة الأيام
-          </button>
-        </div>
-      </form>
-    </ModalShell>
-  );
-}
 
 /* ---- SHARED UI COMPONENTS ---- */
 

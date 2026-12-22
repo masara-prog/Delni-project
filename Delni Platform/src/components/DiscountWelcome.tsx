@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BadgePercent, Sparkles, X } from "lucide-react";
+import { BadgePercent } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 
 export type DiscountWelcomePlace = { photo: string; discountPct: number };
@@ -40,23 +40,21 @@ function useCountUp(to: number, run: boolean) {
 }
 
 /**
- * A small welcome card on the hotels and restaurants pages: every partner gives Delni users a discount.
- * One number (the biggest discount, counting up), three partner photos, one line, one button.
- * It shows each time the page opens, once the list has loaded, and closes with ✕, the button, the backdrop or Escape.
+ * A small, quiet welcome on the hotels and restaurants pages: every partner gives Delni users a discount.
+ * Just the biggest discount (counting up) and one short line. It shows each time the page opens, once the list has loaded,
+ * and goes away with a click anywhere (on it or on the page), Escape, or by itself after a few seconds.
  */
+const AUTO_CLOSE_MS = 6000;
+
 export function DiscountWelcome({ kind, places, ready }: { kind: Kind; places: DiscountWelcomePlace[]; ready: boolean }) {
   const { language, dir } = useLanguage();
   const isAr = language === "ar";
   const text = isAr ? COPY[kind].ar : COPY[kind].en;
   const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
+  const [leaving, setLeaving] = useState(false);
 
   const withDiscount = useMemo(() => places.filter((p) => p.discountPct > 0), [places]);
   const best = withDiscount.reduce((m, p) => Math.max(m, p.discountPct), 0);
-  const photos = useMemo(
-    () => [...withDiscount].sort((a, b) => b.discountPct - a.discountPct).map((p) => p.photo).filter(Boolean).slice(0, 3),
-    [withDiscount],
-  );
   const shown = useCountUp(best, open);
 
   useEffect(() => {
@@ -65,91 +63,61 @@ export function DiscountWelcome({ kind, places, ready }: { kind: Kind; places: D
     return () => clearTimeout(t);
   }, [ready, best]);
 
+  const close = useRef(() => {});
+  close.current = () => {
+    setLeaving(true);
+    setTimeout(() => {
+      setOpen(false);
+      setLeaving(false);
+    }, 220);
+  };
+
   useEffect(() => {
     if (!open) return;
-    button.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const shut = () => close.current();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && shut();
+    // Any click or tap anywhere closes it (added a moment later so the opening click does not count)
+    const t = setTimeout(() => {
+      window.addEventListener("pointerdown", shut, { once: true });
+    }, 50);
+    const auto = setTimeout(shut, AUTO_CLOSE_MS);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(auto);
+      window.removeEventListener("pointerdown", shut);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[130] grid place-items-center p-4" dir={dir} role="dialog" aria-modal="true" aria-labelledby="dw-title">
-      <button
-        type="button"
-        aria-label={isAr ? "إغلاق" : "Close"}
-        className="absolute inset-0 bg-slate-950/45 backdrop-blur-[3px] cursor-default"
-        style={{ animation: "overlay-in .25s ease-out both" }}
-        onClick={() => setOpen(false)}
-      />
+    <div
+      className="fixed inset-0 z-[130] grid place-items-center p-4 bg-slate-950/30 backdrop-blur-[2px] cursor-pointer"
+      style={{ animation: `${leaving ? "dw-fade .22s ease-in" : "overlay-in .25s ease-out"} both` }}
+      dir={dir}
+      role="status"
+      aria-live="polite"
+    >
       <div
-        className="relative w-full max-w-[360px] rounded-[28px] bg-white shadow-2xl overflow-hidden text-center"
-        style={{ animation: "dw-pop .45s cubic-bezier(.2,1.2,.4,1) both" }}
+        className="relative w-[290px] rounded-[26px] bg-white shadow-[0_30px_70px_-25px_rgba(15,23,42,0.6)] overflow-hidden text-center px-6 pt-7 pb-6"
+        style={{ animation: leaving ? "dw-out .22s ease-in both" : "dw-pop .45s cubic-bezier(.2,1.2,.4,1) both" }}
       >
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          aria-label={isAr ? "إغلاق" : "Close"}
-          className="absolute top-3 end-3 z-10 w-8 h-8 grid place-items-center rounded-full bg-white/85 text-slate-500 hover:bg-white hover:text-slate-800 cursor-pointer"
-        >
-          <X className="w-4 h-4" aria-hidden="true" />
-        </button>
-
-        {/* The number */}
-        <div className="relative pt-9 pb-6 bg-gradient-to-b from-[#FFF4EC] to-white">
-          <div className="relative mx-auto w-36 h-36">
-            <span
-              className="absolute inset-0 rounded-full"
-              style={{ background: "conic-gradient(from 0deg, #D96B27, #F4B183, #00736F, #D96B27)", animation: "dw-spin 6s linear infinite" }}
-              aria-hidden="true"
-            />
-            <span className="absolute inset-[5px] rounded-full bg-white" aria-hidden="true" />
-            <span className="absolute -inset-2 rounded-full bg-[#D96B27]/15" style={{ animation: "dw-ping 2.2s ease-out infinite" }} aria-hidden="true" />
-            <div className="relative h-full grid place-items-center">
-              <div>
-                <div className="text-[11px] font-black text-[#B4541A]">{isAr ? "خصم يصل إلى" : "Up to"}</div>
-                <div className="text-5xl font-black text-[#D96B27] tabular-nums leading-none" dir="ltr">{shown}%</div>
-              </div>
-            </div>
-            <Sparkles className="absolute -top-1 end-1 w-5 h-5 text-amber-400" style={{ animation: "dw-twinkle 1.6s ease-in-out infinite" }} aria-hidden="true" />
-          </div>
-
-          {photos.length > 0 && (
-            <div className="mt-4 flex justify-center items-center gap-2">
-              <div className="flex -space-x-3 rtl:space-x-reverse">
-                {photos.map((src, i) => (
-                  <img
-                    key={src + i}
-                    src={src}
-                    alt=""
-                    className="w-9 h-9 rounded-full object-cover ring-2 ring-white shadow"
-                    style={{ animation: `dw-rise .5s ${0.25 + i * 0.1}s ease-out both` }}
-                  />
-                ))}
-              </div>
-              <span className="text-xs font-black text-slate-600">{text.partners(withDiscount.length)}</span>
-            </div>
-          )}
+        <span className="absolute -top-16 left-1/2 -translate-x-1/2 w-52 h-52 rounded-full bg-[#D96B27]/10 blur-2xl" aria-hidden="true" />
+        <div className="relative inline-flex items-center gap-1.5 text-[11px] font-black text-[#00736F] bg-[#00736F]/8 rounded-full px-3 py-1">
+          <BadgePercent className="w-3.5 h-3.5" aria-hidden="true" />
+          {isAr ? "لرواد دلّني" : "For Delni users"}
         </div>
-
-        <div className="px-7 pb-7">
-          <h2 id="dw-title" className="text-xl font-black text-slate-900">{text.title}</h2>
-          <p className="mt-2 text-sm text-slate-500 leading-relaxed">
-            {isAr ? "لكل رواد دلّني خصم عند الشركاء؛ اعرض حسابك في دلّني عند الدفع." : "Every Delni user gets a partner discount; show your Delni account when you pay."}
-          </p>
-          <button
-            ref={button}
-            type="button"
-            onClick={() => setOpen(false)}
-            className="mt-5 w-full h-12 rounded-2xl bg-[#00736F] text-white font-black inline-flex items-center justify-center gap-2 hover:bg-[#005E5B] active:scale-[0.98] transition cursor-pointer"
-          >
-            <BadgePercent className="w-5 h-5" aria-hidden="true" />
-            {isAr ? "تصفّح واستفد من الخصم" : "Browse and save"}
-          </button>
-        </div>
+        <div className="relative mt-3 text-[13px] font-bold text-slate-500">{isAr ? "خصم يصل إلى" : "Save up to"}</div>
+        <div className="relative text-6xl font-black text-[#D96B27] tabular-nums leading-none tracking-tight" dir="ltr">{shown}%</div>
+        <h2 className="relative mt-3 text-[15px] font-black text-slate-900">{text.title}</h2>
+        <p className="relative mt-1 text-[12px] text-slate-500">{isAr ? "اعرض حسابك عند الدفع" : "Show your account when you pay"}</p>
+        <span className="absolute bottom-0 inset-x-0 h-1 bg-slate-100" aria-hidden="true">
+          <span className="block h-full bg-gradient-to-l from-[#D96B27] to-[#00736F] offer-ad-progress" style={{ animationDuration: `${AUTO_CLOSE_MS}ms` }} />
+        </span>
       </div>
+      <p className="absolute bottom-8 inset-x-0 text-center text-[11px] font-bold text-white/85">{isAr ? "انقر في أي مكان للمتابعة" : "Tap anywhere to continue"}</p>
     </div>
   );
 }

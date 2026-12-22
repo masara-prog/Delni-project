@@ -518,7 +518,7 @@ html[dir="ltr"] select:not([dir]) { text-align: left; }
 }
 .offer-ads { scrollbar-width: none; }
 .offer-ads::-webkit-scrollbar { display: none; }
-.offer-ad { animation: offer-ad-in 520ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
+.offer-ad { animation: offer-ad-in 520ms cubic-bezier(0.2, 0.9, 0.25, 1.15) backwards; }
 /* The top card leaving when the cards take turns */
 @keyframes offer-ad-leave {
   to { opacity: 0; transform: translateY(-40px) scale(0.92); }
@@ -528,9 +528,21 @@ html[dir="ltr"] select:not([dir]) { text-align: left; }
 @keyframes offer-ad-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .offer-ad-progress { transform-origin: right; animation-name: offer-ad-progress; animation-timing-function: linear; animation-fill-mode: forwards; }
 [dir="ltr"] .offer-ad-progress { transform-origin: left; }
-@media (prefers-reduced-motion: reduce) { .offer-ad, .offer-ad-leave { animation: none; } .offer-ad-progress { animation: none; transform: scaleX(1); } }
+/* Compact ad card: a soft light that runs around its edge, and a gentle pulse on the discount */
+@property --oa-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes oa-spin { to { --oa-angle: 360deg; } }
+@keyframes oa-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+.oa-ring { background: conic-gradient(from var(--oa-angle), rgba(0,115,111,.15), #00736F, #D96B27, rgba(217,107,39,.15) 40%, rgba(0,115,111,.15)); animation: oa-spin 4.5s linear infinite; }
+.oa-card:hover .oa-ring { animation-duration: 1.8s; }
+.oa-badge { animation: oa-pulse 2.4s ease-in-out infinite; }
+.oa-card { transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.oa-card:hover { transform: translateY(-3px); }
+.oa-card:active { transform: scale(0.98); transition-duration: 100ms; }
+@media (prefers-reduced-motion: reduce) { .offer-ad, .offer-ad-leave { animation: none; } .offer-ad-progress { animation: none; transform: scaleX(1); } .oa-ring, .oa-badge { animation: none; } .oa-card:hover { transform: none; } }
 
 /* Delni discount welcome card (hotels and restaurants) */
+@keyframes dw-out { to { opacity: 0; transform: scale(.96); } }
+@keyframes dw-fade { to { opacity: 0; } }
 @keyframes dw-pop { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes dw-spin { to { transform: rotate(360deg); } }
 @keyframes dw-ping { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.25); opacity: 0; } }

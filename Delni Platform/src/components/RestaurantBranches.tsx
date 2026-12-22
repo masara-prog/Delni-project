@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, Loader2, LocateFixed, MapPin, Navigation, Phone, Store } from "lucide-react";
+import { ChevronDown, Clock3, Loader2, LocateFixed, MapPin, Navigation, Phone, Store } from "lucide-react";
 import { branchMapsHref, branchesByDistance, type Branch } from "@/lib/branches";
 import { formatDistance, useNearby } from "@/lib/nearby";
 import { useLanguage } from "@/lib/i18n";
@@ -81,6 +81,12 @@ export function RestaurantBranches({ restaurantName, branches }: { restaurantNam
                         <div className="min-w-0 flex-1">
                           <div className="text-[12px] font-black text-[#0F172A] dark:text-white truncate">{label(branch)}</div>
                           <div className="text-[10.5px] text-slate-500 truncate">{place(branch) || "—"}</div>
+                          {branch.hours && (
+                            <div className="text-[10.5px] text-slate-500 truncate inline-flex items-center gap-1 max-w-full">
+                              <Clock3 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span className="truncate">{branch.hours}</span>
+                            </div>
+                          )}
                         </div>
                         {dist(km, approx) && <span className="shrink-0 text-[10px] font-black text-[#00736F] tabular-nums">{dist(km, approx)}</span>}
                       </div>

@@ -80,7 +80,7 @@ export function Header({ active }: HeaderProps) {
     { key: "malls", label: language === 'ar' ? 'المولات' : 'Malls', to: "/malls", icon: ShoppingBag },
     { key: "events", label: language === 'ar' ? 'الفعاليات' : 'Events', to: "/events", icon: Megaphone },
     { key: "guides", label: language === 'ar' ? 'المرشدون' : 'Guides', to: "/guides", icon: Compass },
-    { key: "beaches", label: language === 'ar' ? 'الشواطئ' : 'Beaches', to: "/beaches", icon: Waves },
+    { key: "beaches", label: language === 'ar' ? 'شواطئ وبحيرات' : 'Beaches & lakes', to: "/beaches", icon: Waves },
     { key: "crafts", label: language === 'ar' ? 'الحرف اليدوية' : 'Handicrafts', to: "/handicrafts", icon: Gem },
     { key: "transport", label: language === 'ar' ? 'شركات النقل' : 'Transport', to: "/transport", icon: Bus },
     { key: "budget", label: language === 'ar' ? 'هل يكفي مصروفك؟' : 'Is my money enough?', to: "/budget", icon: Wallet },

@@ -115,9 +115,8 @@ class _EventsCarouselState extends State<EventsCarousel> {
       listenable: catalog,
       builder: (context, _) {
         final events = (catalog.events ?? []).where((e) => e.showOnHome).toList();
-        final offers = (catalog.trips ?? []).where((t) => t.offerAppliesNow).toList()
-          ..sort((a, b) => b.activeOffer!.discount.compareTo(a.activeOffer!.discount));
-        // Events and trip offers take turns, so both kinds show near the start
+        // Trip offers have their own section on the home screen («عروض لفترة محدودة»), so only events here
+        final offers = <Trip>[];
         final promos = <Widget Function(BuildContext)>[];
         for (var k = 0; k < events.length || k < offers.length; k++) {
           if (k < events.length) {
@@ -156,7 +155,7 @@ class _EventsCarouselState extends State<EventsCarousel> {
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
                               const Icon(Icons.campaign_rounded, size: 14, color: Color(0xFFB4541A)),
                               const SizedBox(width: 4),
-                              Text(context.tr('عروض وفعاليات', 'Offers & events'),
+                              Text(context.tr('فعاليات', 'Events'),
                                   style: const TextStyle(color: Color(0xFFB4541A), fontSize: 11.5, fontWeight: FontWeight.w800)),
                             ]),
                           ),
@@ -166,7 +165,7 @@ class _EventsCarouselState extends State<EventsCarousel> {
                       ),
                     ),
                     IconButton(
-                      tooltip: context.tr('إخفاء العروض', 'Hide offers'),
+                      tooltip: context.tr('إخفاء الفعاليات', 'Hide events'),
                       style: IconButton.styleFrom(backgroundColor: Colors.white),
                       onPressed: () {
                         _timer?.cancel();

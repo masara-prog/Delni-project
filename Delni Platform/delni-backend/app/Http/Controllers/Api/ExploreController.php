@@ -20,7 +20,7 @@ class ExploreController extends Controller
 {
     use JsonApiResponses;
 
-    public const BEACH_TYPES = ['رملي', 'صخري', 'خليج', 'جزيرة', 'بحيرة'];
+    public const BEACH_TYPES = ['رملي', 'صخري', 'خليج', 'جزيرة', 'بحيرة', 'بحيرة صحراوية', 'واحة'];
     private const STATUSES = 'نشط,موقوف';
     private const SLOTS = [1, 2, 3, 4, 5];
 
@@ -54,15 +54,15 @@ class ExploreController extends Controller
             'features.*' => 'string|min:2|max:100',
             'beach_image_1' => "{$required}|string",
         ] + $this->photoRules('beach_image_'), [
-            'beach_name' => 'اسم الشاطئ', 'city' => 'المدينة', 'beach_type' => 'نوع الشاطئ', 'description' => 'الوصف',
+            'beach_name' => 'اسم الشاطئ أو البحيرة', 'city' => 'المدينة', 'beach_type' => 'النوع', 'description' => 'الوصف',
             'google_maps_url' => 'رابط خرائط Google', 'status' => 'الحالة',
             'features' => 'المميزات', 'beach_image_1' => 'الصورة الرئيسية', 'entry_fee' => 'رسوم الدخول',
         ], [
-            'beach_name.regex' => 'اكتب اسم الشاطئ بالحروف',
+            'beach_name.regex' => 'اكتب الاسم بالحروف',
             'description.regex' => 'اكتب الوصف بكلمات مفهومة',
             'city.regex' => 'اختر المدينة',
             'google_maps_url.regex' => 'رابط الموقع يجب أن يكون رابطاً من خرائط Google',
-            'beach_image_1.required' => 'الصورة الرئيسية للشاطئ مطلوبة',
+            'beach_image_1.required' => 'الصورة الرئيسية مطلوبة',
         ]);
         if ($data instanceof JsonResponse) {
             return $data;

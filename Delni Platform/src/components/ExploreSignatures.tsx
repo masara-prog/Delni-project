@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Clock3, Footprints, Gem, Hammer, Layers, Palette, Scissors, ShoppingBag, Sparkles, Waves, type LucideIcon } from "lucide-react";
+import { Clock3, Droplets, Footprints, Gem, Hammer, Layers, Palette, Scissors, ShoppingBag, Sparkles, Waves, type LucideIcon } from "lucide-react";
 
 /* -------------------------------------------------------------------------------------------------------------
  * The «signature» of the beaches, handicrafts and malls pages: one interactive piece each, in the platform's colours,
@@ -33,6 +33,8 @@ const COAST: { name: string; lat: number; lng: number; city?: boolean; up?: bool
   { name: "", lat: 32.3, lng: 23.3 },
   { name: "طبرق", lat: 32.08, lng: 23.98, city: true },
 ];
+// Lakes and oases of the desert south, under the coast map
+const SOUTH = ["أوباري", "غات", "غدامس", "سبها", "مرزق", "جرمة", "الكفرة", "جالو"];
 const W = 1000;
 const H = 230;
 const px = (lng: number) => ((lng - 11.6) / (24.4 - 11.6)) * W;
@@ -50,10 +52,10 @@ export function CoastStrip({ counts, active, onPick }: { counts: Map<string, str
       <div className="relative px-5 sm:px-7 pt-5 flex flex-wrap items-end gap-3">
         <div>
           <div className="text-xs font-black text-cyan-200 inline-flex items-center gap-1.5"><Waves className="w-4 h-4" /> قرابة 1,770 كم على المتوسط</div>
-          <h2 className="text-xl sm:text-2xl font-black">اختر مدينة على الساحل</h2>
+          <h2 className="text-xl sm:text-2xl font-black">اختر مدينة على الساحل أو في الجنوب</h2>
         </div>
         <div className="ms-auto text-xs font-bold text-white/70 min-h-[1.25rem]" aria-live="polite">
-          {shown ? (counts.get(shown)?.length ? `${shown}: ${counts.get(shown)!.join("، ")}` : `${shown}: لا شواطئ مضافة بعد`) : total ? `${total} شاطئ على الخريطة` : "ستظهر الشواطئ على الساحل حين تُضاف"}
+          {shown ? (counts.get(shown)?.length ? `${shown}: ${counts.get(shown)!.join("، ")}` : `${shown}: لا وجهات مضافة بعد`) : total ? `${total} وجهة على الخريطة` : "ستظهر الشواطئ والبحيرات هنا حين تُضاف"}
         </div>
       </div>
       <div className="relative" dir="ltr">
@@ -100,6 +102,24 @@ export function CoastStrip({ counts, active, onPick }: { counts: Map<string, str
             );
           })}
         </svg>
+      </div>
+      {/* The desert south: lakes and oases (Ubari, Ghat, Ghadames…), same filter as the coast */}
+      <div className="relative bg-[linear-gradient(180deg,#C8945A,#A8733F)] px-5 sm:px-7 py-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-black text-[#3B2410] inline-flex items-center gap-1.5 me-1"><Droplets className="w-4 h-4" aria-hidden="true" /> بحيرات وواحات الجنوب</span>
+          {SOUTH.map((c) => {
+            const n = counts.get(c)?.length ?? 0;
+            const on = active === c;
+            return (
+              <button key={c} type="button" aria-pressed={on} onClick={() => onPick(on ? "all" : c)}
+                onMouseEnter={() => setHover(c)} onMouseLeave={() => setHover(null)}
+                className={`h-8 px-3 rounded-full text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition active:scale-95 ${on ? "bg-[#F59E0B] text-[#0B1424] shadow-md" : n ? "bg-white text-[#3B2410] hover:bg-amber-50" : "bg-white/25 text-[#3B2410] hover:bg-white/45"}`}>
+                {c}
+                {n > 0 && <span className="min-w-5 h-5 px-1 rounded-full bg-[#0E7490] text-white text-[10.5px] grid place-items-center tabular-nums">{n}</span>}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

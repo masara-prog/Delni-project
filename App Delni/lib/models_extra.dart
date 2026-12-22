@@ -38,14 +38,14 @@ class ExploreEntry {
         id: jStr(j['beach_id']),
         name: jStr(j['beach_name']),
         place: jStr(j['city']),
-        tag: jStr(j['beach_type']).isEmpty ? '' : 'شاطئ ${jStr(j['beach_type'])}',
+        tag: jStr(j['beach_type']).isEmpty ? '' : (RegExp('بحيرة|واحة').hasMatch(jStr(j['beach_type'])) ? jStr(j['beach_type']) : 'شاطئ ${jStr(j['beach_type'])}'),
         description: jStr(j['description']),
         photos: _list(j['photos']),
         mapsUrl: jStr(j['google_maps_url']),
         chips: _list(j['features']),
         facts: [
           ('المدينة', jStr(j['city'])),
-          ('نوع الشاطئ', jStr(j['beach_type'])),
+          ('النوع', jStr(j['beach_type'])),
           ('الدخول', _entry(j['entry_fee'])),
         ].where((f) => f.$2.isNotEmpty).toList(),
       );

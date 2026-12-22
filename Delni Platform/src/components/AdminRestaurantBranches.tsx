@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Loader2, MapPin, Pencil, Plus, Store, Trash2, X } from "lucide-react";
+import { Clock3, Loader2, MapPin, Navigation, Pencil, Phone, Plus, Store, Trash2, X } from "lucide-react";
 import { apiDeleteRestaurantBranch, apiGetRestaurantBranches, apiSaveRestaurantBranch, type RestaurantBranch } from "@/lib/api";
 import { platformConfirm, platformNotify } from "@/components/PlatformAlert";
 import { LIBYA_CITIES } from "@/lib/nearby";
@@ -124,10 +124,20 @@ export function AdminRestaurantBranches({ facilityId, mainCity }: { facilityId: 
  * Inside the add / edit restaurant form: «فروع أخرى للمطعم», one row per branch with its own Google Maps link.
  * The rows are kept in the form and saved after the restaurant itself is saved (a new restaurant needs its id first).
  * ------------------------------------------------------------------------------------------------------------- */
-export type BranchRow = { key: string; branch_id?: number; branch_name: string; city: string; google_maps_url: string };
+export type BranchRow = {
+  key: string;
+  branch_id?: number;
+  branch_name: string;
+  city: string;
+  google_maps_url: string;
+  // Optional: when empty the tourist sees the restaurant's own phone and hours
+  address: string;
+  phone_number: string;
+  working_hours: string;
+};
 
 let rowSeq = 0;
-export const newBranchRow = (city = ""): BranchRow => ({ key: `n${++rowSeq}`, branch_name: "", city, google_maps_url: "" });
+export const newBranchRow = (city = ""): BranchRow => ({ key: `n${++rowSeq}`, branch_name: "", city, google_maps_url: "", address: "", phone_number: "", working_hours: "" });
 
 /** Loads the branches of a restaurant being edited, as form rows. */
 export function useBranchRows(facilityId?: string) {
@@ -137,7 +147,7 @@ export function useBranchRows(facilityId?: string) {
     if (!facilityId) return;
     apiGetRestaurantBranches(facilityId).then((list) => {
       setOriginal(list);
-      setRows(list.map((b) => ({ key: `b${b.branch_id}`, branch_id: b.branch_id, branch_name: b.branch_name, city: b.city, google_maps_url: b.google_maps_url || "" })));
+      setRows(list.map((b) => ({ key: `b${b.branch_id}`, branch_id: b.branch_id, branch_name: b.branch_name, city: b.city, google_maps_url: b.google_maps_url || "", address: b.address || "", phone_number: b.phone_number || "", working_hours: b.working_hours || "" })));
     });
   }, [facilityId]);
   return { rows, setRows, original };
@@ -154,6 +164,7 @@ export function validateBranchRows(rows: BranchRow[]): string | null {
     used.add(r.branch_name.trim());
     if (!r.city) return `${n}: اختر مدينة الفرع`;
     if (!/^https?:\/\/\S+$/i.test(r.google_maps_url.trim())) return `${n}: ضع رابط الفرع على خرائط Google (يبدأ بـ https://)`;
+    if (r.phone_number.trim() && !PHONE.test(r.phone_number.trim())) return `${n}: رقم هاتف الفرع غير صحيح. مثال: 0912345678 أو 0213330044`;
   }
   return null;
 }
@@ -170,8 +181,26 @@ export async function syncBranchRows(facilityId: string, rows: BranchRow[], orig
   }
   for (const [i, r] of kept.entries()) {
     const old = original.find((o) => o.branch_id === r.branch_id);
-    const body = { branch_id: r.branch_id, branch_name: r.branch_name.trim(), city: r.city, google_maps_url: r.google_maps_url.trim(), branch_order: i + 1 };
-    if (old && old.branch_name === body.branch_name && old.city === body.city && (old.google_maps_url || "") === body.google_maps_url && old.branch_order === i + 1) continue;
+    const body = {
+      branch_id: r.branch_id,
+      branch_name: r.branch_name.trim(),
+      city: r.city,
+      google_maps_url: r.google_maps_url.trim(),
+      address: r.address.trim(),
+      phone_number: r.phone_number.trim(),
+      working_hours: r.working_hours.trim(),
+      branch_order: i + 1,
+    };
+    const same =
+      old &&
+      old.branch_name === body.branch_name &&
+      old.city === body.city &&
+      (old.google_maps_url || "") === body.google_maps_url &&
+      (old.address || "") === body.address &&
+      (old.phone_number || "") === body.phone_number &&
+      (old.working_hours || "") === body.working_hours &&
+      old.branch_order === i + 1;
+    if (same) continue;
     const res = await apiSaveRestaurantBranch(facilityId, body);
     if (!res.ok) errors.push(`${body.branch_name}: ${res.error}`);
   }
@@ -192,7 +221,8 @@ export function RestaurantBranchesField({ rows, onChange, mainCity }: { rows: Br
         </button>
       </div>
       {rows.map((r, i) => (
-        <div key={r.key} className="grid grid-cols-1 sm:grid-cols-[1.1fr_0.8fr_1.6fr_auto] gap-2 items-center bg-white rounded-xl border border-slate-200 p-2">
+        <div key={r.key} className="bg-white rounded-xl border border-slate-200 p-2 space-y-2">
+        <div className="grid grid-cols-1 sm:grid-cols-[1.1fr_0.8fr_1.6fr_auto] gap-2 items-center">
           <div className="relative">
             <span className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-teal-50 text-[#00736F] text-[10px] font-black grid place-items-center">{i + 2}</span>
             <input value={r.branch_name} onChange={(e) => set(r.key, { branch_name: e.target.value })} placeholder="اسم الفرع، مثل: فرع حي الأندلس" maxLength={150} className="w-full h-9 pr-9 pl-2 rounded-lg border border-slate-200 text-xs font-bold outline-none focus:border-[#00736F]" />
@@ -209,7 +239,25 @@ export function RestaurantBranchesField({ rows, onChange, mainCity }: { rows: Br
             <Trash2 className="w-4 h-4" />
           </button>
         </div>
+        {/* Optional details of this branch; empty means the restaurant's own phone and hours are shown */}
+        <div className="grid grid-cols-1 sm:grid-cols-[1.3fr_0.9fr_1.2fr] gap-2">
+          <div className="relative">
+            <Navigation className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+            <input value={r.address} onChange={(e) => set(r.key, { address: e.target.value })} placeholder="العنوان، مثل: شارع عمر المختار (اختياري)" maxLength={255} aria-label={`عنوان الفرع ${i + 2}`} className="w-full h-9 pr-8 pl-2 rounded-lg border border-slate-200 bg-slate-50/60 text-xs font-semibold outline-none focus:border-[#00736F] focus:bg-white" />
+          </div>
+          <div className="relative">
+            <Phone className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+            <input value={r.phone_number} onChange={(e) => set(r.key, { phone_number: e.target.value.replace(/\D/g, "").slice(0, 10) })} placeholder="هاتف الفرع (اختياري)" inputMode="tel" dir="ltr" aria-label={`هاتف الفرع ${i + 2}`}
+              className={`w-full h-9 pr-8 pl-2 rounded-lg border bg-slate-50/60 text-xs font-semibold outline-none focus:bg-white text-right ${r.phone_number && !PHONE.test(r.phone_number) ? "border-rose-300 focus:border-rose-400" : "border-slate-200 focus:border-[#00736F]"}`} />
+          </div>
+          <div className="relative">
+            <Clock3 className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+            <input value={r.working_hours} onChange={(e) => set(r.key, { working_hours: e.target.value })} placeholder="أوقات العمل (اختياري)" maxLength={100} aria-label={`أوقات عمل الفرع ${i + 2}`} className="w-full h-9 pr-8 pl-2 rounded-lg border border-slate-200 bg-slate-50/60 text-xs font-semibold outline-none focus:border-[#00736F] focus:bg-white" />
+          </div>
+        </div>
+        </div>
       ))}
+      {rows.length > 0 && <p className="text-[11px] text-slate-500 font-bold">العنوان والهاتف وأوقات العمل اختيارية: إن تُركت فارغة يظهر للسائح هاتف المطعم وأوقات عمله.</p>}
     </div>
   );
 }

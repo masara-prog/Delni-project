@@ -43,7 +43,7 @@ class _ExploreGalleryScreenState extends State<ExploreGalleryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.crafts ? context.tr('الحرف اليدوية الليبية', 'Libyan handicrafts') : context.tr('شواطئ ليبيا', 'Beaches of Libya');
+    final title = widget.crafts ? context.tr('الحرف اليدوية الليبية', 'Libyan handicrafts') : context.tr('شواطئ وبحيرات ليبيا', 'Beaches & lakes of Libya');
     final all = _items ?? [];
     final places = {for (final e in all) if (e.place.isNotEmpty) e.place}.toList()..sort();
     final shown = all

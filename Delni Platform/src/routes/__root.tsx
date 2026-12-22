@@ -162,8 +162,8 @@ function RoleDashboardsSidebar() {
 }
 
 // One simple screen for "page not found" and "page could not load": logo, icon, a short title and one action
-const btnPrimary = "inline-flex h-12 min-w-[220px] items-center justify-center gap-2 rounded-full bg-[#00736F] px-7 text-[15px] font-bold text-white transition-[background-color,transform] hover:bg-[#0B4F57] active:scale-[0.97] cursor-pointer";
-const linkQuiet = "text-[13.5px] font-semibold text-[#5B6B70] hover:text-[#00736F] transition-colors";
+const btnPrimary = "inline-flex h-11 min-w-[190px] items-center justify-center gap-2 rounded-full bg-[#00736F] px-6 text-[14px] font-bold text-white transition-[background-color,transform] hover:bg-[#0B4F57] active:scale-[0.97] cursor-pointer";
+const linkQuiet = "text-[12.5px] font-semibold text-[#5B6B70] hover:text-[#00736F] transition-colors";
 
 function NotFoundComponent() {
   const { language } = useLanguage();
@@ -178,8 +178,8 @@ function NotFoundComponent() {
       dir={isAr ? "rtl" : "ltr"}
       variant="notfound"
       eyebrow={isAr ? "الصفحة غير متوفرة" : "Page not found"}
-      title={isAr ? "هذا الطريق لا يوصل إلى أي مكان" : "This road leads nowhere"}
-      text={isAr ? "ربما تغيّر رابط الصفحة أو حُذفت. ارجع إلى الرئيسية، أو اختر وجهتك من الأقسام أدناه." : "The link may have changed or the page was removed. Go back home, or pick a section below."}
+      title={isAr ? "لم نجد هذه الصفحة" : "We could not find this page"}
+      text={isAr ? "ربما تغيّر الرابط أو حُذفت الصفحة." : "The link may have changed or the page was removed."}
       actions={
         <Link to="/" className={btnPrimary}>
           <Home className="h-[18px] w-[18px]" strokeWidth={2.25} />
@@ -202,9 +202,9 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
     <StatusScreen
       dir="rtl"
       variant="error"
-      eyebrow="حدث خطأ أثناء فتح الصفحة"
-      title="توقّفت الرحلة قليلاً، لنحاول مجدداً"
-      text="لم تكتمل هذه الصفحة بسبب خطأ مؤقت. بياناتك وحجوزاتك محفوظة، وغالباً تكفي إعادة التحميل."
+      eyebrow="خلل مؤقت"
+      title="تعذّر فتح الصفحة الآن"
+      text="حدث خلل مؤقت في الموقع. بياناتك محفوظة، أعد المحاولة بعد لحظات."
       details={error?.message ? String(error.message).slice(0, 600) : undefined}
       actions={
         <>
@@ -219,7 +219,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
             className={btnPrimary}
           >
             <RotateCw className="h-[18px] w-[18px]" strokeWidth={2.25} />
-            إعادة تحميل الصفحة
+            إعادة المحاولة
           </button>
           <a href="/" className={linkQuiet}>العودة إلى الرئيسية</a>
         </>

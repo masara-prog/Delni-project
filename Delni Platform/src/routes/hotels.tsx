@@ -12,7 +12,6 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { formatDistance, orderByDistance, useNearby, LIBYA_CITIES } from "@/lib/nearby";
 import { HotelCard, SpotlightHotel } from "@/components/HotelCards";
 import { ShelfRow } from "@/components/RestaurantCards";
-import { NearbyPromoAds } from "@/components/NearbyPromoAds";
 
 export const Route = createFileRoute("/hotels")({
   head: () => ({
@@ -1278,7 +1277,6 @@ function HotelsPage() {
       />
 
 
-      <NearbyPromoAds page="hotel" origin={origin} isAr={isAr} />
 
       <Footer />
     </div>

@@ -261,7 +261,7 @@ export function EventsStrip() {
             </span>
             {isAr ? "عروض وفعاليات" : "Offers & events"}
           </span>
-          <h2 className="mt-2 text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
+          <h2 className="mt-2 text-xl sm:text-2xl font-black text-[#0F172A] tracking-tight">
             {isAr ? "ليبيا بعيون ليبية" : "Libya through Libyan eyes"}
           </h2>
           <p className="text-sm text-slate-600 mt-1">

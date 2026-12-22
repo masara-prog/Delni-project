@@ -130,7 +130,7 @@ class _OfferCarouselState extends State<OfferCarousel> {
                     child: _AdCard(
                       key: ValueKey(ad.key),
                       ad: ad,
-                      position: live.length > 1 ? '${_index % live.length + 1}/${live.length}' : '',
+                      position: '', // no '2/10' counter: it says nothing to the tourist
                       onOpen: () => _open(ad),
                       onClose: () => _close(ad),
                       onSwipe: (step) => setState(() => _index = (_index % live.length + step + live.length) % live.length),
