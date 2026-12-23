@@ -36,7 +36,7 @@ function BudgetPage() {
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
           <span className="inline-flex items-center gap-2 h-8 px-3.5 rounded-full bg-white/10 border border-white/20 text-xs font-black"><Wallet className="w-4 h-4 text-amber-300" />مصروف الرحلة</span>
           <h1 className="mt-4 text-4xl sm:text-6xl font-black tracking-tight leading-[1.05]">هل يكفي مصروفك؟</h1>
-          <p className="mt-4 max-w-xl text-white/80 text-base sm:text-lg leading-relaxed">اكتب المبلغ الذي ستأخذه معك ولكم شخص، وأجب عن خمسة أسئلة قصيرة. نقول لك هل يكفي، وكم ينقصك، أو كم يفضل معك.</p>
+          <p className="mt-4 max-w-xl text-white/80 text-base sm:text-lg leading-relaxed">اكتب المبلغ الذي ستأخذه معك ولكم شخص، وأجب عن أسئلة قصيرة عن أسلوبك ونومك وأكلك. نقول لك هل يكفي، ونرتّب لك مصروفك يوماً بيوم.</p>
           <div className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-white/70"><Coins className="w-4 h-4" />أسعار تقديرية معتادة في ليبيا لعام 2026</div>
         </div>
       </section>

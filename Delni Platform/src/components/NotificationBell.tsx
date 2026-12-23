@@ -10,6 +10,9 @@ import {
   ShieldAlert,
   Sparkles,
   Bus,
+  AlarmClock,
+  CalendarClock,
+  FileSignature,
 } from "lucide-react";
 import { openSupport } from "@/lib/floating";
 import {
@@ -30,6 +33,25 @@ const CODE_RE = /(?:BK[DW]|PRV)-[0-9-]+/;
 const notifCode = (n: { title?: string; body?: string }) => (`${n.title || ""} ${n.body || ""}`.match(CODE_RE) || [])[0] || null;
 const cleanNotifTitle = (t: string) =>
   String(t || "").replace(/^[^\p{L}\p{N}(]+/u, "").replace(/\s*\(#?(?:BK[DW]|PRV)-[0-9-]+\)/g, "").trim();
+// Contract reminders (type «contract»): pinned at the top as a card with the days left, «جدّد العقد» and «ذكّرني غداً».
+// «ذكّرني غداً» hides the card on this device for a day; it then comes back marked as a reminder.
+const SNOOZE_KEY = "dalni_contract_snooze";
+const DAY_MS = 24 * 60 * 60 * 1000;
+const isContract = (n: NotificationItem) => (n.type as string) === "contract";
+const readSnoozes = (): Record<string, number> => {
+  try {
+    return JSON.parse(localStorage.getItem(SNOOZE_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+};
+// «بعد 20 يوماً» / «بعد يومين» from the title, or «انتهى»
+const contractLeft = (n: NotificationItem) => {
+  const t = `${n.title || ""}`;
+  if (t.includes("انتهى")) return { text: "انتهى العقد", ended: true };
+  const m = t.match(/بعد\s+([^:،]+?)(?:\s*:|$)/);
+  return { text: m ? `باقي ${m[1].trim()}` : "قريباً", ended: false };
+};
 const cleanNotifBody = (b: string) =>
   String(b || "").replace(/\(#?((?:BK[DW]|PRV)-[0-9-]+)\)/g, "⁦$1⁩").replace(/#/g, "").replace(/\s+/g, " ").trim();
 
@@ -102,9 +124,35 @@ export function NotificationBell() {
     };
   }, [isOpen]);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const [snoozes, setSnoozes] = useState<Record<string, number>>(() => (typeof window === "undefined" ? {} : readSnoozes()));
+  const now = Date.now();
+  // Snoozed reminders are hidden until their time; once it passes they count again as unread
+  const remindedIds = new Set(Object.entries(snoozes).filter(([, until]) => until <= now).map(([id]) => id));
+  const visible = notifications.filter((n) => !(snoozes[n.id] > now));
+  const ordered = [
+    ...visible.filter((n) => isContract(n) && (!n.read || remindedIds.has(n.id))),
+    ...visible.filter((n) => !(isContract(n) && (!n.read || remindedIds.has(n.id)))),
+  ];
+  const unreadCount = visible.filter((n) => !n.read || remindedIds.has(n.id)).length;
+
+  const snooze = (e: React.MouseEvent, notif: NotificationItem) => {
+    e.stopPropagation();
+    const next = { ...readSnoozes(), [notif.id]: Date.now() + DAY_MS };
+    localStorage.setItem(SNOOZE_KEY, JSON.stringify(next));
+    setSnoozes(next);
+    markNotificationRead(notif.id);
+    setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n)));
+  };
+  const clearSnooze = (id: string) => {
+    if (!(id in snoozes)) return;
+    const next = { ...readSnoozes() };
+    delete next[id];
+    localStorage.setItem(SNOOZE_KEY, JSON.stringify(next));
+    setSnoozes(next);
+  };
 
   const handleItemClick = (notif: NotificationItem) => {
+    clearSnooze(notif.id);
     markNotificationRead(notif.id);
     setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n)));
     const target = notificationTarget(notif);
@@ -214,7 +262,51 @@ export function NotificationBell() {
                 </p>
               </div>
             ) : (
-              notifications.slice(0, 10).map((item) => (
+              ordered.slice(0, 10).map((item) =>
+                isContract(item) && (!item.read || remindedIds.has(item.id)) ? (
+                  (() => {
+                    const left = contractLeft(item);
+                    return (
+                      <div key={item.id} className="p-3">
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => handleItemClick(item)}
+                          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), handleItemClick(item))}
+                          className={`relative overflow-hidden rounded-2xl p-3.5 cursor-pointer transition hover:-translate-y-0.5 ring-1 ${left.ended ? "bg-gradient-to-l from-rose-50 to-white ring-rose-200" : "bg-gradient-to-l from-amber-50 to-white ring-amber-200"}`}
+                        >
+                          <div className="flex items-start gap-3">
+                            <span className={`relative w-10 h-10 shrink-0 rounded-xl grid place-items-center text-white ${left.ended ? "bg-rose-500" : "bg-amber-500"}`}>
+                              <FileSignature className="w-5 h-5" aria-hidden="true" />
+                              {!left.ended && <span className="absolute inset-0 rounded-xl ring-2 ring-amber-400 animate-ping opacity-40" aria-hidden="true" />}
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className={`inline-flex items-center gap-1 text-[10.5px] font-black px-2 py-0.5 rounded-full ${left.ended ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-800"}`}>
+                                  <CalendarClock className="w-3 h-3" aria-hidden="true" />
+                                  {remindedIds.has(item.id) ? `تذكير · ${left.text}` : left.text}
+                                </span>
+                                <span className="text-[10.5px] text-slate-400 font-semibold whitespace-nowrap">{item.time}</span>
+                              </div>
+                              <h5 className="mt-1.5 text-[12.5px] font-black text-slate-900 leading-snug">{cleanNotifTitle(item.title)}</h5>
+                              <p className="mt-0.5 text-[11.5px] text-slate-600 leading-relaxed line-clamp-2">{cleanNotifBody(item.body)}</p>
+                            </div>
+                          </div>
+                          <div className="mt-3 flex gap-2">
+                            <button type="button" onClick={(e) => { e.stopPropagation(); handleItemClick(item); }}
+                              className={`flex-1 h-9 rounded-xl text-white text-[12px] font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95 ${left.ended ? "bg-rose-600 hover:bg-rose-700" : "bg-amber-500 hover:bg-amber-600"}`}>
+                              <FileSignature className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "جدّد العقد" : "Renew"}
+                            </button>
+                            <button type="button" onClick={(e) => snooze(e, item)}
+                              className="h-9 px-3 rounded-xl bg-white ring-1 ring-slate-200 hover:bg-slate-50 text-slate-700 text-[12px] font-black inline-flex items-center gap-1.5 cursor-pointer transition active:scale-95">
+                              <AlarmClock className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "ذكّرني غداً" : "Tomorrow"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()
+                ) : (
                 <div
                   key={item.id}
                   onClick={() => handleItemClick(item)}

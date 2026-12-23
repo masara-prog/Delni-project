@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Camera, ChevronLeft, ChevronRight, ImagePlus, Loader2, LogIn, MessageSquareQuote, Send, Trash2, X } from "lucide-react";
@@ -64,7 +65,7 @@ function ExperiencesModal({ type, id, title, items, onClose, onAdded }: {
   }, [onClose, viewer]);
   const allPhotos = (items ?? []).flatMap((e) => e.photos);
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[150] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto" dir="rtl" onClick={onClose}>
       <div className="w-full max-w-3xl my-auto bg-[#F7F8FA] rounded-3xl overflow-hidden shadow-2xl animate-in zoom-in-95" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="تجارب السياح">
         <div className="p-5 bg-[#0B1424] text-white flex items-start justify-between gap-3">
@@ -144,7 +145,8 @@ function ExperiencesModal({ type, id, title, items, onClose, onAdded }: {
           )}
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
 

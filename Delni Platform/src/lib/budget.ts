@@ -11,6 +11,9 @@ export type TicketPlan = "all" | "some" | "none";
 export type Spend = "none" | "low" | "mid" | "high";
 export type LocalTransport = "none" | "taxi" | "car";
 export type HotelNeed = "yes" | "no" | "included";
+export type TravelStyle = "saver" | "balanced" | "comfort";
+export type Priority = "stay" | "food" | "experiences" | "gifts";
+export type Payment = "cash" | "card" | "mixed";
 
 export const PRICES = {
   // One room for one night (two adults share a room; children stay with them)
@@ -59,6 +62,10 @@ export type BudgetAnswers = {
   activities: Spend;
   tripPaid: boolean; // the seats are already paid: the money is for spending only
   budget: number; // what the tourist will carry for the whole group; 0 = not given
+  style: TravelStyle; // how they like to travel (sets sensible choices in one tap)
+  priority: Priority; // what they would rather spend on when money is tight
+  reserveShare: number; // kept aside for the unexpected: 0, 0.05, 0.1 or 0.15
+  payment: Payment; // cash is the norm in Libya: shapes the advice
 };
 
 export const DEFAULT_ANSWERS: BudgetAnswers = {
@@ -83,6 +90,17 @@ export const DEFAULT_ANSWERS: BudgetAnswers = {
   activities: "none",
   tripPaid: false,
   budget: 1000,
+  style: "balanced",
+  priority: "experiences",
+  reserveShare: RESERVE_SHARE,
+  payment: "cash",
+};
+
+/** One tap on a travel style sets the room, food, cafés, gifts and activities to match it. */
+export const STYLE_PRESETS: Record<TravelStyle, Pick<BudgetAnswers, "room" | "mealLevel" | "cafe" | "gifts" | "activities">> = {
+  saver: { room: "economy", mealLevel: "popular", cafe: "low", gifts: "low", activities: "none" },
+  balanced: { room: "standard", mealLevel: "mid", cafe: "low", gifts: "low", activities: "low" },
+  comfort: { room: "vip", mealLevel: "fine", cafe: "mid", gifts: "mid", activities: "mid" },
 };
 
 export type BudgetLineKey = "trip" | "hotel" | "food" | "tickets" | "cafe" | "activities" | "transport" | "gifts" | "sim";
@@ -127,7 +145,7 @@ export function estimate(a: BudgetAnswers) {
     .map((k) => ({ key: k, label: LINE_META[k].label, color: LINE_META[k].color, value: round10(raw[k].value), detail: raw[k].detail }))
     .filter((l) => l.value > 0);
   const total = lines.reduce((s, l) => s + l.value, 0);
-  const reserve = round10(total * RESERVE_SHARE);
+  const reserve = round10(total * (a.reserveShare ?? RESERVE_SHARE));
   const perPerson = people ? round10(total / people) : total;
   const diff = a.budget > 0 ? a.budget - (total + reserve) : 0;
   return { lines, total, reserve, perPerson, people, diff };
@@ -173,4 +191,53 @@ export function upgradeIdeas(a: BudgetAnswers, left: number): { text: string; co
     a.gifts !== "high" ? tryIt({ gifts: a.gifts === "none" ? "low" : a.gifts === "low" ? "mid" : "high" }, "هدايا أكثر لمن تحب") : null,
   ].filter((t): t is { text: string; costs: number } => !!t);
   return ideas.sort((x, y) => x.costs - y.costs).slice(0, 3);
+}
+
+/** A day of the plan: what to spend that day, line by line. */
+export type PlanDay = { day: number; items: { key: BudgetLineKey; label: string; value: number; color: string }[]; total: number };
+
+/**
+ * «جدول مصروفك»: the estimate spread over the days of the trip. Daily costs (food, cafés, transport, activities) go to
+ * every day; the trip seats and the SIM to the first day; hotel nights to the days before the last; tickets spread over
+ * the days; gifts to the last day.
+ */
+export function dailyPlan(a: BudgetAnswers): PlanDay[] {
+  const { lines } = estimate(a);
+  const days = Math.max(1, Math.min(30, a.days));
+  const plan: PlanDay[] = Array.from({ length: days }, (_, i) => ({ day: i + 1, items: [], total: 0 }));
+  const add = (d: number, l: BudgetLine, value: number) => {
+    if (value <= 0) return;
+    const day = plan[Math.max(0, Math.min(days - 1, d))];
+    const found = day.items.find((x) => x.key === l.key);
+    if (found) found.value += value;
+    else day.items.push({ key: l.key, label: l.label, value, color: l.color });
+    day.total += value;
+  };
+  for (const l of lines) {
+    if (l.key === "trip" || l.key === "sim") add(0, l, l.value);
+    else if (l.key === "gifts") add(days - 1, l, l.value);
+    else if (l.key === "hotel") {
+      const nights = Math.max(1, Math.min(days > 1 ? days - 1 : 1, a.nights || 1));
+      for (let i = 0; i < nights; i++) add(i, l, Math.round(l.value / nights));
+    } else for (let i = 0; i < days; i++) add(i, l, Math.round(l.value / days));
+  }
+  for (const d of plan) d.items.sort((x, y) => y.value - x.value);
+  return plan;
+}
+
+/** Short advice that follows the answers: priority, payment and reserve. */
+export function planAdvice(a: BudgetAnswers, left: number): string[] {
+  const out: string[] = [];
+  const pr: Record<Priority, string> = {
+    stay: "أولويتك النوم المريح: إن ضاق المبلغ فوفّر من الأكل والهدايا قبل الفندق.",
+    food: "أولويتك الأكل: جرّب مطعماً شعبياً في الغداء ومطعماً أفضل في العشاء لتتذوق الاثنين.",
+    experiences: "أولويتك التجارب: احجز الأنشطة مبكراً، فالأسعار في نهاية الأسبوع أعلى.",
+    gifts: "أولويتك الهدايا: اترك شراءها لآخر يوم حتى تعرف كم بقي معك.",
+  };
+  out.push(pr[a.priority]);
+  if (a.payment !== "card") out.push("الدفع النقدي هو الأشيع في ليبيا: قسّم المبلغ بين محفظتين، واحمل فئات صغيرة للمقاهي والتاكسي.");
+  else out.push("البطاقات لا تُقبل في كل مكان: احمل نقداً يكفي يومين على الأقل.");
+  if ((a.reserveShare ?? RESERVE_SHARE) === 0) out.push("لم تترك احتياطاً: نقترح 10% على الأقل للطوارئ.");
+  if (left > 0 && a.days > 1) out.push(`حدّد مصروفاً يومياً ولا تتجاوزه؛ ما يفضل من يوم يُضاف لليوم التالي.`);
+  return out.slice(0, 4);
 }

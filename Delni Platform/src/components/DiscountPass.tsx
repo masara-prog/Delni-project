@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import QRCode from "qrcode";
 import { BadgePercent, Clock3, Download, Loader2, LogIn, QrCode, ShieldCheck, Sparkles, X } from "lucide-react";
@@ -27,6 +28,57 @@ export function DiscountPassButton({ kind, id, discount, compact = false }: { ki
         <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-l from-transparent via-white/30 to-transparent" aria-hidden="true" />
         <QrCode className="w-5 h-5" aria-hidden="true" />
         احصل على خصم {discount}% ببطاقة دلّني
+      </button>
+      {open && <DiscountPassModal kind={kind} id={id} discount={discount} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/**
+ * The same pass as a ticket inside a details window: the discount, how it works in one line, and the QR button.
+ * Without a discount it says so in one quiet line, so the tourist knows where the pass would be.
+ */
+export function DiscountPassCard({ kind, id, discount }: { kind: "hotel" | "restaurant" | "event"; id: string; discount: number }) {
+  const [open, setOpen] = useState(false);
+  if (!(discount > 0) || !id) {
+    return (
+      <div className="flex items-center gap-2.5 rounded-2xl bg-slate-50 ring-1 ring-slate-200 px-3.5 py-3 text-[12px] font-bold text-slate-500">
+        <span className="w-8 h-8 shrink-0 rounded-xl bg-white ring-1 ring-slate-200 grid place-items-center text-slate-400"><QrCode className="w-4 h-4" aria-hidden="true" /></span>
+        لا يوجد خصم لرواد دلّني هنا حالياً. عند إضافة خصم تظهر هنا بطاقتك برمز QR.
+      </div>
+    );
+  }
+  return (
+    <>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen(true);
+        }}
+        className="group relative w-full text-start overflow-hidden rounded-[22px] bg-[#0B1424] text-white cursor-pointer transition hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-20px_rgba(217,107,39,.8)] active:scale-[0.99]"
+      >
+        <span className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(217,107,39,0.6),transparent_55%),radial-gradient(circle_at_bottom_left,rgba(0,115,111,0.65),transparent_55%)]" aria-hidden="true" />
+        <span className="absolute inset-y-0 w-1/3 -translate-x-full group-hover:translate-x-[320%] transition-transform duration-1000 bg-gradient-to-l from-transparent via-white/15 to-transparent" aria-hidden="true" />
+        <span className="relative flex items-stretch">
+          <span className="flex-1 min-w-0 p-4">
+            <span className="flex items-center gap-1 text-[11px] font-black text-amber-300"><Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> بطاقة رواد دلّني</span>
+            <span className="mt-1 block text-[15px] font-black leading-snug">خصم {discount}% عند الدفع</span>
+            <span className="mt-0.5 block text-[11.5px] font-semibold text-white/70">اعرض رمز QR على الموظف، صالح 48 ساعة</span>
+            <span className="mt-3 inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white text-[#0B1424] text-[12px] font-black transition group-hover:gap-2.5">
+              <QrCode className="w-4 h-4" aria-hidden="true" /> اعرض بطاقتي
+            </span>
+          </span>
+          {/* Ticket stub with the percentage */}
+          <span className="relative w-[96px] shrink-0 grid place-items-center border-s-2 border-dashed border-white/25">
+            <span className="absolute -top-3 -start-3 w-6 h-6 rounded-full bg-white" aria-hidden="true" />
+            <span className="absolute -bottom-3 -start-3 w-6 h-6 rounded-full bg-white" aria-hidden="true" />
+            <span className="text-center">
+              <span className="block text-[30px] font-black leading-none tabular-nums">{discount}%</span>
+              <span className="block text-[10.5px] font-bold text-white/70 mt-1">خصم</span>
+            </span>
+          </span>
+        </span>
       </button>
       {open && <DiscountPassModal kind={kind} id={id} discount={discount} onClose={() => setOpen(false)} />}
     </>
@@ -82,7 +134,7 @@ function DiscountPassModal({ kind, id, discount, onClose }: { kind: "hotel" | "r
     a.click();
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[200] bg-slate-950/75 backdrop-blur-md grid place-items-center p-4 overflow-y-auto" dir="rtl" onClick={onClose}>
       <div className="relative w-full max-w-sm my-6 animate-in zoom-in-95" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="بطاقة خصم دلّني">
         <button type="button" onClick={onClose} aria-label="إغلاق" className="absolute -top-3 -left-3 z-20 w-9 h-9 rounded-full bg-white shadow-lg grid place-items-center cursor-pointer hover:scale-105 transition">
@@ -165,6 +217,7 @@ function DiscountPassModal({ kind, id, discount, onClose }: { kind: "hotel" | "r
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

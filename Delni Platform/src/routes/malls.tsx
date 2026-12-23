@@ -194,7 +194,7 @@ function MallsPage() {
               )}
             </label>
             <div className="flex gap-2.5">
-              <label className="flex-1 md:w-52 bg-[#F4F6F8] h-14 px-3 rounded-2xl flex items-center gap-2.5 cursor-pointer">
+              <label className="flex-1 min-w-0 md:w-52 bg-[#F4F6F8] h-14 px-3 rounded-2xl flex items-center gap-2.5 cursor-pointer">
                 <MapPin className="w-5 h-5 text-[#00736F] shrink-0" aria-hidden="true" />
                 <select value={city} onChange={(e) => setCity(e.target.value)} aria-label={isAr ? "المدينة" : "City"} className="flex-1 min-w-0 h-full text-sm font-bold outline-none bg-transparent cursor-pointer">
                   <option value="all">{isAr ? "كل المدن" : "All cities"}</option>
@@ -209,12 +209,12 @@ function MallsPage() {
                 role="switch"
                 aria-checked={onlyOpen}
                 onClick={() => setOnlyOpen(!onlyOpen)}
-                className={`h-14 ps-3 pe-3.5 rounded-2xl inline-flex items-center gap-2.5 text-[13px] font-black transition-colors cursor-pointer shrink-0 ${onlyOpen ? "bg-emerald-600 text-white" : "bg-[#F4F6F8] text-slate-700 hover:bg-emerald-50"}`}
+                className={`h-14 ps-2.5 pe-3 rounded-2xl inline-flex items-center gap-2 text-[12.5px] sm:text-[13px] font-black whitespace-nowrap transition-colors cursor-pointer shrink-0 ${onlyOpen ? "bg-emerald-600 text-white" : "bg-[#F4F6F8] text-slate-700 hover:bg-emerald-50"}`}
               >
                 <span className={`relative w-9 h-5 rounded-full transition-colors ${onlyOpen ? "bg-white/30" : "bg-slate-300"}`}>
                   <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all duration-200 ${onlyOpen ? "start-[18px]" : "start-0.5"}`} />
                 </span>
-                <Clock3 className="w-4 h-4" aria-hidden="true" />
+                <Clock3 className="hidden sm:block w-4 h-4" aria-hidden="true" />
                 {isAr ? "مفتوح الآن" : "Open now"}
               </button>
             </div>

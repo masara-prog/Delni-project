@@ -25,7 +25,9 @@ export function RestaurantSearch<T extends Item>({
   items,
   onPick,
   isAr,
+  compact = false,
 }: {
+  compact?: boolean;
   value: string;
   onChange: (v: string) => void;
   items: T[];
@@ -92,11 +94,13 @@ export function RestaurantSearch<T extends Item>({
   };
 
   return (
-    <div ref={box} className="relative sm:col-span-2 lg:col-span-6">
-      <label className={`bg-[#F4F6F8] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#00736F]/30 transition p-3 flex items-center gap-2.5 cursor-text ${show ? "rounded-t-2xl" : "rounded-2xl"}`}>
-        <span className="w-10 h-10 shrink-0 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><Search className="w-5 h-5" aria-hidden="true" /></span>
+    <div ref={box} className={compact ? "relative flex-1 min-w-0" : "relative sm:col-span-2 lg:col-span-6"}>
+      <label className={compact
+        ? "h-12 px-4 flex items-center gap-2.5 cursor-text rounded-full transition focus-within:bg-slate-50"
+        : `bg-[#F4F6F8] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#00736F]/30 transition p-3 flex items-center gap-2.5 cursor-text ${show ? "rounded-t-2xl" : "rounded-2xl"}`}>
+        {compact ? <Search className="w-[18px] h-[18px] shrink-0 text-[#00736F]" aria-hidden="true" /> : <span className="w-10 h-10 shrink-0 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><Search className="w-5 h-5" aria-hidden="true" /></span>}
         <span className="flex-1 min-w-0">
-          <span className="text-xs font-bold text-slate-600 block mb-0.5">{isAr ? "ابحث عن مطعم معيّن" : "Find a restaurant"}</span>
+          {!compact && <span className="text-xs font-bold text-slate-600 block mb-0.5">{isAr ? "ابحث عن مطعم معيّن" : "Find a restaurant"}</span>}
           <input
             ref={input}
             type="text"
@@ -105,6 +109,7 @@ export function RestaurantSearch<T extends Item>({
             aria-expanded={show}
             aria-controls="rest-suggest"
             aria-autocomplete="list"
+            aria-label={isAr ? "ابحث عن مطعم أو مقهى" : "Find a restaurant"}
             aria-activedescendant={show && suggestions[active] ? `rest-opt-${suggestions[active].id}` : undefined}
             autoComplete="off"
             value={value}
@@ -120,7 +125,7 @@ export function RestaurantSearch<T extends Item>({
               else if (e.key === "Enter") (e.preventDefault(), pick(suggestions[active]));
               else if (e.key === "Escape") setOpen(false);
             }}
-            placeholder={isAr ? "اكتب اسم المطعم أو جزءاً منه..." : "Type the restaurant's name..."}
+            placeholder={compact ? (isAr ? "ابحث عن مطعم أو مقهى…" : "Find a restaurant or café…") : isAr ? "اكتب اسم المطعم أو جزءاً منه..." : "Type the restaurant's name..."}
             className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent"
           />
         </span>
@@ -143,7 +148,7 @@ export function RestaurantSearch<T extends Item>({
         <div
           id="rest-suggest"
           role="listbox"
-          className="absolute z-40 inset-x-0 top-full bg-white rounded-b-2xl shadow-[0_24px_48px_-20px_rgba(11,20,36,0.45)] ring-1 ring-slate-200 overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150"
+          className={`absolute z-40 inset-x-0 top-full bg-white ${compact ? "mt-2 rounded-2xl" : "rounded-b-2xl"} shadow-[0_24px_48px_-20px_rgba(11,20,36,0.45)] ring-1 ring-slate-200 overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150`}
         >
           {suggestions.length ? (
             <>

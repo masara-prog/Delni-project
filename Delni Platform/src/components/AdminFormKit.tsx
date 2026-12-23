@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentType, type ReactNode } from "react";
-import { AlertCircle, Camera, Check, CloudUpload, CornerDownLeft, GripVertical, ImagePlus, Loader2, Trash2, X } from "lucide-react";
+import { AlertCircle, Camera, Check, CloudUpload, CornerDownLeft, GripVertical, ImagePlus, Loader2, Star, Trash2, X } from "lucide-react";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
 import { enterToNextField } from "@/lib/formKeys";
 
@@ -238,11 +238,11 @@ export function PhotoBoard({
             >
               <img src={p} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 pointer-events-none" />
               {max > 1 && <span className="absolute top-1 start-1 w-6 h-6 rounded-md bg-black/45 text-white grid place-items-center opacity-0 group-hover:opacity-100 transition"><GripVertical className="w-3.5 h-3.5" aria-hidden="true" /></span>}
-              {i === 0 && max > 1 && <span className="absolute bottom-1 start-1 text-[10px] font-black text-white px-1.5 py-0.5 rounded-md" style={{ background: accent }}>الرئيسية</span>}
+              {i === 0 && max > 1 && <span className="absolute bottom-1 start-1 text-[10px] font-black text-white px-1.5 py-0.5 rounded-md" style={{ background: accent }}>الغلاف</span>}
               <div className="absolute top-1 end-1 flex gap-1">
                 {i > 0 && (
-                  <button type="button" onClick={() => move(i, 0)} title="اجعلها الرئيسية" className="w-7 h-7 rounded-lg bg-white/95 text-slate-700 grid place-items-center cursor-pointer hover:text-[#00736F]">
-                    <Camera className="w-3.5 h-3.5" aria-hidden="true" /><span className="sr-only">اجعلها الرئيسية</span>
+                  <button type="button" onClick={() => move(i, 0)} title="اجعلها الغلاف" className="w-7 h-7 rounded-lg bg-white/95 text-slate-700 grid place-items-center cursor-pointer hover:text-[#00736F]">
+                    <Camera className="w-3.5 h-3.5" aria-hidden="true" /><span className="sr-only">اجعلها الغلاف</span>
                   </button>
                 )}
                 {max === 1 && (
@@ -272,8 +272,52 @@ export function PhotoBoard({
           )}
         </div>
       </div>
+      {max > 1 && <CoverPicker photos={photos} onPick={(i) => { move(i, 0); onTouched?.(); }} accent={accent} />}
       <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple={max > 1} className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
     </>
+  );
+}
+
+/**
+ * «صورة الغلاف»: with two photos or more, a row of thumbnails to pick the one tourists see first
+ * (on the card, at the top of the details window and in the ads). The picked photo moves to the first place.
+ */
+export function CoverPicker({ photos, onPick, accent = "#00736F" }: { photos: string[]; onPick: (index: number) => void; accent?: string }) {
+  if (photos.length < 2) return null;
+  return (
+    <div className="mt-3 rounded-2xl bg-white ring-1 ring-slate-200 p-3" role="radiogroup" aria-label="صورة الغلاف">
+      <div className="flex items-center justify-between gap-2 mb-2.5">
+        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-black text-slate-800">
+          <span className="w-6 h-6 rounded-lg grid place-items-center text-white" style={{ background: accent }}><Star className="w-3.5 h-3.5 fill-white" aria-hidden="true" /></span>
+          صورة الغلاف
+        </span>
+        <span className="text-[11px] font-bold text-slate-500">اضغط على الصورة التي تظهر أولاً للسياح</span>
+      </div>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {photos.map((p, i) => {
+          const on = i === 0;
+          return (
+            <button
+              key={p.slice(-40) + i}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={on ? `الصورة ${i + 1}، هي الغلاف` : `اجعل الصورة ${i + 1} غلافاً`}
+              onClick={() => !on && onPick(i)}
+              className={`group relative shrink-0 w-[92px] h-[64px] rounded-xl overflow-hidden cursor-pointer transition active:scale-95 ${on ? "ring-[3px] ring-offset-2" : "ring-1 ring-slate-200 opacity-80 hover:opacity-100 hover:-translate-y-0.5"}`}
+              style={on ? ({ ["--tw-ring-color" as string]: accent } as React.CSSProperties) : undefined}
+            >
+              <img src={p} alt="" className="w-full h-full object-cover" />
+              {on ? (
+                <span className="absolute inset-x-0 bottom-0 py-0.5 text-[10px] font-black text-white text-center" style={{ background: accent }}>الغلاف</span>
+              ) : (
+                <span className="absolute inset-0 bg-black/45 text-white text-[10.5px] font-black grid place-items-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition">اجعلها الغلاف</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  ArrowLeft, ArrowRight, BedDouble, Car, Check, Coffee, Compass, Crown, Gift, Globe2, Hotel, Landmark, Lightbulb,
-  Loader2, Minus, Plus, RotateCcw, ShieldCheck, Smartphone, Sparkles, TrendingDown, TrendingUp, Users, UtensilsCrossed, Wallet, Waves, type LucideIcon,
+  ArrowLeft, ArrowRight, BedDouble, Banknote, CalendarDays, Car, Check, Coffee, Compass, CreditCard, Crown, Gauge, Gem, Gift, Globe2, Hotel, Landmark, Leaf, Lightbulb,
+  Loader2, Minus, Plus, RotateCcw, Scale, ShieldCheck, Smartphone, Sparkles, TrendingDown, TrendingUp, Users, UtensilsCrossed, Wallet, Waves, type LucideIcon,
 } from "lucide-react";
 import { apiGetDailyTrips, apiGetWeeklyTrips } from "@/lib/api";
-import { DEFAULT_ANSWERS, PRICES, estimate, savingTips, upgradeIdeas, type BudgetAnswers, type MealLevel, type RoomType, type Spend } from "@/lib/budget";
+import { DEFAULT_ANSWERS, PRICES, STYLE_PRESETS, dailyPlan, estimate, planAdvice, savingTips, upgradeIdeas, type BudgetAnswers, type MealLevel, type Payment, type Priority, type RoomType, type Spend, type TravelStyle } from "@/lib/budget";
 
 type TripOption = { key: string; id: string; type: "daily" | "weekly"; title: string; photo: string; price: number; oldPrice: number; days: number; stations: number; city: string; hotelIncluded: boolean; lunchIncluded: boolean };
 
 const STEPS: { key: string; title: string; icon: LucideIcon }[] = [
   { key: "money", title: "مصروفك", icon: Wallet },
   { key: "trip", title: "رحلتك", icon: Compass },
+  { key: "style", title: "أسلوبك", icon: Gauge },
   { key: "stay", title: "النوم", icon: BedDouble },
   { key: "food", title: "الأكل", icon: UtensilsCrossed },
   { key: "likes", title: "اهتماماتك", icon: Sparkles },
@@ -158,9 +159,10 @@ export function BudgetPlanner({ initialTrip }: { initialTrip?: { type: string; i
             <div key={step} className="px-5 sm:px-7 py-6 min-h-[420px]" style={{ animation: `${dir === 1 ? "bp-in-next" : "bp-in-prev"} .35s cubic-bezier(.2,.8,.2,1) both` }}>
               {step === 0 && <MoneyStep a={a} set={set} />}
               {step === 1 && <TripStep a={a} set={set} trips={trips} chooseTrip={chooseTrip} chosen={chosen} />}
-              {step === 2 && <StayStep a={a} set={set} chosen={chosen} />}
-              {step === 3 && <FoodStep a={a} set={set} />}
-              {step === 4 && <LikesStep a={a} set={set} likes={likes} setLikes={setLikes} />}
+              {step === 2 && <StyleStep a={a} set={set} setLikes={setLikes} />}
+              {step === 3 && <StayStep a={a} set={set} chosen={chosen} />}
+              {step === 4 && <FoodStep a={a} set={set} />}
+              {step === 5 && <LikesStep a={a} set={set} likes={likes} setLikes={setLikes} />}
             </div>
 
             <div className="px-5 sm:px-7 pb-6 flex items-center gap-2">
@@ -202,8 +204,19 @@ function WalletCard({ a, est, final }: { a: BudgetAnswers; est: ReturnType<typeo
           <span className="text-xs font-black text-white/70 inline-flex items-center gap-1.5"><Wallet className="w-4 h-4 text-amber-300" /> محفظة رحلتك</span>
           <span aria-hidden="true" className="w-10 h-7 rounded-md bg-gradient-to-br from-amber-200 to-amber-500 opacity-90" />
         </div>
-        <div className="relative mt-4 text-[11px] font-bold text-white/60">المبلغ الذي معك · {a.adults + a.children} {a.adults + a.children === 1 ? "شخص" : "أشخاص"}</div>
-        <div className="relative text-4xl font-black tabular-nums tracking-tight">{fmt(budget)} <span className="text-base text-white/60">د.ل</span></div>
+        <div className="relative mt-4 flex items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-bold text-white/60">المبلغ الذي معك · {a.adults + a.children} {a.adults + a.children === 1 ? "شخص" : "أشخاص"}</div>
+            <div className="text-[34px] font-black tabular-nums tracking-tight leading-tight">{fmt(budget)} <span className="text-base text-white/60">د.ل</span></div>
+          </div>
+          {/* How much of the money the trip uses */}
+          <svg viewBox="0 0 64 64" className="w-[72px] h-[72px] shrink-0 -rotate-90" aria-hidden="true">
+            <circle cx="32" cy="32" r="27" fill="none" stroke="rgba(255,255,255,.15)" strokeWidth="7" />
+            <circle cx="32" cy="32" r="27" fill="none" stroke={over ? "#FCA5A5" : pct > 85 ? "#FCD34D" : "#6EE7B7"} strokeWidth="7" strokeLinecap="round"
+              strokeDasharray={`${(Math.min(100, pct) / 100) * 169.6} 169.6`} style={{ transition: "stroke-dasharray .7s cubic-bezier(.2,.8,.2,1), stroke .4s" }} />
+            <text x="32" y="36" textAnchor="middle" fill="#fff" fontSize="13" fontWeight="900" transform="rotate(90 32 32)">{Math.round(pct)}%</text>
+          </svg>
+        </div>
 
         <div className="relative mt-5">
           <div className="flex justify-between text-[11px] font-bold text-white/70"><span>المصاريف المتوقعة</span><span className="tabular-nums">{fmt(spent)} د.ل</span></div>
@@ -353,6 +366,95 @@ function TripStep({ a, set, trips, chooseTrip, chosen }: StepProps & { trips: Tr
   );
 }
 
+const STYLES: { id: TravelStyle; title: string; sub: string; icon: LucideIcon; tone: string }[] = [
+  { id: "saver", title: "اقتصادي", sub: "أصرف على المهم فقط", icon: Leaf, tone: "#059669" },
+  { id: "balanced", title: "متوازن", sub: "راحة بسعر معقول", icon: Scale, tone: "#0B4F57" },
+  { id: "comfort", title: "مرفّه", sub: "الأفضل في كل شيء", icon: Gem, tone: "#B45309" },
+];
+const PRIORITIES: { id: Priority; title: string; icon: LucideIcon }[] = [
+  { id: "stay", title: "نوم مريح", icon: BedDouble },
+  { id: "food", title: "أكل طيب", icon: UtensilsCrossed },
+  { id: "experiences", title: "تجارب وأماكن", icon: Compass },
+  { id: "gifts", title: "هدايا", icon: Gift },
+];
+const RESERVES = [0, 0.05, 0.1, 0.15];
+const PAYMENTS: { id: Payment; title: string; sub: string; icon: LucideIcon }[] = [
+  { id: "cash", title: "نقداً", sub: "الأشيع في ليبيا", icon: Banknote },
+  { id: "mixed", title: "نقد وبطاقة", sub: "الاثنان معاً", icon: Wallet },
+  { id: "card", title: "بطاقة", sub: "أغلب المصاريف", icon: CreditCard },
+];
+
+/** Analytic questions: how they travel, what matters most, how much to keep aside, and how they pay. */
+function StyleStep({ a, set, setLikes }: StepProps & { setLikes: (fn: (l: Record<string, boolean>) => Record<string, boolean>) => void }) {
+  return (
+    <Ask n={3} title="كيف تحب أن تسافر؟" sub="أربعة أسئلة قصيرة نرتّب بها مصروفك حسب ما يهمك أنت.">
+      <div>
+        <div className="text-sm font-black mb-2">أسلوب السفر</div>
+        <div className="grid grid-cols-3 gap-2.5">
+          {STYLES.map((st) => {
+            const on = a.style === st.id;
+            return (
+              <button key={st.id} type="button" aria-pressed={on}
+                onClick={() => {
+                  set({ style: st.id, ...STYLE_PRESETS[st.id] });
+                  if (st.id !== "saver") setLikes((l) => ({ ...l, activities: true }));
+                }}
+                className={`relative rounded-2xl p-3.5 text-start cursor-pointer transition active:scale-[.97] border-2 ${on ? "shadow-lg -translate-y-0.5" : "border-slate-200 bg-white hover:border-slate-300"}`}
+                style={on ? { borderColor: st.tone, background: `${st.tone}0F` } : undefined}>
+                <span className="w-10 h-10 rounded-xl grid place-items-center mb-2 transition" style={on ? { background: st.tone, color: "#fff" } : { background: `${st.tone}14`, color: st.tone }}><st.icon className="w-5 h-5" /></span>
+                <span className="block font-black text-sm">{st.title}</span>
+                <span className="block text-[11px] text-slate-500 mt-0.5">{st.sub}</span>
+                {on && <Tick />}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-[11px] font-bold text-slate-400">يضبط لك الغرفة والأكل والمقاهي والهدايا، ويمكنك تعديلها في الخطوات التالية.</p>
+      </div>
+
+      <div>
+        <div className="text-sm font-black mb-2">لو ضاق المبلغ، على ماذا تحب أن تصرف أولاً؟</div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {PRIORITIES.map((pr) => {
+            const on = a.priority === pr.id;
+            return (
+              <button key={pr.id} type="button" aria-pressed={on} onClick={() => set({ priority: pr.id })}
+                className={`h-12 rounded-2xl text-[12.5px] font-black inline-flex items-center justify-center gap-2 border-2 cursor-pointer transition active:scale-[.97] ${on ? "bg-[#0B4F57] text-white border-[#0B4F57] shadow-md" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
+                <pr.icon className="w-4 h-4" aria-hidden="true" /> {pr.title}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-sm font-black">احتياط للطوارئ</span>
+          <span className="text-[11px] font-bold text-slate-500">نوصي بـ 10%</span>
+        </div>
+        <div className="grid grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-slate-100">
+          {RESERVES.map((r) => {
+            const on = a.reserveShare === r;
+            return (
+              <button key={r} type="button" aria-pressed={on} onClick={() => set({ reserveShare: r })}
+                className={`h-10 rounded-xl text-xs font-black tabular-nums cursor-pointer transition ${on ? "bg-white text-[#0B4F57] shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
+                {r === 0 ? "بدون" : `${Math.round(r * 100)}%`}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        <div className="text-sm font-black mb-2">كيف ستدفع غالباً؟</div>
+        <div className="grid grid-cols-3 gap-2.5">
+          {PAYMENTS.map((pm) => <Pick key={pm.id} on={a.payment === pm.id} onClick={() => set({ payment: pm.id })} icon={pm.icon} title={pm.title} sub={pm.sub} />)}
+        </div>
+      </div>
+    </Ask>
+  );
+}
+
 const ROOMS: { id: RoomType; title: string; icon: LucideIcon }[] = [
   { id: "economy", title: "اقتصادية", icon: BedDouble },
   { id: "standard", title: "عادية", icon: Hotel },
@@ -361,7 +463,7 @@ const ROOMS: { id: RoomType; title: string; icon: LucideIcon }[] = [
 
 function StayStep({ a, set, chosen }: StepProps & { chosen: TripOption | null }) {
   return (
-    <Ask n={3} title="أين ستنام؟" sub="غرفة لكل شخصين بالغين، والأطفال مع أهلهم.">
+    <Ask n={4} title="أين ستنام؟" sub="غرفة لكل شخصين بالغين، والأطفال مع أهلهم.">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Pick on={a.hotel === "no"} onClick={() => set({ hotel: "no", nights: 0 })} icon={Car} title="لا أحتاج" sub="أعود في يومي" />
         {chosen?.hotelIncluded && <Pick on={a.hotel === "included"} onClick={() => set({ hotel: "included" })} icon={ShieldCheck} title="مع الرحلة" sub="الفندق مشمول" />}
@@ -393,7 +495,7 @@ function FoodStep({ a, set }: StepProps) {
     { id: "dinner" as const, title: "عشاء" },
   ];
   return (
-    <Ask n={4} title="كيف تحب أن تأكل؟" sub="الأسعار للبالغ؛ الطفل نحو نصف الوجبة.">
+    <Ask n={5} title="كيف تحب أن تأكل؟" sub="الأسعار للبالغ؛ الطفل نحو نصف الوجبة.">
       <div className="grid grid-cols-3 gap-3">
         {FOOD.map((f) => {
           const day = (["breakfast", "lunch", "dinner"] as const).filter((m) => a.meals[m]).reduce((s, m) => s + PRICES.meal[m][f.id], 0);
@@ -455,7 +557,7 @@ function LikesStep({ a, set, likes, setLikes }: StepProps & { likes: Record<stri
     { id: "sim", title: "إنترنت وشريحة", sub: `نحو ${PRICES.sim} د.ل للشخص`, icon: Smartphone, color: "#64748B" },
   ];
   return (
-    <Ask n={5} title="بماذا تهتم في رحلتك؟" sub="اختر ما يهمك؛ ما لا تختاره لا نحسبه.">
+    <Ask n={6} title="بماذا تهتم في رحلتك؟" sub="اختر ما يهمك؛ ما لا تختاره لا نحسبه.">
       <div className="grid sm:grid-cols-2 gap-3">
         {tiles.map((t) => {
           const on = !!likes[t.id];
@@ -541,6 +643,19 @@ function Result({ a, est, chosen, onEdit, onRestart }: { a: BudgetAnswers; est: 
         ))}
       </div>
 
+      {/* «جدول مصروفك»: the money spread over the days */}
+      <DailySchedule a={a} budget={a.budget} reserve={est.reserve} />
+
+      {/* Advice that follows the answers (priority, payment, reserve) */}
+      <div className="mt-6 grid sm:grid-cols-2 gap-2.5">
+        {planAdvice(a, left).map((t, i) => (
+          <div key={t} className="rounded-2xl bg-[#F0FDFA] ring-1 ring-teal-100 p-3.5 flex items-start gap-2.5 text-[13px] font-bold text-slate-700 leading-relaxed" style={{ animation: `bp-in-next .4s ${0.06 * i}s both` }}>
+            <span className="w-7 h-7 shrink-0 rounded-lg bg-white text-[#00736F] grid place-items-center ring-1 ring-teal-100"><Lightbulb className="w-4 h-4" aria-hidden="true" /></span>
+            {t}
+          </div>
+        ))}
+      </div>
+
       {/* What to do: save, or enjoy what is left */}
       {v !== "enough" && tips.length > 0 && (
         <div className="mt-6 rounded-3xl border border-amber-200 bg-amber-50/70 p-5">
@@ -577,6 +692,59 @@ function Result({ a, est, chosen, onEdit, onRestart }: { a: BudgetAnswers; est: 
         )}
         <button type="button" onClick={onEdit} className="h-12 px-5 rounded-2xl bg-[#0B4F57] text-white text-sm font-black cursor-pointer hover:bg-[#093E44]">عدّل إجاباتك</button>
         <button type="button" onClick={onRestart} className="h-12 px-5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-sm font-black inline-flex items-center gap-2 cursor-pointer"><RotateCcw className="w-4 h-4" /> من جديد</button>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------- daily schedule ------------------------------------------------------------- */
+
+function DailySchedule({ a, budget, reserve }: { a: BudgetAnswers; budget: number; reserve: number }) {
+  const plan = useMemo(() => dailyPlan(a), [a]);
+  const [open, setOpen] = useState(0);
+  const max = Math.max(1, ...plan.map((d) => d.total));
+  const cap = budget > 0 ? Math.max(0, Math.round((budget - reserve) / plan.length / 10) * 10) : 0;
+  if (!plan.length || plan.every((d) => d.total === 0)) return null;
+  const day = plan[Math.min(open, plan.length - 1)];
+  return (
+    <div className="mt-7">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <h3 className="text-lg font-black inline-flex items-center gap-2"><CalendarDays className="w-5 h-5 text-[#00736F]" aria-hidden="true" /> جدول مصروفك يوماً بيوم</h3>
+        {cap > 0 && plan.length > 1 && <span className="text-xs font-black text-slate-500">متوسط ما يمكنك صرفه في اليوم: <b className="text-[#0B4F57] tabular-nums">{fmt(cap)} د.ل</b></span>}
+      </div>
+      {/* One bar per day: tap a day to see its lines */}
+      <div className="mt-3 flex items-end gap-1.5 h-28 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="أيام الرحلة">
+        {plan.map((d, i) => {
+          const on = i === open;
+          return (
+            <button key={d.day} type="button" role="tab" aria-selected={on} onClick={() => setOpen(i)}
+              className="group shrink-0 min-w-[44px] flex-1 h-full flex flex-col items-center justify-end gap-1 cursor-pointer">
+              <span className={`text-[10px] font-black tabular-nums transition ${on ? "text-[#0B4F57]" : "text-slate-400"}`}>{fmt(d.total)}</span>
+              <span className={`w-full rounded-xl overflow-hidden flex flex-col-reverse transition ${on ? "ring-2 ring-[#0B4F57] ring-offset-2" : "opacity-75 group-hover:opacity-100"}`} style={{ height: `${Math.max(8, (d.total / max) * 72)}px`, animation: `bt-bar .8s ${0.04 * i}s cubic-bezier(.2,.8,.2,1) both` }}>
+                {d.items.map((it) => <span key={it.key} style={{ height: `${(it.value / Math.max(1, d.total)) * 100}%`, background: it.color }} />)}
+              </span>
+              <span className={`text-[11px] font-black ${on ? "text-slate-900" : "text-slate-500"}`}>يوم {d.day}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div key={open} className="mt-3 rounded-2xl ring-1 ring-slate-200 bg-white p-4" style={{ animation: "bp-in-next .3s both" }}>
+        <div className="flex items-center justify-between">
+          <span className="font-black text-sm">اليوم {day.day}</span>
+          <span className={`text-xs font-black tabular-nums px-2.5 py-1 rounded-full ${cap > 0 && day.total > cap ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700"}`}>
+            {fmt(day.total)} د.ل{cap > 0 && plan.length > 1 ? (day.total > cap ? " · يوم أعلى من المتوسط" : " · ضمن المتوسط") : ""}
+          </span>
+        </div>
+        <ul className="mt-3 space-y-2">
+          {day.items.map((it) => (
+            <li key={it.key} className="flex items-center gap-2.5 text-[13px] font-bold">
+              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: it.color }} />
+              <span className="flex-1 text-slate-600">{it.label}</span>
+              <span className="h-1.5 w-24 rounded-full bg-slate-100 overflow-hidden hidden sm:block"><span className="block h-full rounded-full" style={{ width: `${(it.value / Math.max(1, day.total)) * 100}%`, background: it.color }} /></span>
+              <span className="w-16 text-end tabular-nums font-black text-slate-900">{fmt(it.value)}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

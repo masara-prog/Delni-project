@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CoverPicker } from "@/components/AdminFormKit";
 import {
   AlertCircle,
   BadgePercent,
@@ -212,11 +213,11 @@ export function RestaurantFormModal({
     facility_id: !isNew
       ? ""
       : !id
-        ? "اكتب رقم القيد البلدي"
+        ? "اكتب رقم التعاقد"
         : !ID_RE.test(id)
           ? "أحرف إنجليزية وأرقام وشرطة فقط، مثل REST-001"
           : existingRestaurants.some((r) => String(r.facility_id || r.id).trim() === id)
-            ? `رقم القيد ${id} مسجل لمطعم آخر`
+            ? `رقم التعاقد ${id} مسجل لمطعم آخر`
             : "",
     phone: !f.phone ? "اكتب رقم الهاتف" : !PHONE.test(f.phone) ? "رقم غير صحيح. مثال: 0912345678 أو 0213330044" : "",
     description: !f.description.trim() ? "اكتب نبذة قصيرة عن المكان وأطباقه" : !WORDS.test(f.description) ? "اكتب النبذة بكلمات مفهومة" : "",
@@ -341,7 +342,7 @@ export function RestaurantFormModal({
 
         <div className="grid lg:grid-cols-[1fr_300px] gap-4 p-4 sm:p-5 max-h-[68vh] overflow-y-auto">
           <div className="space-y-4 min-w-0">
-            <FormSection n={1} title="بيانات المكان" sub="النوع والاسم ورقم القيد ووسيلة التواصل" done={steps[0]} bad={groupBad(groups.info)}>
+            <FormSection n={1} title="بيانات المكان" sub="النوع والاسم ورقم التعاقد ووسيلة التواصل" done={steps[0]} bad={groupBad(groups.info)}>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2" role="radiogroup" aria-label="نوع المكان">
                 {CATEGORIES.map((c) => {
                   const on = category === c.id;
@@ -367,7 +368,7 @@ export function RestaurantFormModal({
                 <Field label="اسم المطعم أو المقهى" required error={show("name")}>
                   <input className={`${input} ${ring("name")}`} value={f.name} onChange={set("name")} {...inv("name")} maxLength={200} placeholder="مثال: مطعم السرايا" autoFocus={isNew} />
                 </Field>
-                <Field label="رقم القيد البلدي" required error={show("facility_id")} hint={isNew ? "لا يتغير بعد الحفظ." : "لا يمكن تغيير رقم القيد."}>
+                <Field label="رقم التعاقد" required error={show("facility_id")} hint={isNew ? "كما في العقد الورقي، وهو رقم السجل. لا يتغير بعد الحفظ." : "لا يمكن تغيير رقم التعاقد."}>
                   <input
                     className={`${input} font-mono ${ring("facility_id")} ${!isNew ? "bg-slate-100 text-slate-500" : ""}`}
                     value={f.facility_id}
@@ -457,7 +458,7 @@ export function RestaurantFormModal({
               </div>
             </FormSection>
 
-            <FormSection n={5} title="صور المكان" sub="حتى 5 صور. الأولى هي الصورة الرئيسية، واسحب الصور لترتيبها" done={steps[4]} bad={bad("photos")}>
+            <FormSection n={5} title="صور المكان" sub="حتى 5 صور. اختر صورة الغلاف، واسحب الصور لترتيبها" done={steps[4]} bad={bad("photos")}>
               <div
                 onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragOver(true); } }}
                 onDragLeave={() => setDragOver(false)}
@@ -477,11 +478,11 @@ export function RestaurantFormModal({
                     >
                       <img src={p} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 pointer-events-none" />
                       <span className="absolute top-1 start-1 w-6 h-6 rounded-md bg-black/45 text-white grid place-items-center opacity-0 group-hover:opacity-100 transition"><GripVertical className="w-3.5 h-3.5" aria-hidden="true" /></span>
-                      {i === 0 && <span className="absolute bottom-1 start-1 text-[10px] font-black bg-[#C2410C] text-white px-1.5 py-0.5 rounded-md">الرئيسية</span>}
+                      {i === 0 && <span className="absolute bottom-1 start-1 text-[10px] font-black bg-[#C2410C] text-white px-1.5 py-0.5 rounded-md">الغلاف</span>}
                       <div className="absolute top-1 end-1 flex gap-1">
                         {i > 0 && (
-                          <button type="button" onClick={() => movePhoto(i, 0)} title="اجعلها الرئيسية"
-                            className="w-7 h-7 rounded-lg bg-white/95 text-slate-700 grid place-items-center cursor-pointer hover:text-[#C2410C]"><Camera className="w-3.5 h-3.5" aria-hidden="true" /><span className="sr-only">اجعلها الرئيسية</span></button>
+                          <button type="button" onClick={() => movePhoto(i, 0)} title="اجعلها الغلاف"
+                            className="w-7 h-7 rounded-lg bg-white/95 text-slate-700 grid place-items-center cursor-pointer hover:text-[#C2410C]"><Camera className="w-3.5 h-3.5" aria-hidden="true" /><span className="sr-only">اجعلها الغلاف</span></button>
                         )}
                         <button type="button" onClick={() => { setPhotos((x) => x.filter((_, j) => j !== i)); setTouched((t) => ({ ...t, photos: true })); }} title="حذف الصورة"
                           className="w-7 h-7 rounded-lg bg-white/95 text-rose-600 grid place-items-center cursor-pointer"><Trash2 className="w-3.5 h-3.5" aria-hidden="true" /><span className="sr-only">حذف الصورة</span></button>
@@ -501,6 +502,7 @@ export function RestaurantFormModal({
                 </div>
               </div>
               {show("photos") && <p role="alert" className="ex-pop flex items-center gap-1 text-[11px] font-bold text-rose-600"><AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />{show("photos")}</p>}
+              <CoverPicker photos={photos} onPick={(i) => movePhoto(i, 0)} accent="#C2410C" />
               <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
             </FormSection>
           </div>

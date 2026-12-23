@@ -5,13 +5,14 @@ namespace App\Support;
 use App\Models\Notification;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Expiry alerts in two stages, each sent once per expiry date:
  *  1. "soon": from DAYS_BEFORE (30) days before the expiry date, with the number of days left;
  *  2. "expired": on the expiry date itself (or the first run after it, up to EXPIRED_LOOKBACK days later).
  * Covered:
- *  - hotel, restaurant/cafe and mall contracts: the admin
+ *  - hotel, restaurant/cafe, mall, beach/lake and handicraft contracts: the admin
  * Guides' and drivers' licences and transport companies' contracts follow App\Support\LicenceRules (run from here):
  * reminders 60 and 30 days before, then the account is restricted 14 days before.
  * Runs from the scheduler (hourly) and, at most once an hour, when notifications are loaded,
@@ -25,13 +26,19 @@ class ContractExpiryAlerts
     private const EXPIRED_LOOKBACK = 30;
 
     // Admin dashboard section for each kind of contract
-    private const ADMIN_TABS = ['h' => 'hotels', 'r' => 'restaurants', 'm' => 'malls', 't' => 'companies'];
+    private const ADMIN_TABS = ['h' => 'hotels', 'r' => 'restaurants', 'm' => 'malls', 'b' => 'beaches', 'c' => 'crafts', 't' => 'companies'];
+
+    // Table => its visibility column (beaches and handicrafts use «status», the partners «partnership_status»)
+    private const STATUS_COLUMN = ['hotels' => 'partnership_status', 'restaurants_cafes' => 'partnership_status', 'malls' => 'partnership_status',
+        'beaches' => 'status', 'handicrafts' => 'status'];
 
     // code => [label, table, id column, name column]
     private const SOURCES = [
         'h' => ['فندق', 'hotels', 'hotel_id', 'hotel_name'],
         'r' => ['مطعم/مقهى', 'restaurants_cafes', 'facility_id', 'facility_name'],
         'm' => ['مول/مركز تجاري', 'malls', 'mall_id', 'mall_name'],
+        'b' => ['شاطئ/بحيرة', 'beaches', 'beach_id', 'beach_name'],
+        'c' => ['حرفة يدوية', 'handicrafts', 'craft_id', 'craft_name'],
     ];
 
     public static function runHourly(): void
@@ -51,12 +58,15 @@ class ContractExpiryAlerts
         $dateAs = fn (string $column) => $isSqlite ? "{$column} as end_date" : DB::raw("CONVERT(VARCHAR(10), {$column}, 23) as end_date");
         $created = 0;
 
-        // Hotels, restaurants/cafes and malls whose contract has ended are stopped («موقوف»):
+        // Hotels, restaurants/cafes, malls, beaches and handicrafts whose contract has ended are stopped («موقوف»):
         // they leave the public pages of the site and the app until the admin renews the contract.
         self::suspendExpired($today->toDateString());
 
         // Partnership contracts
         foreach (self::SOURCES as $code => [$label, $table, $idColumn, $nameColumn]) {
+            if (!self::hasContract($table)) {
+                continue;
+            }
             $rows = DB::table($table)->whereNotNull('contract_end_date')
                 ->whereBetween('contract_end_date', [$from, $to])
                 ->get([$idColumn . ' as id', $nameColumn . ' as name', $dateAs('contract_end_date')]);
@@ -73,8 +83,8 @@ class ContractExpiryAlerts
                             : "انتهى عقد {$label} ({$row->name}) بتاريخ {$row->end_date}، فأُوقف تلقائياً ولم يعد يظهر للسياح. جدّد العقد ليعود للظهور.",
                         $adminLink)
                     : self::send("contract-end-{$code}-{$row->id}-{$row->end_date}", 'admin', null,
-                        "عقد شراكة ينتهي بعد {$left}: {$row->name}",
-                        "ينتهي عقد الشراكة مع {$label} ({$row->name}) بتاريخ {$row->end_date}، أي بعد {$left}. يرجى التواصل معهم لتجديد العقد قبل انتهائه.",
+                        "تذكير: عقد {$row->name} ينتهي بعد {$left}",
+                        "{$label} · ينتهي العقد في {$row->end_date}. جدّده قبل هذا التاريخ حتى لا يُوقف ويختفي عن السياح.",
                         $adminLink);
                 if ($code === 't') {
                     $created += $expired
@@ -98,19 +108,29 @@ class ContractExpiryAlerts
     }
 
     /**
-     * Sets «موقوف» on every hotel, restaurant/cafe and mall whose contract ended on or before today.
+     * Sets «موقوف» on every hotel, restaurant/cafe, mall, beach and handicraft whose contract ended on or before today.
      * Returns how many were stopped. Transport companies are left to the admin: their vehicles may be on trips.
      */
     public static function suspendExpired(?string $today = null): int
     {
         $today ??= now('Africa/Tripoli')->toDateString();
         $stopped = 0;
-        foreach (['hotels', 'restaurants_cafes', 'malls'] as $table) {
+        foreach (self::STATUS_COLUMN as $table => $status) {
+            if (!self::hasContract($table)) {
+                continue;
+            }
             $stopped += DB::table($table)->whereNotNull('contract_end_date')->where('contract_end_date', '<=', $today)
-                ->where(fn ($q) => $q->whereNull('partnership_status')->orWhere('partnership_status', '!=', 'موقوف'))
-                ->update(['partnership_status' => 'موقوف']);
+                ->where(fn ($q) => $q->whereNull($status)->orWhere($status, '!=', 'موقوف'))
+                ->update([$status => 'موقوف']);
         }
         return $stopped;
+    }
+
+    // A database without that table or its contract dates yet (an older copy, the test schema) is skipped
+    private static function hasContract(string $table): bool
+    {
+        static $known = [];
+        return $known[$table] ??= Schema::hasTable($table) && Schema::hasColumn($table, 'contract_end_date');
     }
 
     /**

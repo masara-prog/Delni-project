@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { BedDouble, MapPin, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { createPortal } from "react-dom";
+import { BedDouble, ChevronLeft, MapPin, ShoppingBag, UtensilsCrossed, X } from "lucide-react";
 import { apiGetHotels, apiGetMalls, apiGetRestaurants } from "@/lib/api";
 import { distanceKm, formatDistance, placePosition } from "@/lib/nearby";
 import { useLanguage } from "@/lib/i18n";
@@ -159,5 +160,55 @@ export function NearbyPlaces({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * «أماكن قريبة» as one button in a details window: tapping it opens the nearby hotels, restaurants and malls in their
+ * own window over the page, so the details stay short.
+ */
+export function NearbyPlacesButton(props: Parameters<typeof NearbyPlaces>[0] & { title?: string }) {
+  const { language } = useLanguage();
+  const isAr = language === "ar";
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && (e.stopPropagation(), setOpen(false));
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open]);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="group w-full flex items-center gap-3 p-3 rounded-2xl bg-white ring-1 ring-slate-200 hover:ring-[#00736F]/40 hover:-translate-y-0.5 transition text-start cursor-pointer"
+      >
+        <span className="w-10 h-10 shrink-0 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><MapPin className="w-5 h-5" aria-hidden="true" /></span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-[13.5px] font-black text-slate-900">{isAr ? "أماكن قريبة" : "Nearby places"}</span>
+          <span className="block text-[11.5px] font-bold text-slate-500">{isAr ? "فنادق ومطاعم ومولات حول المكان" : "Hotels, restaurants and malls around"}</span>
+        </span>
+        <ChevronLeft className={`w-4 h-4 text-slate-400 transition-transform group-hover:-translate-x-0.5 ${isAr ? "" : "rotate-180"}`} aria-hidden="true" />
+      </button>
+      {open &&
+        createPortal(
+          <div className="fixed inset-0 z-[160] bg-slate-950/70 backdrop-blur-md grid place-items-center p-3 sm:p-5 overflow-y-auto animate-in fade-in" dir={isAr ? "rtl" : "ltr"} onClick={() => setOpen(false)}>
+            <div className="w-full max-w-2xl my-auto bg-white rounded-[26px] overflow-hidden shadow-2xl animate-in zoom-in-95" role="dialog" aria-modal="true" aria-label={isAr ? "أماكن قريبة" : "Nearby places"} onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
+                <div className="min-w-0">
+                  <h3 className="text-[16px] font-black text-slate-900">{isAr ? "أماكن قريبة" : "Nearby places"}</h3>
+                  {props.title && <p className="text-[12px] font-bold text-slate-500 truncate">{isAr ? `حول ${props.title}` : `Around ${props.title}`}</p>}
+                </div>
+                <button type="button" onClick={() => setOpen(false)} aria-label={isAr ? "إغلاق" : "Close"} className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 grid place-items-center cursor-pointer transition"><X className="w-4 h-4" aria-hidden="true" /></button>
+              </div>
+              <div className="p-4 sm:p-5">
+                <NearbyPlaces {...props} onOpenSameKind={props.onOpenSameKind ? (id) => { setOpen(false); props.onOpenSameKind?.(id); } : undefined} />
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }

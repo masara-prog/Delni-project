@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CoverPicker } from "@/components/AdminFormKit";
 import { platformNotify } from "@/components/PlatformAlert";
 import {
   AlertCircle,
@@ -98,7 +99,7 @@ export function AdminMallsSection({
 
         <label className="flex items-center gap-2 h-11 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-[#00736F]">
           <Search className="w-4 h-4 text-slate-400" aria-hidden="true" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث باسم المول أو المدينة أو رقم القيد" className="flex-1 text-sm outline-none bg-transparent" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث باسم المول أو المدينة أو رقم التعاقد" className="flex-1 text-sm outline-none bg-transparent" />
         </label>
 
         {malls === null ? (
@@ -127,7 +128,7 @@ export function AdminMallsSection({
                   <div className="p-3.5 space-y-2">
                     <div>
                       <h4 className="font-black text-sm text-slate-900">{m.name}</h4>
-                      <p className="text-[11px] text-slate-500 inline-flex items-center gap-1"><MapPin className="w-3 h-3" aria-hidden="true" />{m.city} · رقم القيد {m.id}</p>
+                      <p className="text-[11px] text-slate-500 inline-flex items-center gap-1"><MapPin className="w-3 h-3" aria-hidden="true" />{m.city} · رقم التعاقد {m.id}</p>
                     </div>
                     <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-bold text-slate-600">
                       <span className="inline-flex items-center gap-1"><Clock3 className="w-3.5 h-3.5" aria-hidden="true" />{hoursLabel(m, true)}</span>
@@ -314,13 +315,13 @@ function MallFormModal({
     mall_id: !isNew
       ? ""
       : !id
-        ? "اكتب رقم القيد"
+        ? "اكتب رقم التعاقد"
         : id.length < 2
-          ? "رقم القيد قصير"
+          ? "رقم التعاقد قصير"
           : !ID_RE.test(id)
             ? "أحرف إنجليزية وأرقام وشرطة فقط، مثل MALL-001"
             : existingIds.includes(id)
-              ? `رقم القيد ${id} مسجل لمول آخر`
+              ? `رقم التعاقد ${id} مسجل لمول آخر`
               : "",
     phone_number: f.phone_number && !PHONE.test(f.phone_number) ? "رقم غير صحيح. مثال: 0912345678 أو 0213330044" : "",
     description: f.description.trim() && !WORDS.test(f.description) ? "اكتب النبذة بكلمات مفهومة" : "",
@@ -433,12 +434,12 @@ function MallFormModal({
 
         <div className="grid lg:grid-cols-[1fr_300px] gap-4 p-4 sm:p-5 max-h-[68vh] overflow-y-auto">
           <div className="space-y-4 min-w-0">
-            <FormSection n={1} title="بيانات المول" sub="الاسم ورقم القيد ووسيلة التواصل" done={steps[0]} bad={groupBad(groups.info)}>
+            <FormSection n={1} title="بيانات المول" sub="الاسم ورقم التعاقد ووسيلة التواصل" done={steps[0]} bad={groupBad(groups.info)}>
               <div className="grid sm:grid-cols-2 gap-3">
                 <Field label="اسم المول" required error={show("mall_name")}>
                   <input className={`${input} ${ring("mall_name")}`} value={f.mall_name} onChange={set("mall_name")} {...inv("mall_name")} maxLength={200} placeholder="مثال: مركز الواحة التجاري" autoFocus={isNew} />
                 </Field>
-                <Field label="رقم القيد" required error={show("mall_id")} hint={isNew ? "رقم القيد البلدي أو السجل التجاري. لا يتغير بعد الحفظ." : "لا يمكن تغيير رقم القيد."}>
+                <Field label="رقم التعاقد" required error={show("mall_id")} hint={isNew ? "كما في العقد الورقي، وهو رقم السجل. لا يتغير بعد الحفظ." : "لا يمكن تغيير رقم التعاقد."}>
                   <input
                     className={`${input} font-mono ${ring("mall_id")} ${!isNew ? "bg-slate-100 text-slate-500" : ""}`}
                     value={f.mall_id}
@@ -531,7 +532,7 @@ function MallFormModal({
               </div>
             </FormSection>
 
-            <FormSection n={5} title="صور المول" sub="حتى 5 صور. الأولى هي الصورة الرئيسية في القائمة" done={steps[4]} bad={bad("photos")}>
+            <FormSection n={5} title="صور المول" sub="حتى 5 صور. واختر صورة الغلاف التي تظهر أولاً" done={steps[4]} bad={bad("photos")}>
               <div
                 onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                 onDragLeave={() => setDragOver(false)}
@@ -542,11 +543,11 @@ function MallFormModal({
                   {photos.map((p, i) => (
                     <div key={i} className="ex-pop group relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-200 ring-1 ring-black/5">
                       <img src={p} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                      {i === 0 && <span className="absolute bottom-1 start-1 text-[10px] font-black bg-[#00736F] text-white px-1.5 py-0.5 rounded-md">الرئيسية</span>}
+                      {i === 0 && <span className="absolute bottom-1 start-1 text-[10px] font-black bg-[#00736F] text-white px-1.5 py-0.5 rounded-md">الغلاف</span>}
                       <div className="absolute top-1 end-1 flex gap-1">
                         {i > 0 && (
-                          <button type="button" onClick={() => setPhotos((x) => [x[i], ...x.filter((_, j) => j !== i)])} title="اجعلها الرئيسية"
-                            className="w-7 h-7 rounded-lg bg-white/95 text-slate-700 grid place-items-center cursor-pointer"><Camera className="w-3.5 h-3.5" aria-hidden="true" /><span className="sr-only">اجعلها الرئيسية</span></button>
+                          <button type="button" onClick={() => setPhotos((x) => [x[i], ...x.filter((_, j) => j !== i)])} title="اجعلها الغلاف"
+                            className="w-7 h-7 rounded-lg bg-white/95 text-slate-700 grid place-items-center cursor-pointer"><Camera className="w-3.5 h-3.5" aria-hidden="true" /><span className="sr-only">اجعلها الغلاف</span></button>
                         )}
                         <button type="button" onClick={() => setPhotos((x) => x.filter((_, j) => j !== i))} title="حذف الصورة"
                           className="w-7 h-7 rounded-lg bg-white/95 text-rose-600 grid place-items-center cursor-pointer"><Trash2 className="w-3.5 h-3.5" aria-hidden="true" /><span className="sr-only">حذف الصورة</span></button>
@@ -566,6 +567,7 @@ function MallFormModal({
                 </div>
               </div>
               {show("photos") && <p role="alert" className="ex-pop flex items-center gap-1 text-[11px] font-bold text-rose-600"><AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />{show("photos")}</p>}
+              <CoverPicker photos={photos} onPick={(i) => setPhotos((x) => [x[i], ...x.filter((_, j) => j !== i)])} accent="#00736F" />
               <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
             </FormSection>
           </div>

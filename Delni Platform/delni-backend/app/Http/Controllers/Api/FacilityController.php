@@ -41,7 +41,7 @@ class FacilityController extends Controller
         $existing = Hotel::find(trim((string) $request->input('hotel_id')));
         $isNew = $request->boolean('isNew');
         if ($existing && $isNew) {
-            return $this->error('رقم القيد البلدي مسجل مسبقاً لمكان إقامة آخر', 409);
+            return $this->error('رقم التعاقد مسجل مسبقاً لمكان إقامة آخر', 409);
         }
 
         // On update, fields that are not sent keep their stored values
@@ -122,7 +122,7 @@ class FacilityController extends Controller
         $existing = RestaurantCafe::find(trim((string) $request->input('facility_id')));
         $isNew = $request->boolean('isNew');
         if ($existing && $isNew) {
-            return $this->error('رقم القيد البلدي مسجل مسبقاً لمطعم أو مقهى آخر', 409);
+            return $this->error('رقم التعاقد مسجل مسبقاً لمطعم أو مقهى آخر', 409);
         }
 
         $required = $existing ? 'sometimes|required' : 'required';
@@ -212,7 +212,7 @@ class FacilityController extends Controller
     {
         $existing = Mall::find(trim((string) $request->input('mall_id')));
         if ($existing && $request->boolean('isNew')) {
-            return $this->error('رقم القيد مسجل مسبقاً لمول أو مركز تجاري آخر', 409);
+            return $this->error('رقم التعاقد مسجل مسبقاً لمول أو مركز تجاري آخر', 409);
         }
 
         $required = $existing ? 'sometimes|required' : 'required';
@@ -234,14 +234,14 @@ class FacilityController extends Controller
             'contract_end_date' => 'nullable|date|after_or_equal:' . $this->startDateFor($request, $existing),
             'services' => 'nullable',
         ] + ['mall_image_1' => "{$required}|string"] + $this->photoRules('mall_image_'), $this->attributes('المول') + [
-            'mall_id' => 'رقم القيد', 'mall_name' => 'اسم المول',
+            'mall_id' => 'رقم التعاقد', 'mall_name' => 'اسم المول',
             'opening_time' => 'وقت الفتح', 'closing_time' => 'وقت الإغلاق',
             'stores_count' => 'عدد المحلات', 'floors_count' => 'عدد الطوابق',
             'mall_image_1' => 'الصورة الرئيسية',
         ], [
             'opening_time.regex' => 'وقت الفتح يجب أن يكون بصيغة ساعة:دقيقة مثل 10:00',
             'mall_name.regex' => 'اكتب اسم المول بالحروف',
-            'mall_id.regex' => 'رقم القيد يُكتب بالأحرف الإنجليزية والأرقام والشرطة فقط، مثل MALL-001',
+            'mall_id.regex' => 'رقم التعاقد يُكتب بالأحرف الإنجليزية والأرقام والشرطة فقط، مثل MALL-001',
             'description.regex' => 'اكتب النبذة بكلمات مفهومة',
             'google_maps_url.regex' => 'رابط الموقع يجب أن يكون رابطاً من خرائط Google',
             'closing_time.regex' => 'وقت الإغلاق يجب أن يكون بصيغة ساعة:دقيقة مثل 22:00',
@@ -375,7 +375,7 @@ class FacilityController extends Controller
     private function attributes(string $label): array
     {
         return [
-            'hotel_id' => 'رقم القيد البلدي', 'facility_id' => 'رقم القيد البلدي',
+            'hotel_id' => 'رقم التعاقد', 'facility_id' => 'رقم التعاقد',
             'hotel_name' => "اسم {$label}", 'facility_name' => "اسم {$label}", 'facility_type' => 'نوع المنشأة',
             'city' => 'المدينة', 'phone_number' => 'رقم الهاتف',
             'star_rating' => 'تصنيف النجوم', 'partnership_status' => 'حالة الشراكة', 'property_type' => 'نوع مكان الإقامة',

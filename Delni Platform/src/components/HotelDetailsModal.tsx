@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { ExperiencesButton } from "@/components/TouristExperiences";
-import { NearbyPlaces } from "@/components/NearbyPlaces";
+import { NearbyPlacesButton } from "@/components/NearbyPlaces";
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { DiscountPassButton } from "@/components/DiscountPass";
+import { DiscountPassCard } from "@/components/DiscountPass";
 import { PlaceDetailsShell, DetailsButton, type DetailFact } from "@/components/PlaceDetailsShell";
-import { BadgePercent, BedDouble, Building2, Check, Clock, ConciergeBell, Link2, MapPin, MessageCircle, Phone, ShieldCheck, Star } from "lucide-react";
+import { BedDouble, Building2, Check, Clock, ConciergeBell, Link2, MapPin, MessageCircle, Phone, ShieldCheck, Star } from "lucide-react";
 
 export type HotelData = {
   id: string;
@@ -76,7 +76,6 @@ export function HotelDetailsModal({
     { icon: BedDouble, label: "نوع الإقامة", value: typeAr },
     { icon: Clock, label: "الاستقبال", value: hours || "على مدار الساعة" },
     { icon: ConciergeBell, label: "الوصول والمغادرة", value: hoursHaveCheckIn ? undefined : "وصول 14:00", sub: "مغادرة 12:00" },
-    { icon: BadgePercent, label: "خصم دلّني", value: discountPct > 0 ? `${discountPct}%` : undefined, sub: discountPct > 0 ? "بتصريح الخصم" : undefined },
   ];
 
   return (
@@ -108,11 +107,9 @@ export function HotelDetailsModal({
             <span className={`w-6 h-6 rounded-full grid place-items-center text-white ${active ? "bg-emerald-500" : "bg-slate-400"}`}><ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /></span>
             {active ? "شريك معتمد في دلّني" : "غير نشط حالياً"}
           </span>
-          {discountPct > 0 && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-rose-500 text-white text-xs font-black">خصم {discountPct}%</span>
-          )}
         </>
       }
+      highlight={<DiscountPassCard kind="hotel" id={String(hotel.id)} discount={discountPct} />}
       facts={facts}
       description={hotel.description}
       chips={hotel.amenities ?? []}
@@ -133,9 +130,8 @@ export function HotelDetailsModal({
         </>
       }
     >
-      {discountPct > 0 && <DiscountPassButton kind="hotel" id={String(hotel.id)} discount={discountPct} />}
       <ExperiencesButton type="hotel" id={String(hotel.id)} title={hotel.name} />
-      <NearbyPlaces kind="hotel" id={String(hotel.id)} mapsUrl={hotel.mapsQuery} city={hotel.city} onOpenSameKind={onOpenNearby} />
+      <NearbyPlacesButton kind="hotel" id={String(hotel.id)} mapsUrl={hotel.mapsQuery} city={hotel.city} title={hotel.name} onOpenSameKind={onOpenNearby} />
       <p className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
         <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
         دليل تعريفي: الحجز والاستفسار مباشرة مع إدارة الفندق

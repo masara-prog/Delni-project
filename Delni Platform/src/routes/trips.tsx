@@ -1731,124 +1731,132 @@ function SpecialOffersSpotlight({
   const isAr = language === "ar";
   const [offerIndex, setOfferIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const ROTATE_MS = 6000;
 
-  const currentOffer = offers[offerIndex] || offers[0];
+  const current = offers[offerIndex] || offers[0];
+  const go = (i: number) => setOfferIndex(((i % offers.length) + offers.length) % offers.length);
 
-  // Auto-rotate every 5 seconds if not hovered
+  // Next offer every few seconds, paused while the pointer is over the section
   useEffect(() => {
-    if (isPaused) return;
-    const timer = setInterval(() => {
-      setOfferIndex((prev) => (prev + 1) % offers.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [isPaused, offers.length]);
+    if (isPaused || offers.length < 2) return;
+    const timer = setTimeout(() => go(offerIndex + 1), ROTATE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPaused, offers.length, offerIndex]);
 
-  const handleNextOffer = () => {
-    setOfferIndex((prev) => (prev + 1) % offers.length);
-  };
-
-  const displayImg = currentOffer.gallery && currentOffer.gallery.length > 0 ? currentOffer.gallery[0] : currentOffer.img;
+  const photoOf = (o: TripOffer) => (o.gallery && o.gallery.length > 0 ? o.gallery[0] : o.img);
+  const pct = (o: TripOffer) => Number(String(o.discountPercent || o.tag).replace(/\D/g, "")) || 0;
+  const Arrow = isAr ? ArrowLeft : ArrowRight;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-10">
-      <div 
-        className="bg-[#FFF9F5] rounded-3xl p-6 sm:p-10 border-2 border-orange-100 shadow-md relative overflow-hidden"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-      >
-        {/* Subtle decorative glow */}
-        <div className="absolute top-0 right-0 w-80 h-80 bg-radial from-[#D96B27]/10 to-transparent rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-        <div className="absolute bottom-0 left-0 w-72 h-72 bg-radial from-amber-400/10 to-transparent rounded-full blur-2xl pointer-events-none -ml-20 -mb-20" />
-
-        {/* Section Top Tag & Title */}
-        <div className="text-center max-w-xl mx-auto mb-8 space-y-1 relative z-10">
-          <span className="px-3.5 py-1 rounded-full bg-[#D96B27]/10 text-[#D96B27] text-xs font-black border border-[#D96B27]/25 inline-flex items-center gap-1.5">
-            <Flame className="w-3.5 h-3.5" />
-            <span>{isAr ? "عروض حصرية وخصومات قوية على الرحلات" : "Exclusive Trip Discounts"}</span>
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-12" onMouseEnter={() => setIsPaused(true)} onMouseLeave={() => setIsPaused(false)}>
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+        <div>
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-black text-[#D96B27]">
+            <Flame className="w-4 h-4" aria-hidden="true" /> {isAr ? "لفترة محدودة" : "Limited time"}
           </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
-            {isAr ? "عروض الرحلات السياحية المميزة" : "Featured Special Tour Offers"}
-          </h2>
+          <h2 className="mt-1 text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">{isAr ? "عروض الرحلات" : "Trip offers"}</h2>
         </div>
+        {offers.length > 1 && (
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => go(offerIndex - 1)} aria-label={isAr ? "العرض السابق" : "Previous offer"}
+              className="w-10 h-10 rounded-full bg-white ring-1 ring-slate-200 grid place-items-center text-slate-700 hover:bg-slate-900 hover:text-white cursor-pointer transition active:scale-90">
+              {isAr ? <ArrowRight className="w-4 h-4" aria-hidden="true" /> : <ArrowLeft className="w-4 h-4" aria-hidden="true" />}
+            </button>
+            <button type="button" onClick={() => go(offerIndex + 1)} aria-label={isAr ? "العرض التالي" : "Next offer"}
+              className="w-10 h-10 rounded-full bg-white ring-1 ring-slate-200 grid place-items-center text-slate-700 hover:bg-slate-900 hover:text-white cursor-pointer transition active:scale-90">
+              <Arrow className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
 
-        {/* Single Rotating Large Image Card */}
-        <div className="relative z-10">
-          <div 
-            className="relative w-full h-[300px] sm:h-[400px] rounded-[30px] overflow-hidden group shadow-md border-4 border-white cursor-pointer transition duration-500"
-            onClick={handleNextOffer}
-          >
+      <div className={`grid gap-4 ${offers.length > 1 ? "lg:grid-cols-[1fr_340px]" : ""}`}>
+        {/* The featured offer: photos cross-fade with a slow zoom */}
+        <article
+          className="group relative h-[340px] sm:h-[420px] rounded-[28px] overflow-hidden bg-slate-900 cursor-pointer shadow-[0_30px_60px_-34px_rgba(11,20,36,.8)]"
+          onClick={() => onDetails(current)}
+        >
+          {offers.map((o, i) => (
             <img
-              key={currentOffer.id} // Forces re-render/animation on image change
-              src={displayImg}
-              alt={currentOffer.title}
+              key={o.id}
+              src={photoOf(o)}
+              alt={i === offerIndex ? o.title : ""}
               loading="lazy"
-              className="w-full h-full object-cover brightness-95 animate-in fade-in zoom-in-95 duration-700"
+              className={`absolute inset-0 w-full h-full object-cover transition-[opacity,transform] duration-[1200ms] ${i === offerIndex ? "opacity-100 scale-105" : "opacity-0 scale-100"}`}
+              style={{ transitionTimingFunction: "cubic-bezier(.2,.7,.2,1)" }}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
+          ))}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/10" />
 
-            {/* Prominent Corner Triangle Discount Ribbon on Top-Right */}
-            <div className="absolute top-0 right-0 w-48 h-48 overflow-hidden z-30 pointer-events-none">
-              <div className="absolute transform rotate-45 bg-red-600 text-white font-black text-xl py-3 right-[-60px] top-[45px] w-[260px] text-center shadow-md border-b-4 border-white/40 drop-shadow-md tracking-wide">
-                {currentOffer.tag}
-              </div>
-            </div>
+          <div className="absolute top-4 inset-x-4 flex items-start justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-md ring-1 ring-white/25 text-white text-xs font-black">
+              <MapPin className="w-3.5 h-3.5" aria-hidden="true" /> {current.departure}
+            </span>
+            {pct(current) > 0 && (
+              <span key={current.id} className="oa-badge grid place-items-center w-[72px] h-[72px] rounded-full bg-[#D96B27] text-white shadow-[0_12px_30px_-10px_rgba(217,107,39,.9)] ring-4 ring-white/20 animate-in zoom-in-50 duration-500">
+                <span className="text-center leading-none">
+                  <span className="block text-[22px] font-black tabular-nums">{pct(current)}%</span>
+                  <span className="block text-[10px] font-bold opacity-90 mt-0.5">{isAr ? "خصم" : "off"}</span>
+                </span>
+              </span>
+            )}
+          </div>
 
-            {/* Card Footer Info */}
-            <div className="absolute bottom-6 inset-x-6 text-white z-20 flex flex-col md:flex-row md:items-end justify-between gap-4">
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2 flex-wrap">
-                  <span className="px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-amber-300 text-xs font-black border border-white/20 inline-flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5" />
-                    <span>{currentOffer.departure}</span>
-                  </span>
-                </div>
-                <h4 className="font-black text-2xl md:text-4xl text-white drop-shadow-md">
-                  {currentOffer.title}
-                </h4>
-                <p className="text-sm md:text-base text-slate-200 mt-2 max-w-2xl">{currentOffer.sub}</p>
+          <div key={current.id} className="absolute bottom-0 inset-x-0 p-5 sm:p-7 text-white animate-in fade-in slide-in-from-bottom-3 duration-500">
+            <span className="text-[11px] font-black px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md">
+              {current.kind === "weekly" ? (isAr ? "رحلة متعددة الأيام" : "Multi-day trip") : isAr ? "رحلة يومية" : "Day trip"}
+            </span>
+            <h3 className="mt-2.5 text-2xl sm:text-[34px] font-black leading-tight tracking-tight max-w-2xl">{current.title}</h3>
+            {current.sub && <p className="mt-1.5 text-sm text-white/80 max-w-xl line-clamp-2">{current.sub}</p>}
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+              <div className="flex items-baseline gap-2.5">
+                <span className="text-3xl sm:text-4xl font-black text-amber-300 tabular-nums">{current.price}</span>
+                <span className="text-sm font-bold text-white/70">{isAr ? "د.ل" : "LYD"}</span>
+                {current.oldPrice && <span className="text-sm font-bold text-white/50 line-through tabular-nums">{current.oldPrice}</span>}
               </div>
-              
-              <div className="flex flex-col items-start md:items-end shrink-0">
-                <div className="flex flex-col items-start md:items-end mb-2">
-                  <span className="text-sm md:text-base text-slate-300 font-bold line-through">
-                    {isAr ? `السعر السابق: ${currentOffer.oldPrice} د.ل` : `Was: ${currentOffer.oldPrice}`}
-                  </span>
-                  <div className="text-4xl md:text-5xl font-black text-amber-400 drop-shadow-md">
-                    {currentOffer.price} <span className="text-lg md:text-xl font-bold text-slate-300">{isAr ? "د.ل" : "LYD"}</span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 mt-2 w-full md:w-auto">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDetails(currentOffer);
-                    }}
-                    className="py-3 px-8 rounded-xl bg-[#D96B27] hover:opacity-95 text-white font-black text-sm md:text-base shadow-lg transition cursor-pointer hover:scale-105 active:scale-95 flex items-center gap-2"
-                  >
-                    <span>{isAr ? "عرض تفاصيل العرض" : "View Offer Details"}</span>
-                    {isAr ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
+              <span className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white text-[#0F172A] text-sm font-black transition group-hover:gap-3 group-hover:bg-[#D96B27] group-hover:text-white">
+                {isAr ? "تفاصيل العرض" : "Offer details"} <Arrow className="w-4 h-4" aria-hidden="true" />
+              </span>
             </div>
           </div>
-          
-          {/* Dot Indicators */}
-          <div className="flex justify-center items-center gap-2 mt-6">
-            {offers.map((_, dotIdx) => (
-              <button
-                key={dotIdx}
-                type="button"
-                onClick={() => setOfferIndex(dotIdx)}
-                className={`h-2.5 rounded-full transition cursor-pointer ${
-                  dotIdx === offerIndex ? "w-8 bg-[#D96B27]" : "w-2.5 bg-slate-300 hover:bg-slate-400"
-                }`}
-                title={`عرض ${dotIdx + 1}`}
-              />
-            ))}
+        </article>
+
+        {/* All the offers: the active one shows how long until the next */}
+        {offers.length > 1 && (
+          <div className="flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-y-auto lg:max-h-[420px] no-scrollbar pb-1 lg:pb-0" role="tablist" aria-label={isAr ? "العروض" : "Offers"}>
+            {offers.map((o, i) => {
+              const on = i === offerIndex;
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => go(i)}
+                  className={`relative shrink-0 w-[260px] lg:w-full flex items-center gap-3 p-2.5 rounded-2xl text-start cursor-pointer transition overflow-hidden ${on ? "bg-[#0B1424] text-white shadow-[0_16px_30px_-18px_rgba(11,20,36,.9)]" : "bg-white ring-1 ring-slate-200 hover:ring-slate-300 hover:-translate-y-0.5"}`}
+                >
+                  <span className="relative w-[68px] h-[68px] shrink-0 rounded-xl overflow-hidden bg-slate-200">
+                    <img src={photoOf(o)} alt="" loading="lazy" className="w-full h-full object-cover" />
+                    {pct(o) > 0 && <span className="absolute bottom-1 start-1 text-[10px] font-black px-1.5 py-0.5 rounded-md bg-[#D96B27] text-white">{pct(o)}%</span>}
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className={`block text-[13px] font-black leading-snug line-clamp-2 ${on ? "text-white" : "text-slate-900"}`}>{o.title}</span>
+                    <span className={`mt-1 flex items-center gap-1.5 text-[11.5px] font-bold ${on ? "text-white/70" : "text-slate-500"}`}>
+                      <span className={`tabular-nums font-black ${on ? "text-amber-300" : "text-[#00736F]"}`}>{o.price} {isAr ? "د.ل" : "LYD"}</span>
+                      {o.oldPrice && <span className="line-through opacity-70 tabular-nums">{o.oldPrice}</span>}
+                    </span>
+                  </span>
+                  {on && !isPaused && (
+                    <span className="absolute bottom-0 inset-x-0 h-[3px] bg-white/10" aria-hidden="true">
+                      <span key={offerIndex} className="block h-full bg-gradient-to-l from-[#D96B27] to-amber-300" style={{ animation: `offerProgress ${ROTATE_MS}ms linear forwards` }} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-        </div>
+        )}
       </div>
     </section>
   );

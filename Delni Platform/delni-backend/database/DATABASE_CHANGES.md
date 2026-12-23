@@ -250,3 +250,21 @@ php artisan migrate --path=database/migrations/2026_12_19_000000_create_trip_cit
 ```
 php artisan migrate --path=database/migrations/2026_12_20_000000_drop_address_hours_note_discount_from_malls.php
 ```
+
+---
+
+## 11. عقد للشواطئ والحرف اليدوية، و«رقم التعاقد» (23 ديسمبر)
+
+**الملف:** `2026_12_31_000000_add_contract_dates_to_beaches_and_handicrafts.php` (ومثله `delniDatabase/upgrade_2026-12-31.sql`)
+
+| الجدول | الحقل الجديد | النوع | ملاحظة |
+|---|---|---|---|
+| `beaches` | `contract_start_date` | تاريخ | اختياري، وإن لم يُرسل يكون تاريخ يوم الإضافة |
+| `beaches` | `contract_end_date` | تاريخ | مطلوب عند إضافة شاطئ أو بحيرة جديدة |
+| `handicrafts` | `contract_start_date` | تاريخ | مثل الشواطئ |
+| `handicrafts` | `contract_end_date` | تاريخ | مثل الشواطئ |
+
+- قيد `CK_beaches_contract_dates` و`CK_handicrafts_contract_dates`: نهاية العقد لا تكون قبل بدايته.
+- المفتاح الأساسي `beach_id` و`craft_id` صار يكتبه الأدمن بنفسه باسم «رقم التعاقد» كما في العقد الورقي (أحرف إنجليزية وأرقام و`-` و`_` و`/`). السجلات القديمة تبقى بمفاتيحها.
+- تنبيه انتهاء العقد يشمل الآن الشواطئ والحرف مع الفنادق والمطاعم والمولات: تذكير للأدمن قبل 30 يوماً، وفي يوم الانتهاء يصير السجل «موقوف» ويختفي عن السياح حتى يُجدَّد العقد.
+- في نماذج الفنادق والمطاعم والمولات صار اسم المفتاح «رقم التعاقد» بدل «رقم القيد»، دون أي تغيير في الجداول.

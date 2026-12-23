@@ -832,3 +832,7 @@ html[dir="ltr"] select:not([dir]) { text-align: left; }
   .ms-bar, .ms-bar-fast { width: 100%; }
   .ms-card, .ms-card:hover { transform: none; transition: box-shadow .2s; }
 }
+
+/* Trip offers: how long until the next offer */
+@keyframes offerProgress { from { width: 0%; } to { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { [style*="offerProgress"] { animation: none !important; width: 100% !important; } }

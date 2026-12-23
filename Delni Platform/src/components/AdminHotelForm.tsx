@@ -114,11 +114,11 @@ export function HotelFormModal({
     hotel_id: !isNew
       ? ""
       : !id
-        ? "اكتب رقم القيد البلدي"
+        ? "اكتب رقم التعاقد"
         : !ID_RE.test(id)
           ? "أحرف إنجليزية وأرقام وشرطة فقط، مثل HTL-001"
           : existingHotels.some((h) => String(h.hotel_id || h.id).trim() === id)
-            ? `رقم القيد ${id} مسجل لمكان إقامة آخر`
+            ? `رقم التعاقد ${id} مسجل لمكان إقامة آخر`
             : "",
     stars: !stars ? "اختر التصنيف بالنجوم" : "",
     phone: !f.phone ? "اكتب رقم الهاتف" : !PHONE.test(f.phone) ? "رقم غير صحيح. مثال: 0912345678 أو 0213330044" : "",
@@ -264,7 +264,7 @@ export function HotelFormModal({
             <FormField label="اسم مكان الإقامة" required error={show("name")}>
               <input className={`${input} ${ring("name")}`} value={f.name} onChange={set("name")} {...inv("name")} maxLength={200} placeholder="مثال: فندق المهاري" autoFocus={isNew} />
             </FormField>
-            <FormField label="رقم القيد البلدي" required error={show("hotel_id")} hint={isNew ? "لا يتغير بعد الحفظ." : "لا يمكن تغيير رقم القيد."}>
+            <FormField label="رقم التعاقد" required error={show("hotel_id")} hint={isNew ? "كما في العقد الورقي، وهو رقم السجل. لا يتغير بعد الحفظ." : "لا يمكن تغيير رقم التعاقد."}>
               <input className={`${input} font-mono ${ring("hotel_id")} ${!isNew ? "bg-slate-100 text-slate-500" : ""}`} value={f.hotel_id}
                 onChange={(e) => setF((p) => ({ ...p, hotel_id: e.target.value.replace(/\s/g, "").slice(0, 50) }))} {...inv("hotel_id")} readOnly={!isNew} dir="ltr" placeholder="HTL-001" />
             </FormField>

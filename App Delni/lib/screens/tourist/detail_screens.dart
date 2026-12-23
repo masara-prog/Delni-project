@@ -508,8 +508,8 @@ class RestaurantDetailsScreen extends StatelessWidget {
       address: r.address,
       // Nearby places show as location-based ads on the restaurants list instead (as on the platform)
       extras: [
-        if (r.branches.isNotEmpty) RestaurantBranchesSection(restaurant: r),
         DiscountPassButton(kind: 'restaurant', id: r.id, discount: r.discountPercentage),
+        if (r.branches.isNotEmpty) RestaurantBranchesSection(restaurant: r),
         ExperiencesTile(type: 'restaurant', id: r.id, title: r.name),
       ],
     );

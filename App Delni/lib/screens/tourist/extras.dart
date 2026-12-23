@@ -351,11 +351,25 @@ class DiscountPassButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (discount <= 0 || id.isEmpty) return const SizedBox.shrink();
+    // No discount: one quiet line, so the tourist knows where the pass shows when there is one
+    if (discount <= 0 || id.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE2E8F0))),
+        child: Row(children: [
+          const Icon(Icons.qr_code_2_rounded, size: 20, color: Color(0xFF94A3B8)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(context.tr('لا يوجد خصم لرواد دلّني هنا حالياً', 'No Delni discount here right now'),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
+          ),
+        ]),
+      );
+    }
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         onTap: () async {
           final s = ApiService.currentSession;
           if (s == null || !s.isTourist) {
@@ -364,22 +378,74 @@ class DiscountPassButton extends StatelessWidget {
           }
           if (context.mounted) showAppSheet<void>(context, builder: (_) => _PassSheet(kind: kind, id: id));
         },
+        // A ticket: the offer and the button on one side, the percentage on a dashed stub
         child: Ink(
-          height: 52,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: const LinearGradient(colors: [AppColors.brandOrange, Color(0xFFE08A3C), AppColors.primary]),
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF3A2414), Color(0xFF0B1424), Color(0xFF0B3B3A)]),
+            boxShadow: [BoxShadow(color: AppColors.brandOrange.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 8))],
           ),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Icon(Icons.qr_code_2_rounded, color: Colors.white),
-            const SizedBox(width: 8),
-            Text(context.tr('احصل على خصم $discount% ببطاقة دلّني', 'Get $discount% off with your Delni pass'),
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
-          ]),
+          child: IntrinsicHeight(
+            child: Row(children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      const Icon(Icons.auto_awesome_rounded, size: 14, color: Color(0xFFFCD34D)),
+                      const SizedBox(width: 4),
+                      Text(context.tr('بطاقة رواد دلّني', 'Delni pass'), style: const TextStyle(color: Color(0xFFFCD34D), fontSize: 11, fontWeight: FontWeight.w800)),
+                    ]),
+                    const SizedBox(height: 4),
+                    Text(context.tr('خصم $discount% عند الدفع', '$discount% off at checkout'),
+                        style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 2),
+                    Text(context.tr('اعرض رمز QR على الموظف، صالح 48 ساعة', 'Show the QR to the staff, valid 48 hours'),
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 11, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.qr_code_2_rounded, size: 16, color: Color(0xFF0B1424)),
+                        const SizedBox(width: 6),
+                        Text(context.tr('اعرض بطاقتي', 'Show my pass'), style: const TextStyle(color: Color(0xFF0B1424), fontSize: 12, fontWeight: FontWeight.w900)),
+                      ]),
+                    ),
+                  ]),
+                ),
+              ),
+              CustomPaint(painter: _DashPainter(), child: const SizedBox(width: 2)),
+              SizedBox(
+                width: 86,
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text('$discount%', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900, height: 1)),
+                  const SizedBox(height: 4),
+                  Text(context.tr('خصم', 'off'), style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 11, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+            ]),
+          ),
         ),
       ),
     );
   }
+}
+
+/// The dashed line between the ticket and its stub
+class _DashPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = Colors.white.withValues(alpha: 0.3)
+      ..strokeWidth = 1.5;
+    for (double y = 6; y < size.height - 6; y += 8) {
+      canvas.drawLine(Offset(size.width / 2, y), Offset(size.width / 2, y + 4), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _PassSheet extends StatefulWidget {

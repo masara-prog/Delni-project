@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { ExperiencesButton } from "@/components/TouristExperiences";
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { DiscountPassButton } from "@/components/DiscountPass";
+import { DiscountPassCard } from "@/components/DiscountPass";
 import { RestaurantBranches } from "@/components/RestaurantBranches";
+import { NearbyPlacesButton } from "@/components/NearbyPlaces";
 import { PlaceDetailsShell, DetailsButton, type DetailFact } from "@/components/PlaceDetailsShell";
 import type { Branch } from "@/lib/branches";
-import { BadgePercent, Check, Coins, Link2, MapPin, MessageCircle, Phone, Soup, Star, Store } from "lucide-react";
+import { Check, Coins, Link2, MapPin, MessageCircle, Phone, Soup, Star, Store } from "lucide-react";
 
 export type RestaurantData = {
   id: string;
@@ -70,7 +71,6 @@ export function RestaurantDetailsModal({
     { icon: MapPin, label: "المدينة", value: r.city, sub: r.address && r.address !== r.city ? r.address : undefined },
     { icon: Coins, label: "الأسعار", value: r.priceRange || undefined },
     { icon: Store, label: "الفروع", value: branches.length > 1 ? `${branches.length} فروع` : undefined },
-    { icon: BadgePercent, label: "خصم دلّني", value: discountPct > 0 ? `${discountPct}%` : undefined, sub: discountPct > 0 ? "بتصريح الخصم" : undefined },
   ];
 
   const chips = [...(r.signatureDishes ?? []), ...(r.features ?? [])].filter((c, i, all) => c && all.indexOf(c) === i);
@@ -101,9 +101,9 @@ export function RestaurantDetailsModal({
               {r.reviewsCount > 0 && <span className="font-bold text-amber-700/80">({r.reviewsCount})</span>}
             </span>
           )}
-          {discountPct > 0 && <span className="inline-flex items-center px-3 py-1 rounded-full bg-rose-500 text-white text-xs font-black">خصم {discountPct}%</span>}
         </>
       }
+      highlight={<DiscountPassCard kind="restaurant" id={String(r.id)} discount={discountPct} />}
       facts={facts}
       description={r.description}
       chips={chips}
@@ -117,7 +117,7 @@ export function RestaurantDetailsModal({
       }
     >
       {branches.length > 1 && <RestaurantBranches restaurantName={r.name} branches={branches} />}
-      {discountPct > 0 && <DiscountPassButton kind="restaurant" id={String(r.id)} discount={discountPct} />}
+      <NearbyPlacesButton kind="restaurant" id={String(r.id)} mapsUrl={r.mapsQuery} city={r.city} title={r.name} />
       <ExperiencesButton type="restaurant" id={String(r.id)} title={r.name} />
     </PlaceDetailsShell>
   );
