@@ -12,11 +12,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Support chat stored in DelniDB: support_conversations (one per owner: an account, as a foreign key by kind of
- * account, or a visitor) and support_messages (the messages of a conversation, from_admin telling the direction).
+ * Support chat stored in DelniDB: support_conversations (one per account, its owner a foreign key by kind of account)
+ * and support_messages (the messages of a conversation, from_admin telling the direction). A visitor never writes.
  * The API still returns sender/recipient for each message; they follow from the conversation's owner and from_admin.
- * Conversation ids: an account always writes in its own conversation "{role}-{id}" (set here, never by the client);
- * a visitor without an account writes in a random "visitor-..." conversation kept by their browser.
+ * Conversation ids: an account always writes in its own conversation "{role}-{id}" (set here, never by the client).
  * Only the administration sees every conversation and answers.
  */
 class SupportMessageController extends Controller
@@ -49,7 +48,7 @@ class SupportMessageController extends Controller
         'advertiser' => 'organizer_id',
     ];
 
-    // The conversation the caller may use: their own for an account, a visitor id for a visitor; null = not allowed
+    // The conversation the caller may use: their own for an account (a visitor never writes to support); null = not allowed
     private function ownSession(?string $requested): ?string
     {
         $role = Actor::role();
@@ -59,7 +58,7 @@ class SupportMessageController extends Controller
         if ($role !== null) {
             return "{$role}-" . Actor::id();
         }
-        return $requested && Str::startsWith($requested, 'visitor-') && strlen($requested) <= 100 ? $requested : null;
+        return null;
     }
 
     // Messages with their conversation's owner
@@ -124,7 +123,7 @@ class SupportMessageController extends Controller
                 $owner = $role && isset(self::OWNER_COLUMNS[$role]) ? [self::OWNER_COLUMNS[$role] => Actor::id()] : [];
                 DB::table('support_conversations')->insert($owner + [
                     'session_id' => $session,
-                    'owner_role' => $role ?? 'visitor',
+                    'owner_role' => $role,
                     'created_at' => now('Africa/Tripoli'),
                 ]);
             }
@@ -136,7 +135,7 @@ class SupportMessageController extends Controller
                 'created_at' => now('Africa/Tripoli'),
             ]);
         });
-        $name = $this->ownerName($role ?? 'visitor', $role ? Actor::id() : null);
+        $name = $this->ownerName($role, Actor::id());
         $this->notifyConversation('in', $session, $id, 'admin', null, "رسالة دعم جديدة من {$name}",
             fn (int $n) => "{$n} رسائل دعم جديدة من {$name}", $body,
             '/dashboard/admin?tab=inquiries_chat&chat=' . rawurlencode($session));

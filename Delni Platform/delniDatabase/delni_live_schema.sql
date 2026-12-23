@@ -1063,7 +1063,7 @@ GO
 
 -- ----------------------------------------------------------------------------
 -- Table: dbo.[support_messages]  (added 2026-11-07, see upgrade_2026-11-07.sql)
--- Description: Support chat messages between an account (or a visitor) and the administration
+-- Description: Support chat messages between a signed-in account and the administration (a visitor never writes)
 -- ----------------------------------------------------------------------------
 IF OBJECT_ID('dbo.[support_messages]', 'U') IS NULL
 BEGIN
