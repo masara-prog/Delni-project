@@ -973,7 +973,7 @@ function RestaurantsPage() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-7 relative z-20 mb-7">
         <FilterBar
           isAr={isAr}
-          searchSlot={<RestaurantSearch compact value={searchQuery} onChange={setSearchQuery} items={visible} onPick={setSelectedRest} isAr={isAr} />}
+          searchSlot={<RestaurantSearch value={searchQuery} onChange={setSearchQuery} items={visible} onPick={setSelectedRest} isAr={isAr} />}
           selects={[
             {
               icon: MapPin,

@@ -4,7 +4,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { formatDistance, LIBYA_CITIES, orderByDistance, useNearby, type Distance } from "@/lib/nearby";
-import { CoastStrip, CraftLoom, SoonShowcase } from "@/components/ExploreSignatures";
+import { CraftLoom, SoonShowcase } from "@/components/ExploreSignatures";
 import { FilterBar, LocationLine } from "@/components/FilterBar";
 import { BeachCard, BeachSpotlight } from "@/components/BeachCards";
 
@@ -119,12 +119,7 @@ export function ExploreGallery({
     setOnlyFree(false);
   };
 
-  // The signature pieces read the records: beaches by city, crafts by their texts
-  const beachesByCity = useMemo(() => {
-    const m = new Map<string, string[]>();
-    for (const i of items ?? []) if (i.group?.trim()) m.set(i.group.trim(), [...(m.get(i.group.trim()) ?? []), i.name]);
-    return m;
-  }, [items]);
+  // The crafts signature reads the records' texts
   const craftTexts = useMemo(() => (items ?? []).map((i) => [i.name, i.description ?? "", ...(i.chips ?? [])].join(" ")), [items]);
 
   const heroImages = useMemo(() => {
@@ -191,14 +186,12 @@ export function ExploreGallery({
         />
       </div>
 
-      {/* The page's signature: the coast for beaches, the loom of crafts for handicrafts */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
-        {active === "beaches" ? (
-          <CoastStrip counts={beachesByCity} active={group} onPick={setGroup} />
-        ) : (
+      {/* Crafts keep their signature (the loom of crafts); beaches go straight to the list */}
+      {active !== "beaches" && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
           <CraftLoom texts={craftTexts} active={family?.key ?? null} onPick={(key, words) => setFamily(key ? { key, words } : null)} />
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Results */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28">

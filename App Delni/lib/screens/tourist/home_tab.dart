@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import '../../api_service.dart';
 import '../../core/app_state.dart';
@@ -78,9 +79,17 @@ class _HomeTabState extends State<HomeTab> {
               SliverToBoxAdapter(child: Reveal(index: 1, child: _SearchCard(controller: _search, onChanged: (v) => setState(() => _query = v)))),
               if (_query.trim().isEmpty) ...[
                 SliverToBoxAdapter(child: Reveal(index: 2, child: _Categories(onTap: (section) => openExplore(context, section)))),
-                if (trips != null && _offerTrips(trips).isNotEmpty)
-                  SliverToBoxAdapter(child: Reveal(index: 3, child: _OffersCarousel(trips: _offerTrips(trips), onOpen: _openTrip))),
-                const SliverToBoxAdapter(child: EventsCarousel()),
+                // Trip offers and events in one section
+                SliverToBoxAdapter(
+                  child: Reveal(
+                    index: 3,
+                    child: _PromoHub(
+                      trips: trips == null ? const [] : _offerTrips(trips),
+                      events: (catalog.events ?? []).where((e) => e.showOnHome).toList(),
+                      onTrip: _openTrip,
+                    ),
+                  ),
+                ),
                 if (trips == null)
                   SliverToBoxAdapter(
                     child: catalog.loading || !catalog.failed
@@ -749,189 +758,359 @@ class _PrivateTripBanner extends StatelessWidget {
 }
 
 
-/// «عروض لفترة محدودة»: the trips with an offer as large swipeable cards that move on by themselves
-/// (paused while touched, still when motion is reduced). The card in the middle is full size, its neighbours a little smaller.
-class _OffersCarousel extends StatefulWidget {
+/// «عروض وفعاليات»: trip offers and approved events in one section. A small segmented switch on top
+/// (الكل / عروض الرحلات / فعاليات), then one card at a time that moves on by itself (paused while touched,
+/// still when motion is reduced), with a progress bar under it. The close button hides it for this session.
+class _PromoHub extends StatefulWidget {
   final List<Trip> trips;
-  final void Function(Trip) onOpen;
-  const _OffersCarousel({required this.trips, required this.onOpen});
+  final List<DelniEvent> events;
+  final void Function(Trip) onTrip;
+  const _PromoHub({required this.trips, required this.events, required this.onTrip});
+  static bool hidden = false;
 
   @override
-  State<_OffersCarousel> createState() => _OffersCarouselState();
+  State<_PromoHub> createState() => _PromoHubState();
 }
 
-class _OffersCarouselState extends State<_OffersCarousel> {
-  final _page = PageController(viewportFraction: 0.84);
-  Timer? _timer;
+class _Promo {
+  final Trip? trip;
+  final DelniEvent? event;
+  const _Promo.trip(Trip t) : trip = t, event = null;
+  const _Promo.event(DelniEvent e) : event = e, trip = null;
+}
+
+class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixin {
+  final _page = PageController(viewportFraction: 0.88);
+  late final AnimationController _clock = AnimationController(vsync: this, duration: const Duration(milliseconds: 5000));
+  String _tab = 'all';
   int _index = 0;
-  bool _holding = false;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 4500), (_) {
-      if (!mounted || _holding || widget.trips.length < 2 || !_page.hasClients || reduceMotion(context)) return;
-      final next = (_index + 1) % widget.trips.length;
-      _page.animateToPage(next, duration: const Duration(milliseconds: 650), curve: Curves.easeOutCubic);
+    _clock.addStatusListener((s) {
+      if (s != AnimationStatus.completed || !mounted || !_page.hasClients) return;
+      final n = _items.length;
+      if (n < 2) return;
+      _page.animateToPage((_index + 1) % n, duration: const Duration(milliseconds: 600), curve: Curves.easeOutCubic);
     });
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _clock.dispose();
     _page.dispose();
     super.dispose();
   }
 
-  int _daysLeft(String end) {
-    final e = DateTime.tryParse(end);
-    if (e == null) return -1;
-    final now = DateTime.now();
-    return DateTime(e.year, e.month, e.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+  List<_Promo> get _items {
+    final t = widget.trips.map(_Promo.trip).toList();
+    final e = widget.events.map(_Promo.event).toList();
+    if (_tab == 'trips') return t;
+    if (_tab == 'events') return e;
+    final out = <_Promo>[];
+    for (var k = 0; k < t.length || k < e.length; k++) {
+      if (k < t.length) out.add(t[k]);
+      if (k < e.length) out.add(e[k]);
+    }
+    return out;
+  }
+
+  void _run() {
+    if (reduceMotion(context) || _items.length < 2) {
+      _clock.stop();
+      return;
+    }
+    _clock.forward(from: 0);
+  }
+
+  void _setTab(String v) {
+    if (v == _tab) return;
+    setState(() {
+      _tab = v;
+      _index = 0;
+    });
+    if (_page.hasClients) _page.jumpToPage(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _run() : null);
+  }
+
+  static int _days(String iso) {
+    final d = DateTime.tryParse(iso);
+    if (d == null) return -999;
+    final n = DateTime.now().toUtc().add(const Duration(hours: 2));
+    return DateTime(d.year, d.month, d.day).difference(DateTime(n.year, n.month, n.day)).inDays;
   }
 
   @override
   Widget build(BuildContext context) {
-    final trips = widget.trips;
+    if (_PromoHub.hidden || (widget.trips.isEmpty && widget.events.isEmpty)) return const SizedBox.shrink();
+    final items = _items;
+    if (!_clock.isAnimating && items.length > 1) WidgetsBinding.instance.addPostFrameCallback((_) => mounted && !_clock.isAnimating ? _run() : null);
+    final tabs = [
+      ('all', context.tr('الكل', 'All'), widget.trips.length + widget.events.length),
+      if (widget.trips.isNotEmpty) ('trips', context.tr('عروض الرحلات', 'Trip offers'), widget.trips.length),
+      if (widget.events.isNotEmpty) ('events', context.tr('فعاليات', 'Events'), widget.events.length),
+    ];
     return Padding(
-      padding: const EdgeInsets.only(top: Gap.lg),
+      padding: const EdgeInsets.only(top: Gap.xl),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-            child: SectionHeader(
-              title: context.tr('عروض لفترة محدودة', 'Limited-time offers'),
-              subtitle: context.tr('خصومات على الرحلات اليومية ومتعددة الأيام', 'Discounts on day and multi-day trips'),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [AppColors.brandOrange, Color(0xFFE88A4A)]),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.local_activity_rounded, color: Colors.white, size: 20),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(context.tr('عروض وفعاليات', 'Offers & events'), style: AppText.h2.copyWith(fontSize: 18)),
+                      Text(context.tr('خصومات الرحلات وما يحدث في ليبيا', "Trip deals and what's on in Libya"),
+                          style: AppText.caption.copyWith(fontSize: 11.5)),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: context.tr('إخفاء', 'Hide'),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => setState(() => _PromoHub.hidden = true),
+                  icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.mutedText),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: Gap.md),
+          if (tabs.length > 2) ...[
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+              child: Container(
+                height: 38,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(color: const Color(0xFFF0EBE3), borderRadius: BorderRadius.circular(20)),
+                child: Row(
+                  children: [
+                    for (final t in tabs)
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _setTab(t.$1),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 240),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: _tab == t.$1 ? Colors.white : Colors.transparent,
+                              borderRadius: BorderRadius.circular(17),
+                              boxShadow: _tab == t.$1 ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 8, offset: const Offset(0, 2))] : null,
+                            ),
+                            child: Text(
+                              '${t.$2}  ${t.$3}',
+                              maxLines: 1,
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _tab == t.$1 ? AppColors.navy : AppColors.mutedText),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
           SizedBox(
-            height: 210,
+            height: 232,
             child: Listener(
-              onPointerDown: (_) => _holding = true,
-              onPointerUp: (_) => _holding = false,
-              onPointerCancel: (_) => _holding = false,
+              onPointerDown: (_) => _clock.stop(),
+              onPointerUp: (_) => _run(),
+              onPointerCancel: (_) => _run(),
               child: PageView.builder(
+                key: ValueKey(_tab),
                 controller: _page,
-                itemCount: trips.length,
-                onPageChanged: (i) => setState(() => _index = i),
+                itemCount: items.length,
+                onPageChanged: (i) {
+                  setState(() => _index = i);
+                  _run();
+                },
                 itemBuilder: (context, i) => AnimatedBuilder(
                   animation: _page,
                   builder: (context, child) {
-                    // neighbours shrink and dim a little; the card in the middle is full size
-                    var d = 0.0;
-                    if (_page.hasClients && _page.position.haveDimensions) {
-                      d = ((_page.page ?? 0) - i).abs().clamp(0.0, 1.0);
-                    } else {
-                      d = i == _index ? 0 : 1;
-                    }
-                    return Transform.scale(scale: 1 - 0.07 * d, child: Opacity(opacity: 1 - 0.25 * d, child: child));
+                    var d = i == _index ? 0.0 : 1.0;
+                    if (_page.hasClients && _page.position.haveDimensions) d = ((_page.page ?? 0) - i).abs().clamp(0.0, 1.0);
+                    return Transform.scale(scale: 1 - 0.06 * d, child: Opacity(opacity: 1 - 0.3 * d, child: child));
                   },
-                  child: _offerCard(context, trips[i]),
+                  child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5), child: _card(context, items[i])),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 10),
-          if (trips.length > 1)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                trips.length.clamp(0, 8),
-                (i) => AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                  width: i == _index % 8 ? 18 : 6,
-                  height: 6,
-                  decoration: BoxDecoration(color: i == _index % 8 ? AppColors.brandOrange : AppColors.border, borderRadius: BorderRadius.circular(6)),
-                ),
+          if (items.length > 1) ...[
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+              child: Row(
+                children: [
+                  Text('${_index + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: AppColors.navy)),
+                  Text(' / ${items.length}', style: AppText.caption.copyWith(fontSize: 11.5)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: AnimatedBuilder(
+                        animation: _clock,
+                        builder: (_, __) => LinearProgressIndicator(
+                          value: reduceMotion(context) ? (_index + 1) / items.length : (_index + _clock.value) / items.length,
+                          minHeight: 3,
+                          backgroundColor: AppColors.border,
+                          valueColor: const AlwaysStoppedAnimation(AppColors.brandOrange),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _offerCard(BuildContext context, Trip t) {
-    final o = t.activeOffer!;
-    final left = _daysLeft(o.endDate);
-    final started = o.startDate.isEmpty || o.startDate.compareTo(DateTime.now().toIso8601String().substring(0, 10)) <= 0;
-    final radius = BorderRadius.circular(AppRadius.xl);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      child: Pressable(
-        scale: 0.98,
-        child: Material(
-          borderRadius: radius,
-          clipBehavior: Clip.antiAlias,
-          elevation: 0,
-          child: InkWell(
-            onTap: () => widget.onOpen(t),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                DelniImage(t.imageUrl, fit: BoxFit.cover),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x33000000), Color(0x00000000), Color(0xD90B1424)], stops: [0, 0.35, 1]),
-                  ),
+  Widget _card(BuildContext context, _Promo p) {
+    final ar = context.isAr;
+    final t = p.trip, e = p.event;
+    final image = t != null ? t.imageUrl : (e!.photos.isNotEmpty ? e.photos.first : '');
+    final title = t?.title ?? e!.title;
+    final discount = t != null ? t.activeOffer!.discount : e!.discount;
+    final kindIcon = t != null ? Icons.airport_shuttle_rounded : eventTypeIcon(e!.type);
+    final kind = t != null
+        ? (t.isWeekly ? context.tr('عرض · متعددة الأيام', 'Offer · multi-day') : context.tr('عرض · رحلة يومية', 'Offer · day trip'))
+        : (e!.type.isEmpty ? context.tr('فعالية', 'Event') : e.type);
+    // status pill on the right of the panel
+    String status;
+    Color statusColor;
+    if (t != null) {
+      final o = t.activeOffer!;
+      final left = _days(o.endDate), start = _days(o.startDate);
+      statusColor = AppColors.brandOrange;
+      status = o.startDate.isNotEmpty && start > 0
+          ? context.tr('يبدأ قريباً', 'Starts soon')
+          : left <= 0
+              ? context.tr('ينتهي اليوم', 'Ends today')
+              : context.tr('باقي $left ${left <= 10 ? 'أيام' : 'يوماً'}', '$left days left');
+    } else {
+      final start = _days(e!.startDate), end = _days(e.endDate);
+      final on = start <= 0 && end >= 0;
+      statusColor = on ? AppColors.accent : AppColors.primary;
+      status = on
+          ? context.tr('يحدث الآن', 'On now')
+          : start == 1
+              ? context.tr('غداً', 'Tomorrow')
+              : context.tr('بعد $start ${start <= 10 ? 'أيام' : 'يوماً'}', 'In $start days');
+    }
+    final radius = BorderRadius.circular(26);
+    return Pressable(
+      scale: 0.98,
+      child: Material(
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        color: AppColors.navy,
+        child: InkWell(
+          onTap: () => t != null
+              ? widget.onTrip(t)
+              : Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventDetailsScreen(event: e!))),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              DelniImage(image, fit: BoxFit.cover),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x40000000), Color(0x00000000), Color(0x660B1424)], stops: [0, 0.4, 1]),
                 ),
-                PositionedDirectional(
-                  top: 12,
-                  start: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.94), borderRadius: BorderRadius.circular(20)),
-                    child: Text(t.isWeekly ? context.tr('متعددة الأيام', 'Multi-day') : context.tr('رحلة يومية', 'Day trip'),
-                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.primary)),
-                  ),
+              ),
+              PositionedDirectional(
+                top: 12,
+                start: 12,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.95), borderRadius: BorderRadius.circular(20)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(kindIcon, size: 13, color: t != null ? AppColors.brandOrange : AppColors.primary),
+                    const SizedBox(width: 4),
+                    Text(kind, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.navy)),
+                  ]),
                 ),
-                PositionedDirectional(top: 10, end: 10, child: DiscountTag(percent: o.discount, labelAr: 'عرض', labelEn: 'Offer')),
-                PositionedDirectional(
-                  start: 14,
-                  end: 14,
-                  bottom: 12,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800, height: 1.3)),
-                      const SizedBox(height: 6),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+              ),
+              if (discount > 0)
+                PositionedDirectional(top: 10, end: 10, child: DiscountTag(percent: discount, labelAr: t != null ? 'عرض' : 'خصم', labelEn: t != null ? 'Offer' : 'Off', compact: true)),
+              // frosted panel
+              PositionedDirectional(
+                start: 10,
+                end: 10,
+                bottom: 10,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0B1424).withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                      ),
+                      child: Row(
                         children: [
-                          Text(context.tr('${t.offerPrice.round()} د.ل', '${t.offerPrice.round()} LYD'),
-                              style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900, height: 1)),
-                          const SizedBox(width: 6),
-                          Text('${t.price.round()}',
-                              style: const TextStyle(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.w600, decoration: TextDecoration.lineThrough, decorationColor: Colors.white60)),
-                          const Spacer(),
-                          if (left >= 0)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(color: AppColors.brandOrange, borderRadius: BorderRadius.circular(20)),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.timer_outlined, size: 12, color: Colors.white),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    !started
-                                        ? context.tr('يبدأ قريباً', 'Starts soon')
-                                        : left == 0
-                                            ? context.tr('ينتهي اليوم', 'Ends today')
-                                            : context.tr('ينتهي بعد $left يوم', '$left days left'),
-                                    style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800),
-                                  ),
-                                ],
-                              ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800, height: 1.25)),
+                                const SizedBox(height: 4),
+                                if (t != null)
+                                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                    Text(context.tr('${t.offerPrice.round()} د.ل', '${t.offerPrice.round()} LYD'),
+                                        style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900, height: 1)),
+                                    const SizedBox(width: 6),
+                                    Text('${t.price.round()}',
+                                        style: const TextStyle(color: Colors.white60, fontSize: 11.5, decoration: TextDecoration.lineThrough, decorationColor: Colors.white60)),
+                                  ])
+                                else
+                                  Row(children: [
+                                    const Icon(Icons.event_rounded, size: 12, color: AppColors.desertSand),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text('${eventDates(e!, ar)} · ${e.city}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(color: Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                                    ),
+                                  ]),
+                              ],
                             ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                            decoration: BoxDecoration(color: statusColor, borderRadius: BorderRadius.circular(20)),
+                            child: Text(status, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                          ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
