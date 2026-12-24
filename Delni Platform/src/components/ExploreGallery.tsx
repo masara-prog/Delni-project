@@ -5,6 +5,8 @@ import { Footer } from "@/components/Footer";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { formatDistance, LIBYA_CITIES, orderByDistance, useNearby, type Distance } from "@/lib/nearby";
 import { CoastStrip, CraftLoom, SoonShowcase } from "@/components/ExploreSignatures";
+import { FilterBar, LocationLine } from "@/components/FilterBar";
+import { BeachCard, BeachSpotlight } from "@/components/BeachCards";
 
 /** One beach or handicraft as the public pages show it */
 export type ExploreItem = {
@@ -63,6 +65,7 @@ export function ExploreGallery({
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("all");
   const [chip, setChip] = useState<string | null>(null);
+  const [onlyFree, setOnlyFree] = useState(false);
   // Handicrafts: the craft family picked on the loom, and the words that find it
   const [family, setFamily] = useState<{ key: string; words: string[] } | null>(null);
   const [open, setOpen] = useState<ExploreItem | null>(null);
@@ -96,22 +99,24 @@ export function ExploreGallery({
     return (items ?? []).filter((i) => {
       if (group !== "all" && i.group?.trim() !== group) return false;
       if (chip && !(i.chips ?? []).includes(chip)) return false;
+      if (onlyFree && !i.entry?.free) return false;
       if (family && !family.words.some((w) => [i.name, i.description ?? "", ...(i.chips ?? [])].join(" ").includes(w))) return false;
       if (q && ![i.name, i.place, i.tag ?? "", i.description ?? "", ...(i.chips ?? [])].some((v) => v.toLowerCase().includes(q))) return false;
       return true;
     });
-  }, [items, query, group, chip, family]);
+  }, [items, query, group, chip, family, onlyFree]);
 
   const near = useMemo(() => orderByDistance(matching, (i) => i.id, (i) => ({ mapsUrl: i.mapsUrl, city: i.city ?? i.place }), origin, false), [matching, origin]);
   // nearest first once the position is known; until then the order they were added (the server sends the newest last)
   const list = useMemo(() => (origin ? near.items : matching), [near, origin, matching]);
 
-  const activeFilters = [!!query.trim(), group !== "all", !!chip, !!family].filter(Boolean).length;
+  const activeFilters = [!!query.trim(), group !== "all", !!chip, !!family, onlyFree].filter(Boolean).length;
   const clearFilters = () => {
     setQuery("");
     setGroup("all");
     setChip(null);
     setFamily(null);
+    setOnlyFree(false);
   };
 
   // The signature pieces read the records: beaches by city, crafts by their texts
@@ -155,87 +160,35 @@ export function ExploreGallery({
         </div>
       </div>
 
-      {/* Filters: search and city / landmark, then the feature chips and where "nearest" is measured from */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20 mb-8">
-        <div className="bg-white rounded-3xl p-3 sm:p-4 shadow-[0_18px_40px_-24px_rgba(11,20,36,0.45)] text-[#0F172A] space-y-3">
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <label className="flex-1 bg-[#F4F6F8] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#00736F]/30 transition h-14 px-3 rounded-2xl flex items-center gap-2.5 cursor-text">
-              <Search className="w-5 h-5 shrink-0" style={{ color: accent }} aria-hidden="true" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                aria-label={searchPlaceholder}
-                placeholder={searchPlaceholder}
-                className="flex-1 min-w-0 h-full text-sm font-bold outline-none bg-transparent"
-              />
-              {query && (
-                <button type="button" onClick={() => setQuery("")} aria-label="مسح البحث" className="w-8 h-8 shrink-0 grid place-items-center rounded-full text-slate-500 hover:bg-slate-200 cursor-pointer">
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
-              )}
-            </label>
-            <label className="sm:w-60 bg-[#F4F6F8] h-14 px-3 rounded-2xl flex items-center gap-2.5 cursor-pointer">
-              <MapPin className="w-5 h-5 shrink-0" style={{ color: accent }} aria-hidden="true" />
-              <select value={group} onChange={(e) => setGroup(e.target.value)} aria-label={groupLabel} className="flex-1 min-w-0 h-full text-sm font-bold outline-none bg-transparent cursor-pointer">
-                <option value="all">{active === "beaches" ? "كل المدن" : "كل المعالم"}</option>
-                {groups.map(([name, n]) => (
-                  <option key={name} value={name}>{name} ({n})</option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {(chipOptions.length > 0 || activeFilters > 0) && (
-            <div className="flex flex-wrap items-center gap-2">
-              {chipOptions.map((c) => {
-                const on = chip === c;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setChip(on ? null : c)}
-                    className={`h-9 px-3.5 rounded-full text-[13px] font-black inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${on ? "text-white border-transparent" : "bg-white border-slate-200 text-slate-700 hover:border-slate-400"}`}
-                    style={on ? { background: accent } : undefined}
-                  >
-                    <BadgeIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                    {c}
-                  </button>
-                );
-              })}
-              {activeFilters > 0 && (
-                <button type="button" onClick={clearFilters} className="ms-auto text-xs font-black text-slate-600 hover:text-[#B91C1C] underline underline-offset-2 cursor-pointer">
-                  مسح الفلاتر
-                </button>
-              )}
-            </div>
-          )}
-
-          <div role="status" className="text-xs font-bold flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-600">
-            {nearby.status === "idle" || nearby.status === "locating" ? (
-              <span className="inline-flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: accent }} aria-hidden="true" />نحدد موقعك لنعرض الأقرب إليك…</span>
-            ) : nearby.status === "ready" ? (
-              <>
-                <span className="inline-flex items-center gap-1.5" style={{ color: accent }}>
-                  <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
-                  {nearby.source?.kind === "city" ? `الأقرب إليك أولاً، من مدينة ${nearby.source.name}` : "الأقرب إليك أولاً، حسب موقعك الحالي"}
-                </span>
-                <button type="button" onClick={nearby.locate} className="underline underline-offset-2 cursor-pointer">تحديث</button>
-              </>
-            ) : (
-              <>
-                <span>لم نتمكن من معرفة موقعك. اختر مدينتك لنرتّب النتائج من الأقرب:</span>
-                <select value="" onChange={(e) => e.target.value && nearby.chooseCity(e.target.value)} className="h-8 px-2 rounded-lg border border-amber-200 bg-white text-xs font-bold cursor-pointer">
-                  <option value="">اختر مدينتك</option>
-                  {LIBYA_CITIES.map((c) => (
-                    <option key={c.ar} value={c.ar}>{c.ar}</option>
-                  ))}
-                </select>
-              </>
-            )}
-          </div>
-        </div>
+      {/* Filters: the same slim bar as every list page */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-7 relative z-20 mb-8">
+        <FilterBar
+          search={{ value: query, onChange: setQuery, placeholder: searchPlaceholder }}
+          selects={[
+            {
+              icon: MapPin,
+              label: groupLabel,
+              value: group,
+              onChange: setGroup,
+              options: [{ value: "all", label: active === "beaches" ? "كل المدن" : "كل المعالم" }, ...groups.map(([name, n]) => ({ value: name, label: `${name} (${n})` }))],
+            },
+          ]}
+          chips={
+            chipOptions.length > 0
+              ? {
+                  label: active === "beaches" ? "المميزات" : "الخامة",
+                  value: chip ?? "all",
+                  onChange: (id) => setChip(id === "all" || id === chip ? null : id),
+                  items: [{ id: "all", label: active === "beaches" ? "كل المميزات" : "الكل" }, ...chipOptions.map((c) => ({ id: c, label: c }))],
+                }
+              : undefined
+          }
+          toggles={active === "beaches" ? [{ icon: Ticket, label: "دخول مجاني", on: onlyFree, onToggle: () => setOnlyFree(!onlyFree) }] : []}
+          count={list.length}
+          countWord={active === "beaches" ? ["وجهة", "وجهات"] : ["حرفة", "حرف"]}
+          onClear={activeFilters > 0 ? clearFilters : null}
+          status={<LocationLine nearby={nearby} />}
+        />
       </div>
 
       {/* The page's signature: the coast for beaches, the loom of crafts for handicrafts */}
@@ -276,6 +229,18 @@ export function ExploreGallery({
             <button type="button" onClick={clearFilters} className="mt-4 h-10 px-5 rounded-full text-white text-sm font-black cursor-pointer" style={{ background: accent }}>
               مسح الفلاتر
             </button>
+          </div>
+        ) : active === "beaches" ? (
+          // Beaches: the nearest one as a wide spotlight (when the position is known), then postcards
+          <div className="space-y-7">
+            {origin && activeFilters === 0 && list.length >= 3 && (
+              <BeachSpotlight item={list[0]} distance={near.distances.get(list[0].id)} onOpen={() => setOpen(list[0])} />
+            )}
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {(origin && activeFilters === 0 && list.length >= 3 ? list.slice(1) : list).map((item, i) => (
+                <BeachCard key={item.id} item={item} index={i} distance={near.distances.get(item.id)} onOpen={() => setOpen(item)} />
+              ))}
+            </div>
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">

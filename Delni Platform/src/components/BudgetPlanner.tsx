@@ -1,21 +1,31 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  ArrowLeft, ArrowRight, BedDouble, Banknote, CalendarDays, Car, Check, Coffee, Compass, CreditCard, Crown, Gauge, Gem, Gift, Globe2, Hotel, Landmark, Leaf, Lightbulb,
-  Loader2, Minus, Plus, RotateCcw, Scale, ShieldCheck, Smartphone, Sparkles, TrendingDown, TrendingUp, Users, UtensilsCrossed, Wallet, Waves, type LucideIcon,
+  ArrowLeft, ArrowRight, BedDouble, Banknote, Bus, CalendarDays, Car, Check, Coffee, Compass, Cookie, CreditCard, Crown, Flame, Gauge, Gem, Gift, Globe2, Hotel, Landmark, Leaf, Lightbulb,
+  Loader2, MapPinned, Minus, Mountain, Palette, Plane, Plus, RotateCcw, Scale, Shirt, ShieldCheck, ShoppingBag, Smartphone, Sparkles, Tent, Ticket, TrendingDown, TrendingUp, Users, UtensilsCrossed, Wallet, type LucideIcon,
 } from "lucide-react";
 import { apiGetDailyTrips, apiGetWeeklyTrips } from "@/lib/api";
-import { DEFAULT_ANSWERS, PRICES, STYLE_PRESETS, dailyPlan, estimate, planAdvice, savingTips, upgradeIdeas, type BudgetAnswers, type MealLevel, type Payment, type Priority, type RoomType, type Spend, type TravelStyle } from "@/lib/budget";
+import {
+  DEFAULT_ANSWERS, PRICES, SHOP_LABELS, STYLE_PRESETS, dailyPlan, estimate, planAdvice, savingTips, upgradeIdeas,
+  type Arrival, type BudgetAnswers, type LocalTransport, type MealLevel, type Payment, type Priority, type RoomType, type ShopKey, type Spend, type TravelStyle,
+} from "@/lib/budget";
 
 type TripOption = { key: string; id: string; type: "daily" | "weekly"; title: string; photo: string; price: number; oldPrice: number; days: number; stations: number; city: string; hotelIncluded: boolean; lunchIncluded: boolean };
 
+/*
+ * «هل يكفي مصروفك؟»: eight short steps, one subject each, in the order a tourist plans a trip in Libya: the money and
+ * the people, the trip, how they like to travel, getting there and around, where they sleep, what they eat, what they
+ * want to see and do, and what they will buy. The wallet on the side follows every answer.
+ */
 const STEPS: { key: string; title: string; icon: LucideIcon }[] = [
-  { key: "money", title: "مصروفك", icon: Wallet },
-  { key: "trip", title: "رحلتك", icon: Compass },
-  { key: "style", title: "أسلوبك", icon: Gauge },
-  { key: "stay", title: "النوم", icon: BedDouble },
+  { key: "money", title: "المصروف", icon: Wallet },
+  { key: "trip", title: "الرحلة", icon: Compass },
+  { key: "style", title: "الأسلوب", icon: Gauge },
+  { key: "move", title: "التنقل", icon: Bus },
+  { key: "stay", title: "الإقامة", icon: BedDouble },
   { key: "food", title: "الأكل", icon: UtensilsCrossed },
-  { key: "likes", title: "اهتماماتك", icon: Sparkles },
+  { key: "see", title: "التجارب", icon: Landmark },
+  { key: "shop", title: "التسوق", icon: ShoppingBag },
 ];
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en");
@@ -35,8 +45,7 @@ function useCountUp(target: number, ms = 700) {
     let raf = 0;
     const tick = (t: number) => {
       const p = Math.min(1, (t - start) / ms);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setShown(a + (target - a) * eased);
+      setShown(a + (target - a) * (1 - Math.pow(1 - p, 3)));
       if (p < 1) raf = requestAnimationFrame(tick);
       else from.current = target;
     };
@@ -79,8 +88,6 @@ export function BudgetPlanner({ initialTrip }: { initialTrip?: { type: string; i
   const [trips, setTrips] = useState<TripOption[] | null>(null);
   const [done, setDone] = useState(false);
   const [dir, setDir] = useState<1 | -1>(1);
-  // Interests switched on (step «اهتماماتك»); each one opens its own small choice
-  const [likes, setLikes] = useState<Record<string, boolean>>({ museums: true, shopping: true, activities: false, transport: false, sim: false });
   const topRef = useRef<HTMLDivElement>(null);
   const set = (patch: Partial<BudgetAnswers>) => setA((x) => ({ ...x, ...patch }));
 
@@ -105,20 +112,11 @@ export function BudgetPlanner({ initialTrip }: { initialTrip?: { type: string; i
       tripId: t.key, tripTitle: t.title, seatPrice: t.price, days: t.days, stations: t.stations,
       hotel: t.hotelIncluded ? "included" : t.days > 1 ? "yes" : "no", nights: Math.max(0, t.days - 1),
       meals: { breakfast: t.days > 1, lunch: !t.lunchIncluded, dinner: t.days > 1 },
+      guideDays: Math.min(a.guideDays, t.days),
     });
   };
 
-  // The interests decide some answers: a switched-off interest costs nothing
-  const answers: BudgetAnswers = useMemo(() => ({
-    ...a,
-    tickets: likes.museums ? a.tickets === "none" ? "all" : a.tickets : "none",
-    gifts: likes.shopping ? (a.gifts === "none" ? "low" : a.gifts) : "none",
-    activities: likes.activities ? (a.activities === "none" ? "low" : a.activities) : "none",
-    transport: likes.transport ? (a.transport === "none" ? "taxi" : a.transport) : "none",
-    sim: !!likes.sim,
-  }), [a, likes]);
-
-  const est = useMemo(() => estimate(answers), [answers]);
+  const est = useMemo(() => estimate(a), [a]);
   const chosen = trips?.find((t) => t.key === a.tripId) || null;
 
   const go = (d: 1 | -1) => {
@@ -127,52 +125,79 @@ export function BudgetPlanner({ initialTrip }: { initialTrip?: { type: string; i
     else setStep((s) => Math.min(STEPS.length - 1, Math.max(0, s + d)));
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  const jump = (i: number) => {
+    setDir(i > step ? 1 : -1);
+    setStep(i);
+  };
   const restart = () => {
     setA(DEFAULT_ANSWERS);
     setStep(0);
     setDone(false);
   };
+  const left = a.budget - est.total;
 
   return (
-    <div ref={topRef} className="scroll-mt-24 grid lg:grid-cols-[1fr_360px] gap-5 items-start" dir="rtl">
-      <div className="bg-white rounded-[30px] shadow-[0_20px_60px_-25px_rgba(15,23,42,.35)] border border-slate-100 overflow-hidden">
+    <div ref={topRef} className="scroll-mt-24 grid lg:grid-cols-[1fr_340px] gap-5 items-start" dir="rtl">
+      <div className="bg-white rounded-[32px] shadow-[0_30px_70px_-35px_rgba(11,20,36,.45)] ring-1 ring-slate-200/70 overflow-hidden">
         {done ? (
-          <Result a={answers} est={est} chosen={chosen} onEdit={() => { setDone(false); setStep(0); }} onRestart={restart} />
+          <Result a={a} est={est} chosen={chosen} onEdit={() => { setDone(false); setStep(0); }} onRestart={restart} />
         ) : (
           <>
-            {/* Stepper */}
-            <div className="px-5 sm:px-7 pt-5 sm:pt-6">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-                {STEPS.map((s, i) => (
-                  <button key={s.key} type="button" onClick={() => { setDir(i > step ? 1 : -1); setStep(i); }} aria-current={i === step ? "step" : undefined}
-                    className={`shrink-0 sm:flex-1 justify-center h-10 px-3 rounded-full text-xs font-black inline-flex items-center gap-1.5 border transition cursor-pointer ${i === step ? "bg-[#0B4F57] text-white border-[#0B4F57] shadow-md" : i < step ? "bg-[#00736F]/10 text-[#00736F] border-transparent" : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"}`}>
-                    {i < step ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <s.icon className="w-3.5 h-3.5" aria-hidden="true" />}
-                    {s.title}
-                  </button>
-                ))}
+            {/* The journey line: eight stops, the current one named */}
+            <div className="px-5 sm:px-8 pt-6">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-[11px] font-black text-[#D96B27] tabular-nums">الخطوة {step + 1} من {STEPS.length}</div>
+                  <div className="text-sm font-black text-slate-900">{STEPS[step].title}</div>
+                </div>
+                <div className="hidden sm:block text-[11px] font-bold text-slate-400">يمكنك الرجوع لأي خطوة</div>
               </div>
-              <div className="mt-3 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                <div className="h-full rounded-full bg-gradient-to-l from-[#D96B27] to-[#00736F] transition-all duration-500" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
-              </div>
+              <ol className="mt-4 flex items-center" aria-label="خطوات الحساب">
+                {STEPS.map((s, i) => {
+                  const state = i === step ? "now" : i < step ? "done" : "next";
+                  return (
+                    <li key={s.key} className="flex items-center flex-1 min-w-0 last:flex-none">
+                      <button type="button" onClick={() => jump(i)} aria-current={state === "now" ? "step" : undefined} aria-label={s.title} title={s.title}
+                        className={`relative w-7 h-7 sm:w-9 sm:h-9 shrink-0 rounded-full grid place-items-center transition-all duration-300 cursor-pointer ${state === "now" ? "bg-[#0B4F57] text-white scale-110 shadow-[0_8px_20px_-8px_rgba(11,79,87,.9)]" : state === "done" ? "bg-[#00736F]/12 text-[#00736F] hover:bg-[#00736F]/20" : "bg-slate-100 text-slate-400 hover:text-slate-600"}`}>
+                        {state === "done" ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={3} aria-hidden="true" /> : <s.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />}
+                        {state === "now" && <span aria-hidden="true" className="absolute inset-0 rounded-full ring-4 ring-[#0B4F57]/15" />}
+                      </button>
+                      {i < STEPS.length - 1 && (
+                        <span className="flex-1 min-w-1 h-[3px] mx-0.5 sm:mx-1 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+                          <span className="block h-full bg-[#00736F] transition-[width] duration-500" style={{ width: i < step ? "100%" : "0%" }} />
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
 
-            <div key={step} className="px-5 sm:px-7 py-6 min-h-[420px]" style={{ animation: `${dir === 1 ? "bp-in-next" : "bp-in-prev"} .35s cubic-bezier(.2,.8,.2,1) both` }}>
+            <div key={step} className="px-5 sm:px-8 py-7 min-h-[440px]" style={{ animation: `${dir === 1 ? "bp-in-next" : "bp-in-prev"} .35s cubic-bezier(.2,.8,.2,1) both` }}>
               {step === 0 && <MoneyStep a={a} set={set} />}
               {step === 1 && <TripStep a={a} set={set} trips={trips} chooseTrip={chooseTrip} chosen={chosen} />}
-              {step === 2 && <StyleStep a={a} set={set} setLikes={setLikes} />}
-              {step === 3 && <StayStep a={a} set={set} chosen={chosen} />}
-              {step === 4 && <FoodStep a={a} set={set} />}
-              {step === 5 && <LikesStep a={a} set={set} likes={likes} setLikes={setLikes} />}
+              {step === 2 && <StyleStep a={a} set={set} />}
+              {step === 3 && <MoveStep a={a} set={set} />}
+              {step === 4 && <StayStep a={a} set={set} chosen={chosen} />}
+              {step === 5 && <FoodStep a={a} set={set} />}
+              {step === 6 && <SeeStep a={a} set={set} />}
+              {step === 7 && <ShopStep a={a} set={set} />}
             </div>
 
-            <div className="px-5 sm:px-7 pb-6 flex items-center gap-2">
+            {/* Bottom bar: back, the money left (on a phone, where the wallet is below), next */}
+            <div className="sticky bottom-0 z-10 px-5 sm:px-8 py-4 bg-white/90 backdrop-blur border-t border-slate-100 flex items-center gap-2">
               {step > 0 && (
-                <button type="button" onClick={() => go(-1)} className="h-12 px-5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-sm font-black inline-flex items-center gap-2 cursor-pointer transition">
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" /> السابق
+                <button type="button" onClick={() => go(-1)} className="h-12 px-4 sm:px-5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-sm font-black inline-flex items-center gap-2 cursor-pointer transition active:scale-[.98]">
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" /> <span className="hidden sm:inline">السابق</span>
                 </button>
               )}
+              {a.budget > 0 && (
+                <span className={`lg:hidden text-xs font-black tabular-nums px-3 py-2 rounded-xl ${left < 0 ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>
+                  {left < 0 ? "ينقص" : "يتبقى"} {fmt(Math.abs(left))} د.ل
+                </span>
+              )}
               <button type="button" onClick={() => go(1)} disabled={step === 0 && a.budget <= 0}
-                className="ms-auto h-12 px-7 rounded-2xl text-white text-sm font-black inline-flex items-center gap-2 cursor-pointer shadow-lg shadow-[#D96B27]/30 hover:shadow-xl active:scale-[.98] transition disabled:opacity-50"
+                className="ms-auto h-12 px-6 sm:px-7 rounded-2xl text-white text-sm font-black inline-flex items-center gap-2 cursor-pointer shadow-lg shadow-[#D96B27]/25 hover:shadow-xl active:scale-[.98] transition disabled:opacity-50"
                 style={{ background: "linear-gradient(120deg,#C2410C,#D96B27 50%,#F59E0B)" }}>
                 {step === STEPS.length - 1 ? "هل يكفي مصروفي؟" : "التالي"} <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -181,12 +206,12 @@ export function BudgetPlanner({ initialTrip }: { initialTrip?: { type: string; i
         )}
       </div>
 
-      <WalletCard a={answers} est={est} final={done} />
+      <WalletCard a={a} est={est} final={done} />
     </div>
   );
 }
 
-/* ------------------------------ the wallet: the page's signature, follows every answer ------------------------------ */
+/* ------------------------------ the wallet: follows every answer ------------------------------ */
 
 function WalletCard({ a, est, final }: { a: BudgetAnswers; est: ReturnType<typeof estimate>; final: boolean }) {
   const budget = useCountUp(a.budget);
@@ -196,58 +221,51 @@ function WalletCard({ a, est, final }: { a: BudgetAnswers; est: ReturnType<typeo
   const pct = a.budget > 0 ? Math.min(100, (est.total / a.budget) * 100) : 0;
   const over = left < 0;
   return (
-    <aside className="lg:sticky lg:top-24 space-y-3">
-      <div className="relative overflow-hidden rounded-[28px] p-5 text-white shadow-[0_30px_60px_-25px_rgba(11,20,36,.8)]" style={{ background: over ? "linear-gradient(135deg,#3B0A0A,#7F1D1D 55%,#C2410C)" : "linear-gradient(135deg,#0B1424,#0B4F57 55%,#00736F)", transition: "background .6s" }}>
+    <aside className="lg:sticky lg:top-24 rounded-[28px] overflow-hidden bg-white ring-1 ring-slate-200/70 shadow-[0_30px_60px_-30px_rgba(11,20,36,.5)]">
+      <div className="relative overflow-hidden p-5 text-white" style={{ background: over ? "linear-gradient(135deg,#3B0A0A,#7F1D1D 55%,#C2410C)" : "linear-gradient(135deg,#0B1424,#0B4F57 60%,#00736F)", transition: "background .6s" }}>
         <span aria-hidden="true" className="absolute -top-16 -left-16 w-48 h-48 rounded-full bg-white/10 blur-2xl" />
-        <span aria-hidden="true" className="absolute -bottom-20 right-0 w-56 h-56 rounded-full bg-amber-300/10 blur-3xl" />
-        <div className="relative flex items-center justify-between">
-          <span className="text-xs font-black text-white/70 inline-flex items-center gap-1.5"><Wallet className="w-4 h-4 text-amber-300" /> محفظة رحلتك</span>
-          <span aria-hidden="true" className="w-10 h-7 rounded-md bg-gradient-to-br from-amber-200 to-amber-500 opacity-90" />
-        </div>
-        <div className="relative mt-4 flex items-center gap-4">
+        <div className="relative flex items-center gap-4">
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-bold text-white/60">المبلغ الذي معك · {a.adults + a.children} {a.adults + a.children === 1 ? "شخص" : "أشخاص"}</div>
-            <div className="text-[34px] font-black tabular-nums tracking-tight leading-tight">{fmt(budget)} <span className="text-base text-white/60">د.ل</span></div>
+            <div className="text-[11px] font-black text-white/65 inline-flex items-center gap-1.5"><Wallet className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />محفظة رحلتك · {a.adults + a.children} {a.adults + a.children === 1 ? "شخص" : "أشخاص"}</div>
+            <div className="mt-1 text-[32px] font-black tabular-nums tracking-tight leading-tight">{fmt(budget)} <span className="text-sm text-white/60">د.ل</span></div>
           </div>
-          {/* How much of the money the trip uses */}
-          <svg viewBox="0 0 64 64" className="w-[72px] h-[72px] shrink-0 -rotate-90" aria-hidden="true">
+          <svg viewBox="0 0 64 64" className="w-[66px] h-[66px] shrink-0 -rotate-90" aria-hidden="true">
             <circle cx="32" cy="32" r="27" fill="none" stroke="rgba(255,255,255,.15)" strokeWidth="7" />
             <circle cx="32" cy="32" r="27" fill="none" stroke={over ? "#FCA5A5" : pct > 85 ? "#FCD34D" : "#6EE7B7"} strokeWidth="7" strokeLinecap="round"
               strokeDasharray={`${(Math.min(100, pct) / 100) * 169.6} 169.6`} style={{ transition: "stroke-dasharray .7s cubic-bezier(.2,.8,.2,1), stroke .4s" }} />
             <text x="32" y="36" textAnchor="middle" fill="#fff" fontSize="13" fontWeight="900" transform="rotate(90 32 32)">{Math.round(pct)}%</text>
           </svg>
         </div>
-
-        <div className="relative mt-5">
-          <div className="flex justify-between text-[11px] font-bold text-white/70"><span>المصاريف المتوقعة</span><span className="tabular-nums">{fmt(spent)} د.ل</span></div>
-          <div className="mt-1.5 h-3 rounded-full bg-white/15 overflow-hidden flex">
-            {est.lines.map((l) => (
-              <span key={l.key} title={l.label} className="h-full transition-all duration-700" style={{ width: `${a.budget > 0 ? Math.min(100, (l.value / Math.max(a.budget, est.total)) * 100) : 0}%`, background: l.color === "#0B4F57" ? "#5EEAD4" : l.color }} />
-            ))}
+        <div className="relative mt-4 grid grid-cols-2 gap-2">
+          <div className="rounded-2xl bg-white/10 p-3">
+            <div className="text-[10.5px] font-bold text-white/60">المصاريف المتوقعة</div>
+            <div className="text-lg font-black tabular-nums">{fmt(spent)} <span className="text-[11px] text-white/60">د.ل</span></div>
           </div>
-          <div className="mt-1 text-[10px] font-bold text-white/50 tabular-nums">{Math.round(pct)}% من مصروفك</div>
-        </div>
-
-        <div className={`relative mt-4 rounded-2xl p-3.5 ${over ? "bg-white/10" : "bg-white/10"}`}>
-          <div className="text-[11px] font-bold text-white/70">{over ? "ينقصك" : "يتبقى معك"}</div>
-          <div className={`text-2xl font-black tabular-nums ${over ? "text-amber-200" : "text-emerald-200"}`}>{over ? "−" : "+"}{fmt(leftShown)} <span className="text-sm">د.ل</span></div>
-          {!final && <div className="text-[10px] font-bold text-white/50 mt-0.5">يتغيّر مع كل إجابة</div>}
+          <div className="rounded-2xl bg-white/10 p-3">
+            <div className="text-[10.5px] font-bold text-white/60">{over ? "ينقصك" : "يتبقى معك"}</div>
+            <div className={`text-lg font-black tabular-nums ${over ? "text-amber-200" : "text-emerald-200"}`}>{over ? "−" : "+"}{fmt(leftShown)} <span className="text-[11px]">د.ل</span></div>
+          </div>
         </div>
       </div>
-
-      {est.lines.length > 0 && (
-        <div className="rounded-3xl bg-white border border-slate-100 p-4 shadow-sm">
-          <ul className="space-y-2">
-            {est.lines.map((l) => (
-              <li key={l.key} className="flex items-center gap-2 text-xs font-bold">
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: l.color }} />
+      {est.lines.length > 0 ? (
+        <ul className="p-4 space-y-2.5">
+          {est.lines.map((l) => (
+            <li key={l.key} className="text-xs font-bold">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ background: l.color }} />
                 <span className="text-slate-600 flex-1">{l.label}</span>
                 <span className="tabular-nums text-slate-900 font-black">{fmt(l.value)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+              </div>
+              <span className="mt-1 ms-4 block h-1 rounded-full bg-slate-100 overflow-hidden">
+                <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${(l.value / Math.max(1, est.total)) * 100}%`, background: l.color }} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="p-4 text-xs font-bold text-slate-400">ستظهر هنا المصاريف مع كل إجابة.</p>
       )}
+      {!final && <p className="px-4 pb-4 -mt-1 text-[10.5px] font-bold text-slate-400">الأرقام تتغيّر مع كل إجابة.</p>}
     </aside>
   );
 }
@@ -256,13 +274,25 @@ function WalletCard({ a, est, final }: { a: BudgetAnswers; est: ReturnType<typeo
 
 type StepProps = { a: BudgetAnswers; set: (p: Partial<BudgetAnswers>) => void };
 
-function Ask({ n, title, sub, children }: { n: number; title: string; sub?: string; children: ReactNode }) {
+function Ask({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
     <div>
-      <div className="text-xs font-black text-[#D96B27]">السؤال {n} من {STEPS.length}</div>
-      <h2 className="mt-1 text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">{title}</h2>
-      {sub && <p className="mt-1.5 text-sm text-slate-500">{sub}</p>}
-      <div className="mt-5 space-y-5">{children}</div>
+      <h2 className="text-2xl sm:text-[28px] font-black text-[#0F172A] tracking-[-0.02em] leading-tight">{title}</h2>
+      {sub && <p className="mt-1.5 text-sm text-slate-500 leading-relaxed">{sub}</p>}
+      <div className="mt-6 space-y-6">{children}</div>
+    </div>
+  );
+}
+
+/** A labelled group inside a step */
+function Q({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2 mb-2.5">
+        <span className="text-sm font-black text-slate-800">{label}</span>
+        {hint && <span className="text-[11px] font-bold text-slate-400">{hint}</span>}
+      </div>
+      {children}
     </div>
   );
 }
@@ -272,63 +302,56 @@ const QUICK_AMOUNTS = [500, 1000, 2000, 3500, 5000, 8000];
 function MoneyStep({ a, set }: StepProps) {
   const people = a.adults + a.children;
   return (
-    <Ask n={1} title="كم ستأخذ معك لهذه الرحلة؟" sub="اكتب المبلغ كله الذي ستحمله، وقل لنا لكم شخص هو. سنقارنه بما ستصرفونه فعلاً.">
-      <div className="rounded-[26px] p-5 sm:p-6 bg-gradient-to-br from-[#F0FDFA] to-white border border-teal-100">
-        <label className="block">
-          <span className="sr-only">المبلغ بالدينار الليبي</span>
-          <div className="flex items-baseline gap-2">
-            <input
-              type="text"
-              inputMode="numeric"
-              value={a.budget ? a.budget.toLocaleString("en") : ""}
-              onChange={(e) => set({ budget: Math.min(200000, Number(e.target.value.replace(/[^\d]/g, "")) || 0) })}
-              placeholder="0"
-              aria-label="المبلغ بالدينار الليبي"
-              className="w-full bg-transparent text-5xl sm:text-6xl font-black tabular-nums text-[#0B4F57] outline-none tracking-tight placeholder:text-slate-300"
-            />
-            <span className="text-xl font-black text-slate-400 shrink-0">د.ل</span>
-          </div>
-        </label>
+    <Ask title="كم ستأخذ معك لهذه الرحلة؟" sub="اكتب المبلغ كله الذي ستحمله، ولكم شخص هو. نقارنه بما ستصرفونه فعلاً.">
+      <div className="rounded-[26px] p-5 sm:p-6 bg-gradient-to-br from-[#F0FDFA] to-white ring-1 ring-teal-100">
+        <div className="flex items-baseline gap-2">
+          <input
+            type="text"
+            inputMode="numeric"
+            value={a.budget ? a.budget.toLocaleString("en") : ""}
+            onChange={(e) => set({ budget: Math.min(200000, Number(e.target.value.replace(/[^\d]/g, "")) || 0) })}
+            placeholder="0"
+            aria-label="المبلغ بالدينار الليبي"
+            className="w-full bg-transparent text-5xl sm:text-6xl font-black tabular-nums text-[#0B4F57] outline-none tracking-tight placeholder:text-slate-300"
+          />
+          <span className="text-xl font-black text-slate-400 shrink-0">د.ل</span>
+        </div>
         <input type="range" min={100} max={15000} step={50} value={Math.min(15000, Math.max(100, a.budget || 100))} onChange={(e) => set({ budget: Number(e.target.value) })} aria-label="حرّك لتغيير المبلغ" className="mt-4 w-full accent-[#00736F] cursor-pointer" />
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-1.5">
           {QUICK_AMOUNTS.map((v) => (
-            <button key={v} type="button" onClick={() => set({ budget: v })} aria-pressed={a.budget === v}
-              className={`h-9 px-3.5 rounded-full text-xs font-black tabular-nums border cursor-pointer transition ${a.budget === v ? "bg-[#0B4F57] text-white border-[#0B4F57]" : "bg-white border-slate-200 text-slate-600 hover:border-[#00736F]"}`}>
-              {v.toLocaleString("en")} د.ل
-            </button>
+            <Chip key={v} on={a.budget === v} onClick={() => set({ budget: v })}>{v.toLocaleString("en")} د.ل</Chip>
           ))}
         </div>
+        {a.budget > 0 && <p className="mt-3 text-[12.5px] font-bold text-slate-500">أي نحو <b className="text-[#0B4F57] tabular-nums">{fmt(a.budget / Math.max(1, people))} د.ل</b> لكل شخص.</p>}
       </div>
-
-      <div className="grid sm:grid-cols-2 gap-3">
-        <CounterRow icon={Users} label="بالغون" value={a.adults} min={1} max={30} onChange={(n) => set({ adults: n })} />
-        <CounterRow icon={Users} label="أطفال" hint="تحت 12 سنة" value={a.children} min={0} max={20} onChange={(n) => set({ children: n })} />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Pick on={!a.foreign} onClick={() => set({ foreign: false })} icon={Landmark} title="ليبيون" sub="تذاكر بسعر المواطن" />
-        <Pick on={a.foreign} onClick={() => set({ foreign: true })} icon={Globe2} title="أجانب" sub="تذاكر بسعر الزائر" />
-      </div>
-      {a.budget > 0 && (
-        <p className="text-sm font-bold text-slate-600 bg-slate-50 rounded-2xl px-4 py-3">
-          أي نحو <b className="text-[#0B4F57] tabular-nums">{fmt(a.budget / Math.max(1, people))} د.ل</b> لكل شخص.
-        </p>
-      )}
+      <Q label="من يسافر؟">
+        <div className="grid sm:grid-cols-2 gap-3">
+          <CounterRow icon={Users} label="بالغون" value={a.adults} min={1} max={30} onChange={(n) => set({ adults: n })} />
+          <CounterRow icon={Users} label="أطفال" hint="تحت 12 سنة" value={a.children} min={0} max={20} onChange={(n) => set({ children: n })} />
+        </div>
+      </Q>
+      <Q label="الجنسية" hint="سعر التذاكر يختلف">
+        <div className="grid grid-cols-2 gap-3">
+          <Pick on={!a.foreign} onClick={() => set({ foreign: false })} icon={Landmark} title="ليبيون" sub={`تذكرة المتحف نحو ${PRICES.ticket.local} د.ل`} />
+          <Pick on={a.foreign} onClick={() => set({ foreign: true })} icon={Globe2} title="أجانب" sub={`تذكرة المتحف نحو ${PRICES.ticket.foreign} د.ل`} />
+        </div>
+      </Q>
     </Ask>
   );
 }
 
 function TripStep({ a, set, trips, chooseTrip, chosen }: StepProps & { trips: TripOption[] | null; chooseTrip: (t: TripOption | null) => void; chosen: TripOption | null }) {
   return (
-    <Ask n={2} title="أي رحلة ستخرج فيها؟" sub="اختر رحلة من دلّني فنأخذ سعرها ومدتها ومحطاتها، أو خطّط رحلتك بنفسك.">
+    <Ask title="أي رحلة ستخرج فيها؟" sub="اختر رحلة من دلّني فنأخذ سعرها ومدتها ومحطاتها، أو خطّط رحلتك بنفسك.">
       <div className="grid sm:grid-cols-2 gap-3">
         <button type="button" onClick={() => chooseTrip(null)} aria-pressed={!a.tripId}
           className={`relative min-h-[92px] rounded-2xl border-2 p-4 text-start cursor-pointer transition flex items-center gap-3 ${!a.tripId ? "border-[#00736F] bg-[#00736F]/5" : "border-dashed border-slate-300 hover:border-slate-400"}`}>
-          <span className="w-12 h-12 rounded-2xl bg-teal-50 text-[#00736F] grid place-items-center shrink-0"><Sparkles className="w-6 h-6" /></span>
-          <span><span className="block font-black">رحلتي الخاصة</span><span className="block text-xs text-slate-500">أحدد الأيام والمحطات بنفسي</span></span>
+          <span className="w-12 h-12 rounded-2xl bg-teal-50 text-[#00736F] grid place-items-center shrink-0"><Sparkles className="w-6 h-6" aria-hidden="true" /></span>
+          <span><span className="block font-black">رحلتي الخاصة</span><span className="block text-xs text-slate-500">أحدد الأيام والأماكن بنفسي</span></span>
           {!a.tripId && <Tick />}
         </button>
         {trips === null ? (
-          <div className="min-h-[92px] rounded-2xl border border-slate-200 grid place-items-center text-slate-400"><Loader2 className="w-5 h-5 animate-spin" /></div>
+          <div className="min-h-[92px] rounded-2xl border border-slate-200 grid place-items-center text-slate-400"><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /></div>
         ) : (
           trips.slice(0, 7).map((t) => {
             const on = a.tripId === t.key;
@@ -347,18 +370,16 @@ function TripStep({ a, set, trips, chooseTrip, chosen }: StepProps & { trips: Tr
           })
         )}
       </div>
-
       {chosen ? (
-        <div>
-          <div className="text-sm font-black mb-2">هل سعر الرحلة من هذا المبلغ؟</div>
+        <Q label="هل سعر الرحلة من هذا المبلغ؟">
           <div className="grid sm:grid-cols-2 gap-3">
             <Pick on={!a.tripPaid} onClick={() => set({ tripPaid: false })} icon={Wallet} title="نعم، سأدفع المقاعد منه" sub={`${fmt(chosen.price * (a.adults + a.children))} د.ل لـ ${a.adults + a.children} مقاعد`} />
             <Pick on={a.tripPaid} onClick={() => set({ tripPaid: true })} icon={ShieldCheck} title="لا، دفعت الرحلة" sub="المبلغ للمصاريف فقط" />
           </div>
-        </div>
+        </Q>
       ) : (
         <div className="grid sm:grid-cols-2 gap-3">
-          <CounterRow icon={Compass} label="كم يوماً؟" value={a.days} min={1} max={30} onChange={(n) => set({ days: n, nights: a.hotel === "yes" ? Math.max(1, n - 1) : a.nights })} />
+          <CounterRow icon={CalendarDays} label="كم يوماً؟" value={a.days} min={1} max={30} onChange={(n) => set({ days: n, nights: a.hotel === "yes" ? Math.max(1, n - 1) : a.nights, guideDays: Math.min(a.guideDays, n) })} />
           <CounterRow icon={Landmark} label="كم مكاناً ستزور؟" value={a.stations} min={0} max={30} onChange={(n) => set({ stations: n })} />
         </div>
       )}
@@ -384,91 +405,92 @@ const PAYMENTS: { id: Payment; title: string; sub: string; icon: LucideIcon }[] 
   { id: "card", title: "بطاقة", sub: "أغلب المصاريف", icon: CreditCard },
 ];
 
-/** Analytic questions: how they travel, what matters most, how much to keep aside, and how they pay. */
-function StyleStep({ a, set, setLikes }: StepProps & { setLikes: (fn: (l: Record<string, boolean>) => Record<string, boolean>) => void }) {
+function StyleStep({ a, set }: StepProps) {
   return (
-    <Ask n={3} title="كيف تحب أن تسافر؟" sub="أربعة أسئلة قصيرة نرتّب بها مصروفك حسب ما يهمك أنت.">
-      <div>
-        <div className="text-sm font-black mb-2">أسلوب السفر</div>
-        <div className="grid grid-cols-3 gap-2.5">
-          {STYLES.map((st) => {
-            const on = a.style === st.id;
-            return (
-              <button key={st.id} type="button" aria-pressed={on}
-                onClick={() => {
-                  set({ style: st.id, ...STYLE_PRESETS[st.id] });
-                  if (st.id !== "saver") setLikes((l) => ({ ...l, activities: true }));
-                }}
-                className={`relative rounded-2xl p-3.5 text-start cursor-pointer transition active:scale-[.97] border-2 ${on ? "shadow-lg -translate-y-0.5" : "border-slate-200 bg-white hover:border-slate-300"}`}
-                style={on ? { borderColor: st.tone, background: `${st.tone}0F` } : undefined}>
-                <span className="w-10 h-10 rounded-xl grid place-items-center mb-2 transition" style={on ? { background: st.tone, color: "#fff" } : { background: `${st.tone}14`, color: st.tone }}><st.icon className="w-5 h-5" /></span>
-                <span className="block font-black text-sm">{st.title}</span>
-                <span className="block text-[11px] text-slate-500 mt-0.5">{st.sub}</span>
-                {on && <Tick />}
-              </button>
-            );
-          })}
-        </div>
-        <p className="mt-2 text-[11px] font-bold text-slate-400">يضبط لك الغرفة والأكل والمقاهي والهدايا، ويمكنك تعديلها في الخطوات التالية.</p>
+    <Ask title="كيف تحب أن تسافر؟" sub="اختيار الأسلوب يضبط لك باقي الخطوات، ويمكنك تعديل أي شيء بعده.">
+      <div className="grid grid-cols-3 gap-2.5">
+        {STYLES.map((st) => {
+          const on = a.style === st.id;
+          return (
+            <button key={st.id} type="button" aria-pressed={on} onClick={() => set({ style: st.id, ...STYLE_PRESETS[st.id] })}
+              className={`relative rounded-2xl p-3.5 text-start cursor-pointer transition active:scale-[.97] border-2 ${on ? "shadow-lg -translate-y-0.5" : "border-slate-200 bg-white hover:border-slate-300"}`}
+              style={on ? { borderColor: st.tone, background: `${st.tone}0F` } : undefined}>
+              <span className="w-10 h-10 rounded-xl grid place-items-center mb-2 transition" style={on ? { background: st.tone, color: "#fff" } : { background: `${st.tone}14`, color: st.tone }}><st.icon className="w-5 h-5" aria-hidden="true" /></span>
+              <span className="block font-black text-sm">{st.title}</span>
+              <span className="block text-[11px] text-slate-500 mt-0.5">{st.sub}</span>
+              {on && <Tick />}
+            </button>
+          );
+        })}
       </div>
-
-      <div>
-        <div className="text-sm font-black mb-2">لو ضاق المبلغ، على ماذا تحب أن تصرف أولاً؟</div>
+      <Q label="لو ضاق المبلغ، على ماذا تصرف أولاً؟">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {PRIORITIES.map((pr) => {
-            const on = a.priority === pr.id;
-            return (
-              <button key={pr.id} type="button" aria-pressed={on} onClick={() => set({ priority: pr.id })}
-                className={`h-12 rounded-2xl text-[12.5px] font-black inline-flex items-center justify-center gap-2 border-2 cursor-pointer transition active:scale-[.97] ${on ? "bg-[#0B4F57] text-white border-[#0B4F57] shadow-md" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
-                <pr.icon className="w-4 h-4" aria-hidden="true" /> {pr.title}
-              </button>
-            );
-          })}
+          {PRIORITIES.map((pr) => (
+            <Chip key={pr.id} big on={a.priority === pr.id} onClick={() => set({ priority: pr.id })}><pr.icon className="w-4 h-4" aria-hidden="true" />{pr.title}</Chip>
+          ))}
         </div>
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-sm font-black">احتياط للطوارئ</span>
-          <span className="text-[11px] font-bold text-slate-500">نوصي بـ 10%</span>
-        </div>
-        <div className="grid grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-slate-100">
-          {RESERVES.map((r) => {
-            const on = a.reserveShare === r;
-            return (
-              <button key={r} type="button" aria-pressed={on} onClick={() => set({ reserveShare: r })}
-                className={`h-10 rounded-xl text-xs font-black tabular-nums cursor-pointer transition ${on ? "bg-white text-[#0B4F57] shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
-                {r === 0 ? "بدون" : `${Math.round(r * 100)}%`}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div>
-        <div className="text-sm font-black mb-2">كيف ستدفع غالباً؟</div>
+      </Q>
+      <Q label="احتياط للطوارئ" hint="نوصي بـ 10%">
+        <Segmented options={RESERVES.map((r) => ({ id: String(r), label: r === 0 ? "بدون" : `${Math.round(r * 100)}%` }))} value={String(a.reserveShare)} onChange={(v) => set({ reserveShare: Number(v) })} />
+      </Q>
+      <Q label="كيف ستدفع غالباً؟">
         <div className="grid grid-cols-3 gap-2.5">
           {PAYMENTS.map((pm) => <Pick key={pm.id} on={a.payment === pm.id} onClick={() => set({ payment: pm.id })} icon={pm.icon} title={pm.title} sub={pm.sub} />)}
         </div>
-      </div>
+      </Q>
     </Ask>
   );
 }
 
-const ROOMS: { id: RoomType; title: string; icon: LucideIcon }[] = [
-  { id: "economy", title: "اقتصادية", icon: BedDouble },
-  { id: "standard", title: "عادية", icon: Hotel },
-  { id: "vip", title: "فاخرة VIP", icon: Crown },
+const ARRIVALS: { id: Arrival; title: string; sub: string; icon: LucideIcon }[] = [
+  { id: "here", title: "أنا فيها", sub: "أسكن في مدينة الانطلاق", icon: MapPinned },
+  { id: "road", title: "براً", sub: `حافلة أو سيارة · نحو ${PRICES.arrival.road} د.ل للشخص`, icon: Bus },
+  { id: "air", title: "جواً", sub: `طيران داخلي · نحو ${PRICES.arrival.air} د.ل للشخص`, icon: Plane },
+];
+const MOVES: { id: LocalTransport; title: string; sub: string; icon: LucideIcon }[] = [
+  { id: "none", title: "لا أحتاج", sub: "حافلة الرحلة تكفيني", icon: ShieldCheck },
+  { id: "taxi", title: "سيارة أجرة", sub: `نحو ${PRICES.transport.taxi} د.ل في اليوم`, icon: Car },
+  { id: "car", title: "إيجار سيارة", sub: `نحو ${PRICES.transport.car} د.ل في اليوم مع الوقود`, icon: Car },
+];
+
+function MoveStep({ a, set }: StepProps) {
+  return (
+    <Ask title="كيف تصل وتتنقل؟" sub="الوصول إلى مدينة الانطلاق والعودة منها، والتنقل داخل المدن خارج حافلة الرحلة.">
+      <Q label="كيف تصل إلى مدينة الانطلاق؟" hint="ذهاباً وعودة">
+        <div className="grid sm:grid-cols-3 gap-2.5">
+          {ARRIVALS.map((x) => <Pick key={x.id} on={a.arrival === x.id} onClick={() => set({ arrival: x.id })} icon={x.icon} title={x.title} sub={x.sub} />)}
+        </div>
+      </Q>
+      <Q label="كيف ستتنقل داخل المدن؟">
+        <div className="grid sm:grid-cols-3 gap-2.5">
+          {MOVES.map((x) => <Pick key={x.id} on={a.transport === x.id} onClick={() => set({ transport: x.id })} icon={x.icon} title={x.title} sub={x.sub} />)}
+        </div>
+      </Q>
+      <Q label="شريحة اتصال وإنترنت">
+        <div className="flex flex-wrap gap-2">
+          <Chip on={a.sim} onClick={() => set({ sim: true })}><Smartphone className="w-3.5 h-3.5" aria-hidden="true" />أحتاج شريحة · نحو {PRICES.sim} د.ل للشخص</Chip>
+          <Chip on={!a.sim} onClick={() => set({ sim: false })}>لدي شريحة</Chip>
+        </div>
+      </Q>
+    </Ask>
+  );
+}
+
+const ROOMS: { id: RoomType; title: string; icon: LucideIcon; gold?: boolean }[] = [
+  { id: "economy", title: "فندق اقتصادي", icon: BedDouble },
+  { id: "standard", title: "فندق عادي", icon: Hotel },
+  { id: "vip", title: "فندق فاخر", icon: Crown, gold: true },
+  { id: "camp", title: "مخيم صحراوي", icon: Tent },
 ];
 
 function StayStep({ a, set, chosen }: StepProps & { chosen: TripOption | null }) {
   return (
-    <Ask n={4} title="أين ستنام؟" sub="غرفة لكل شخصين بالغين، والأطفال مع أهلهم.">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <Ask title="أين ستنام؟" sub="غرفة لكل شخصين بالغين، والأطفال مع أهلهم. المخيم الصحراوي مناسب لرحلات الجنوب.">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         <Pick on={a.hotel === "no"} onClick={() => set({ hotel: "no", nights: 0 })} icon={Car} title="لا أحتاج" sub="أعود في يومي" />
-        {chosen?.hotelIncluded && <Pick on={a.hotel === "included"} onClick={() => set({ hotel: "included" })} icon={ShieldCheck} title="مع الرحلة" sub="الفندق مشمول" />}
+        {chosen?.hotelIncluded && <Pick on={a.hotel === "included"} onClick={() => set({ hotel: "included" })} icon={ShieldCheck} title="مع الرحلة" sub="الإقامة مشمولة" />}
         {ROOMS.map((r) => (
-          <Pick key={r.id} on={a.hotel === "yes" && a.room === r.id} onClick={() => set({ hotel: "yes", room: r.id, nights: Math.max(1, a.nights || a.days - 1 || 1) })} icon={r.icon} title={r.title} sub={`${PRICES.room[r.id]} د.ل لليلة`} gold={r.id === "vip"} />
+          <Pick key={r.id} on={a.hotel === "yes" && a.room === r.id} onClick={() => set({ hotel: "yes", room: r.id, nights: Math.max(1, a.nights || a.days - 1 || 1) })} icon={r.icon} title={r.title} sub={`نحو ${PRICES.room[r.id]} د.ل لليلة`} gold={r.gold} />
         ))}
       </div>
       {a.hotel === "yes" && <CounterRow icon={BedDouble} label="كم ليلة؟" value={a.nights} min={1} max={30} onChange={(n) => set({ nights: n })} />}
@@ -483,7 +505,7 @@ const FOOD: { id: MealLevel; title: string; sub: string }[] = [
 ];
 const CAFE: { id: Spend; title: string }[] = [
   { id: "none", title: "لا" },
-  { id: "low", title: "قهوة في اليوم" },
+  { id: "low", title: "مرة في اليوم" },
   { id: "mid", title: "مرتين" },
   { id: "high", title: "كثيراً" },
 ];
@@ -495,84 +517,95 @@ function FoodStep({ a, set }: StepProps) {
     { id: "dinner" as const, title: "عشاء" },
   ];
   return (
-    <Ask n={5} title="كيف تحب أن تأكل؟" sub="الأسعار للبالغ؛ الطفل نحو نصف الوجبة.">
-      <div className="grid grid-cols-3 gap-3">
+    <Ask title="كيف تحب أن تأكل؟" sub="الأسعار للبالغ، والطفل نحو نصف الوجبة. لا نحسب الوجبات المشمولة في الرحلة.">
+      <div className="grid grid-cols-3 gap-2.5">
         {FOOD.map((f) => {
           const day = (["breakfast", "lunch", "dinner"] as const).filter((m) => a.meals[m]).reduce((s, m) => s + PRICES.meal[m][f.id], 0);
           return <Pick key={f.id} on={a.mealLevel === f.id} onClick={() => set({ mealLevel: f.id })} icon={UtensilsCrossed} title={f.title} sub={`${f.sub} · نحو ${day} د.ل لليوم`} gold={f.id === "fine"} />;
         })}
       </div>
-      <div>
-        <div className="text-sm font-black mb-2">كم وجبة ستأكل خارج الرحلة كل يوم؟</div>
+      <Q label="أي الوجبات ستأكلها خارج الرحلة كل يوم؟">
         <div className="flex flex-wrap gap-2">
-          {meals.map((m) => (
-            <Toggle key={m.id} on={a.meals[m.id]} onClick={() => set({ meals: { ...a.meals, [m.id]: !a.meals[m.id] } })}>{m.title}</Toggle>
-          ))}
+          {meals.map((m) => <Chip key={m.id} on={a.meals[m.id]} onClick={() => set({ meals: { ...a.meals, [m.id]: !a.meals[m.id] } })}>{m.title}</Chip>)}
         </div>
-      </div>
-      <div>
-        <div className="text-sm font-black mb-2 inline-flex items-center gap-1.5"><Coffee className="w-4 h-4 text-[#9A3412]" /> المقاهي</div>
-        <div className="flex flex-wrap gap-2">
-          {CAFE.map((c) => <Toggle key={c.id} on={a.cafe === c.id} onClick={() => set({ cafe: c.id })}>{c.title}</Toggle>)}
-        </div>
-      </div>
+      </Q>
+      <Q label="المقاهي والمشروبات">
+        <Segmented options={CAFE.map((c) => ({ id: c.id, label: c.title }))} value={a.cafe} onChange={(v) => set({ cafe: v as Spend })} icon={Coffee} />
+      </Q>
     </Ask>
   );
 }
 
-const LEVELS: { id: Spend; title: string }[] = [
-  { id: "low", title: "قليلاً" },
-  { id: "mid", title: "متوسط" },
-  { id: "high", title: "كثيراً" },
+const TICKETS: { id: BudgetAnswers["tickets"]; label: string }[] = [
+  { id: "all", label: "كل الأماكن" },
+  { id: "some", label: "بعضها" },
+  { id: "none", label: "لا أدخل" },
+];
+const ACTIVITIES: { id: Spend; title: string; sub: string }[] = [
+  { id: "none", title: "لا", sub: "أكتفي بالمشاهدة" },
+  { id: "low", title: "قليلة", sub: "جولة قارب، تصوير" },
+  { id: "mid", title: "متوسطة", sub: "سفاري، دراجات رباعية" },
+  { id: "high", title: "كثيرة", sub: "تخييم، رحلات بحرية" },
 ];
 
-function LikesStep({ a, set, likes, setLikes }: StepProps & { likes: Record<string, boolean>; setLikes: (fn: (l: Record<string, boolean>) => Record<string, boolean>) => void }) {
-  const tiles: { id: string; title: string; sub: string; icon: LucideIcon; color: string; extra?: ReactNode }[] = [
-    {
-      id: "museums", title: "الآثار والمتاحف", sub: "تذاكر الدخول", icon: Landmark, color: "#B45309",
-      extra: (
-        <div className="flex flex-wrap gap-1.5">
-          <Toggle small on={a.tickets !== "some"} onClick={() => set({ tickets: "all" })}>كل الأماكن</Toggle>
-          <Toggle small on={a.tickets === "some"} onClick={() => set({ tickets: "some" })}>بعضها</Toggle>
-        </div>
-      ),
-    },
-    {
-      id: "shopping", title: "التسوّق والهدايا", sub: "تذكارات لمن تحب", icon: Gift, color: "#7C3AED",
-      extra: <div className="flex flex-wrap gap-1.5">{LEVELS.map((l) => <Toggle small key={l.id} on={a.gifts === l.id} onClick={() => set({ gifts: l.id })}>{l.title}</Toggle>)}</div>,
-    },
-    {
-      id: "activities", title: "أنشطة وتجارب", sub: "قارب، تخييم، جولة", icon: Waves, color: "#0E7490",
-      extra: <div className="flex flex-wrap gap-1.5">{LEVELS.map((l) => <Toggle small key={l.id} on={a.activities === l.id} onClick={() => set({ activities: l.id })}>{l.title}</Toggle>)}</div>,
-    },
-    {
-      id: "transport", title: "التنقّل في المدينة", sub: "خارج حافلة الرحلة", icon: Car, color: "#0369A1",
-      extra: (
-        <div className="flex flex-wrap gap-1.5">
-          <Toggle small on={a.transport !== "car"} onClick={() => set({ transport: "taxi" })}>سيارة أجرة</Toggle>
-          <Toggle small on={a.transport === "car"} onClick={() => set({ transport: "car" })}>إيجار سيارة</Toggle>
-        </div>
-      ),
-    },
-    { id: "sim", title: "إنترنت وشريحة", sub: `نحو ${PRICES.sim} د.ل للشخص`, icon: Smartphone, color: "#64748B" },
-  ];
+function SeeStep({ a, set }: StepProps) {
   return (
-    <Ask n={6} title="بماذا تهتم في رحلتك؟" sub="اختر ما يهمك؛ ما لا تختاره لا نحسبه.">
-      <div className="grid sm:grid-cols-2 gap-3">
-        {tiles.map((t) => {
-          const on = !!likes[t.id];
+    <Ask title="ماذا تحب أن ترى وتجرّب؟" sub="تذاكر الأماكن الأثرية والمتاحف، والأنشطة المدفوعة، ومرشد خاص يرافقكم.">
+      <Q label="تذاكر الآثار والمتاحف" hint={`${a.stations} ${a.stations === 1 ? "مكان" : "أماكن"} في رحلتك`}>
+        <Segmented options={TICKETS.map((t) => ({ id: t.id, label: t.label }))} value={a.tickets} onChange={(v) => set({ tickets: v as BudgetAnswers["tickets"] })} icon={Ticket} />
+      </Q>
+      <Q label="الأنشطة والتجارب" hint="للشخص في اليوم">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {ACTIVITIES.map((x) => <Pick key={x.id} on={a.activities === x.id} onClick={() => set({ activities: x.id })} icon={Mountain} title={x.title} sub={`${x.sub}${PRICES.activities[x.id] ? ` · ${PRICES.activities[x.id]} د.ل` : ""}`} />)}
+        </div>
+      </Q>
+      <Q label="مرشد سياحي خاص من دلّني" hint={`نحو ${PRICES.guide} د.ل لليوم للمجموعة`}>
+        <CounterRow icon={Compass} label="كم يوماً مع مرشد؟" hint={a.guideDays ? "يشرح التاريخ ويختصر الطريق" : "صفر يعني بدون مرشد"} value={Math.min(a.guideDays, a.days)} min={0} max={a.days} onChange={(n) => set({ guideDays: n })} />
+      </Q>
+    </Ask>
+  );
+}
+
+const SHOPS: { id: ShopKey; icon: LucideIcon; sub: string }[] = [
+  { id: "crafts", icon: Palette, sub: "فخار، سجاد، جلود" },
+  { id: "clothes", icon: Shirt, sub: "جرد، فرملة، بدلة عربية" },
+  { id: "sweets", icon: Cookie, sub: "تمر، مقروض، غريبة" },
+  { id: "perfume", icon: Flame, sub: "بخور، عود، عطور" },
+  { id: "silver", icon: Gem, sub: "حلي فضة تقليدية" },
+];
+const AMOUNTS: { id: Spend; label: string }[] = [
+  { id: "low", label: "قليلاً" },
+  { id: "mid", label: "متوسط" },
+  { id: "high", label: "كثيراً" },
+];
+
+function ShopStep({ a, set }: StepProps) {
+  const picked = SHOPS.filter((x) => a.shop[x.id]);
+  const level = a.gifts === "none" ? "mid" : a.gifts;
+  return (
+    <Ask title="ماذا ستشتري من ليبيا؟" sub="اختر ما تنوي شراءه، ثم كم. ما لا تختاره لا نحسبه.">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        {SHOPS.map((x) => {
+          const on = !!a.shop[x.id];
           return (
-            <div key={t.id} className={`rounded-2xl border-2 transition ${on ? "shadow-md" : "border-slate-200"}`} style={on ? { borderColor: t.color, background: `${t.color}0D` } : undefined}>
-              <button type="button" onClick={() => setLikes((l) => ({ ...l, [t.id]: !l[t.id] }))} aria-pressed={on} className="w-full p-3.5 flex items-center gap-3 text-start cursor-pointer">
-                <span className="w-11 h-11 rounded-2xl grid place-items-center shrink-0 transition" style={on ? { background: t.color, color: "#fff" } : { background: `${t.color}14`, color: t.color }}><t.icon className="w-5 h-5" /></span>
-                <span className="min-w-0 flex-1"><span className="block font-black text-sm">{t.title}</span><span className="block text-[11px] text-slate-500">{t.sub}</span></span>
-                <span className={`w-6 h-6 rounded-full border-2 grid place-items-center shrink-0 transition ${on ? "border-transparent" : "border-slate-300"}`} style={on ? { background: t.color } : undefined}>{on && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />}</span>
-              </button>
-              {on && t.extra && <div className="px-3.5 pb-3.5 -mt-1">{t.extra}</div>}
-            </div>
+            <button key={x.id} type="button" aria-pressed={on}
+              onClick={() => set({ shop: { ...a.shop, [x.id]: !on }, gifts: a.gifts === "none" ? "mid" : a.gifts })}
+              className={`relative rounded-2xl border-2 p-3.5 text-start cursor-pointer transition active:scale-[.98] ${on ? "border-[#7C3AED] bg-violet-50/70 shadow-md" : "border-slate-200 bg-white hover:border-slate-300"}`}>
+              <span className={`w-10 h-10 rounded-xl grid place-items-center mb-2 transition ${on ? "bg-[#7C3AED] text-white" : "bg-violet-50 text-[#7C3AED]"}`}><x.icon className="w-5 h-5" aria-hidden="true" /></span>
+              <span className="block font-black text-sm">{SHOP_LABELS[x.id]}</span>
+              <span className="block text-[11px] text-slate-500 mt-0.5">{x.sub}</span>
+              {on && <span className="absolute top-2 left-2 w-6 h-6 rounded-full bg-[#7C3AED] text-white grid place-items-center shadow"><Check className="w-3.5 h-3.5" strokeWidth={3} aria-hidden="true" /></span>}
+            </button>
           );
         })}
       </div>
+      {picked.length > 0 ? (
+        <Q label="كم ستشتري؟" hint={`للبالغ، نحو ${fmt(picked.reduce((s, x) => s + PRICES.shop[x.id], 0) * PRICES.shopLevel[level])} د.ل`}>
+          <Segmented options={AMOUNTS.map((x) => ({ id: x.id, label: x.label }))} value={level} onChange={(v) => set({ gifts: v as Spend })} icon={ShoppingBag} />
+        </Q>
+      ) : (
+        <p className="text-[12.5px] font-bold text-slate-500 bg-slate-50 rounded-2xl px-4 py-3">لن نحسب شيئاً للتسوق. اختر صنفاً إن كنت تنوي الشراء.</p>
+      )}
     </Ask>
   );
 }
@@ -709,10 +742,11 @@ function DailySchedule({ a, budget, reserve }: { a: BudgetAnswers; budget: numbe
   return (
     <div className="mt-7">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h3 className="text-lg font-black inline-flex items-center gap-2"><CalendarDays className="w-5 h-5 text-[#00736F]" aria-hidden="true" /> جدول مصروفك يوماً بيوم</h3>
+        <h3 className="text-lg font-black inline-flex items-center gap-2"><CalendarDays className="w-5 h-5 text-[#00736F]" aria-hidden="true" /> {plan.length > 1 ? "جدول مصروفك يوماً بيوم" : "مصروف يوم الرحلة"}</h3>
         {cap > 0 && plan.length > 1 && <span className="text-xs font-black text-slate-500">متوسط ما يمكنك صرفه في اليوم: <b className="text-[#0B4F57] tabular-nums">{fmt(cap)} د.ل</b></span>}
       </div>
       {/* One bar per day: tap a day to see its lines */}
+      {plan.length > 1 && (
       <div className="mt-3 flex items-end gap-1.5 h-28 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="أيام الرحلة">
         {plan.map((d, i) => {
           const on = i === open;
@@ -728,6 +762,7 @@ function DailySchedule({ a, budget, reserve }: { a: BudgetAnswers; budget: numbe
           );
         })}
       </div>
+      )}
       <div key={open} className="mt-3 rounded-2xl ring-1 ring-slate-200 bg-white p-4" style={{ animation: "bp-in-next .3s both" }}>
         <div className="flex items-center justify-between">
           <span className="font-black text-sm">اليوم {day.day}</span>
@@ -788,3 +823,31 @@ function CounterRow({ icon: Icon, label, hint, value, min, max, onChange }: { ic
     </div>
   );
 }
+
+function Chip({ on, onClick, children, big }: { on: boolean; onClick: () => void; children: ReactNode; big?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={on}
+      className={`${big ? "h-12 justify-center rounded-2xl" : "h-9 rounded-full"} px-3.5 text-[12.5px] font-black inline-flex items-center gap-1.5 cursor-pointer transition active:scale-[.97] ${on ? "bg-[#0B4F57] text-white shadow-[0_8px_18px_-10px_rgba(11,79,87,.9)]" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:ring-slate-300 hover:text-slate-900"}`}>
+      {on && !big && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+      {children}
+    </button>
+  );
+}
+
+/** One choice out of a few, as a sliding segmented control */
+function Segmented({ options, value, onChange, icon: Icon }: { options: { id: string; label: string }[]; value: string; onChange: (id: string) => void; icon?: LucideIcon }) {
+  const i = Math.max(0, options.findIndex((o) => o.id === value));
+  return (
+    <div className="relative grid p-1 rounded-2xl bg-slate-100" style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }} role="radiogroup">
+      <span aria-hidden="true" className="absolute top-1 bottom-1 rounded-xl bg-white shadow-sm transition-all duration-300" style={{ width: `calc((100% - 8px) / ${options.length})`, insetInlineStart: `calc(4px + (100% - 8px) / ${options.length} * ${i})`, transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" }} />
+      {options.map((o) => (
+        <button key={o.id} type="button" role="radio" aria-checked={o.id === value} onClick={() => onChange(o.id)}
+          className={`relative h-10 rounded-xl text-[12.5px] font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${o.id === value ? "text-[#0B4F57]" : "text-slate-500 hover:text-slate-800"}`}>
+          {Icon && o.id === value && <Icon className="w-3.5 h-3.5" aria-hidden="true" />}
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+

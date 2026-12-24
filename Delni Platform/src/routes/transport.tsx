@@ -1,3 +1,4 @@
+import { FilterBar } from "@/components/FilterBar";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Header } from "@/components/Header";
@@ -441,76 +442,42 @@ function TransportPage() {
         </div>
       </div>
 
-      {/* ── 2. UNIFIED FLOATING FILTER PANEL (Matching Hotels, Attractions & Restaurants) ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20 mb-8">
-        <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-4 sm:p-5 shadow-md border border-[#E8E2D6] text-[#0F172A]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 p-3 bg-[#F0F4F8] rounded-2xl border border-teal-100">
-            {/* 1. Search Input */}
-            <div className="lg:col-span-5 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <Search className="w-4 h-4 text-[#00736F] shrink-0" />
-              <div className="relative flex-1">
-                <label className="text-[11px] font-black text-[#00736F] block mb-0.5">
-                  {isAr ? "البحث عن وسيلة نقل أو شركة:" : "Search Transport or Company:"}
-                </label>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={isAr ? "ابحث باسم المركبة، الشركة، أو السائق..." : "Search by vehicle, company, driver..."}
-                  className="w-full h-7 text-xs font-bold text-[#0F172A] outline-none bg-transparent"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery("")}
-                    className="absolute left-0 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5A6A85]"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* 2. Vehicle Category Select */}
-            <div className="lg:col-span-4 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <Bus className="w-4 h-4 text-[#00736F] shrink-0" />
-              <div className="flex-1">
-                <label className="text-[11px] font-black text-[#00736F] block mb-0.5">
-                  {isAr ? "نوع وسيلة النقل:" : "Vehicle Type:"}
-                </label>
-                <select
-                  value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="w-full h-7 text-xs font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
-                >
-                  <option value="all">{isAr ? "كافة أنواع المركبات" : "All Vehicle Types"}</option>
-                  <option value="حافلة سياحية">{isAr ? "حافلة سياحية" : "Tourist Bus"}</option>
-                  <option value="ميني باص">{isAr ? "ميني باص" : "Mini Bus"}</option>
-                  <option value="باص VIP">{isAr ? "باص VIP" : "VIP Bus"}</option>
-                  <option value="سيارة عادية">{isAr ? "سيارة عادية" : "Regular Car"}</option>
-                </select>
-              </div>
-            </div>
-
-            {/* 3. City Select - Strictly Tripoli & Benghazi per user requirement */}
-            <div className="lg:col-span-3 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-[#00736F] shrink-0" />
-              <div className="flex-1">
-                <label className="text-[11px] font-black text-[#00736F] block mb-0.5">
-                  {isAr ? "المدينة:" : "City:"}
-                </label>
-                <select
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="w-full h-7 text-xs font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
-                >
-                  <option value="all">{isAr ? "كافة المدن (طرابلس وبنغازي)" : "All Cities (Tripoli & Benghazi)"}</option>
-                  <option value="طرابلس">{isAr ? "طرابلس" : "Tripoli"}</option>
-                  <option value="بنغازي">{isAr ? "بنغازي" : "Benghazi"}</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* ── 2. FILTERS: the same slim bar as every list page ── */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-7 relative z-20 mb-8">
+        <FilterBar
+          isAr={isAr}
+          search={{ value: searchQuery, onChange: setSearchQuery, placeholder: isAr ? "ابحث باسم المركبة أو الشركة أو السائق…" : "Search a vehicle, company or driver…" }}
+          selects={[
+            {
+              icon: MapPin,
+              label: isAr ? "المدينة" : "City",
+              value: city,
+              onChange: setCity,
+              options: [
+                { value: "all", label: isAr ? "كل المدن" : "All cities" },
+                { value: "طرابلس", label: isAr ? "طرابلس" : "Tripoli" },
+                { value: "بنغازي", label: isAr ? "بنغازي" : "Benghazi" },
+              ],
+            },
+          ]}
+          chips={{
+            label: isAr ? "نوع المركبة" : "Vehicle type",
+            value: categoryFilter,
+            onChange: setCategoryFilter,
+            items: [
+              { id: "all", label: isAr ? "كل المركبات" : "All vehicles", icon: Car },
+              ...[
+                ["حافلة سياحية", "Tourist bus"],
+                ["ميني باص", "Mini bus"],
+                ["باص VIP", "VIP bus"],
+                ["سيارة عادية", "Car"],
+              ].map(([ar, en]) => ({ id: ar, label: isAr ? ar : en, count: vehicles.filter((v) => v.category === ar && (city === "all" || v.city.includes(city))).length })),
+            ],
+          }}
+          count={filtered.length}
+          countWord={isAr ? ["مركبة", "مركبات"] : ["vehicle", "vehicles"]}
+          onClear={searchQuery.trim() || city !== "all" || categoryFilter !== "all" ? () => (setSearchQuery(""), setCity("all"), setCategoryFilter("all")) : null}
+        />
       </div>
 
       {/* ── 3. CREATIVE FLEET SHOWCASE: HORIZONTAL LUXURY SLIDER (No Native Scrollbar Arrows) + VIEW ALL TOGGLE ── */}

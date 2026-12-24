@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import { ArrowLeft, ChevronLeft, ChevronRight, Clock3, Images, Layers, LocateFixed, MapPin, Navigation, ShoppingBag, Sparkles, Store } from "lucide-react";
 import { formatDistance, type Distance } from "@/lib/nearby";
 import { hoursLabel, openState, serviceInfo, type Mall } from "@/lib/malls";
+import { PhotoStack, usePhotoCycle, useTilt } from "@/components/RestaurantCards";
 
 type Props = {
   malls: Mall[];
@@ -190,29 +191,29 @@ function ShelfRow({ shelf, index, distances, isAr, onOpen }: { shelf: Shelf; ind
 
 /* ---------------- The spotlight ---------------- */
 
+// Same motion as the hotel and restaurant spotlights: story photos (faster under the mouse), a small tilt and a light
 function Spotlight({ mall: m, distance: d, isAr, onOpen }: { mall: Mall; distance?: Distance; isAr: boolean; onOpen: () => void }) {
-  const [photo, setPhoto] = useState(0);
+  const [hover, setHover] = useState(false);
+  const photo = usePhotoCycle(m.photos.length, hover, 0);
+  const tilt = useTilt();
   const state = openState(m, isAr);
-  useEffect(() => {
-    if (m.photos.length <= 1) return;
-    const t = setInterval(() => setPhoto((p) => (p + 1) % m.photos.length), 4200);
-    return () => clearInterval(t);
-  }, [m.photos.length]);
 
   return (
     <article
+      ref={tilt.ref}
       onClick={onOpen}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())}
+      onPointerEnter={() => setHover(true)}
+      onPointerMove={tilt.move}
+      onPointerLeave={() => (setHover(false), tilt.reset())}
       role="button"
       tabIndex={0}
-      className="ms-row group relative rounded-[32px] overflow-hidden bg-[#0B1424] text-white cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-[#00736F]/40 shadow-[0_40px_80px_-40px_rgba(11,20,36,.8)] grid md:grid-cols-[1.15fr_1fr] min-h-[300px]"
+      className="ms-card ms-in group relative rounded-[30px] overflow-hidden bg-[#0B1424] text-white cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-[#00736F]/40 grid md:grid-cols-[1.15fr_1fr] min-h-[300px]"
     >
-      <div className="relative h-60 md:h-auto overflow-hidden">
-        {m.photos.map((src, i) => (
-          <img key={src + i} src={src} alt={i === 0 ? m.name : ""} className={`ms-ken absolute inset-0 w-full h-full object-cover transition-opacity duration-[1200ms] ${i === photo ? "opacity-100" : "opacity-0"}`} />
-        ))}
-        <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-l from-[#0B1424] via-[#0B1424]/30 to-transparent" />
-        <span className="absolute top-4 start-4 inline-flex items-center gap-1.5 text-xs font-black px-3 py-1.5 rounded-full bg-[#D96B27] shadow-lg">
+      <div className="relative h-60 md:h-auto overflow-hidden bg-slate-900">
+        <PhotoStack r={m} photo={photo} hover={hover} eager tall />
+        <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-l from-[#0B1424] via-[#0B1424]/10 to-transparent" />
+        <span className="absolute top-6 start-4 z-10 inline-flex items-center gap-1.5 text-xs font-black px-3 py-1.5 rounded-full bg-[#D96B27] shadow-lg">
           <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
           {isAr ? "الأقرب إليك" : "Nearest to you"}
         </span>

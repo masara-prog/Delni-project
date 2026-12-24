@@ -1,3 +1,4 @@
+import { FilterBar } from "@/components/FilterBar";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useRef } from "react";
 import heroImg from "@/assets/hero-leptis.jpg";
@@ -421,68 +422,33 @@ function AttractionsPage() {
         </div>
       </div>
 
-      {/* Clean Filter Panel Floating Gracefully Below Hero */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20 mb-8">
-        <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-4 sm:p-5 shadow-md border border-[#E8E2D6] text-[#0F172A]">
-          {/* Main Inputs Row (Simple Search & City Select with Booking.com Blue Theme) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 p-3 bg-[#F0F4F8] rounded-2xl border border-teal-100">
-            {/* Search Input */}
-            <div className="sm:col-span-2 lg:col-span-4 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <Search className="w-4 h-4 text-teal-900 shrink-0" />
-              <div className="relative flex-1">
-                <label className="text-[11px] font-black text-[#00736F] block mb-0.5">البحث عن مدينة أو معلم سياحي:</label>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="ابحث باسم المدينة، الموقع الأثري أو الواحة..."
-                  className="w-full h-7 text-xs font-bold text-[#0F172A] outline-none bg-transparent"
-                />
-                {searchQuery && (
-                  <button onClick={() => setSearchQuery("")} aria-label={isAr ? "مسح البحث" : "Clear search"} className="absolute left-0 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5A6A85] hover:text-[#0F172A] cursor-pointer">
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* City / Region Select */}
-            <div className="lg:col-span-4 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-teal-900 shrink-0" />
-              <div className="flex-1">
-                <label className="text-[11px] font-black text-[#00736F] block mb-0.5">اختر المدينة والمنطقة:</label>
-                <select
-                  value={selectedCity}
-                  onChange={(e) => setSelectedCity(e.target.value)}
-                  className="w-full h-7 text-xs font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
-                >
-                  <option value="all">{isAr ? "جميع المدن والمناطق السياحية" : "All Cities & Destinations"}</option>
-                  {cities.filter((c) => c !== "all").map((city) => (
-                    <option key={city} value={city}>{city}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Category Select (archaeological sites, oases, old cities...) */}
-            <div className="lg:col-span-4 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs flex items-center gap-2">
-              <Landmark className="w-4 h-4 text-teal-900 shrink-0" />
-              <div className="flex-1">
-                <label className="text-[11px] font-black text-[#00736F] block mb-0.5">{isAr ? "تصنيف المعلم:" : "Landmark type:"}</label>
-                <select
-                  value={placeCategory}
-                  onChange={(e) => setPlaceCategory(e.target.value)}
-                  className="w-full h-7 text-xs font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
-                >
-                  <option value="all">{isAr ? "جميع التصنيفات" : "All types"}</option>
-                  {placeCategories.map((cat) => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* Filters: the same slim bar as every list page */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-7 relative z-20 mb-8">
+        <FilterBar
+          isAr={isAr}
+          search={{ value: searchQuery, onChange: setSearchQuery, placeholder: isAr ? "ابحث باسم المدينة أو الموقع الأثري أو الواحة…" : "Search a city, site or oasis…" }}
+          selects={[
+            {
+              icon: MapPin,
+              label: isAr ? "المدينة" : "City",
+              value: selectedCity,
+              onChange: setSelectedCity,
+              options: [{ value: "all", label: isAr ? "كل المدن" : "All cities" }, ...cities.filter((c) => c !== "all").map((c) => ({ value: c, label: c }))],
+            },
+          ]}
+          chips={{
+            label: isAr ? "تصنيف المعلم" : "Landmark type",
+            value: placeCategory,
+            onChange: setPlaceCategory,
+            items: [
+              { id: "all", label: isAr ? "كل المعالم" : "All", count: dynamicCities.length, icon: Sparkles },
+              ...placeCategories.map((cat) => ({ id: cat, label: cat, count: dynamicCities.filter((c) => c.categoryTag === cat).length })),
+            ],
+          }}
+          count={displayedCities.length}
+          countWord={isAr ? ["معلم", "معالم"] : ["landmark", "landmarks"]}
+          onClear={searchQuery.trim() || selectedCity !== "all" || placeCategory !== "all" ? () => (setSearchQuery(""), setSelectedCity("all"), setPlaceCategory("all")) : null}
+        />
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-10">

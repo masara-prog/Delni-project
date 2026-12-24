@@ -11,6 +11,7 @@ import { apiGetHotels } from "@/lib/api";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { cityDistance, formatDistance, orderByDistance, useNearby, LIBYA_CITIES } from "@/lib/nearby";
 import { HotelCard, SpotlightHotel } from "@/components/HotelCards";
+import { FilterBar, LocationLine } from "@/components/FilterBar";
 import { ShelfRow } from "@/components/RestaurantCards";
 
 export const Route = createFileRoute("/hotels")({
@@ -1097,148 +1098,63 @@ function HotelsPage() {
         </div>
       </div>
 
-      {/* ── 2. FILTER PANEL: search, city and order on top; kinds of stay and quick filters below ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20 mb-8">
-        <div className="bg-white rounded-3xl p-3 sm:p-4 shadow-[0_18px_40px_-24px_rgba(11,20,36,0.45)] text-[#0F172A] space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
-            <label className="sm:col-span-2 lg:col-span-6 bg-[#F4F6F8] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#00736F]/30 transition p-3 rounded-2xl flex items-center gap-2.5 cursor-text">
-              <span className="w-10 h-10 shrink-0 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><Search className="w-5 h-5" aria-hidden="true" /></span>
-              <span className="flex-1 min-w-0">
-                <span className="text-xs font-bold text-slate-600 block mb-0.5">{isAr ? "ابحث عن فندق أو مرفق" : "Hotel or amenity"}</span>
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    if (e.target.value.trim()) scrollToListing();
-                  }}
-                  placeholder={isAr ? "اسم الفندق، المدينة، أو مرفق مثل مسبح..." : "Name, city or an amenity like pool..."}
-                  className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent"
-                />
-              </span>
-              {searchQuery && (
-                <button type="button" onClick={() => setSearchQuery("")} aria-label={isAr ? "مسح البحث" : "Clear search"} className="w-8 h-8 shrink-0 grid place-items-center rounded-full text-slate-500 hover:bg-slate-200 cursor-pointer">
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
-              )}
-            </label>
-
-            <label className="lg:col-span-3 bg-[#F4F6F8] p-3 rounded-2xl flex items-center gap-2.5 cursor-pointer">
-              <span className="w-10 h-10 shrink-0 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><MapPin className="w-5 h-5" aria-hidden="true" /></span>
-              <span className="flex-1 min-w-0">
-                <span className="text-xs font-bold text-slate-600 block mb-0.5">{isAr ? "المدينة" : "City"}</span>
-                <select
-                  value={city}
-                  onChange={(e) => {
-                    setCity(e.target.value);
-                    scrollToListing();
-                  }}
-                  className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
-                >
-                  <option value="all">{isAr ? "كل المدن" : "All cities"}</option>
-                  {city !== "all" && !cities.some((c) => c.name === city) && <option value={city}>{city}</option>}
-                  {cities.map((c) => (
-                    <option key={c.name} value={c.name}>{c.name} ({c.count})</option>
-                  ))}
-                </select>
-              </span>
-            </label>
-
-            <label className="lg:col-span-3 bg-[#F4F6F8] p-3 rounded-2xl flex items-center gap-2.5 cursor-pointer">
-              <span className="w-10 h-10 shrink-0 rounded-xl bg-[#D96B27]/10 text-[#D96B27] grid place-items-center"><ArrowUpDown className="w-5 h-5" aria-hidden="true" /></span>
-              <span className="flex-1 min-w-0">
-                <span className="text-xs font-bold text-slate-600 block mb-0.5">{isAr ? "الترتيب" : "Sort by"}</span>
-                <select value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer">
-                  <option value="near">{isAr ? "الأقرب إليّ" : "Nearest to me"}</option>
-                  <option value="stars">{isAr ? "الأعلى تصنيفاً (النجوم)" : "Most stars"}</option>
-                  <option value="discount">{isAr ? "الأكبر خصماً" : "Biggest discount"}</option>
-                  <option value="name">{isAr ? "الاسم (أ - ي)" : "Name (A - Z)"}</option>
-                </select>
-              </span>
-            </label>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {typeChips.map((c) => {
-              const on = propertyType === c.id;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setPropertyType(c.id)}
-                  className={`group h-11 ps-1 pe-3.5 rounded-full text-[13px] font-black inline-flex items-center gap-2 transition-all duration-200 cursor-pointer active:scale-[0.96] ${on ? "bg-[#0B1424] text-white shadow-[0_10px_24px_-14px_rgba(11,20,36,.9)]" : "bg-[#F4F6F8] text-slate-700 hover:bg-[#EAF4F3]"}`}
-                >
-                  <span className={`w-9 h-9 rounded-full overflow-hidden ring-2 transition ${on ? "ring-[#F2C46D]" : "ring-white"}`}>
-                    <img src={c.img} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
-                  </span>
-                  {isAr ? c.ar : c.en}
-                  <span className={`text-[11px] tabular-nums px-1.5 rounded-full ${on ? "bg-white/15" : "bg-white text-slate-500"}`}>{c.count}</span>
-                </button>
-              );
-            })}
-            <span className="hidden sm:block w-px h-6 bg-slate-200 mx-1" aria-hidden="true" />
-            <div role="group" aria-label={isAr ? "النجوم" : "Stars"} className="inline-flex items-center h-9 p-0.5 rounded-full bg-[#F4F6F8]">
-              {[0, 3, 4, 5].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={stars === n}
-                  onClick={() => setStars(n)}
-                  className={`h-8 px-3 rounded-full text-[12px] font-black inline-flex items-center gap-1 transition cursor-pointer ${stars === n ? "bg-white text-[#0F172A] shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
-                >
-                  {n === 0 ? (isAr ? "كل النجوم" : "Any") : (<>{n}+<Star className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden="true" /></>)}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              aria-pressed={onlyDiscount}
-              onClick={() => setOnlyDiscount((v) => !v)}
-              className={`h-9 px-3.5 rounded-full text-[13px] font-black inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${onlyDiscount ? "bg-[#FFF4EC] border-[#D96B27] text-[#B4541A]" : "bg-white border-dashed border-slate-300 text-slate-600 hover:border-[#D96B27]/60"}`}
-            >
-              <BadgePercent className="w-3.5 h-3.5" aria-hidden="true" />
-              {isAr ? "بخصم لرواد دلّني" : "With a Delni discount"}
-            </button>
-            <span className="ms-auto inline-flex items-center gap-2">
-              <span className="text-xs font-black text-[#00736F] bg-[#00736F]/10 px-2.5 py-1.5 rounded-lg tabular-nums">
-                {filtered.length} {isAr ? (filtered.length >= 3 && filtered.length <= 10 ? "أماكن" : filtered.length === 1 ? "مكان" : "مكاناً") : "stays"}
-              </span>
-              {activeCount > 0 && (
-                <button type="button" onClick={clearFilters} className="text-xs font-black text-slate-600 hover:text-[#B91C1C] underline underline-offset-2 cursor-pointer">
-                  {isAr ? "مسح الفلاتر" : "Clear filters"}
-                </button>
-              )}
-            </span>
-          </div>
-
-          {/* Where the distances are measured from */}
-          <div role="status" className={`px-3.5 py-2 rounded-xl text-xs font-bold flex flex-wrap items-center gap-2 ${nearby.status === "denied" || nearby.status === "unsupported" ? "bg-amber-50 text-amber-900" : "bg-teal-50 text-teal-900"}`}>
-            {nearby.status === "idle" || nearby.status === "locating" ? (
-              <span className="inline-flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />{isAr ? "نحدد موقعك لحساب المسافات…" : "Finding your location to measure distances…"}</span>
-            ) : nearby.status === "ready" ? (
-              <>
-                <span className="inline-flex items-center gap-1.5">
-                  <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
-                  {nearby.source?.kind === "city"
-                    ? isAr ? `المسافات محسوبة من مدينة ${nearby.source.name}.` : `Distances are measured from ${nearby.source.name}.`
-                    : isAr ? "المسافات محسوبة من موقعك الحالي." : "Distances are measured from your current location."}
-                </span>
-                <button type="button" onClick={nearby.locate} className="underline underline-offset-2 cursor-pointer">{isAr ? "تحديث موقعي" : "Update my location"}</button>
-              </>
-            ) : (
-              <>
-                <span>{isAr ? "لم نتمكن من معرفة موقعك. أنت الآن في:" : "We could not get your location. You are in:"}</span>
-                <select value="" onChange={(e) => e.target.value && nearby.chooseCity(e.target.value)} className="h-8 px-2 rounded-lg border border-amber-200 bg-white text-xs font-bold cursor-pointer">
-                  <option value="">{isAr ? "اختر مدينتك" : "Choose your city"}</option>
-                  {LIBYA_CITIES.map((c) => (
-                    <option key={c.ar} value={c.ar}>{isAr ? c.ar : c.en}</option>
-                  ))}
-                </select>
-              </>
-            )}
-          </div>
-        </div>
+      {/* ── 2. FILTERS: the same slim bar as every list page ── */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-7 relative z-20 mb-7">
+        <FilterBar
+          isAr={isAr}
+          search={{
+            value: searchQuery,
+            onChange: (v) => {
+              setSearchQuery(v);
+              if (v.trim()) scrollToListing();
+            },
+            placeholder: isAr ? "ابحث باسم الفندق أو مرفق مثل مسبح…" : "Search a hotel or an amenity like pool…",
+          }}
+          selects={[
+            {
+              icon: MapPin,
+              label: isAr ? "المدينة" : "City",
+              value: city,
+              onChange: (v) => {
+                setCity(v);
+                scrollToListing();
+              },
+              options: [
+                { value: "all", label: isAr ? "كل المدن" : "All cities" },
+                ...(city !== "all" && !cities.some((c) => c.name === city) ? [{ value: city, label: city }] : []),
+                ...cities.map((c) => ({ value: c.name, label: `${c.name} (${c.count})` })),
+              ],
+            },
+            {
+              icon: ArrowUpDown,
+              tone: "text-[#D96B27]",
+              label: isAr ? "الترتيب" : "Sort by",
+              value: sortBy,
+              onChange: (v) => setSortBy(v as typeof sortBy),
+              options: [
+                { value: "near", label: isAr ? "الأقرب إليّ" : "Nearest to me" },
+                { value: "stars", label: isAr ? "الأعلى نجوماً" : "Most stars" },
+                { value: "discount", label: isAr ? "الأكبر خصماً" : "Biggest discount" },
+                { value: "name", label: isAr ? "الاسم (أ - ي)" : "Name (A - Z)" },
+              ],
+            },
+          ]}
+          chips={{
+            label: isAr ? "نوع الإقامة" : "Kind of stay",
+            value: propertyType,
+            onChange: setPropertyType,
+            hideEmpty: true,
+            items: typeChips.map((c) => ({ id: c.id, label: isAr ? c.ar : c.en, count: c.count })),
+          }}
+          toggles={[
+            { icon: Star, label: isAr ? "4 نجوم فأكثر" : "4+ stars", on: stars === 4, onToggle: () => setStars(stars === 4 ? 0 : 4) },
+            { icon: BadgePercent, label: isAr ? "بخصم لرواد دلّني" : "Delni discount", on: onlyDiscount, onToggle: () => setOnlyDiscount((v) => !v) },
+          ]}
+          count={filtered.length}
+          countWord={isAr ? ["مكان", "أماكن"] : ["stay", "stays"]}
+          onClear={activeCount > 0 ? clearFilters : null}
+          status={<LocationLine nearby={nearby} isAr={isAr} />}
+        />
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28">

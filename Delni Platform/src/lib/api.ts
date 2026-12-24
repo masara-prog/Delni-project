@@ -1624,11 +1624,9 @@ export type RestaurantBranch = {
   branch_id: number;
   facility_id: string;
   branch_name: string;
-  city: string;
-  address?: string | null;
+  city: string;
   google_maps_url?: string | null;
-  phone_number?: string | null;
-  working_hours?: string | null;
+  phone_number?: string | null;
   branch_order: number;
 };
 export async function apiGetRestaurantBranches(facilityId: string): Promise<RestaurantBranch[]> {

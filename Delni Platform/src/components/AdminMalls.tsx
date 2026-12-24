@@ -22,6 +22,7 @@ import {
   Store,
   Trash2,
   X,
+  CheckCircle2,
 } from "lucide-react";
 import { SectionCard } from "@/components/DashboardShell";
 import { ChipFiltered } from "@/components/ChipFilters";
@@ -209,7 +210,7 @@ const HOUR_PRESETS = [
 const todayLibya = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Tripoli" }).format(new Date());
 
 /** A field with its label, and under it either the error (red) or the hint (grey). */
-function Field({ label, hint, required, error, children, className = "" }: { label: string; hint?: string; required?: boolean; error?: string; children: ReactNode; className?: string }) {
+function Field({ label, hint, required, error, children, className = "" }: { label: string; hint?: ReactNode; required?: boolean; error?: string; children: ReactNode; className?: string }) {
   return (
     <label className={`block space-y-1.5 ${className}`}>
       <span className="text-xs font-black text-slate-800">
@@ -284,6 +285,8 @@ function MallFormModal({
   const [mapOpen, setMapOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Numbers the server said are taken (a mall the list did not load, or one added meanwhile)
+  const [takenIds, setTakenIds] = useState<string[]>([]);
   // A field shows its error once the admin has left it, or after a save was tried
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [tried, setTried] = useState(false);
@@ -320,8 +323,8 @@ function MallFormModal({
           ? "رقم التعاقد قصير"
           : !ID_RE.test(id)
             ? "أحرف إنجليزية وأرقام وشرطة فقط، مثل MALL-001"
-            : existingIds.includes(id)
-              ? `رقم التعاقد ${id} مسجل لمول آخر`
+            : [...existingIds, ...takenIds].some((x) => x.trim().toLowerCase() === id.toLowerCase())
+              ? `رقم التعاقد ${id} مسجل لمول آخر. لكل مول رقم واحد لا يتكرر`
               : "",
     phone_number: f.phone_number && !PHONE.test(f.phone_number) ? "رقم غير صحيح. مثال: 0912345678 أو 0213330044" : "",
     description: f.description.trim() && !WORDS.test(f.description) ? "اكتب النبذة بكلمات مفهومة" : "",
@@ -382,6 +385,12 @@ function MallFormModal({
     setSaving(false);
     if (!res.success) {
       setShake((s) => s + 1);
+      // The number is already used: mark the field itself, not only the message at the bottom
+      if (isNew && /رقم التعاقد/.test(res.error || "")) {
+        setTakenIds((t) => [...t, id]);
+        setTouched((t) => ({ ...t, mall_id: true }));
+        return setError(`رقم التعاقد ${id} مسجل لمول آخر. اكتب رقماً غيره.`);
+      }
       return setError(res.error || "تعذّر حفظ المول. حاول مرة أخرى.");
     }
     onSaved(isNew ? `تمت إضافة ${body.mall_name}، وظهر للسياح في صفحة المولات.` : `حُفظت تعديلات ${body.mall_name}.`);
@@ -439,7 +448,7 @@ function MallFormModal({
                 <Field label="اسم المول" required error={show("mall_name")}>
                   <input className={`${input} ${ring("mall_name")}`} value={f.mall_name} onChange={set("mall_name")} {...inv("mall_name")} maxLength={200} placeholder="مثال: مركز الواحة التجاري" autoFocus={isNew} />
                 </Field>
-                <Field label="رقم التعاقد" required error={show("mall_id")} hint={isNew ? "كما في العقد الورقي، وهو رقم السجل. لا يتغير بعد الحفظ." : "لا يمكن تغيير رقم التعاقد."}>
+                <Field label="رقم التعاقد" required error={show("mall_id")} hint={!isNew ? "لا يمكن تغيير رقم التعاقد." : id && !errs.mall_id ? <span className="inline-flex items-center gap-1 text-emerald-700 font-bold"><CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />الرقم متاح، ولا يتكرر لمول آخر. لا يتغير بعد الحفظ.</span> : "كما في العقد الورقي، وهو رقم السجل. لا يتكرر ولا يتغير بعد الحفظ."}>
                   <input
                     className={`${input} font-mono ${ring("mall_id")} ${!isNew ? "bg-slate-100 text-slate-500" : ""}`}
                     value={f.mall_id}

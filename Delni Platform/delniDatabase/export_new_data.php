@@ -64,7 +64,7 @@ foreach ($order as $t) {
 
 $sql = "\xEF\xBB\xBF-- =====================================================================\n"
  . "-- Delni: only the NEW data added to Mohamed's DelniDB since the earlier files (" . implode(', ', array_map('basename', $earlier)) . "), " . date('Y-m-d H:i') . "\n"
- . "-- For Khansa: git pull, run the upgrade_*.sql files up to upgrade_2026-12-30.sql (or php artisan migrate), then run this file in SSMS on DelniDB.\n"
+ . "-- For Khansa: git pull, run the upgrade_*.sql files up to upgrade_2027-01-02.sql (or php artisan migrate), then run this file in SSMS on DelniDB.\n"
  . "-- Safe to run more than once: a row is inserted only if its primary key is not there yet. Existing rows are never changed or deleted.\n"
  . "-- A row that clashes (e.g. same email) is skipped and printed in the Messages tab with the reason.\n"
  . "-- Tables: " . implode(', ', $summary) . ".\n"
@@ -72,8 +72,8 @@ $sql = "\xEF\xBB\xBF-- =========================================================
  . "-- =====================================================================\n"
  . "SET NOCOUNT ON;\nSET XACT_ABORT OFF;\nSET QUOTED_IDENTIFIER ON;\nSET ANSI_NULLS ON;\nSET ANSI_PADDING ON;\nSET ANSI_WARNINGS ON;\nSET CONCAT_NULL_YIELDS_NULL ON;\nSET ARITHABORT ON;\n"
  . "IF DB_NAME() <> 'DelniDB' PRINT N'تنبيه: قاعدة البيانات الحالية ليست DelniDB';\n"
- . "IF COL_LENGTH('restaurant_branches', 'working_hours') IS NULL OR COL_LENGTH('restaurants_cafes', 'working_hours') IS NOT NULL OR COL_LENGTH('malls', 'closed_day') IS NOT NULL\nBEGIN\n"
- . "  RAISERROR(N'Run the upgrade files up to upgrade_2026-12-30.sql (or php artisan migrate) first.', 16, 1);\n  SET NOEXEC ON;\nEND\n"
+ . "IF COL_LENGTH('restaurant_branches', 'address') IS NOT NULL OR COL_LENGTH('restaurant_branches', 'working_hours') IS NOT NULL OR COL_LENGTH('beaches', 'contract_end_date') IS NULL OR COL_LENGTH('restaurants_cafes', 'working_hours') IS NOT NULL OR COL_LENGTH('malls', 'closed_day') IS NOT NULL\nBEGIN\n"
+ . "  RAISERROR(N'Run the upgrade files up to upgrade_2027-01-02.sql (or php artisan migrate) first.', 16, 1);\n  SET NOEXEC ON;\nEND\n"
  . "DECLARE @added INT = 0, @skipped INT = 0;\n\n" . $body
  . "PRINT N'Done. Added: ' + CAST(@added AS NVARCHAR(10)) + N', skipped (clash): ' + CAST(@skipped AS NVARCHAR(10)) + N', already there: the rest of $total.';\nSET NOEXEC OFF;\n";
 file_put_contents($out, $sql);

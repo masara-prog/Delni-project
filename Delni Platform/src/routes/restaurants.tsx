@@ -15,6 +15,7 @@ import { cityDistance, formatDistance, orderByDistance, useNearby, LIBYA_CITIES 
 import { AppIcon } from "@/components/AppIcon";
 import { restaurantCategory, type RestaurantCategory } from "@/lib/restaurantCategory";
 import { RestaurantCard, ShelfRow, SpotlightRestaurant } from "@/components/RestaurantCards";
+import { FilterBar, LocationLine } from "@/components/FilterBar";
 import { RestaurantSearch } from "@/components/RestaurantSearch";
 export const Route = createFileRoute("/restaurants")({
   head: () => ({
@@ -861,7 +862,7 @@ function RestaurantsPage() {
       if (onlyDiscount && !((r.discountPct ?? 0) > 0)) return false;
       if (
         q &&
-        ![r.name, r.city, r.address, r.specialty, r.type, ...r.branches.flatMap((b) => [b.name, b.city, b.address])].some((v) => String(v || "").toLowerCase().includes(q))
+        ![r.name, r.city, r.address, r.specialty, r.type, ...r.branches.flatMap((b) => [b.name, b.city])].some((v) => String(v || "").toLowerCase().includes(q))
       )
         return false;
       return true;
@@ -968,124 +969,58 @@ function RestaurantsPage() {
         </div>
       </div>
 
-      {/* ── 2. FILTERS: one slim bar (search · city · order), then small category pills ── */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-7 relative z-20 mb-7 text-[#0F172A]">
-        <div className="bg-white rounded-[26px] sm:rounded-full p-1.5 shadow-[0_20px_44px_-26px_rgba(11,20,36,0.55)] ring-1 ring-slate-200/70 flex flex-col sm:flex-row sm:items-center">
-          <RestaurantSearch compact value={searchQuery} onChange={setSearchQuery} items={visible} onPick={setSelectedRest} isAr={isAr} />
-          <div className="grid grid-cols-2 sm:flex sm:items-center border-t sm:border-t-0 border-slate-100">
-            <span className="hidden sm:block w-px h-7 bg-slate-200" aria-hidden="true" />
-            <label className="h-12 px-3.5 flex items-center gap-2 rounded-full hover:bg-slate-50 cursor-pointer transition sm:w-44">
-              <MapPin className="w-4 h-4 shrink-0 text-[#00736F]" aria-hidden="true" />
-              <select
-                value={city}
-                onChange={(e) => {
-                  setCity(e.target.value);
-                  scrollToResults();
-                }}
-                aria-label={isAr ? "المدينة" : "City"}
-                className="w-full min-w-0 text-[13px] font-black outline-none bg-transparent cursor-pointer truncate"
-              >
-                <option value="all">{isAr ? "كل المدن" : "All cities"}</option>
-                {cities.map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {c.name} ({c.count})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span className="hidden sm:block w-px h-7 bg-slate-200" aria-hidden="true" />
-            <label className="h-12 px-3.5 flex items-center gap-2 rounded-full hover:bg-slate-50 cursor-pointer transition sm:w-44 border-s sm:border-s-0 border-slate-100">
-              <ArrowUpDown className="w-4 h-4 shrink-0 text-[#D96B27]" aria-hidden="true" />
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                aria-label={isAr ? "الترتيب" : "Sort by"}
-                className="w-full min-w-0 text-[13px] font-black outline-none bg-transparent cursor-pointer truncate"
-              >
-                <option value="near">{isAr ? "الأقرب إليّ" : "Nearest to me"}</option>
-                <option value="discount">{isAr ? "الأكبر خصماً" : "Biggest discount"}</option>
-                <option value="name">{isAr ? "الاسم (أ - ي)" : "Name (A - Z)"}</option>
-              </select>
-            </label>
-          </div>
-        </div>
-
-        {/* Categories (scroll sideways on a phone) + near me + the count */}
-        <div className="mt-3 flex items-center gap-2">
-          <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 -my-1" role="group" aria-label={isAr ? "الصنف" : "Category"}>
-            {categoryChips.map((c) => {
-              const on = (selectedCategory || "all") === c.id;
-              if (c.id !== "all" && c.count === 0) return null;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setSelectedCategory(c.id)}
-                  className={`shrink-0 h-9 px-3.5 rounded-full text-[12.5px] font-black inline-flex items-center gap-1.5 transition-all duration-200 cursor-pointer active:scale-[0.96] ${on ? "bg-[#0B1424] text-white shadow-[0_8px_18px_-10px_rgba(11,20,36,.9)]" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:ring-slate-300 hover:text-slate-900"}`}
-                >
-                  {isAr ? c.ar : c.en}
-                  <span className={`text-[10.5px] tabular-nums ${on ? "text-white/60" : "text-slate-400"}`}>{c.count}</span>
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              aria-pressed={onlyNearMe}
-              onClick={() => {
+      {/* ── 2. FILTERS: the same slim bar as every list page ── */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-7 relative z-20 mb-7">
+        <FilterBar
+          isAr={isAr}
+          searchSlot={<RestaurantSearch compact value={searchQuery} onChange={setSearchQuery} items={visible} onPick={setSelectedRest} isAr={isAr} />}
+          selects={[
+            {
+              icon: MapPin,
+              label: isAr ? "المدينة" : "City",
+              value: city,
+              onChange: (v) => {
+                setCity(v);
+                scrollToResults();
+              },
+              options: [{ value: "all", label: isAr ? "كل المدن" : "All cities" }, ...cities.map((c) => ({ value: c.name, label: `${c.name} (${c.count})` }))],
+            },
+            {
+              icon: ArrowUpDown,
+              tone: "text-[#D96B27]",
+              label: isAr ? "الترتيب" : "Sort by",
+              value: sortBy,
+              onChange: (v) => setSortBy(v as typeof sortBy),
+              options: [
+                { value: "near", label: isAr ? "الأقرب إليّ" : "Nearest to me" },
+                { value: "discount", label: isAr ? "الأكبر خصماً" : "Biggest discount" },
+                { value: "name", label: isAr ? "الاسم (أ - ي)" : "Name (A - Z)" },
+              ],
+            },
+          ]}
+          chips={{
+            label: isAr ? "الصنف" : "Category",
+            value: selectedCategory || "all",
+            onChange: (id) => setSelectedCategory(id),
+            hideEmpty: true,
+            items: categoryChips.map((c) => ({ id: c.id, label: isAr ? c.ar : c.en, count: c.count })),
+          }}
+          toggles={[
+            {
+              icon: LocateFixed,
+              label: isAr ? `ضمن ${NEAR_ME_KM} كم` : `Within ${NEAR_ME_KM} km`,
+              on: onlyNearMe,
+              onToggle: () => {
                 setOnlyNearMe(!onlyNearMe);
                 scrollToResults();
-              }}
-              className={`shrink-0 h-9 px-3 rounded-full text-[12.5px] font-black inline-flex items-center gap-1.5 transition cursor-pointer ${onlyNearMe ? "bg-[#FFF4EC] text-[#B4541A] ring-1 ring-[#D96B27]" : "text-slate-600 ring-1 ring-dashed ring-slate-300 hover:ring-[#D96B27]/60"}`}
-            >
-              <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
-              {isAr ? `ضمن ${NEAR_ME_KM} كم` : `Within ${NEAR_ME_KM} km`}
-            </button>
-          </div>
-          {selectedCategory && (
-            <span className="shrink-0 inline-flex items-center gap-2 text-xs font-black">
-              <span className="text-[#00736F] tabular-nums">{filtered.length} {isAr ? (filtered.length >= 3 && filtered.length <= 10 ? "نتائج" : "نتيجة") : "results"}</span>
-              {activeCount > 0 && (
-                <button type="button" onClick={clearFilters} className="text-slate-500 hover:text-[#B91C1C] underline underline-offset-2 cursor-pointer">
-                  {isAr ? "مسح" : "Clear"}
-                </button>
-              )}
-            </span>
-          )}
-        </div>
-
-        {/* Where the distances come from: one small line, only when the order or a filter uses the location */}
-        {wantsLocation && (
-          <div role="status" className={`mt-2 text-[11.5px] font-bold flex flex-wrap items-center gap-2 ${nearby.status === "denied" || nearby.status === "unsupported" ? "text-amber-800" : "text-slate-500"}`}>
-            {nearby.status === "idle" || nearby.status === "locating" ? (
-              <span className="inline-flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />{isAr ? "نحدد موقعك…" : "Finding your location…"}</span>
-            ) : nearby.status === "ready" ? (
-              <>
-                <span className="inline-flex items-center gap-1.5">
-                  <LocateFixed className="w-3.5 h-3.5 text-[#00736F]" aria-hidden="true" />
-                  {nearby.source?.kind === "city"
-                    ? isAr ? `المسافات من مدينة ${nearby.source.name}` : `Distances from ${nearby.source.name}`
-                    : isAr ? "المسافات من موقعك الحالي" : "Distances from where you are"}
-                </span>
-                <button type="button" onClick={nearby.locate} className="text-[#00736F] underline underline-offset-2 cursor-pointer">{isAr ? "تحديث" : "Update"}</button>
-              </>
-            ) : (
-              <>
-                <span>{isAr ? "لم نعرف موقعك. أنت في:" : "Location unknown. You are in:"}</span>
-                <select
-                  value=""
-                  onChange={(e) => e.target.value && nearby.chooseCity(e.target.value)}
-                  className="h-7 px-2 rounded-lg border border-amber-200 bg-white text-xs font-bold cursor-pointer"
-                >
-                  <option value="">{isAr ? "اختر مدينتك" : "Choose your city"}</option>
-                  {LIBYA_CITIES.map((c) => (
-                    <option key={c.ar} value={c.ar}>{isAr ? c.ar : c.en}</option>
-                  ))}
-                </select>
-              </>
-            )}
-          </div>
-        )}
+              },
+            },
+            { icon: BadgePercent, label: isAr ? "بخصم لرواد دلّني" : "Delni discount", on: onlyDiscount, onToggle: () => setOnlyDiscount(!onlyDiscount) },
+          ]}
+          count={filtered.length}
+          onClear={activeCount > 0 ? clearFilters : null}
+          status={wantsLocation ? <LocationLine nearby={nearby} isAr={isAr} /> : null}
+        />
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28">

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { BadgePercent, BedDouble, ChevronLeft, ChevronRight, LocateFixed, MapPin, Megaphone, Navigation, ShoppingBag, UtensilsCrossed, X } from "lucide-react";
+import { BadgePercent, BedDouble, LocateFixed, MapPin, Megaphone, Navigation, ShoppingBag, UtensilsCrossed, X } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { apiGetDailyOffers, apiGetHotels, apiGetMalls, apiGetRestaurants, apiGetWeeklyOffers } from "@/lib/api";
 import { hoursLabel, mapMall } from "@/lib/malls";
@@ -436,7 +436,6 @@ export function OfferAds() {
       {shown.map((ad) => {
         const look = KIND_LABEL[ad.kind];
         const Icon = look.icon;
-        const Arrow = isAr ? ChevronLeft : ChevronRight;
         const near = ad.nearAr ? (isAr ? ad.nearAr : ad.nearEn) : "";
         return (
           <div
@@ -453,8 +452,9 @@ export function OfferAds() {
               paused.current = false;
               setHover(false);
             }}
-            role="button"
+            role="link"
             tabIndex={0}
+            aria-label={`${isAr ? look.ar : look.en}: ${ad.title}`}
             onClick={() => open(ad)}
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), open(ad))}
             className={`${leaving === ad.key ? "offer-ad-leave" : "offer-ad"} oa-card pointer-events-auto group relative rounded-[20px] p-[1.5px] cursor-pointer text-start outline-none focus-visible:ring-4 focus-visible:ring-[#00736F]/30`}
@@ -503,18 +503,15 @@ export function OfferAds() {
                   <MapPin className="w-3 h-3 shrink-0 text-[#00736F]" aria-hidden="true" />
                   <span className="truncate">{ad.place}</span>
                 </p>
+                {/* The whole card opens the place's page; no separate «view» link */}
+                {(ad.price || !origin) && (
                 <div className="mt-auto pt-1.5 flex items-center justify-between gap-2">
                   {ad.price ? (
                     <span className="text-[13px] font-black text-[#00736F] tabular-nums truncate">
                       {ad.price} {isAr ? "د.ل" : "LYD"}
-                      {ad.oldPrice ? <span className="ms-1 text-[10.5px] font-semibold text-slate-400 line-through">{ad.oldPrice}</span> : null}
+                      {ad.oldPrice ? <span className="ms-1 text-[10.5px] font-semibold text-slate-400 line-through">{ad.oldPrice}</span> : <span />}
                     </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-0.5 text-[12px] font-black text-[#D96B27] group-hover:gap-1.5 transition-all">
-                      {isAr ? ad.ctaAr || "التفاصيل" : ad.ctaEn || "Details"}
-                      <Arrow className="w-3.5 h-3.5" aria-hidden="true" />
-                    </span>
-                  )}
+                  ) : <span />}
                   {!origin && (
                     <button
                       type="button"
@@ -530,6 +527,7 @@ export function OfferAds() {
                     </button>
                   )}
                 </div>
+                )}
               </div>
 
               {/* Time until the next ad (paused under the pointer) */}

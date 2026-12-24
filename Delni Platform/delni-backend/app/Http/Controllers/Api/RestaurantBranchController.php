@@ -43,14 +43,12 @@ class RestaurantBranchController extends Controller
             'branch_name' => ['required', 'string', 'min:2', 'max:150', 'regex:/\p{L}{2,}/u',
                 Rule::unique('restaurant_branches', 'branch_name')->where('facility_id', $facilityId)->ignore($id ?: null, 'branch_id')],
             'city' => 'required|string|min:2|max:100',
-            'address' => 'nullable|string|max:255',
             'google_maps_url' => ['nullable', 'string', 'max:500', 'regex:/^https?:\/\//i'],
             'phone_number' => ['nullable', 'string', 'regex:' . self::PHONE],
-            'working_hours' => 'nullable|string|max:100',
             'branch_order' => 'nullable|integer|between:1,99',
         ], [
-            'branch_name' => 'اسم الفرع', 'city' => 'المدينة', 'address' => 'العنوان', 'google_maps_url' => 'رابط الخريطة',
-            'phone_number' => 'رقم الهاتف', 'working_hours' => 'أوقات العمل', 'branch_order' => 'الترتيب',
+            'branch_name' => 'اسم الفرع', 'city' => 'المدينة', 'google_maps_url' => 'رابط الخريطة',
+            'phone_number' => 'رقم الهاتف', 'branch_order' => 'الترتيب',
         ], [
             'branch_name.regex' => 'اكتب اسم الفرع بالحروف',
             'branch_name.unique' => 'يوجد فرع بهذا الاسم لهذا المطعم',
@@ -61,7 +59,7 @@ class RestaurantBranchController extends Controller
             return $data;
         }
         $values = [];
-        foreach (['branch_name', 'city', 'address', 'google_maps_url', 'phone_number', 'working_hours'] as $k) {
+        foreach (['branch_name', 'city', 'google_maps_url', 'phone_number'] as $k) {
             $v = isset($data[$k]) ? trim((string) $data[$k]) : '';
             $values[$k] = $v === '' ? null : $v;
         }

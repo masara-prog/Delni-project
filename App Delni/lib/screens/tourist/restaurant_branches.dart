@@ -10,7 +10,7 @@ import '../../widgets/motion.dart';
 /// A Google Maps address for a branch: its own link, or a search by the restaurant's name and the branch's city.
 String branchMapsHref(String restaurantName, RestaurantBranch b) {
   if (RegExp(r'^https?://', caseSensitive: false).hasMatch(b.mapsUrl)) return b.mapsUrl;
-  final q = b.mapsUrl.isNotEmpty ? b.mapsUrl : '$restaurantName ${b.address} ${b.city}';
+  final q = b.mapsUrl.isNotEmpty ? b.mapsUrl : '$restaurantName ${b.city}';
   return 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(q.trim())}';
 }
 
@@ -70,7 +70,7 @@ class _RestaurantBranchesSectionState extends State<RestaurantBranchesSection> {
     }
 
     String label(RestaurantBranch b) => b.main ? context.tr('الفرع الرئيسي', 'Main branch') : b.name;
-    String place(RestaurantBranch b) => [b.city, b.address].where((x) => x.trim().isNotEmpty).join(' · ');
+    String place(RestaurantBranch b) => b.city;
 
     final status = switch (_me.state) {
       LocState.locating => context.tr('نحدد موقعك…', 'Finding you…'),
@@ -238,18 +238,6 @@ class _RestaurantBranchesSectionState extends State<RestaurantBranchesSection> {
                                     child: Text(place(x.branch).isEmpty ? '—' : place(x.branch),
                                         maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption.copyWith(fontSize: 10.5)),
                                   ),
-                                  // The branch's own hours, or the restaurant's when it has none
-                                  if (x.branch.hours.trim().isNotEmpty)
-                                    Padding(
-                                      padding: const EdgeInsetsDirectional.only(start: 2, top: 2),
-                                      child: Row(children: [
-                                        const Icon(Icons.schedule_rounded, size: 13, color: AppColors.mutedText),
-                                        const SizedBox(width: 4),
-                                        Expanded(
-                                          child: Text(x.branch.hours, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption.copyWith(fontSize: 10.5)),
-                                        ),
-                                      ]),
-                                    ),
                                   const Spacer(),
                                   Row(children: [
                                     Expanded(

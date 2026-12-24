@@ -5,7 +5,7 @@
  * Prices are typical 2026 estimates for Libya (not quotes): they are kept here in one place so they can be updated.
  */
 
-export type RoomType = "economy" | "standard" | "vip";
+export type RoomType = "economy" | "standard" | "vip" | "camp";
 export type MealLevel = "popular" | "mid" | "fine";
 export type TicketPlan = "all" | "some" | "none";
 export type Spend = "none" | "low" | "mid" | "high";
@@ -14,10 +14,12 @@ export type HotelNeed = "yes" | "no" | "included";
 export type TravelStyle = "saver" | "balanced" | "comfort";
 export type Priority = "stay" | "food" | "experiences" | "gifts";
 export type Payment = "cash" | "card" | "mixed";
+export type Arrival = "here" | "road" | "air";
+export type ShopKey = "crafts" | "clothes" | "sweets" | "perfume" | "silver";
 
 export const PRICES = {
   // One room for one night (two adults share a room; children stay with them)
-  room: { economy: 150, standard: 280, vip: 650 } as Record<RoomType, number>,
+  room: { economy: 150, standard: 280, vip: 650, camp: 220 } as Record<RoomType, number>,
   // One meal for one adult (a child counts as CHILD_SHARE of an adult)
   meal: {
     breakfast: { popular: 12, mid: 25, fine: 55 },
@@ -30,8 +32,16 @@ export const PRICES = {
   cafe: { none: 0, low: 10, mid: 25, high: 45 } as Record<Spend, number>,
   // Getting around inside the cities, for the whole group per day
   transport: { none: 0, taxi: 45, car: 210 } as Record<LocalTransport, number>,
-  // Gifts and souvenirs, per adult for the whole trip
+  // Gifts and souvenirs, per adult for the whole trip (used when no shopping category is picked)
   gifts: { none: 0, low: 60, mid: 180, high: 400 } as Record<Spend, number>,
+  // What a tourist buys in Libya, per adult for the whole trip at a «mid» level
+  shop: { crafts: 90, clothes: 160, sweets: 60, perfume: 70, silver: 220 } as Record<ShopKey, number>,
+  // How much of each picked category: a little, some, a lot
+  shopLevel: { none: 0, low: 0.6, mid: 1, high: 1.8 } as Record<Spend, number>,
+  // Reaching the trip's starting city and back, per adult (a child pays CHILD_SHARE)
+  arrival: { here: 0, road: 70, air: 460 } as Record<Arrival, number>,
+  // A licensed Delni guide for the group, per day
+  guide: 250,
   // A local SIM with internet, per adult
   sim: 30,
   // Paid activities (boat, quad bike, desert camp…), per person per day
@@ -66,6 +76,9 @@ export type BudgetAnswers = {
   priority: Priority; // what they would rather spend on when money is tight
   reserveShare: number; // kept aside for the unexpected: 0, 0.05, 0.1 or 0.15
   payment: Payment; // cash is the norm in Libya: shapes the advice
+  arrival: Arrival; // already in the starting city, by road, or by air
+  guideDays: number; // days with a private Delni guide
+  shop: Record<ShopKey, boolean>; // what they will buy (gifts level = how much of it)
 };
 
 export const DEFAULT_ANSWERS: BudgetAnswers = {
@@ -94,6 +107,9 @@ export const DEFAULT_ANSWERS: BudgetAnswers = {
   priority: "experiences",
   reserveShare: RESERVE_SHARE,
   payment: "cash",
+  arrival: "here",
+  guideDays: 0,
+  shop: { crafts: true, clothes: false, sweets: true, perfume: false, silver: false },
 };
 
 /** One tap on a travel style sets the room, food, cafés, gifts and activities to match it. */
@@ -103,22 +119,37 @@ export const STYLE_PRESETS: Record<TravelStyle, Pick<BudgetAnswers, "room" | "me
   comfort: { room: "vip", mealLevel: "fine", cafe: "mid", gifts: "mid", activities: "mid" },
 };
 
-export type BudgetLineKey = "trip" | "hotel" | "food" | "tickets" | "cafe" | "activities" | "transport" | "gifts" | "sim";
+export type BudgetLineKey = "trip" | "arrival" | "hotel" | "food" | "tickets" | "cafe" | "activities" | "guide" | "transport" | "gifts" | "sim";
 export type BudgetLine = { key: BudgetLineKey; label: string; value: number; detail: string; color: string };
 
 export const LINE_META: Record<BudgetLineKey, { label: string; color: string }> = {
   trip: { label: "مقاعد الرحلة", color: "#00736F" },
+  arrival: { label: "الوصول والعودة", color: "#334155" },
   hotel: { label: "الإقامة", color: "#0B4F57" },
   food: { label: "الوجبات", color: "#D96B27" },
   tickets: { label: "تذاكر المحطات", color: "#B45309" },
   cafe: { label: "المقاهي والمشروبات", color: "#9A3412" },
   activities: { label: "الأنشطة والتجارب", color: "#0E7490" },
+  guide: { label: "مرشد سياحي خاص", color: "#15803D" },
   transport: { label: "التنقل داخل المدن", color: "#0369A1" },
-  gifts: { label: "الهدايا والتذكارات", color: "#7C3AED" },
+  gifts: { label: "التسوق والهدايا", color: "#7C3AED" },
   sim: { label: "شريحة الاتصال", color: "#64748B" },
 };
 
 const round10 = (n: number) => Math.round(n / 10) * 10;
+
+export const SHOP_LABELS: Record<ShopKey, string> = { crafts: "حرف يدوية", clothes: "ملابس تقليدية", sweets: "تمور وحلويات", perfume: "عطور وبخور", silver: "فضة ومجوهرات" };
+
+/** Shopping for the whole trip: the picked categories at the chosen level, per adult. */
+function shopValue(a: BudgetAnswers): number {
+  const picked = (Object.keys(PRICES.shop) as ShopKey[]).filter((k) => a.shop?.[k]);
+  if (!picked.length) return PRICES.gifts[a.gifts] * a.adults;
+  return picked.reduce((sum, k) => sum + PRICES.shop[k], 0) * PRICES.shopLevel[a.gifts] * a.adults;
+}
+function shopDetail(a: BudgetAnswers): string {
+  const picked = (Object.keys(PRICES.shop) as ShopKey[]).filter((k) => a.shop?.[k]);
+  return picked.length && a.gifts !== "none" ? picked.map((k) => SHOP_LABELS[k]).join("، ") : "";
+}
 
 export function estimate(a: BudgetAnswers) {
   const people = a.adults + a.children;
@@ -138,7 +169,9 @@ export function estimate(a: BudgetAnswers) {
     cafe: { value: PRICES.cafe[a.cafe] * people * a.days, detail: "" },
     activities: { value: PRICES.activities[a.activities] * (a.adults + a.children * CHILD_SHARE) * a.days, detail: "" },
     transport: { value: PRICES.transport[a.transport] * a.days, detail: a.transport === "car" ? "إيجار سيارة مع الوقود" : a.transport === "taxi" ? "سيارات أجرة" : "" },
-    gifts: { value: PRICES.gifts[a.gifts] * a.adults, detail: "" },
+    arrival: { value: PRICES.arrival[a.arrival ?? "here"] * (a.adults + a.children * CHILD_SHARE), detail: a.arrival === "air" ? "طيران داخلي ذهاباً وعودة" : a.arrival === "road" ? "حافلة أو سيارة بين المدن" : "" },
+    guide: { value: PRICES.guide * Math.min(a.guideDays ?? 0, a.days), detail: a.guideDays ? `${Math.min(a.guideDays, a.days)} يوم × ${PRICES.guide} د.ل للمجموعة` : "" },
+    gifts: { value: shopValue(a), detail: shopDetail(a) },
     sim: { value: a.sim ? PRICES.sim * a.adults : 0, detail: "" },
   };
   const lines: BudgetLine[] = (Object.keys(raw) as BudgetLineKey[])
@@ -169,6 +202,9 @@ export function savingTips(a: BudgetAnswers): { text: string; saves: number }[] 
     a.activities === "high" ? tryIt({ activities: "mid" }, "أنشطة أقل كلفة") : null,
     a.hotel === "yes" && a.nights > 1 ? tryIt({ nights: a.nights - 1 }, "ليلة أقل في الفندق") : null,
     a.tickets === "all" && a.stations > 2 ? tryIt({ tickets: "some" }, "تذاكر بعض المحطات فقط") : null,
+    a.arrival === "air" ? tryIt({ arrival: "road" }, "السفر براً بدل الطيران") : null,
+    a.guideDays > 1 ? tryIt({ guideDays: Math.max(1, Math.floor(a.guideDays / 2)) }, "مرشد خاص لنصف الأيام") : null,
+    a.hotel === "yes" && a.room === "camp" ? tryIt({ room: "economy" }, "فندق اقتصادي بدل المخيم") : null,
   ].filter((t): t is { text: string; saves: number } => !!t);
   return tips.sort((x, y) => y.saves - x.saves).slice(0, 3);
 }
@@ -189,6 +225,8 @@ export function upgradeIdeas(a: BudgetAnswers, left: number): { text: string; co
     a.activities === "none" ? tryIt({ activities: "low" }, "نشاط بسيط كل يوم (قارب، جولة…)") : null,
     a.activities === "low" ? tryIt({ activities: "mid" }, "تجارب أكثر في الرحلة") : null,
     a.gifts !== "high" ? tryIt({ gifts: a.gifts === "none" ? "low" : a.gifts === "low" ? "mid" : "high" }, "هدايا أكثر لمن تحب") : null,
+    a.guideDays === 0 ? tryIt({ guideDays: 1 }, "يوم مع مرشد سياحي خاص من دلّني") : null,
+    a.hotel === "yes" && a.room !== "camp" && a.days > 1 ? tryIt({ room: "camp", nights: 1 }, "ليلة في مخيم صحراوي") : null,
   ].filter((t): t is { text: string; costs: number } => !!t);
   return ideas.sort((x, y) => x.costs - y.costs).slice(0, 3);
 }
@@ -214,7 +252,11 @@ export function dailyPlan(a: BudgetAnswers): PlanDay[] {
     day.total += value;
   };
   for (const l of lines) {
-    if (l.key === "trip" || l.key === "sim") add(0, l, l.value);
+    if (l.key === "trip" || l.key === "sim" || l.key === "arrival") add(0, l, l.value);
+    else if (l.key === "guide") {
+      const g = Math.max(1, Math.min(days, a.guideDays || 1));
+      for (let i = 0; i < g; i++) add(i, l, Math.round(l.value / g));
+    }
     else if (l.key === "gifts") add(days - 1, l, l.value);
     else if (l.key === "hotel") {
       const nights = Math.max(1, Math.min(days > 1 ? days - 1 : 1, a.nights || 1));
@@ -238,6 +280,8 @@ export function planAdvice(a: BudgetAnswers, left: number): string[] {
   if (a.payment !== "card") out.push("الدفع النقدي هو الأشيع في ليبيا: قسّم المبلغ بين محفظتين، واحمل فئات صغيرة للمقاهي والتاكسي.");
   else out.push("البطاقات لا تُقبل في كل مكان: احمل نقداً يكفي يومين على الأقل.");
   if ((a.reserveShare ?? RESERVE_SHARE) === 0) out.push("لم تترك احتياطاً: نقترح 10% على الأقل للطوارئ.");
+  if (a.arrival === "air") out.push("احجز الطيران الداخلي قبل أسبوعين على الأقل، فالسعر يرتفع قرب موعد السفر.");
+  if (a.shop?.sweets && a.gifts !== "none") out.push("التمور والحلويات أرخص في الأسواق الشعبية منها قرب الأماكن السياحية.");
   if (left > 0 && a.days > 1) out.push(`حدّد مصروفاً يومياً ولا تتجاوزه؛ ما يفضل من يوم يُضاف لليوم التالي.`);
-  return out.slice(0, 4);
+  return out.slice(0, 6);
 }

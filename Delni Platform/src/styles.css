@@ -836,3 +836,8 @@ html[dir="ltr"] select:not([dir]) { text-align: left; }
 /* Trip offers: how long until the next offer */
 @keyframes offerProgress { from { width: 0%; } to { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { [style*="offerProgress"] { animation: none !important; width: 100% !important; } }
+
+/* Beaches: the waves behind the spotlight's text drift slowly */
+@keyframes beach-wave { from { transform: translateX(0); } to { transform: translateX(-30px); } }
+.beach-wave { animation: beach-wave 6s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .beach-wave { animation: none; } }

@@ -1,3 +1,4 @@
+import { FilterBar, LocationLine } from "@/components/FilterBar";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -173,128 +174,38 @@ function MallsPage() {
         </div>
       </div>
 
-      {/* Filters: search and city, then "open now" and the services the malls really offer */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20 mb-8">
-        <div className="bg-white rounded-3xl p-3 sm:p-4 shadow-[0_18px_40px_-24px_rgba(11,20,36,0.45)] text-[#0F172A] space-y-3">
-          <div className="flex flex-col md:flex-row gap-2.5">
-            <label className="flex-1 bg-[#F4F6F8] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#00736F]/30 transition h-14 px-3 rounded-2xl flex items-center gap-2.5 cursor-text">
-              <Search className="w-5 h-5 text-[#00736F] shrink-0" aria-hidden="true" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                aria-label={isAr ? "ابحث عن مول أو خدمة" : "Search a mall or service"}
-                placeholder={isAr ? "ابحث باسم المول أو خدمة مثل سينما…" : "Search a mall or a service like cinema…"}
-                className="flex-1 min-w-0 h-full text-sm font-bold outline-none bg-transparent"
-              />
-              {query && (
-                <button type="button" onClick={() => setQuery("")} aria-label={isAr ? "مسح البحث" : "Clear search"} className="w-8 h-8 shrink-0 grid place-items-center rounded-full text-slate-500 hover:bg-slate-200 cursor-pointer">
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
-              )}
-            </label>
-            <div className="flex gap-2.5">
-              <label className="flex-1 min-w-0 md:w-52 bg-[#F4F6F8] h-14 px-3 rounded-2xl flex items-center gap-2.5 cursor-pointer">
-                <MapPin className="w-5 h-5 text-[#00736F] shrink-0" aria-hidden="true" />
-                <select value={city} onChange={(e) => setCity(e.target.value)} aria-label={isAr ? "المدينة" : "City"} className="flex-1 min-w-0 h-full text-sm font-bold outline-none bg-transparent cursor-pointer">
-                  <option value="all">{isAr ? "كل المدن" : "All cities"}</option>
-                  {cities.map(([name, n]) => (
-                    <option key={name} value={name}>{name} ({n})</option>
-                  ))}
-                </select>
-              </label>
-              {/* "Open now" as a switch */}
-              <button
-                type="button"
-                role="switch"
-                aria-checked={onlyOpen}
-                onClick={() => setOnlyOpen(!onlyOpen)}
-                className={`h-14 ps-2.5 pe-3 rounded-2xl inline-flex items-center gap-2 text-[12.5px] sm:text-[13px] font-black whitespace-nowrap transition-colors cursor-pointer shrink-0 ${onlyOpen ? "bg-emerald-600 text-white" : "bg-[#F4F6F8] text-slate-700 hover:bg-emerald-50"}`}
-              >
-                <span className={`relative w-9 h-5 rounded-full transition-colors ${onlyOpen ? "bg-white/30" : "bg-slate-300"}`}>
-                  <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all duration-200 ${onlyOpen ? "start-[18px]" : "start-0.5"}`} />
-                </span>
-                <Clock3 className="hidden sm:block w-4 h-4" aria-hidden="true" />
-                {isAr ? "مفتوح الآن" : "Open now"}
-              </button>
-            </div>
-          </div>
-
-          {/* The services the malls really offer, in one line that scrolls (most common first, with how many malls have each) */}
-          {serviceChips.length > 0 && (
-            <div className="flex items-center gap-2.5">
-              <span className="hidden sm:inline-flex items-center gap-1.5 shrink-0 text-[12px] font-black text-slate-500">
-                <SlidersHorizontal className="w-4 h-4 text-[#00736F]" aria-hidden="true" />
-                {isAr ? "الخدمة:" : "Service:"}
-              </span>
-              <div className="relative flex-1 min-w-0">
-                <div className="ms-track flex gap-2 overflow-x-auto scroll-smooth py-1 pe-6">
-                  <button
-                    type="button"
-                    aria-pressed={!service}
-                    onClick={() => setService(null)}
-                    className={`shrink-0 h-10 px-4 rounded-full text-[12.5px] font-black transition-all cursor-pointer active:scale-[0.96] ${!service ? "bg-[#0B1424] text-white shadow-[0_8px_18px_-10px_rgba(11,20,36,.9)]" : "bg-[#F4F6F8] text-slate-700 hover:bg-[#EAF4F3]"}`}
-                  >
-                    {isAr ? "الكل" : "All"}
-                  </button>
-                  {serviceChips.map(({ name, n }) => {
-                    const info = serviceInfo(name);
-                    const on = service === name;
-                    return (
-                      <button
-                        key={name}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => setService(on ? null : name)}
-                        className={`group shrink-0 h-10 ps-1 pe-3 rounded-full text-[12.5px] font-black inline-flex items-center gap-2 transition-all cursor-pointer active:scale-[0.96] ${on ? "bg-[#00736F] text-white shadow-[0_8px_18px_-10px_rgba(0,115,111,.9)]" : "bg-[#F4F6F8] text-slate-700 hover:bg-[#EAF4F3]"}`}
-                      >
-                        <span className={`w-8 h-8 rounded-full grid place-items-center transition ${on ? "bg-white/20" : "bg-white text-[#00736F] group-hover:scale-110"}`}>
-                          <info.icon className="w-4 h-4" aria-hidden="true" />
-                        </span>
-                        {info.label(isAr)}
-                        <span className={`text-[10.5px] tabular-nums px-1.5 rounded-full ${on ? "bg-white/20" : "bg-white text-slate-500"}`}>{n}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <span aria-hidden className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l rtl:bg-gradient-to-r from-white to-transparent" />
-              </div>
-            </div>
-          )}
-
-          {/* Where "nearest" is measured from, and clearing the filters */}
-          <div role="status" className="text-xs font-bold flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-600">
-            {activeFilters > 0 && (
-              <button type="button" onClick={clearFilters} className="order-last ms-auto inline-flex items-center gap-1 text-xs font-black text-slate-600 hover:text-[#B91C1C] cursor-pointer">
-                <X className="w-3.5 h-3.5" aria-hidden="true" />
-                {isAr ? "مسح الفلاتر" : "Clear filters"}
-              </button>
-            )}
-            {nearby.status === "idle" || nearby.status === "locating" ? (
-              <span className="inline-flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin text-[#00736F]" aria-hidden="true" />{isAr ? "نحدد موقعك لنعرض الأقرب إليك…" : "Finding your location…"}</span>
-            ) : nearby.status === "ready" ? (
-              <>
-                <span className="inline-flex items-center gap-1.5 text-[#00736F]">
-                  <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
-                  {nearby.source?.kind === "city"
-                    ? isAr ? `الأقرب إليك أولاً، من مدينة ${nearby.source.name}` : `Nearest first, from ${nearby.source.name}`
-                    : isAr ? "الأقرب إليك أولاً، حسب موقعك الحالي" : "Nearest to you first"}
-                </span>
-                <button type="button" onClick={nearby.locate} className="underline underline-offset-2 cursor-pointer">{isAr ? "تحديث" : "Update"}</button>
-              </>
-            ) : (
-              <>
-                <span>{isAr ? "لم نتمكن من معرفة موقعك. اختر مدينتك لنرتّب المولات من الأقرب:" : "We could not get your location. Pick your city:"}</span>
-                <select value="" onChange={(e) => e.target.value && nearby.chooseCity(e.target.value)} className="h-8 px-2 rounded-lg border border-amber-200 bg-white text-xs font-bold cursor-pointer">
-                  <option value="">{isAr ? "اختر مدينتك" : "Choose your city"}</option>
-                  {LIBYA_CITIES.map((c) => (
-                    <option key={c.ar} value={c.ar}>{isAr ? c.ar : c.en}</option>
-                  ))}
-                </select>
-              </>
-            )}
-          </div>
-        </div>
+      {/* Filters: the same slim bar as every list page */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-7 relative z-20 mb-8">
+        <FilterBar
+          isAr={isAr}
+          search={{ value: query, onChange: setQuery, placeholder: isAr ? "ابحث باسم المول أو خدمة مثل سينما…" : "Search a mall or a service like cinema…" }}
+          selects={[
+            {
+              icon: MapPin,
+              label: isAr ? "المدينة" : "City",
+              value: city,
+              onChange: setCity,
+              options: [{ value: "all", label: isAr ? "كل المدن" : "All cities" }, ...cities.map(([name, n]) => ({ value: name, label: `${name} (${n})` }))],
+            },
+          ]}
+          chips={{
+            label: isAr ? "الخدمة" : "Service",
+            value: service ?? "all",
+            onChange: (id) => setService(id === "all" || id === service ? null : id),
+            items: [
+              { id: "all", label: isAr ? "كل الخدمات" : "All services" },
+              ...serviceChips.map(({ name, n }) => {
+                const info = serviceInfo(name);
+                return { id: name, label: info.label(isAr), count: n, icon: info.icon };
+              }),
+            ],
+          }}
+          toggles={[{ icon: Clock3, label: isAr ? "مفتوح الآن" : "Open now", on: onlyOpen, onToggle: () => setOnlyOpen(!onlyOpen) }]}
+          count={list.length}
+          countWord={isAr ? ["مول", "مولات"] : ["mall", "malls"]}
+          onClear={activeFilters > 0 ? clearFilters : null}
+          status={<LocationLine nearby={nearby} isAr={isAr} />}
+        />
       </div>
 
       {/* The page's signature: Libya's clock and the line of cities */}

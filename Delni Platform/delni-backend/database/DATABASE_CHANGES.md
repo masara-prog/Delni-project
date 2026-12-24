@@ -277,3 +277,10 @@ php artisan migrate --path=database/migrations/2026_12_20_000000_drop_address_ho
 - الزائر لا يرى زر الدعم ولا يستطيع المراسلة، وخدمة `/api/support/messages` ترد عليه بـ 401 «يرجى تسجيل الدخول أولاً».
 - يرفض الملف التغيير دون أن يمس أي شيء إذا وُجدت محادثة زائر محفوظة (لا توجد في قاعدتنا).
 - شغّليه بعد ملف 31 ديسمبر: `php artisan migrate --path=database/migrations/2027_01_01_000000_remove_visitor_from_support_conversations.php`
+
+## 13. فروع المطاعم: الاسم والمدينة والهاتف ورابط الخريطة فقط (24 ديسمبر)
+
+- حُذف العمودان `restaurant_branches.address` و`restaurant_branches.working_hours`. كانا فارغين في كل الفروع الأربعين، وأُزيلا من نموذج الأدمن والمنصة والتطبيق.
+- يبقى في الجدول: `branch_id` (المفتاح)، `facility_id` (مفتاح أجنبي إلى `restaurants_cafes` مع الحذف المتتالي)، `branch_name`، `city`، `phone_number`، `google_maps_url`، `branch_order`.
+- كل عمود يحمل قيمة واحدة، وكل عمود يعتمد على المفتاح `branch_id` وحده. القيد `uq_restaurant_branches_name (facility_id, branch_name)` يمنع تكرار اسم الفرع للمطعم نفسه.
+- ملف الهجرة: `2027_01_02_000000_drop_address_and_hours_from_restaurant_branches.php`، ونسخته لمسرة: `delniDatabase/upgrade_2027-01-02.sql`، تُشغَّل بعد ملف 2027-01-01.

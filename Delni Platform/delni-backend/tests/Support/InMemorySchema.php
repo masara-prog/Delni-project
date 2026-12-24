@@ -215,10 +215,8 @@ class InMemorySchema
             $t->string('facility_id', 50);
             $t->string('branch_name', 150);
             $t->string('city', 100);
-            $t->string('address', 255)->nullable();
             $t->string('google_maps_url', 500)->nullable();
             $t->string('phone_number', 20)->nullable();
-            $t->string('working_hours', 100)->nullable();
             $t->smallInteger('branch_order')->default(1);
             $t->unique(['facility_id', 'branch_name']);
         });

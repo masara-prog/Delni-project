@@ -1,3 +1,5 @@
+import { FilterBar } from "@/components/FilterBar";
+import { CalendarCheck, CalendarDays, Languages } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Header } from "@/components/Header";
@@ -290,124 +292,79 @@ function GuidesPage() {
         </div>
       </div>
 
-      {/* Clean Filter Panel Floating Gracefully Below Hero */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20 mb-8">
-        <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-5 sm:p-6 shadow-md border border-[#E8E2D6] text-[#0F172A] space-y-4">
-            {/* Sub Radio Options Row (Screenshot Style) */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3 text-xs font-bold text-[#0F172A]">
-                <span className="text-[#5A6A85]">{isAr ? "جنس المرشد:" : "Gender:"}</span>
-                {[
-                  { value: "all", label: isAr ? "الكل (ذكور وإناث)" : "All" },
-                  { value: "male", label: isAr ? "مرشدون ذكور" : "Male Guides" },
-                  { value: "female", label: isAr ? "مرشدات إناث" : "Female Guides" },
-                ].map((g) => (
-                  <label key={g.value} className="flex items-center gap-1.5 cursor-pointer hover:text-[#0B4F57]">
-                    <input
-                      type="radio"
-                      name="genderFilter"
-                      checked={genderFilter === g.value}
-                      onChange={() => handleFilterSelect(setGenderFilter, g.value as any)}
-                      className="w-4 h-4 accent-[#0B4F57]"
-                    />
-                    <span>{g.label}</span>
-                  </label>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-3 text-xs font-bold text-[#0F172A]">
-                <span className="text-[#5A6A85]">{isAr ? "أيام الجاهزية:" : "Availability:"}</span>
-                {[
-                  { value: "all", label: isAr ? "كل الأيام" : "Any Day" },
-                  { value: "full", label: isAr ? "طوال الأسبوع (7 أيام)" : "All Week" },
-                  { value: "weekend", label: isAr ? "نهاية الأسبوع فقط" : "Weekends Only" },
-                ].map((w) => (
-                  <label key={w.value} className="flex items-center gap-1.5 cursor-pointer hover:text-[#0B4F57]">
-                    <input
-                      type="radio"
-                      name="workDaysFilter"
-                      checked={workDaysFilter === w.value}
-                      onChange={() => handleFilterSelect(setWorkDaysFilter, w.value as any)}
-                      className="w-4 h-4 accent-[#0B4F57]"
-                    />
-                    <span>{w.label}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            {/* Main Inputs Row (Screenshot Style) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 p-3.5 bg-[#FAF7F2] rounded-2xl border border-[#E8E2D6]">
-              {/* Search Keyword - Name Only */}
-              <div className="lg:col-span-4 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs">
-                <label className="text-[11px] font-black text-[#5A6A85] block mb-1">اسم المرشد فقط:</label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      if (e.target.value.length >= 2) scrollToCards();
-                    }}
-                    placeholder="ابحث باسم المرشد فقط..."
-                    className="w-full h-8 text-xs font-bold text-[#0F172A] outline-none bg-transparent"
-                  />
-                  {searchQuery && (
-                    <button onClick={() => setSearchQuery("")} aria-label={isAr ? "مسح البحث" : "Clear search"} className="absolute left-0 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5A6A85] hover:text-[#0F172A] cursor-pointer">
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Languages (Pure Arabic Text) */}
-              <div className="lg:col-span-3 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs">
-                <label className="text-[11px] font-black text-[#5A6A85] block mb-1">اللغات المتقنة:</label>
-                <select
-                  value={langFilter}
-                  onChange={(e) => handleFilterSelect(setLangFilter, e.target.value)}
-                  className="w-full h-8 text-xs font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
-                >
-                  <option value="all">كل اللغات</option>
-                  <option value="AR">العربية</option>
-                  <option value="EN">الإنجليزية</option>
-                  <option value="FR">الفرنسية</option>
-                  <option value="IT">الإيطالية</option>
-                </select>
-              </div>
-
-              {/* Region */}
-              <div className="lg:col-span-3 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs">
-                <label className="text-[11px] font-black text-[#5A6A85] block mb-1">المنطقة والمدينة:</label>
-                <select
-                  value={regionFilter}
-                  onChange={(e) => handleFilterSelect(setRegionFilter, e.target.value)}
-                  className="w-full h-8 text-xs font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
-                >
-                  <option value="all">جميع المناطق والمدن</option>
-                  {Array.from(new Set(guidesSource.flatMap((g) => g.operatingRegions || []))).sort().map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Experience */}
-              <div className="lg:col-span-2 bg-white p-3 rounded-xl border border-[#E8E2D6] shadow-xs">
-                <label className="text-[11px] font-black text-[#5A6A85] block mb-1">سنوات الخبرة:</label>
-                <select
-                  value={expFilter}
-                  onChange={(e) => handleFilterSelect(setExpFilter, e.target.value)}
-                  className="w-full h-8 text-xs font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer"
-                >
-                  <option value="all">كافة مستويات الخبرة</option>
-                  <option value="1-3">1 - 3 سنوات</option>
-                  <option value="4-8">4 - 8 سنوات</option>
-                  <option value="9+">+9 سنوات (خبراء)</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* Filters: the same slim bar as every list page */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-7 relative z-20 mb-8">
+        <FilterBar
+          isAr={isAr}
+          search={{
+            value: searchQuery,
+            onChange: (v) => {
+              setSearchQuery(v);
+              if (v.length >= 2) scrollToCards();
+            },
+            placeholder: isAr ? "ابحث باسم المرشد…" : "Search a guide by name…",
+          }}
+          selects={[
+            {
+              icon: MapPin,
+              label: isAr ? "المنطقة" : "Region",
+              value: regionFilter,
+              onChange: (v) => handleFilterSelect(setRegionFilter, v),
+              options: [
+                { value: "all", label: isAr ? "كل المناطق" : "All regions" },
+                ...Array.from(new Set(guidesSource.flatMap((g) => g.operatingRegions || []))).sort().map((c) => ({ value: c, label: c })),
+              ],
+            },
+            {
+              icon: Languages,
+              label: isAr ? "اللغة" : "Language",
+              value: langFilter,
+              onChange: (v) => handleFilterSelect(setLangFilter, v),
+              options: [
+                { value: "all", label: isAr ? "كل اللغات" : "Any language" },
+                { value: "AR", label: isAr ? "العربية" : "Arabic" },
+                { value: "EN", label: isAr ? "الإنجليزية" : "English" },
+                { value: "FR", label: isAr ? "الفرنسية" : "French" },
+                { value: "IT", label: isAr ? "الإيطالية" : "Italian" },
+              ],
+            },
+            {
+              icon: Award,
+              tone: "text-[#D96B27]",
+              label: isAr ? "الخبرة" : "Experience",
+              value: expFilter,
+              onChange: (v) => handleFilterSelect(setExpFilter, v),
+              options: [
+                { value: "all", label: isAr ? "كل الخبرات" : "Any experience" },
+                { value: "1-3", label: isAr ? "1 - 3 سنوات" : "1 - 3 years" },
+                { value: "4-8", label: isAr ? "4 - 8 سنوات" : "4 - 8 years" },
+                { value: "9+", label: isAr ? "9 سنوات فأكثر" : "9+ years" },
+              ],
+            },
+          ]}
+          chips={{
+            label: isAr ? "المرشد" : "Guide",
+            value: genderFilter,
+            onChange: (id) => handleFilterSelect(setGenderFilter, id),
+            items: [
+              { id: "all", label: isAr ? "الكل" : "All", count: guidesSource.length },
+              { id: "male", label: isAr ? "مرشدون" : "Male", count: guidesSource.filter((g) => g.gender === "male").length },
+              { id: "female", label: isAr ? "مرشدات" : "Female", count: guidesSource.filter((g) => g.gender === "female").length },
+            ],
+          }}
+          toggles={[
+            { icon: CalendarCheck, label: isAr ? "طوال الأسبوع" : "All week", on: workDaysFilter === "full", onToggle: () => handleFilterSelect(setWorkDaysFilter, workDaysFilter === "full" ? "all" : "full") },
+            { icon: CalendarDays, label: isAr ? "نهاية الأسبوع" : "Weekends", on: workDaysFilter === "weekend", onToggle: () => handleFilterSelect(setWorkDaysFilter, workDaysFilter === "weekend" ? "all" : "weekend") },
+          ]}
+          count={filteredGuides.length}
+          countWord={isAr ? ["مرشد", "مرشدين"] : ["guide", "guides"]}
+          onClear={
+            searchQuery.trim() || genderFilter !== "all" || langFilter !== "all" || regionFilter !== "all" || expFilter !== "all" || workDaysFilter !== "all"
+              ? () => (setSearchQuery(""), setGenderFilter("all"), setLangFilter("all"), setRegionFilter("all"), setExpFilter("all"), setWorkDaysFilter("all"))
+              : null
+          }
+        />
+      </div>
 
       {/* Main Content Area */}
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 space-y-12">

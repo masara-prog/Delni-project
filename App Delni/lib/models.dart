@@ -454,7 +454,7 @@ class Restaurant {
 
   /// The main branch (this record) followed by the other branches, in the admin's order.
   List<RestaurantBranch> get allBranches => [
-        RestaurantBranch(id: '$id-main', name: 'الفرع الرئيسي', city: city, address: address, mapsUrl: mapsUrl, phone: phone, main: true),
+        RestaurantBranch(id: '$id-main', name: 'الفرع الرئيسي', city: city, mapsUrl: mapsUrl, phone: phone, main: true),
         ...branches,
       ];
 
@@ -481,10 +481,8 @@ class Restaurant {
                   id: jStr(b['branch_id']),
                   name: jStr(b['branch_name']),
                   city: jStr(b['city']),
-                  address: jStr(b['address']),
                   mapsUrl: jStr(b['google_maps_url']),
                   phone: jStr(b['phone_number']).isNotEmpty ? jStr(b['phone_number']) : jStr(j['phone_number']),
-                  hours: jStr(b['working_hours']).isNotEmpty ? jStr(b['working_hours']) : jStr(j['working_hours']),
                 ),
         ],
       );
@@ -495,12 +493,10 @@ class RestaurantBranch {
   final String id;
   final String name;
   final String city;
-  final String address;
   final String mapsUrl;
   final String phone;
-  final String hours;
   final bool main;
-  const RestaurantBranch({required this.id, required this.name, this.city = '', this.address = '', this.mapsUrl = '', this.phone = '', this.hours = '', this.main = false});
+  const RestaurantBranch({required this.id, required this.name, this.city = '', this.mapsUrl = '', this.phone = '', this.main = false});
 }
 
 /// The five kinds of restaurant on the platform, read from the free-text type (and the name) the same way as the

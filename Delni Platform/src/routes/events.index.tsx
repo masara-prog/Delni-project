@@ -1,3 +1,4 @@
+import { FilterBar } from "@/components/FilterBar";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { BadgePercent, CalendarDays, Megaphone, MapPin, QrCode, Search, SearchX, Sparkles, Wallet, X } from "lucide-react";
@@ -111,68 +112,46 @@ function EventsPage() {
         </div>
       </div>
 
-      {/* Filter panel: search, city and date on top; kinds of events below (same pattern as the restaurants page) */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20 mb-2">
-        <div className="bg-white rounded-3xl p-3 sm:p-4 shadow-[0_18px_40px_-24px_rgba(11,20,36,0.45)] text-[#0F172A] space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
-            <label className="sm:col-span-2 lg:col-span-6 bg-[#F4F6F8] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#00736F]/30 transition p-3 rounded-2xl flex items-center gap-2.5 cursor-text">
-              <span className="w-10 h-10 shrink-0 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><Search className="w-5 h-5" aria-hidden="true" /></span>
-              <span className="flex-1 min-w-0">
-                <span className="text-xs font-bold text-slate-600 block mb-0.5">{isAr ? "ابحث عن فعالية" : "Search events"}</span>
-                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-                  placeholder={isAr ? "اسم الفعالية أو المكان أو الجهة..." : "Name, venue or organiser..."}
-                  className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent" />
-              </span>
-              {query && (
-                <button type="button" onClick={() => setQuery("")} aria-label={isAr ? "مسح البحث" : "Clear search"} className="w-8 h-8 shrink-0 grid place-items-center rounded-full text-slate-500 hover:bg-slate-200 cursor-pointer">
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
-              )}
-            </label>
-            <label className="lg:col-span-3 bg-[#F4F6F8] p-3 rounded-2xl flex items-center gap-2.5 cursor-pointer">
-              <span className="w-10 h-10 shrink-0 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><MapPin className="w-5 h-5" aria-hidden="true" /></span>
-              <span className="flex-1 min-w-0">
-                <span className="text-xs font-bold text-slate-600 block mb-0.5">{isAr ? "المدينة" : "City"}</span>
-                <select value={city} onChange={(e) => setCity(e.target.value)} className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer">
-                  <option value="all">{isAr ? "كل المدن" : "All cities"}</option>
-                  {cities.map((c) => <option key={c} value={c}>{c} ({all.filter((e) => e.city === c).length})</option>)}
-                </select>
-              </span>
-            </label>
-            <label className="lg:col-span-3 bg-[#F4F6F8] p-3 rounded-2xl flex items-center gap-2.5 cursor-pointer">
-              <span className="w-10 h-10 shrink-0 rounded-xl bg-[#D96B27]/10 text-[#D96B27] grid place-items-center"><CalendarDays className="w-5 h-5" aria-hidden="true" /></span>
-              <span className="flex-1 min-w-0">
-                <span className="text-xs font-bold text-slate-600 block mb-0.5">{isAr ? "الموعد" : "When"}</span>
-                <select value={when} onChange={(e) => setWhen(e.target.value as typeof when)} className="w-full h-7 text-sm font-bold text-[#0F172A] outline-none bg-transparent cursor-pointer">
-                  <option value="all">{isAr ? "كل المواعيد" : "Any time"}</option>
-                  <option value="now">{isAr ? "يحدث الآن" : "Happening now"}</option>
-                  <option value="week">{isAr ? "خلال 7 أيام" : "Next 7 days"}</option>
-                  <option value="month">{isAr ? "خلال 30 يوماً" : "Next 30 days"}</option>
-                </select>
-              </span>
-            </label>
-          </div>
-
-          {/* Kinds of events */}
-          <div className="flex flex-wrap items-center gap-2">
-            {[{ ar: "", en: "All", count: all.length, icon: Sparkles }, ...types].map((t) => {
-              const on = (type || "") === t.ar;
-              return (
-                <button key={t.ar || "all"} type="button" aria-pressed={on} onClick={() => setType(t.ar || null)}
-                  className={`h-9 px-3.5 rounded-full text-[13px] font-black inline-flex items-center gap-1.5 border transition cursor-pointer ${on ? "bg-[#00736F] text-white border-[#00736F]" : "bg-white text-slate-700 border-slate-200 hover:border-[#00736F]/40"}`}>
-                  <t.icon className="w-3.5 h-3.5" aria-hidden="true" />
-                  {t.ar ? (isAr ? t.ar : t.en) : isAr ? "الكل" : "All"}
-                  <span className={`text-[11px] tabular-nums px-1.5 rounded-full ${on ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>{t.count}</span>
-                </button>
-              );
-            })}
-            {filtering && (
-              <button type="button" onClick={() => { setType(null); setCity("all"); setQuery(""); setWhen("all"); }} className="ms-auto h-9 px-3.5 rounded-full text-[13px] font-black text-[#D96B27] hover:bg-[#FFF4EC] cursor-pointer">
-                {isAr ? "مسح الفلاتر" : "Clear filters"}
-              </button>
-            )}
-          </div>
-        </div>
+      {/* Filters: the same slim bar as every list page */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-7 relative z-20 mb-2">
+        <FilterBar
+          isAr={isAr}
+          search={{ value: query, onChange: setQuery, placeholder: isAr ? "ابحث باسم الفعالية أو المكان أو الجهة…" : "Search an event, venue or organiser…" }}
+          selects={[
+            {
+              icon: MapPin,
+              label: isAr ? "المدينة" : "City",
+              value: city,
+              onChange: setCity,
+              options: [{ value: "all", label: isAr ? "كل المدن" : "All cities" }, ...cities.map((c) => ({ value: c, label: `${c} (${all.filter((e) => e.city === c).length})` }))],
+            },
+            {
+              icon: CalendarDays,
+              tone: "text-[#D96B27]",
+              label: isAr ? "الموعد" : "When",
+              value: when,
+              onChange: (v) => setWhen(v as typeof when),
+              options: [
+                { value: "all", label: isAr ? "كل المواعيد" : "Any time" },
+                { value: "now", label: isAr ? "يحدث الآن" : "Happening now" },
+                { value: "week", label: isAr ? "خلال 7 أيام" : "Next 7 days" },
+                { value: "month", label: isAr ? "خلال 30 يوماً" : "Next 30 days" },
+              ],
+            },
+          ]}
+          chips={{
+            label: isAr ? "نوع الفعالية" : "Kind of event",
+            value: type || "all",
+            onChange: (id) => setType(id === "all" ? null : id),
+            items: [
+              { id: "all", label: isAr ? "الكل" : "All", count: all.length, icon: Sparkles },
+              ...types.map((t) => ({ id: t.ar, label: isAr ? t.ar : t.en, count: t.count, icon: t.icon })),
+            ],
+          }}
+          count={shown.length}
+          countWord={isAr ? ["فعالية", "فعاليات"] : ["event", "events"]}
+          onClear={filtering ? () => (setType(null), setCity("all"), setQuery(""), setWhen("all")) : null}
+        />
       </div>
 
       <main id="events-list" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12 scroll-mt-24">
