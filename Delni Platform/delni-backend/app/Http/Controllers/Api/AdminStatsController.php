@@ -391,7 +391,7 @@ class AdminStatsController extends Controller
                     ->whereBetween('trip_date', [$t, $today->copy()->addDays(3)->toDateString()])->count(), 'bookings', 'amber');
         }
         $expiring = 0;
-        foreach (['hotels', 'restaurants_cafes', 'malls', 'beaches', 'handicrafts'] as $tb) {
+        foreach (['hotels', 'restaurants_cafes', 'malls', 'beaches'] as $tb) {
             if ($this->table($tb) && Schema::hasColumn($tb, 'contract_end_date')) {
                 $expiring += DB::table($tb)->whereBetween('contract_end_date', [$t, $today->copy()->addDays(30)->toDateString()])->count();
             }

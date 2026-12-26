@@ -50,21 +50,25 @@ class ExploreEntry {
         ].where((f) => f.$2.isNotEmpty).toList(),
       );
 
-  factory ExploreEntry.craft(Map<String, dynamic> j) => ExploreEntry(
-        id: jStr(j['craft_id']),
-        name: jStr(j['craft_name']),
-        place: jStr(j['place_name']),
-        tag: jStr(j['place_name']),
-        description: jStr(j['description']),
-        photos: _list(j['photos']),
-        mapsUrl: jStr(j['google_maps_url']),
-        chips: jStr(j['materials']).split(RegExp(r'\s*[،,]\s*')).where((e) => e.isNotEmpty).toList(),
-        facts: [
-          ('المعلم السياحي', jStr(j['place_name'])),
-          ('المواد', jStr(j['materials'])),
-          ('أين تجدها', jStr(j['market_name'])),
-        ].where((f) => f.$2.isNotEmpty).toList(),
-      );
+  /// A craft has a type (one of six), its own city and whether training courses are offered; no contract, no materials
+  factory ExploreEntry.craft(Map<String, dynamic> j) {
+    final courses = j['has_courses'] == true || '${j['has_courses']}' == '1';
+    return ExploreEntry(
+      id: jStr(j['craft_id']),
+      name: jStr(j['craft_name']),
+      place: jStr(j['city']),
+      tag: jStr(j['craft_type']),
+      description: jStr(j['description']),
+      photos: _list(j['photos']),
+      mapsUrl: jStr(j['google_maps_url']),
+      chips: courses ? const ['دورات تعليمية متاحة'] : const [],
+      facts: [
+        ('نوع الصناعة', jStr(j['craft_type'])),
+        ('المدينة', jStr(j['city'])),
+        ('الدورات التعليمية', courses ? 'متاحة' : 'غير متاحة'),
+      ].where((f) => f.$2.isNotEmpty).toList(),
+    );
+  }
 }
 
 /// «تجارب السياح»: photos and an optional comment.

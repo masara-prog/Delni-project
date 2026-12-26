@@ -1601,6 +1601,38 @@ class RequirementsAndApiTest extends TestCase
         $this->asToken($this->tourist1Token)->getJson('/api/admin/stats')->assertStatus(403);
     }
 
+    public function test_handicrafts_have_a_type_a_city_and_courses_and_no_contract(): void
+    {
+        $photo = 'https://example.com/craft.jpg';
+        // Missing type and a short description are refused; an unknown type too
+        $this->asToken($this->adminToken)->postJson('/api/handicrafts', ['craft_name' => 'فخار غريان', 'city' => 'غريان', 'description' => 'قصير', 'craft_image_1' => $photo])
+            ->assertStatus(422)->assertJsonFragment(['error' => 'نوع الصناعة مطلوب']);
+        $this->asToken($this->adminToken)->postJson('/api/handicrafts', ['craft_name' => 'فخار غريان', 'craft_type' => 'زجاج', 'city' => 'غريان',
+            'description' => 'جرار وأوانٍ من طين الجبل تُصنع باليد منذ مئات السنين.', 'craft_image_1' => $photo])->assertStatus(422)->assertJsonFragment(['error' => 'اختر نوع الصناعة من الأنواع الستة']);
+
+        // A full craft is saved without any contract and shows on the public page with its courses
+        $id = $this->asToken($this->adminToken)->postJson('/api/handicrafts', [
+            'craft_name' => 'فخار غريان', 'craft_type' => 'فخار وخزف', 'city' => 'غريان', 'has_courses' => true,
+            'description' => 'جرار وأوانٍ من طين الجبل تُصنع باليد منذ مئات السنين.', 'google_maps_url' => 'https://maps.app.goo.gl/abc123', 'craft_image_1' => $photo,
+        ])->assertStatus(201)->json('data.craft_id');
+        $this->assertStringStartsWith('CRF-', $id);
+        $row = collect($this->getJson('/api/handicrafts')->assertStatus(200)->json('data'))->firstWhere('craft_id', $id);
+        $this->assertSame('فخار وخزف', $row['craft_type']);
+        $this->assertSame('غريان', $row['city']);
+        $this->assertTrue($row['has_courses']);
+        $this->assertSame([$photo], $row['photos']);
+        $this->assertArrayNotHasKey('contract_end_date', $row);
+
+        // Edit: courses off, then «موقوف» hides it from tourists but not from the admin
+        $this->asToken($this->adminToken)->postJson('/api/handicrafts', ['craft_id' => $id, 'has_courses' => false])->assertStatus(201);
+        $this->assertFalse(collect($this->getJson('/api/handicrafts')->json('data'))->firstWhere('craft_id', $id)['has_courses']);
+        $this->asToken($this->adminToken)->postJson('/api/handicrafts', ['craft_id' => $id, 'status' => 'موقوف'])->assertStatus(201);
+        $this->assertNull(collect($this->getJson('/api/handicrafts')->json('data'))->firstWhere('craft_id', $id));
+        $this->assertNotNull(collect($this->asToken($this->adminToken)->getJson('/api/handicrafts?all=1')->json('data'))->firstWhere('craft_id', $id));
+        // Only the admin saves crafts
+        $this->asToken($this->tourist1Token)->postJson('/api/handicrafts', ['craft_id' => $id, 'status' => 'نشط'])->assertStatus(403);
+    }
+
     public function test_restaurant_branches_and_trip_highlights_are_saved_validated_and_public(): void
     {
         // Branches: the admin adds two, a duplicate name and a bad phone are refused, and the public list carries them

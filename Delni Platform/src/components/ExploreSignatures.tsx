@@ -125,56 +125,6 @@ export function CoastStrip({ counts, active, onPick }: { counts: Map<string, str
   );
 }
 
-/* --------------------------------------- Handicrafts: the loom of crafts --------------------------------------- */
-
-export const CRAFT_FAMILIES: { key: string; title: string; where: string; icon: LucideIcon; color: string; words: string[] }[] = [
-  { key: "فخار", title: "الفخار والخزف", where: "غريان", icon: Palette, color: "#B45309", words: ["فخار", "خزف", "طين"] },
-  { key: "نسيج", title: "النسيج والسجاد", where: "مصراتة ونالوت", icon: Layers, color: "#BE123C", words: ["نسيج", "سجاد", "صوف", "حولي", "كليم"] },
-  { key: "فضة", title: "الفضة والحلي", where: "المدينة القديمة", icon: Gem, color: "#64748B", words: ["فضة", "حلي", "ذهب", "مصوغات"] },
-  { key: "جلد", title: "الجلود والأحذية", where: "غدامس", icon: Footprints, color: "#92400E", words: ["جلد", "جلود", "حذاء", "شبشب"] },
-  { key: "سعف", title: "السعف والخوص", where: "الواحات", icon: Scissors, color: "#4D7C0F", words: ["سعف", "خوص", "نخيل", "قفة"] },
-  { key: "نحاس", title: "النحاس والنقش", where: "سوق النحاسين", icon: Hammer, color: "#C2410C", words: ["نحاس", "نقش", "معدن"] },
-];
-
-export function craftFamilyCount(texts: string[], family: (typeof CRAFT_FAMILIES)[number]) {
-  return texts.filter((t) => family.words.some((w) => t.includes(w))).length;
-}
-
-export function CraftLoom({ texts, active, onPick }: { texts: string[]; active: string | null; onPick: (key: string | null, words: string[]) => void }) {
-  return (
-    <section className="relative overflow-hidden rounded-[30px] bg-[#2A1508] text-white shadow-[0_30px_60px_-35px_rgba(42,21,8,.8)]" aria-label="الحرف الليبية">
-      {/* A woven band of Libyan-style triangles and diamonds */}
-      <div aria-hidden="true" className="h-5 cl-band" />
-      <div className="px-5 sm:px-7 py-5">
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <div className="text-xs font-black text-amber-200 inline-flex items-center gap-1.5"><Sparkles className="w-4 h-4" /> صنعة أيدٍ ليبية</div>
-            <h2 className="text-xl sm:text-2xl font-black">ماذا تبحث أن تقتني؟</h2>
-          </div>
-          {active && <button type="button" onClick={() => onPick(null, [])} className="ms-auto text-xs font-black text-amber-200 underline underline-offset-2 cursor-pointer">عرض كل الحرف</button>}
-        </div>
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          {CRAFT_FAMILIES.map((f, i) => {
-            const n = craftFamilyCount(texts, f);
-            const on = active === f.key;
-            return (
-              <button key={f.key} type="button" onClick={() => onPick(on ? null : f.key, f.words)} aria-pressed={on}
-                className={`group relative text-start rounded-2xl p-3.5 border transition cursor-pointer overflow-hidden ${on ? "bg-white text-[#2A1508] border-white shadow-xl -translate-y-0.5" : "bg-white/5 border-white/10 hover:bg-white/10 hover:-translate-y-0.5"}`}
-                style={{ animation: `bp-in-next .45s ${i * 0.05}s both` }}>
-                <span className="w-10 h-10 rounded-xl grid place-items-center mb-2.5 transition group-hover:rotate-[-6deg]" style={{ background: on ? f.color : `${f.color}33`, color: on ? "#fff" : "#FDE68A" }}><f.icon className="w-5 h-5" /></span>
-                <span className="block font-black text-sm leading-tight">{f.title}</span>
-                <span className={`block text-[11px] mt-0.5 ${on ? "text-slate-500" : "text-white/55"}`}>{f.where}</span>
-                <span className={`absolute top-3 end-3 text-[11px] font-black tabular-nums ${on ? "text-[#B45309]" : n ? "text-amber-300" : "text-white/30"}`}>{n || "قريباً"}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div aria-hidden="true" className="h-3 cl-band opacity-70" />
-    </section>
-  );
-}
-
 /* ------------------------------------- Malls: the live clock and the city line ------------------------------------- */
 
 function libyaClock() {

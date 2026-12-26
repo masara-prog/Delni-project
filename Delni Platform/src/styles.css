@@ -642,6 +642,15 @@ html[dir="ltr"] select:not([dir]) { text-align: left; }
     linear-gradient(45deg, #0F766E 25%, transparent 25%) 0 0 / 20px 20px,
     #7C2D12;
 }
+/* The same woven band in the platform's colours: orange and teal triangles on navy (handicrafts page) */
+.cl-band-delni {
+  background:
+    linear-gradient(135deg, #D96B27 25%, transparent 25%) -10px 0 / 20px 20px,
+    linear-gradient(225deg, #D96B27 25%, transparent 25%) -10px 0 / 20px 20px,
+    linear-gradient(315deg, #00736F 25%, transparent 25%) 0 0 / 20px 20px,
+    linear-gradient(45deg, #00736F 25%, transparent 25%) 0 0 / 20px 20px,
+    #0B1424;
+}
 /* Empty pages: the preview cards rise one after the other and float */
 @keyframes ss-in { from { opacity: 0; transform: translateY(30px) scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes ss-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
@@ -729,6 +738,10 @@ html[dir="ltr"] select:not([dir]) { text-align: left; }
 .xd-ken { animation: xd-ken 9s ease-out both; }
 .xd-bar { animation: xd-bar 4.5s linear both; }
 @media (prefers-reduced-motion: reduce) { .xd-card, .xd-in, .xd-ken, .xd-bar { animation: none !important; } }
+/* Handicrafts page: the bento cards rise in one after another */
+@keyframes craft-rise { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+.craft-card { animation: craft-rise .55s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .craft-card { animation: none !important; } .craft-card img { transition: none !important; } }
 
 /* Admin «create trip» page in steps (routes/dashboard.admin.tsx → CreateTripModal) */
 @keyframes ct-step { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }

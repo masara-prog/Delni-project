@@ -96,7 +96,7 @@ export function RestaurantSearch<T extends Item>({
   return (
     <div ref={box} className={compact ? "relative flex-1 min-w-0" : "relative sm:col-span-2 lg:col-span-6"}>
       <label className={compact
-        ? "h-12 px-4 flex items-center gap-2.5 cursor-text rounded-full transition focus-within:bg-slate-50"
+        ? "h-11 px-3.5 flex items-center gap-2.5 cursor-text rounded-2xl bg-[#F4F6F8] ring-1 ring-transparent transition hover:bg-[#EEF2F4] focus-within:bg-white focus-within:ring-[#00736F]/35"
         : `bg-[#F4F6F8] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#00736F]/30 transition p-3 flex items-center gap-2.5 cursor-text ${show ? "rounded-t-2xl" : "rounded-2xl"}`}>
         {compact ? <Search className="w-[18px] h-[18px] shrink-0 text-[#00736F]" aria-hidden="true" /> : <span className="w-10 h-10 shrink-0 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><Search className="w-5 h-5" aria-hidden="true" /></span>}
         <span className="flex-1 min-w-0">

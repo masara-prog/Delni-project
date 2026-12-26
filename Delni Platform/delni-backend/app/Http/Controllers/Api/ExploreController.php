@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Libya's beaches and Libyan handicrafts: pages for tourists, added and edited by the admin.
- * A handicraft belongs to a landmark of the platform (places_tourist). Nothing is deleted: status «موقوف» hides one.
+ * A handicraft has its own city and one of six types; Delni has no contract with it. Nothing is deleted: «موقوف» hides one.
  * Pictures are rows of beach_photos / handicraft_photos (PhotoSlots), answered as beach_image_n / craft_image_n.
  */
 class ExploreController extends Controller
@@ -21,6 +21,8 @@ class ExploreController extends Controller
     use JsonApiResponses;
 
     public const BEACH_TYPES = ['رملي', 'صخري', 'خليج', 'جزيرة', 'بحيرة', 'بحيرة صحراوية', 'واحة'];
+    /** The six families of Libyan handicrafts (CK_handicrafts_type) */
+    public const CRAFT_TYPES = ['فخار وخزف', 'نسيج وسجاد', 'الفضة والحلي', 'الجلود والأحذية', 'السعف والخوص', 'النحاس والنقش'];
     private const STATUSES = 'نشط,موقوف';
     private const SLOTS = [1, 2, 3, 4, 5];
 
@@ -108,84 +110,64 @@ class ExploreController extends Controller
     public function handicrafts(Request $request): JsonResponse
     {
         $all = $request->boolean('all') && Actor::isAdmin();
-        $rows = DB::table('handicrafts as h')->join('places_tourist as p', 'p.place_id', '=', 'h.place_id')
-            ->when(!$all, fn ($q) => $this->publicOnly($q, 'h.'))
-            ->orderBy('h.created_at')->orderBy('h.craft_id')
-            ->get(['h.*', 'p.city as place_city', 'p.region as place_region', 'p.category as place_category']);
+        // No contract with a craft: the admin's «موقوف» is the only thing that hides one
+        $rows = DB::table('handicrafts')->when(!$all, fn ($q) => $q->where('status', 'نشط'))
+            ->orderBy('created_at')->orderBy('craft_id')->get();
         $photos = PhotoSlots::load('craft', $rows->pluck('craft_id'));
-        // Materials live one per row in handicraft_materials; the pages read them as a list and as one line
-        $materials = DB::table('handicraft_materials')->whereIn('craft_id', $rows->pluck('craft_id'))
-            ->orderBy('material_order')->get()->groupBy('craft_id');
-        return $this->listResponse($rows->map(function ($c) use ($photos, $materials) {
-            $list = ($materials[$c->craft_id] ?? collect())->pluck('material_name')->values()->all();
-            return $this->withPhotos((array) $c, 'craft', $photos[$c->craft_id] ?? []) + [
-                // A landmark is a tourist city on Delni: its name is its city
-                'place_name' => $c->place_city,
-                'materials' => $list ? implode('، ', $list) : null,
-                'materials_list' => $list,
-            ];
-        }));
+        // SQL Server sends the bit as "0" / "1": the pages get a real true / false
+        return $this->listResponse($rows->map(fn ($c) => array_merge($this->withPhotos((array) $c, 'craft', $photos[$c->craft_id] ?? []), [
+            'has_courses' => (bool) (int) $c->has_courses,
+        ])));
     }
 
     public function saveHandicraft(Request $request): JsonResponse
     {
-        // «رقم التعاقد» typed by the admin is the key of a new record; is_new says the form adds one (not an edit)
-        [$id, $existing, $idError] = $this->resolveKey($request, 'handicrafts', 'craft_id', 'الحرفة');
-        if ($idError) {
-            return $this->error($idError, 422);
+        $id = trim((string) $request->input('craft_id'));
+        $existing = $id !== '' && !$request->boolean('is_new') ? DB::table('handicrafts')->where('craft_id', $id)->first() : null;
+        if ($id !== '' && !$request->boolean('is_new') && !$existing) {
+            return $this->error('الحرفة غير موجودة، ربما حُذفت. حدّث الصفحة.', 404);
         }
         $required = $existing ? 'sometimes|required' : 'required';
         $data = $this->validateArabic($request, [
             'craft_name' => [...explode('|', $required), 'string', 'min:3', 'max:200', 'regex:/\p{L}{2,}/u'],
-            'place_id' => "{$required}|string|max:50|exists:places_tourist,place_id",
-            'description' => ['nullable', 'string', 'max:3000', 'regex:/\p{L}{3,}/u'],
-            'materials' => ['nullable', 'string', 'max:300', 'regex:/^[\p{L}\s،,\-]+$/u'],
-            'market_name' => ['nullable', 'string', 'min:3', 'max:200', 'regex:/\p{L}{2,}/u'],
+            'craft_type' => "{$required}|string|in:" . implode(',', self::CRAFT_TYPES),
+            'city' => [...explode('|', $required), 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s\-]+$/u'],
             'google_maps_url' => ['nullable', 'string', 'max:500', 'regex:' . EventController::MAPS_URL],
+            'description' => [...explode('|', $required), 'string', 'min:20', 'max:3000', 'regex:/\p{L}{3,}/u'],
+            'has_courses' => 'nullable|boolean',
             'status' => 'nullable|string|in:' . self::STATUSES,
             'craft_image_1' => "{$required}|string",
-        ] + $this->contractRules($request, $existing, $required) + $this->photoRules('craft_image_'), [
-            'craft_name' => 'اسم الحرفة', 'place_id' => 'المعلم السياحي', 'description' => 'الوصف', 'materials' => 'المواد المستخدمة',
-            'market_name' => 'مكان المشاهدة أو الشراء', 'google_maps_url' => 'رابط خرائط Google', 'status' => 'الحالة',
-            'craft_image_1' => 'صورة الغلاف',
-            'contract_start_date' => 'تاريخ بداية العقد', 'contract_end_date' => 'تاريخ نهاية العقد',
+        ] + $this->photoRules('craft_image_'), [
+            'craft_name' => 'اسم الصناعة', 'craft_type' => 'نوع الصناعة', 'city' => 'المدينة', 'google_maps_url' => 'رابط خرائط Google',
+            'description' => 'وصف الصناعة', 'has_courses' => 'الدورات التعليمية', 'status' => 'الحالة', 'craft_image_1' => 'صورة الغلاف',
         ], [
-            'craft_name.regex' => 'اكتب اسم الحرفة بالحروف',
+            'craft_name.regex' => 'اكتب اسم الصناعة بالحروف',
+            'craft_type.in' => 'اختر نوع الصناعة من الأنواع الستة',
+            'city.regex' => 'اكتب اسم المدينة بالحروف',
+            'description.min' => 'اكتب وصفاً للصناعة لا يقل عن 20 حرفاً',
             'description.regex' => 'اكتب الوصف بكلمات مفهومة',
-            'materials.regex' => 'اكتب المواد بالحروف وافصل بينها بفاصلة، مثل: طين، صوف',
-            'market_name.regex' => 'اكتب مكان المشاهدة أو الشراء بالحروف',
-            'place_id.exists' => 'اختر معلماً سياحياً مسجلاً في المنصة',
             'google_maps_url.regex' => 'رابط الموقع يجب أن يكون رابطاً من خرائط Google',
-            'craft_image_1.required' => 'الصورة الرئيسية للحرفة مطلوبة',
+            'craft_image_1.required' => 'صورة الغلاف للصناعة مطلوبة',
         ]);
         if ($data instanceof JsonResponse) {
             return $data;
         }
-        if ($error = $this->pastDateError($data['contract_end_date'] ?? null, $existing->contract_end_date ?? null, 'تاريخ نهاية العقد')) {
-            return $this->error($error, 422);
+        $id = $existing ? $id : 'CRF-' . now('Africa/Tripoli')->format('ymdHis') . '-' . random_int(100, 999);
+        $values = $this->pick($data, ['craft_name', 'craft_type', 'city', 'google_maps_url', 'description', 'status']);
+        if (array_key_exists('has_courses', $data) && $data['has_courses'] !== null) {
+            $values['has_courses'] = (bool) $data['has_courses'] ? 1 : 0;
         }
-        $id = $id !== '' ? $id : 'CRF-' . now('Africa/Tripoli')->format('ymdHis') . '-' . random_int(100, 999);
-        $values = $this->pick($data, ['craft_name', 'place_id', 'description', 'market_name', 'google_maps_url', 'status', 'contract_start_date', 'contract_end_date']);
-        $this->reactivateOnRenewal($values, $existing, $request);
         $photos = $this->photos($request, $data, 'craft_image_', "craft-{$id}", 'crafts');
-        // «طين، ماء، ألوان» is kept as one row per material (null = not sent, so the saved list stays)
-        $materials = array_key_exists('materials', $data) ? self::splitList((string) ($data['materials'] ?? '')) : null;
 
-        DB::transaction(function () use ($id, $existing, $values, $photos, $materials) {
+        DB::transaction(function () use ($id, $existing, $values, $photos) {
             $existing
                 ? ($values ? DB::table('handicrafts')->where('craft_id', $id)->update($values) : null)
-                : DB::table('handicrafts')->insert($values + ['craft_id' => $id, 'status' => $values['status'] ?? 'نشط', 'contract_start_date' => $values['contract_start_date'] ?? now('Africa/Tripoli')->toDateString(), 'created_at' => now('Africa/Tripoli')]);
+                : DB::table('handicrafts')->insert($values + ['craft_id' => $id, 'status' => $values['status'] ?? 'نشط', 'has_courses' => $values['has_courses'] ?? 0, 'created_at' => now('Africa/Tripoli')]);
             PhotoSlots::replace('craft', $id, $photos);
-            if ($materials !== null) {
-                DB::table('handicraft_materials')->where('craft_id', $id)->delete();
-                foreach ($materials as $i => $name) {
-                    DB::table('handicraft_materials')->insert(['craft_id' => $id, 'material_order' => $i + 1, 'material_name' => $name]);
-                }
-            }
         });
 
         return response()->json(['success' => true,
-            'message' => $existing ? 'تم حفظ تعديلات الحرفة بنجاح' : 'تمت إضافة الحرفة بنجاح، وظهرت للسياح في صفحة الحرف اليدوية',
+            'message' => $existing ? 'تم حفظ تعديلات الصناعة بنجاح' : 'تمت إضافة الصناعة بنجاح، وظهرت للسياح في صفحة الحرف اليدوية',
             'data' => ['craft_id' => $id]], 201);
     }
 
@@ -224,7 +206,7 @@ class ExploreController extends Controller
         ];
     }
 
-    // The public pages list a beach or a craft that is active and whose contract has not ended
+    // The public pages list a beach that is active and whose contract has not ended
     private function publicOnly($query, string $prefix = '')
     {
         $today = now('Africa/Tripoli')->toDateString();
@@ -246,18 +228,6 @@ class ExploreController extends Controller
     }
 
     /** "طين، ماء ، ألوان طبيعية" -> ['طين', 'ماء', 'ألوان طبيعية'] (Arabic or Latin commas, no repeats, 20 at most) */
-    public static function splitList(string $text): array
-    {
-        $out = [];
-        foreach (preg_split('/\s*[،,؛;\n]\s*/u', $text) ?: [] as $p) {
-            $p = mb_substr(trim($p), 0, 80);
-            if ($p !== '' && !in_array($p, $out, true)) {
-                $out[] = $p;
-            }
-        }
-        return array_slice($out, 0, 20);
-    }
-
     private function withPhotos(array $row, string $kind, array $byOrder): array
     {
         foreach (self::SLOTS as $n) {
@@ -276,7 +246,7 @@ class ExploreController extends Controller
         return $rules;
     }
 
-    // Fields sent (an empty optional text clears it); the name, city and landmark are never blanked
+    // Fields sent (an empty optional text clears it); the name, city, type and status are never blanked
     private function pick(array $data, array $columns): array
     {
         $values = [];
@@ -286,7 +256,7 @@ class ExploreController extends Controller
                 $values[$column] = $value === '' ? null : $value;
             }
         }
-        return array_filter($values, fn ($v, $k) => $v !== null || !in_array($k, ['beach_name', 'city', 'craft_name', 'place_id', 'status'], true), ARRAY_FILTER_USE_BOTH);
+        return array_filter($values, fn ($v, $k) => $v !== null || !in_array($k, ['beach_name', 'city', 'craft_name', 'craft_type', 'status'], true), ARRAY_FILTER_USE_BOTH);
     }
 
     // A new picture is stored as a file; a slot sent empty (2..5) was removed by the admin; slots not sent stay

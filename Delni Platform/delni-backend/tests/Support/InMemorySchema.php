@@ -256,6 +256,19 @@ class InMemorySchema
             $t->timestamp('created_at')->nullable();
         });
 
+        // Handicrafts: no contract with Delni; one of six types, its own city and whether courses are offered
+        Schema::create('handicrafts', function (Blueprint $t) {
+            $t->string('craft_id', 50)->primary();
+            $t->string('craft_name', 200);
+            $t->string('craft_type', 30);
+            $t->string('city', 100);
+            $t->text('description')->nullable();
+            $t->string('google_maps_url', 500)->nullable();
+            $t->boolean('has_courses')->default(false);
+            $t->string('status', 20)->default('نشط');
+            $t->timestamp('created_at')->nullable();
+        });
+
         Schema::create('mall_services', function (Blueprint $t) {
             $t->string('mall_id', 50);
             $t->string('service', 100);
@@ -320,7 +333,7 @@ class InMemorySchema
 
         // Normalised: pictures, guide languages and event organisers are rows of their own tables
         foreach ([['daily_trip_photos', 'daily_trip_id'], ['multi_day_trip_photos', 'weekly_trip_id'], ['hotel_photos', 'hotel_id'],
-            ['restaurant_photos', 'facility_id'], ['mall_photos', 'mall_id'], ['event_photos', 'event_id']] as [$table, $owner]) {
+            ['restaurant_photos', 'facility_id'], ['mall_photos', 'mall_id'], ['event_photos', 'event_id'], ['handicraft_photos', 'craft_id']] as [$table, $owner]) {
             Schema::create($table, function (Blueprint $t) use ($owner) {
                 $t->string($owner, 50);
                 $t->unsignedTinyInteger('photo_order');

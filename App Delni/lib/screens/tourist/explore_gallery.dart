@@ -63,7 +63,7 @@ class _ExploreGalleryScreenState extends State<ExploreGalleryScreen> {
                     children: [
                       Text(
                         widget.crafts
-                            ? context.tr('صناعات تقليدية تحكي تاريخ المعالم الليبية', 'Traditional crafts behind Libya\'s landmarks')
+                            ? context.tr('فخار ونسيج وفضة وجلود وسعف ونحاس من مدن ليبيا', 'Pottery, weaving, silver, leather, palm and copper from Libya\'s cities')
                             : context.tr('رمال ذهبية ومياه صافية على ساحل يمتد قرابة 2000 كم', 'Golden sand and clear water along ~2000 km of coast'),
                         style: AppText.bodyMuted,
                       ),
@@ -308,7 +308,7 @@ class ExploreEntryScreen extends StatelessWidget {
                   ExpandableText(e.description),
                 ],
                 if (e.chips.isNotEmpty) ...[
-                  DetailSection(title: crafts ? context.tr('المواد المستخدمة', 'Materials') : context.tr('المميزات', 'Features')),
+                  DetailSection(title: crafts ? context.tr('تعلّم الصنعة', 'Learn the craft') : context.tr('المميزات', 'Features')),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final c in e.chips)
                       Container(
@@ -319,7 +319,7 @@ class ExploreEntryScreen extends StatelessWidget {
                           border: Border.all(color: color.withValues(alpha: 0.18)),
                         ),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(crafts ? Icons.texture_rounded : Icons.check_circle_rounded, size: 15, color: color),
+                          Icon(crafts ? Icons.school_rounded : Icons.check_circle_rounded, size: 15, color: color),
                           const SizedBox(width: 6),
                           Text(c, style: AppText.label.copyWith(fontSize: 12.5)),
                         ]),

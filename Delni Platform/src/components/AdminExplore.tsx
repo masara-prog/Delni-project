@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  AlertCircle, Anchor, Bath, Camera, Check, CloudUpload, Compass, Droplet, Droplets, Eye, EyeOff, Fish, Gem, ImagePlus, Landmark, Loader2, MapPin, Mountain, Pencil, Plus,
+  AlertCircle, Anchor, Bath, Camera, Check, CloudUpload, Compass, Droplet, Droplets, Eye, EyeOff, Fish, Gem, GraduationCap, ImagePlus, Landmark, Loader2, MapPin, Mountain, Pencil, Plus,
   CornerDownLeft, Sailboat, Search, ShieldCheck, Sparkles, SquareParking, Sun, Tent, Ticket, Trash2, TreePalm, Umbrella, Users, UtensilsCrossed, Waves, X, type LucideIcon,
 } from "lucide-react";
 import { SectionCard } from "@/components/DashboardShell";
 import { CoverPicker } from "@/components/AdminFormKit";
 import { ChipFiltered } from "@/components/ChipFilters";
 import { CONTRACT_KNOWN, contractChip } from "@/lib/adminChips";
+import { CRAFT_META, CRAFT_TYPES, craftMeta } from "@/lib/crafts";
 import { platformNotify } from "@/components/PlatformAlert";
-import { apiGetBeaches, apiGetHandicrafts, apiGetPlaces, apiSaveBeach, apiSaveHandicraft } from "@/lib/api";
+import { apiGetBeaches, apiGetHandicrafts, apiSaveBeach, apiSaveHandicraft } from "@/lib/api";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
 import { enterToNextField, focusFirstInvalid } from "@/lib/formKeys";
 
@@ -24,10 +25,9 @@ const BEACH_TYPES = ["رملي", "صخري", "خليج", "جزيرة", "بحير
 const BEACH_FEATURES = ["مياه صافية", "مناسب للعائلات", "سباحة آمنة", "غوص", "صيد", "مظلات وكراسي", "مطاعم قريبة", "موقف سيارات", "دورات مياه", "إطلالة أثرية", "رياضات مائية", "تخييم", "كثبان رملية", "نخيل", "رحلات سفاري", "تزلج على الرمال"];
 const MAPS = /^https?:\/\/((www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/i;
 const input = "w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none transition focus:border-[#00736F] focus:ring-4 focus:ring-[#00736F]/10";
-// The same rules as the server: words with letters, and materials written as letters separated by commas
+// The same rules as the server: words with letters
 const LETTERS = /\p{L}{2,}/u;
 const WORDS = /\p{L}{3,}/u;
-const MATERIALS = /^[\p{L}\s،,\-]+$/u;
 // «رقم التعاقد»: the key of the record, as written on the paper contract (same rule as the server)
 const CONTRACT_NO = /^[A-Za-z0-9][A-Za-z0-9_/-]{1,49}$/;
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Tripoli" });
@@ -39,7 +39,7 @@ const addMonths = (from: string, months: number) => {
 
 const CONF = {
   beach: { title: "الشواطئ والبحيرات", add: "إضافة شاطئ أو بحيرة", icon: Waves, color: "#0E7490", idKey: "beach_id", nameKey: "beach_name", img: "beach_image_", page: "صفحة شواطئ ليبيا" },
-  craft: { title: "الحرف اليدوية الليبية", add: "إضافة حرفة", icon: Gem, color: "#B45309", idKey: "craft_id", nameKey: "craft_name", img: "craft_image_", page: "صفحة الحرف اليدوية" },
+  craft: { title: "الحرف اليدوية الليبية", add: "إضافة صناعة", icon: Gem, color: "#B45309", idKey: "craft_id", nameKey: "craft_name", img: "craft_image_", page: "صفحة الحرف اليدوية" },
 } as const;
 
 /**
@@ -49,7 +49,6 @@ const CONF = {
 export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; openNew?: boolean; onOpened?: () => void }) {
   const c = CONF[kind];
   const [rows, setRows] = useState<any[] | null>(null);
-  const [places, setPlaces] = useState<{ id: string; name: string }[]>([]);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<any | "new" | null>(null);
 
@@ -57,10 +56,6 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
   useEffect(() => {
     setRows(null);
     load();
-    if (kind === "craft")
-      apiGetPlaces().then((list) =>
-        setPlaces(list.map((p) => ({ id: String(p.place_id), name: String(p.place_name || p.city || p.place_id) })).sort((a, b) => a.name.localeCompare(b.name, "ar"))),
-      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind]);
 
@@ -83,11 +78,12 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
 
   const shown = useMemo(() => {
     const q = query.trim();
-    return (rows ?? []).filter((r) => !q || `${r[c.nameKey]} ${r[c.idKey]} ${r.city ?? ""} ${r.place_name ?? ""}`.includes(q));
+    return (rows ?? []).filter((r) => !q || `${r[c.nameKey]} ${r[c.idKey]} ${r.city ?? ""} ${r.craft_type ?? ""}`.includes(q));
   }, [rows, query, c.nameKey]);
 
   // Records saved before contract dates existed: without an end date no expiry reminder can reach the admin
-  const undated = useMemo(() => (rows ?? []).filter((r) => !r.contract_end_date), [rows]);
+  // (handicrafts have no contract with Delni)
+  const undated = useMemo(() => (kind === "beach" ? (rows ?? []).filter((r) => !r.contract_end_date) : []), [rows, kind]);
 
   return (
     <SectionCard
@@ -106,13 +102,13 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
       <div className="space-y-4 text-right">
         <label className="flex items-center gap-2 h-11 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-[#00736F]">
           <Search className="w-4 h-4 text-slate-400" aria-hidden="true" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={kind === "beach" ? "ابحث باسم الشاطئ أو البحيرة أو المدينة" : "ابحث باسم الحرفة أو المعلم"} className="flex-1 text-sm outline-none bg-transparent" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={kind === "beach" ? "ابحث باسم الشاطئ أو البحيرة أو المدينة" : "ابحث باسم الصناعة أو نوعها أو المدينة"} className="flex-1 text-sm outline-none bg-transparent" />
         </label>
         {undated.length > 0 && (
           <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
             <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" aria-hidden="true" />
             <p className="flex-1 min-w-[220px] text-xs font-bold text-amber-900 leading-relaxed">
-              {undated.length} {kind === "beach" ? "من الشواطئ والبحيرات" : "من الحرف"} بدون تاريخ عقد، فلا يصلك تذكير قبل انتهاء عقدها. افتح كل سجل وأدخل تاريخي العقد من العقد الورقي.
+              {undated.length} من الشواطئ والبحيرات بدون تاريخ عقد، فلا يصلك تذكير قبل انتهاء عقدها. افتح كل سجل وأدخل تاريخي العقد من العقد الورقي.
             </p>
             <button type="button" onClick={() => setEditing(undated[0])} className="h-9 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition">
               <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> ابدأ بـ«{undated[0][c.nameKey]}»
@@ -125,10 +121,12 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
           <div className="py-10 text-center text-sm text-slate-500">{rows.length === 0 ? `لا توجد سجلات بعد. اضغط «${c.add}».` : "لا توجد نتائج لهذا البحث."}</div>
         ) : (
           <ChipFiltered items={shown} groups={[
-            ...(kind === "beach" ? [{ key: "type", label: "النوع", of: (r: any) => r.beach_type || "", known: BEACH_TYPES }, { key: "fee", label: "الدخول", of: (r: any) => (Number(r.entry_fee) > 0 ? "برسوم" : "مجاني"), known: ["مجاني", "برسوم"] }] : []),
-            { key: "city", label: kind === "beach" ? "المدينة" : "المعلم", of: (r: any) => (kind === "beach" ? r.city : r.place_name || r.city) },
+            ...(kind === "beach"
+              ? [{ key: "type", label: "النوع", of: (r: any) => r.beach_type || "", known: BEACH_TYPES }, { key: "fee", label: "الدخول", of: (r: any) => (Number(r.entry_fee) > 0 ? "برسوم" : "مجاني"), known: ["مجاني", "برسوم"] }]
+              : [{ key: "type", label: "النوع", of: (r: any) => r.craft_type || "", known: [...CRAFT_TYPES] }, { key: "courses", label: "الدورات", of: (r: any) => (r.has_courses ? "بدورات تعليمية" : "بدون دورات"), known: ["بدورات تعليمية", "بدون دورات"] }]),
+            { key: "city", label: "المدينة", of: (r: any) => r.city || "" },
             { key: "status", label: "الحالة", of: (r: any) => (r.status === "موقوف" ? "موقوف" : "نشط"), known: ["نشط", "موقوف"] },
-            { key: "contract", label: "العقد", of: (r: any) => contractChip(r.contract_end_date), known: CONTRACT_KNOWN },
+            ...(kind === "beach" ? [{ key: "contract", label: "العقد", of: (r: any) => contractChip(r.contract_end_date), known: CONTRACT_KNOWN }] : []),
           ]}>{(chipped) => (
           <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
             {chipped.map((r) => {
@@ -141,14 +139,16 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
                   <div className="relative h-32 bg-slate-100">
                     {r.photos?.[0] && <img loading="lazy" decoding="async" src={r.photos[0]} alt="" className="w-full h-full object-cover" />}
                     <span className={`absolute top-2 start-2 text-[11px] font-black px-2 py-0.5 rounded-full text-white ${stopped ? "bg-rose-600" : "bg-emerald-600"}`}>{stopped ? "موقوف (مخفي)" : "نشط"}</span>
-                    {(r.beach_type || r.place_name) && <span className="absolute top-2 end-2 text-[11px] font-black px-2 py-0.5 rounded-full bg-white/95 text-slate-700">{r.beach_type || r.place_name}</span>}
+                    {(r.beach_type || r.craft_type) && <span className="absolute top-2 end-2 text-[11px] font-black px-2 py-0.5 rounded-full bg-white/95" style={{ color: r.craft_type ? craftMeta(r.craft_type).color : "#334155" }}>{r.beach_type || r.craft_type}</span>}
                   </div>
                   <div className="p-3.5 space-y-2">
                     <h4 className="font-black text-sm text-slate-900">{r[c.nameKey]}</h4>
-                    <p className="text-[11px] text-slate-500 inline-flex items-center gap-1"><MapPin className="w-3 h-3" aria-hidden="true" />{r.city || r.place_name} · {r.photos?.length ?? 0} صور</p>
+                    <p className="text-[11px] text-slate-500 inline-flex items-center gap-1"><MapPin className="w-3 h-3" aria-hidden="true" />{r.city} · {r.photos?.length ?? 0} صور</p>
                     <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-black">
                       <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono" dir="ltr">{r[c.idKey]}</span>
-                      {daysLeft === null ? (
+                      {kind === "craft" ? (
+                        <span className={`px-2 py-0.5 rounded-md inline-flex items-center gap-1 ${r.has_courses ? "bg-emerald-50 text-emerald-700" : "bg-slate-50 text-slate-500"}`}><GraduationCap className="w-3 h-3" aria-hidden="true" />{r.has_courses ? "دورات تعليمية" : "بدون دورات"}</span>
+                      ) : daysLeft === null ? (
                         <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 inline-flex items-center gap-1"><AlertCircle className="w-3 h-3" aria-hidden="true" />أدخل تاريخ العقد</span>
                       ) : daysLeft <= 0 ? (
                         <span className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700">انتهى العقد {end}</span>
@@ -158,8 +158,8 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
                         <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">العقد حتى {end}</span>
                       )}
                     </div>
-                    <button type="button" onClick={() => setEditing(r)} className={`w-full h-9 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition ${daysLeft === null || daysLeft <= 30 ? "bg-amber-500 hover:bg-amber-600 text-white" : "bg-[#F4F6F8] hover:bg-slate-200 text-slate-800"}`}>
-                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> {daysLeft === null ? "أدخل تاريخ العقد" : daysLeft <= 30 ? "جدّد العقد" : "تعديل"}
+                    <button type="button" onClick={() => setEditing(r)} className={`w-full h-9 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition ${kind === "beach" && (daysLeft === null || daysLeft <= 30) ? "bg-amber-500 hover:bg-amber-600 text-white" : "bg-[#F4F6F8] hover:bg-slate-200 text-slate-800"}`}>
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> {kind === "craft" ? "تعديل" : daysLeft === null ? "أدخل تاريخ العقد" : daysLeft <= 30 ? "جدّد العقد" : "تعديل"}
                     </button>
                   </div>
                 </article>
@@ -173,7 +173,6 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
         <ExploreFormModal
           kind={kind}
           row={editing === "new" ? null : editing}
-          places={places}
           onClose={() => setEditing(null)}
           onSaved={(message) => {
             setEditing(null);
@@ -188,18 +187,10 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
 
 /** The add dialog alone, opened from the overview's quick actions without leaving the overview */
 export function ExploreAddDialog({ kind, onClose }: { kind: Kind; onClose: () => void }) {
-  const [places, setPlaces] = useState<{ id: string; name: string }[]>([]);
-  useEffect(() => {
-    if (kind === "craft")
-      apiGetPlaces().then((list) =>
-        setPlaces(list.map((p) => ({ id: String(p.place_id), name: String(p.place_name || p.city || p.place_id) })).sort((a, b) => a.name.localeCompare(b.name, "ar"))),
-      );
-  }, [kind]);
   return (
     <ExploreFormModal
       kind={kind}
       row={null}
-      places={places}
       onClose={onClose}
       onSaved={(message) => {
         platformNotify(message);
@@ -242,7 +233,7 @@ function Section({ n, title, done, children }: { n: number; title: string; done:
   );
 }
 
-function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind; row: any | null; places: { id: string; name: string }[]; onClose: () => void; onSaved: (message: string) => void }) {
+function ExploreFormModal({ kind, row, onClose, onSaved }: { kind: Kind; row: any | null; onClose: () => void; onSaved: (message: string) => void }) {
   const c = CONF[kind];
   const isNew = !row;
   const beach = kind === "beach";
@@ -250,9 +241,7 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
     name: row?.[c.nameKey] ?? "",
     city: row?.city ?? "",
     beach_type: row?.beach_type ?? "",
-    place_id: row?.place_id ?? "",
-    materials: row?.materials ?? "",
-    market_name: row?.market_name ?? "",
+    craft_type: row?.craft_type ?? "",
     description: row?.description ?? "",
     google_maps_url: row?.google_maps_url ?? "",
     status: row?.status ?? "نشط",
@@ -264,6 +253,7 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
   const savedEnd = String(row?.contract_end_date ?? "").slice(0, 10);
   const [paid, setPaid] = useState<boolean>(Number(row?.entry_fee) > 0);
   const [features, setFeatures] = useState<string[]>(row?.features ?? []);
+  const [courses, setCourses] = useState<boolean>(!!row?.has_courses);
   const [photos, setPhotos] = useState<string[]>(row?.photos ?? []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -290,27 +280,32 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
   const fee = Number(f.entry_fee);
   const errs: Record<string, string> = {
     name: !name
-      ? beach ? "اكتب اسم الشاطئ أو البحيرة" : "اكتب اسم الحرفة"
+      ? beach ? "اكتب اسم الشاطئ أو البحيرة" : "اكتب اسم الصناعة"
       : name.length < 3 ? "الاسم قصير، 3 أحرف على الأقل" : !LETTERS.test(name) ? "اكتب الاسم بالحروف، لا بالأرقام فقط" : "",
-    where: beach ? (!f.city ? "اختر المدينة" : "") : !f.place_id ? "اختر المعلم السياحي" : "",
+    where: !f.city ? "اختر المدينة" : "",
+    craft_type: !beach && !f.craft_type ? "اختر نوع الصناعة" : "",
     fee: beach && paid ? (!f.entry_fee ? "اكتب رسوم الدخول، أو اختر «مجاني»" : !(fee >= 1 && fee <= 1000) ? "الرسوم من 1 إلى 1000 دينار" : "") : "",
-    materials: !beach && f.materials.trim() && !MATERIALS.test(f.materials.trim()) ? "حروف فقط، وافصل بين المواد بفاصلة: طين، صوف" : "",
-    market: !beach && f.market_name.trim() && (f.market_name.trim().length < 3 || !LETTERS.test(f.market_name)) ? "اكتب اسم المكان بالحروف (3 أحرف على الأقل)" : "",
-    contract_no: !isNew ? "" : !f.contract_no.trim() ? "اكتب رقم التعاقد كما في العقد الورقي" : !CONTRACT_NO.test(f.contract_no.trim()) ? "أحرف إنجليزية وأرقام فقط (ويجوز - و _ و /)، من 2 إلى 50" : "",
-    contract_end: !f.contract_end_date
+    contract_no: !isNew || !beach ? "" : !f.contract_no.trim() ? "اكتب رقم التعاقد كما في العقد الورقي" : !CONTRACT_NO.test(f.contract_no.trim()) ? "أحرف إنجليزية وأرقام فقط (ويجوز - و _ و /)، من 2 إلى 50" : "",
+    contract_end: !beach ? "" : !f.contract_end_date
       ? "حدد تاريخ نهاية العقد"
       : f.contract_start_date && f.contract_end_date < f.contract_start_date
         ? "نهاية العقد لا تكون قبل بدايته"
         : f.contract_end_date !== savedEnd && f.contract_end_date <= today() ? "اختر تاريخاً قادماً (بعد اليوم)" : "",
     photos: photos.length === 0 ? "أضف صورة واحدة على الأقل" : "",
-    description: f.description.trim() && !WORDS.test(f.description) ? "اكتب الوصف بكلمات مفهومة" : "",
+    description: !beach && f.description.trim().length < 20
+      ? f.description.trim() ? "الوصف قصير، 20 حرفاً على الأقل" : "اكتب وصفاً للصناعة"
+      : f.description.trim() && !WORDS.test(f.description) ? "اكتب الوصف بكلمات مفهومة" : "",
     maps: f.google_maps_url.trim() && !MAPS.test(f.google_maps_url.trim()) ? "يجب أن يكون رابطاً من خرائط Google" : "",
   };
   const mapsBad = !!errs.maps;
   const show = (k: string) => ((tried || touched[k]) && errs[k] ? errs[k] : "");
   const leave = (k: string) => () => setTouched((t) => (t[k] ? t : { ...t, [k]: true }));
   const inv = (k: string) => ({ "aria-invalid": !!show(k) || undefined, onBlur: leave(k) });
-  const steps = [!errs.name && !errs.where, !errs.contract_no && !errs.contract_end, beach ? (!!f.beach_type || features.length > 0) && !errs.fee : (!!f.materials.trim() || !!f.market_name.trim()) && !errs.materials && !errs.market, photos.length > 0, !!f.description.trim() && !errs.description && !mapsBad];
+  // Beaches: name, contract, type and features, photos, description. Crafts: name/type/city, courses, photos, description.
+  const steps = beach
+    ? [!errs.name && !errs.where, !errs.contract_no && !errs.contract_end, (!!f.beach_type || features.length > 0) && !errs.fee, photos.length > 0, !!f.description.trim() && !errs.description && !mapsBad]
+    : [!errs.name && !errs.where && !errs.craft_type, true, photos.length > 0, !!f.description.trim() && !errs.description && !mapsBad];
+  const stepTotal = steps.length;
   const doneCount = steps.filter(Boolean).length;
 
   const submit = async (e: React.FormEvent) => {
@@ -331,11 +326,12 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
       google_maps_url: f.google_maps_url.trim(),
       status: f.status,
     };
-    if (isNew) Object.assign(body, { is_new: true, [c.idKey]: f.contract_no.trim() });
-    else body[c.idKey] = row[c.idKey];
-    Object.assign(body, { contract_start_date: f.contract_start_date || null, contract_end_date: f.contract_end_date });
-    if (beach) Object.assign(body, { city: f.city, beach_type: f.beach_type || null, features, entry_fee: paid ? Number(f.entry_fee) : 0 });
-    else Object.assign(body, { place_id: f.place_id, materials: f.materials.trim(), market_name: f.market_name.trim() });
+    if (!isNew) body[c.idKey] = row[c.idKey];
+    if (beach) {
+      if (isNew) Object.assign(body, { is_new: true, [c.idKey]: f.contract_no.trim() });
+      Object.assign(body, { contract_start_date: f.contract_start_date || null, contract_end_date: f.contract_end_date });
+      Object.assign(body, { city: f.city, beach_type: f.beach_type || null, features, entry_fee: paid ? Number(f.entry_fee) : 0 });
+    } else Object.assign(body, { city: f.city, craft_type: f.craft_type, has_courses: courses });
     for (let i = 0; i < 5; i++) body[`${c.img}${i + 1}`] = photos[i] ?? "";
     const res = beach ? await apiSaveBeach(body) : await apiSaveHandicraft(body);
     setSaving(false);
@@ -346,7 +342,7 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
     onSaved(res.message || "تم الحفظ بنجاح");
   };
 
-  const placeName = places.find((p) => p.id === f.place_id)?.name;
+  const typeMeta = !beach && f.craft_type ? craftMeta(f.craft_type) : null;
   const ring = (k: string) => (show(k) ? "!border-rose-400 !ring-4 !ring-rose-100" : "");
 
   const wrong = Object.values(errs).filter(Boolean).length;
@@ -373,46 +369,85 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
           </div>
           <div className="relative px-5 sm:px-6 pb-5">
             <div className="flex items-center justify-between text-[11px] font-bold text-white/80 mb-1.5">
-              <span>اكتمل {doneCount} من 5</span>
-              <span>{doneCount === 5 ? "جاهز للحفظ" : "أكمل الأقسام لتظهر البطاقة كاملة"}</span>
+              <span>اكتمل {doneCount} من {stepTotal}</span>
+              <span>{doneCount === stepTotal ? "جاهز للحفظ" : "أكمل الأقسام لتظهر البطاقة كاملة"}</span>
             </div>
             <div className="h-1.5 rounded-full bg-white/20 overflow-hidden">
-              <div className="h-full rounded-full bg-white transition-[width] duration-500" style={{ width: `${(doneCount / 5) * 100}%` }} />
+              <div className="h-full rounded-full bg-white transition-[width] duration-500" style={{ width: `${(doneCount / stepTotal) * 100}%` }} />
             </div>
           </div>
         </div>
 
         <div className="grid lg:grid-cols-[1fr_300px] gap-4 p-4 sm:p-5 max-h-[68vh] overflow-y-auto">
           <div className="space-y-4 min-w-0">
-            <Section n={1} title={beach ? "الاسم والمكان" : "اسم الحرفة ومكانها"} done={steps[0]}>
+            <Section n={1} title={beach ? "الاسم والمكان" : "الصناعة ونوعها ومدينتها"} done={steps[0]}>
               <div className="grid sm:grid-cols-2 gap-3">
-                <Field label={beach ? "اسم الشاطئ أو البحيرة" : "اسم الحرفة"} required error={show("name")}>
-                  <input className={`${input} ${ring("name")}`} value={f.name} onChange={set("name")} {...inv("name")} maxLength={200} autoFocus={isNew} placeholder={beach ? "مثال: شاطئ صبراتة الأثري، أو بحيرة قبر عون" : "مثال: صناعة الفخار"} />
+                <Field label={beach ? "اسم الشاطئ أو البحيرة" : "اسم الصناعة"} required error={show("name")}>
+                  <input className={`${input} ${ring("name")}`} value={f.name} onChange={set("name")} {...inv("name")} maxLength={200} autoFocus={isNew} placeholder={beach ? "مثال: شاطئ صبراتة الأثري، أو بحيرة قبر عون" : "مثال: فخار غريان"} />
                 </Field>
-                {beach ? (
-                  <Field label="المدينة" required error={show("where")}>
-                    <select className={`${input} cursor-pointer ${ring("where")}`} value={f.city} onChange={set("city")} {...inv("where")}>
-                      <option value="">اختر المدينة</option>
-                      {f.city && !CITIES.includes(f.city) && <option>{f.city}</option>}
-                      {CITY_GROUPS.map((g) => (
-                        <optgroup key={g.label} label={g.label}>
-                          {g.cities.map((x) => <option key={x}>{x}</option>)}
-                        </optgroup>
-                      ))}
-                    </select>
-                  </Field>
-                ) : (
-                  <Field label="المعلم السياحي" required error={show("where")} hint="الحرفة مرتبطة بأحد المعالم المسجلة في المنصة">
-                    <select className={`${input} cursor-pointer ${ring("where")}`} value={f.place_id} onChange={set("place_id")} {...inv("where")}>
-                      <option value="">اختر المعلم</option>
-                      {places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                    </select>
-                  </Field>
-                )}
+                <Field label="المدينة" required error={show("where")}>
+                  <select className={`${input} cursor-pointer ${ring("where")}`} value={f.city} onChange={set("city")} {...inv("where")}>
+                    <option value="">اختر المدينة</option>
+                    {f.city && !CITIES.includes(f.city) && <option>{f.city}</option>}
+                    {CITY_GROUPS.map((g) => (
+                      <optgroup key={g.label} label={g.label}>
+                        {g.cities.map((x) => <option key={x}>{x}</option>)}
+                      </optgroup>
+                    ))}
+                  </select>
+                </Field>
               </div>
+              {!beach && (
+                <div className="mt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[12.5px] font-black text-slate-700">نوع الصناعة<span className="text-rose-600"> *</span></span>
+                    {show("craft_type") && <span role="alert" className="ex-pop text-[11px] font-bold text-rose-600 inline-flex items-center gap-1"><AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />{show("craft_type")}</span>}
+                  </div>
+                  <div role="radiogroup" aria-label="نوع الصناعة" className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {CRAFT_TYPES.map((t) => {
+                      const on = f.craft_type === t;
+                      const m = CRAFT_META[t];
+                      return (
+                        <button key={t} type="button" role="radio" aria-checked={on} onClick={() => { setF((p) => ({ ...p, craft_type: t })); setTouched((x) => ({ ...x, craft_type: true })); }}
+                          className={`group relative h-[68px] px-3 rounded-2xl border-2 cursor-pointer transition active:scale-[0.97] flex items-center gap-2.5 text-start ${on ? "shadow-[0_12px_26px_-16px_rgba(15,23,42,.6)]" : `bg-white hover:-translate-y-0.5 ${show("craft_type") ? "border-rose-200" : "border-slate-200"}`}`}
+                          style={on ? { borderColor: m.color, background: m.soft } : undefined}>
+                          <span className="w-10 h-10 shrink-0 rounded-xl grid place-items-center transition-transform group-hover:scale-105" style={{ background: on ? m.color : m.soft, color: on ? "#fff" : m.color }}>
+                            <m.icon className="w-5 h-5" aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-[13px] font-black text-slate-900">{t}</span>
+                            <span className="block text-[10.5px] font-bold text-slate-500 truncate">{m.line}</span>
+                          </span>
+                          {on && <span className="absolute top-1.5 end-1.5 w-4 h-4 rounded-full text-white grid place-items-center" style={{ background: m.color }}><Check className="w-3 h-3" strokeWidth={3} aria-hidden="true" /></span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </Section>
 
+            {!beach && (
+              <Section n={2} title="الدورات التعليمية" done={steps[1]}>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl bg-slate-50 p-3.5 ring-1 ring-slate-200/70">
+                  <span className="w-11 h-11 shrink-0 rounded-2xl grid place-items-center bg-emerald-50 text-emerald-700"><GraduationCap className="w-5 h-5" aria-hidden="true" /></span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13px] font-black text-slate-800">هل تُقدَّم دورات تعليمية لهذه الصناعة؟</p>
+                    <p className="text-[11.5px] font-bold text-slate-500 mt-0.5">إذا كانت متاحة تظهر للسائح شارة «دورات تعليمية»، ويمكنه البحث عنها.</p>
+                  </div>
+                  <div role="radiogroup" aria-label="الدورات التعليمية" className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white ring-1 ring-slate-200 shrink-0">
+                    {[{ v: true, t: "نعم، متاحة" }, { v: false, t: "لا" }].map((o) => (
+                      <button key={o.t} type="button" role="radio" aria-checked={courses === o.v} onClick={() => setCourses(o.v)}
+                        className={`h-9 px-4 rounded-lg text-xs font-black cursor-pointer transition ${courses === o.v ? (o.v ? "bg-emerald-600 text-white" : "bg-slate-700 text-white") : "text-slate-500 hover:text-slate-800"}`}>
+                        {o.t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </Section>
+            )}
 
+            {beach && (
             <Section n={2} title="العقد" done={steps[1]}>
               <div className="grid sm:grid-cols-3 gap-3">
                 <Field label="رقم التعاقد" required={isNew} error={show("contract_no")} hint={isNew ? "هو رقم السجل، ولا يتغير بعد الحفظ" : "لا يمكن تغيير رقم التعاقد"}>
@@ -441,8 +476,9 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
                 })}
               </div>
             </Section>
+            )}
 
-            {beach ? (
+            {beach && (
               <Section n={3} title="النوع والمميزات" done={steps[2]}>
                 <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2">
                   {BEACH_TYPES.map((t) => {
@@ -500,16 +536,9 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
                   )}
                 </div>
               </Section>
-            ) : (
-              <Section n={3} title="المواد ومكان الشراء" done={steps[2]}>
-                <div className="grid sm:grid-cols-2 gap-3">
-                  <Field label="المواد المستخدمة" error={show("materials")} hint="افصل بينها بفاصلة، مثل: طين، صوف"><input className={`${input} ${ring("materials")}`} value={f.materials} onChange={set("materials")} {...inv("materials")} maxLength={300} placeholder="طين، جلد، صوف، فضة…" /></Field>
-                  <Field label="مكان المشاهدة أو الشراء" error={show("market")}><input className={`${input} ${ring("market")}`} value={f.market_name} onChange={set("market_name")} {...inv("market")} maxLength={200} placeholder="مثال: سوق المشير بالمدينة القديمة" /></Field>
-                </div>
-              </Section>
             )}
 
-            <Section n={4} title="الصور" done={steps[3]}>
+            <Section n={beach ? 4 : 3} title="الصور" done={steps[beach ? 3 : 2]}>
               <div
                 onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                 onDragLeave={() => setDragOver(false)}
@@ -546,11 +575,11 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
               <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
             </Section>
 
-            <Section n={5} title="الوصف والموقع" done={steps[4]}>
+            <Section n={beach ? 5 : 4} title="الوصف والموقع" done={steps[beach ? 4 : 3]}>
               <div className="space-y-3">
-                <Field label="الوصف" error={show("description")} hint={`${f.description.length} / 3000`}>
+                <Field label={beach ? "الوصف" : "وصف الصناعة"} required={!beach} error={show("description")} hint={`${f.description.length} / 3000`}>
                   <textarea className={`${input} h-28 py-2.5 resize-y leading-7 ${ring("description")}`} value={f.description} onChange={set("description")} {...inv("description")} maxLength={3000}
-                    placeholder={beach ? "صفه للسائح: الرمال أو المياه، ما يميّزه، وكيف يصل إليه." : "صف الحرفة: تاريخها، طريقة صنعها، وما يميّزها."} />
+                    placeholder={beach ? "صفه للسائح: الرمال أو المياه، ما يميّزه، وكيف يصل إليه." : "صف الصناعة للسائح: تاريخها، كيف تُصنع، وأين يشاهدها أو يشتريها."} />
                 </Field>
                 <Field label="رابط الموقع على خرائط Google" error={show("maps")}>
                   <div className="relative">
@@ -566,7 +595,7 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
           <aside className="lg:sticky lg:top-0 self-start space-y-3">
             <p className="text-[11px] font-black text-slate-500 inline-flex items-center gap-1.5"><Eye className="w-3.5 h-3.5" aria-hidden="true" /> هكذا يراه السائح</p>
             <article className="rounded-3xl bg-white overflow-hidden ring-1 ring-slate-200 shadow-[0_24px_50px_-30px_rgba(11,20,36,.55)]">
-              <div className="relative h-40 bg-gradient-to-br from-cyan-100 to-slate-100">
+              <div className="relative h-40 bg-gradient-to-br from-cyan-100 to-slate-100" style={typeMeta ? { background: typeMeta.soft } : undefined}>
                 {photos[0] ? (
                   <img loading="lazy" decoding="async" key={photos[0].slice(-40)} src={photos[0]} alt="" className="ex-pop w-full h-full object-cover" />
                 ) : (
@@ -579,14 +608,25 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
                     {f.beach_type}
                   </span>
                 )}
+                {typeMeta && (
+                  <span className="absolute top-2.5 start-2.5 inline-flex items-center gap-1 text-[11px] font-black px-2 py-1 rounded-full bg-white/95" style={{ color: typeMeta.color }}>
+                    <typeMeta.icon className="w-3 h-3" aria-hidden="true" />
+                    {f.craft_type}
+                  </span>
+                )}
+                {!beach && courses && (
+                  <span className="absolute top-2.5 end-2.5 inline-flex items-center gap-1 text-[11px] font-black px-2 py-1 rounded-full text-white bg-emerald-600">
+                    <GraduationCap className="w-3 h-3" aria-hidden="true" /> دورات تعليمية
+                  </span>
+                )}
                 {beach && (
                   <span className={`absolute top-2.5 end-2.5 text-[11px] font-black px-2 py-1 rounded-full text-white ${paid ? "bg-amber-500" : "bg-emerald-500"}`}>
                     {paid ? (Number(f.entry_fee) > 0 ? `دخول ${Number(f.entry_fee)} د.ل` : "دخول برسوم") : "دخول مجاني"}
                   </span>
                 )}
                 <div className="absolute bottom-2.5 inset-x-3 text-white">
-                  <h5 className="font-black text-[17px] leading-tight truncate">{f.name.trim() || (beach ? "الاسم" : "اسم الحرفة")}</h5>
-                  <p className="text-[11px] font-bold text-white/85 inline-flex items-center gap-1"><MapPin className="w-3 h-3" aria-hidden="true" />{(beach ? f.city : placeName) || "المكان"}</p>
+                  <h5 className="font-black text-[17px] leading-tight truncate">{f.name.trim() || (beach ? "الاسم" : "اسم الصناعة")}</h5>
+                  <p className="text-[11px] font-bold text-white/85 inline-flex items-center gap-1"><MapPin className="w-3 h-3" aria-hidden="true" />{f.city || "المدينة"}</p>
                 </div>
               </div>
               <div className="p-3.5 space-y-2.5">
@@ -597,7 +637,6 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
                     {features.length > 4 && <span className="text-[10.5px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">+{features.length - 4}</span>}
                   </div>
                 )}
-                {!beach && f.materials.trim() && <p className="text-[11px] font-bold text-amber-700">{f.materials}</p>}
               </div>
             </article>
 

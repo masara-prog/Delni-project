@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Images, Ticket, Loader2, LocateFixed, MapPin, Navigation, Search, SearchX, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Droplets, Images, Ticket, Waves, Loader2, LocateFixed, MapPin, Navigation, Search, SearchX, X, type LucideIcon } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { formatDistance, LIBYA_CITIES, orderByDistance, useNearby, type Distance } from "@/lib/nearby";
-import { CraftLoom, SoonShowcase } from "@/components/ExploreSignatures";
+import { SoonShowcase } from "@/components/ExploreSignatures";
 import { FilterBar, LocationLine } from "@/components/FilterBar";
-import { BeachCard, BeachSpotlight } from "@/components/BeachCards";
+import { BeachCard, BeachRail } from "@/components/BeachCards";
 
 /** One beach or handicraft as the public pages show it */
 export type ExploreItem = {
@@ -66,8 +66,6 @@ export function ExploreGallery({
   const [group, setGroup] = useState("all");
   const [chip, setChip] = useState<string | null>(null);
   const [onlyFree, setOnlyFree] = useState(false);
-  // Handicrafts: the craft family picked on the loom, and the words that find it
-  const [family, setFamily] = useState<{ key: string; words: string[] } | null>(null);
   const [open, setOpen] = useState<ExploreItem | null>(null);
   const unit = active === "beaches" ? "شاطئ" : "حرفة";
 
@@ -100,27 +98,22 @@ export function ExploreGallery({
       if (group !== "all" && i.group?.trim() !== group) return false;
       if (chip && !(i.chips ?? []).includes(chip)) return false;
       if (onlyFree && !i.entry?.free) return false;
-      if (family && !family.words.some((w) => [i.name, i.description ?? "", ...(i.chips ?? [])].join(" ").includes(w))) return false;
       if (q && ![i.name, i.place, i.tag ?? "", i.description ?? "", ...(i.chips ?? [])].some((v) => v.toLowerCase().includes(q))) return false;
       return true;
     });
-  }, [items, query, group, chip, family, onlyFree]);
+  }, [items, query, group, chip, onlyFree]);
 
   const near = useMemo(() => orderByDistance(matching, (i) => i.id, (i) => ({ mapsUrl: i.mapsUrl, city: i.city ?? i.place }), origin, false), [matching, origin]);
   // nearest first once the position is known; until then the order they were added (the server sends the newest last)
   const list = useMemo(() => (origin ? near.items : matching), [near, origin, matching]);
 
-  const activeFilters = [!!query.trim(), group !== "all", !!chip, !!family, onlyFree].filter(Boolean).length;
+  const activeFilters = [!!query.trim(), group !== "all", !!chip, onlyFree].filter(Boolean).length;
   const clearFilters = () => {
     setQuery("");
     setGroup("all");
     setChip(null);
-    setFamily(null);
     setOnlyFree(false);
   };
-
-  // The crafts signature reads the records' texts
-  const craftTexts = useMemo(() => (items ?? []).map((i) => [i.name, i.description ?? "", ...(i.chips ?? [])].join(" ")), [items]);
 
   const heroImages = useMemo(() => {
     const photos = (items ?? []).map((i) => i.photos[0]).filter(Boolean);
@@ -186,13 +179,6 @@ export function ExploreGallery({
         />
       </div>
 
-      {/* Crafts keep their signature (the loom of crafts); beaches go straight to the list */}
-      {active !== "beaches" && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
-          <CraftLoom texts={craftTexts} active={family?.key ?? null} onPick={(key, words) => setFamily(key ? { key, words } : null)} />
-        </div>
-      )}
-
       {/* Results */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28">
         {items === null ? (
@@ -224,17 +210,35 @@ export function ExploreGallery({
             </button>
           </div>
         ) : active === "beaches" ? (
-          // Beaches: the nearest one as a wide spotlight (when the position is known), then postcards
-          <div className="space-y-7">
-            {origin && activeFilters === 0 && list.length >= 3 && (
-              <BeachSpotlight item={list[0]} distance={near.distances.get(list[0].id)} onOpen={() => setOpen(list[0])} />
-            )}
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {(origin && activeFilters === 0 && list.length >= 3 ? list.slice(1) : list).map((item, i) => (
-                <BeachCard key={item.id} item={item} index={i} distance={near.distances.get(item.id)} onOpen={() => setOpen(item)} />
+          activeFilters === 0 && list.length >= 6 ? (
+            // Not one long column: five picks in a mosaic (nearest first once the position is known), then the rest in two sliding rows
+            <div className="space-y-12">
+              <section aria-label="مختارات">
+                <div className="flex items-end justify-between gap-3 mb-4">
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-black text-[#0F172A] tracking-[-0.01em]">{origin ? "الأقرب إليك" : "مختارات من الساحل والصحراء"}</h2>
+                    <p className="text-[12.5px] font-bold text-slate-500">{origin ? "مرتبة من موقعك، الأقرب أولاً" : "خمس وجهات لتبدأ منها"}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 auto-rows-[260px] gap-4">
+                  {list.slice(0, 5).map((item, i) => (
+                    <div key={item.id} className={i === 0 ? "sm:col-span-2 sm:row-span-2" : ""}>
+                      <BeachCard item={item} index={i} big={i === 0} distance={near.distances.get(item.id)} onOpen={() => setOpen(item)} className="h-full" />
+                    </div>
+                  ))}
+                </div>
+              </section>
+              <BeachRail title="شواطئ الساحل" sub="على البحر المتوسط من زوارة إلى طبرق" icon={Waves} items={list.slice(5).filter((i) => !/بحيرة|واحة/.test(i.tag ?? ""))} distances={near.distances} onOpen={setOpen} />
+              <BeachRail title="بحيرات وواحات الصحراء" sub="مياه وسط الرمال في أوباري وغات والكفرة" icon={Droplets} items={list.slice(5).filter((i) => /بحيرة|واحة/.test(i.tag ?? ""))} distances={near.distances} onOpen={setOpen} />
+            </div>
+          ) : (
+            // Searching or filtering: the results in a compact grid of four
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {list.map((item, i) => (
+                <BeachCard key={item.id} item={item} index={i} distance={near.distances.get(item.id)} onOpen={() => setOpen(item)} className="h-[340px]" />
               ))}
             </div>
-          </div>
+          )
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {list.map((item, i) => (
@@ -388,7 +392,7 @@ function ExploreCard({ item, index, accent, distance: d, onOpen }: { item: Explo
   );
 }
 
-function ExploreDetails({ item, accent, onClose }: { item: ExploreItem; accent: string; onClose: () => void }) {
+export function ExploreDetails({ item, accent, onClose }: { item: ExploreItem; accent: string; onClose: () => void }) {
   const photos = item.photos.length ? item.photos : ["/assets/dest-harbor-coast.jpg"];
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
