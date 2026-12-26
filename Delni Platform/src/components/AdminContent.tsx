@@ -68,7 +68,7 @@ export function AdminExperiencesSection() {
                   {r.photos.length > 0 && (
                     <div className="flex gap-1.5 overflow-x-auto">
                       {r.photos.map((p, i) => (
-                        <button key={p + i} type="button" onClick={() => setZoom(p)} className="shrink-0 w-16 h-16 rounded-lg overflow-hidden bg-slate-100 cursor-pointer"><img src={p} alt="" className="w-full h-full object-cover" /></button>
+                        <button key={p + i} type="button" onClick={() => setZoom(p)} className="shrink-0 w-16 h-16 rounded-lg overflow-hidden bg-slate-100 cursor-pointer"><img loading="lazy" decoding="async" src={p} alt="" className="w-full h-full object-cover" /></button>
                       ))}
                     </div>
                   )}
@@ -83,7 +83,7 @@ export function AdminExperiencesSection() {
       </div>
       {zoom && (
         <div className="fixed inset-0 z-[120] bg-black/90 grid place-items-center p-4" onClick={() => setZoom(null)}>
-          <img src={zoom} alt="" className="max-w-[92vw] max-h-[88vh] object-contain rounded-xl" />
+          <img loading="lazy" decoding="async" src={zoom} alt="" className="max-w-[92vw] max-h-[88vh] object-contain rounded-xl" />
         </div>
       )}
     </SectionCard>
@@ -122,7 +122,7 @@ export function AdminSouvenirsSection() {
             {shown.map((s) => (
               <article key={s.souvenir_id} className={`rounded-2xl border bg-white overflow-hidden ${s.status === "موقوف" ? "border-rose-200 opacity-70" : "border-slate-200"}`}>
                 <div className="relative aspect-[4/3] bg-slate-100">
-                  <img src={s.photo_url} alt="" className="w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" src={s.photo_url} alt="" className="w-full h-full object-cover" />
                   {s.status === "موقوف" && <span className="absolute top-2 start-2 text-[10px] font-black bg-rose-600 text-white px-2 py-0.5 rounded-full">موقوف</span>}
                 </div>
                 <div className="p-3 space-y-1.5">
@@ -175,7 +175,7 @@ function SouvenirForm({ row, places, onClose, onSaved }: { row: Souvenir | null;
           <div className="space-y-1.5">
             <span className="text-xs font-black">الصورة *</span>
             <button type="button" onClick={() => fileRef.current?.click()} className="w-full aspect-[4/3] rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#00736F] bg-white overflow-hidden grid place-items-center cursor-pointer">
-              {photo ? <img src={photo} alt="" className="w-full h-full object-cover" /> : <span className="text-center text-slate-500"><ImagePlus className="w-7 h-7 mx-auto" /><span className="text-xs font-black">اختر صورة</span></span>}
+              {photo ? <img loading="lazy" decoding="async" src={photo} alt="" className="w-full h-full object-cover" /> : <span className="text-center text-slate-500"><ImagePlus className="w-7 h-7 mx-auto" /><span className="text-xs font-black">اختر صورة</span></span>}
             </button>
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setPhoto(await fileToCompressedDataUrl(f)); e.target.value = ""; }} />
           </div>

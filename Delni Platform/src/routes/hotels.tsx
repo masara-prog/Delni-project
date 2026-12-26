@@ -12,6 +12,7 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { cityDistance, formatDistance, orderByDistance, useNearby, LIBYA_CITIES } from "@/lib/nearby";
 import { HotelCard, SpotlightHotel } from "@/components/HotelCards";
 import { FilterBar, LocationLine } from "@/components/FilterBar";
+import { CityPulse } from "@/components/ExploreSignatures";
 import { ShelfRow } from "@/components/RestaurantCards";
 
 export const Route = createFileRoute("/hotels")({
@@ -155,15 +156,15 @@ function HotelOffersSpotlight({
             <div className="relative w-64 sm:w-72 h-80 sm:h-96">
               {/* Back card 2 */}
               <div className="absolute inset-0 rounded-3xl overflow-hidden border-4 border-white shadow-md rotate-12 translate-x-6 translate-y-3 opacity-60 transition duration-300">
-                <img src={photo2} alt="Hotel view" className="w-full h-full object-cover" />
+                <img loading="lazy" decoding="async" src={photo2} alt="Hotel view" className="w-full h-full object-cover" />
               </div>
               {/* Back card 1 */}
               <div className="absolute inset-0 rounded-3xl overflow-hidden border-4 border-white shadow-lg rotate-6 translate-x-3 translate-y-1.5 opacity-80 transition duration-300">
-                <img src={photo1} alt="Hotel view" className="w-full h-full object-cover" />
+                <img loading="lazy" decoding="async" src={photo1} alt="Hotel view" className="w-full h-full object-cover" />
               </div>
               {/* Front active card */}
               <div className="absolute inset-0 rounded-3xl overflow-hidden border-4 border-white shadow-md rotate-0 hover:rotate-1 transition duration-300">
-                <img src={photo0} alt={offer.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                <img loading="lazy" decoding="async" src={photo0} alt={offer.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
                 <div className="absolute bottom-4 right-4 left-4 flex items-center justify-between text-white text-xs font-bold">
                   <span className="inline-flex items-center gap-1 bg-black/50 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">
@@ -375,7 +376,7 @@ function HotelDetailsView({
             >
               {/* Ambient Blurred Background for perfect clarity & lighting */}
               <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <img
+                <img loading="lazy" decoding="async"
                   src={photos[activePhoto]}
                   alt=""
                   className="w-full h-full object-cover blur-2xl opacity-40 scale-110"
@@ -383,7 +384,7 @@ function HotelDetailsView({
                 />
               </div>
 
-              <img
+              <img loading="lazy" decoding="async"
                 src={photos[activePhoto]}
                 alt={hotel.name}
                 key={activePhoto}
@@ -480,7 +481,7 @@ function HotelDetailsView({
                         : "border-white/10 hover:border-white/40 opacity-80 hover:opacity-100"
                     }`}
                   >
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={p}
                       alt=""
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
@@ -815,7 +816,7 @@ function HotelDetailsView({
           <div className="relative max-w-5xl mx-auto w-full my-auto flex items-center justify-center max-h-[70vh]"
             onClick={(e) => e.stopPropagation()}
           >
-            <img
+            <img loading="lazy" decoding="async"
               src={photos[activePhoto]}
               alt={hotel.name}
               className="max-h-[70vh] max-w-full rounded-3xl object-contain shadow-md border border-white/20"
@@ -850,7 +851,7 @@ function HotelDetailsView({
                   activePhoto === idx ? "border-amber-400 scale-110 shadow-lg" : "border-white/20 opacity-60 hover:opacity-100"
                 }`}
               >
-                <img src={p} alt="" className="w-full h-full object-cover" />
+                <img loading="lazy" decoding="async" src={p} alt="" className="w-full h-full object-cover" />
               </div>
             ))}
           </div>
@@ -1021,6 +1022,19 @@ function HotelsPage() {
     for (const h of visible) if (h.city?.trim()) m.set(h.city.trim(), (m.get(h.city.trim()) ?? 0) + 1);
     return [...m.entries()].map(([name, count]) => ({ name, count })).sort((x, y) => y.count - x.count || x.name.localeCompare(y.name, "ar"));
   }, [visible]);
+  // The city line: each city with its places and how many have a Delni discount
+  const cityLine = useMemo(() => {
+    const m = new Map<string, { name: string; count: number; open: number }>();
+    for (const h of visible) {
+      const name = h.city?.trim();
+      if (!name) continue;
+      const c = m.get(name) ?? { name, count: 0, open: 0 };
+      c.count += 1;
+      if ((h.discountPct ?? 0) > 0) c.open += 1;
+      m.set(name, c);
+    }
+    return [...m.values()].sort((x, y) => y.count - x.count || x.name.localeCompare(y.name, "ar"));
+  }, [visible]);
 
   const typeChips = useMemo(
     () =>
@@ -1154,6 +1168,19 @@ function HotelsPage() {
           countWord={isAr ? ["مكان", "أماكن"] : ["stay", "stays"]}
           onClear={activeCount > 0 ? clearFilters : null}
           status={<LocationLine nearby={nearby} isAr={isAr} />}
+        />
+      </div>
+
+      {/* Libya's clock and the line of cities (as on the malls page) */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+        <CityPulse
+          total={visible.length}
+          open={visible.filter((h) => (h.discountPct ?? 0) > 0).length}
+          cities={cityLine}
+          active={city}
+          onPick={(v) => { setCity(v); scrollToListing(); }}
+          isAr={isAr}
+          labels={{ unitAr: "مكان", unitEn: "places", markAr: "بخصم لرواد دلّني", markEn: "with a Delni discount", emptyAr: "ستظهر أماكن الإقامة هنا", emptyEn: "Places to stay will show here", icon: BedDouble }}
         />
       </div>
 

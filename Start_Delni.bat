@@ -35,9 +35,11 @@ if errorlevel 1 (
 )
 
 echo  [3/4] Website on port 8080 ...
+rem The built website (about 10 seconds to build) instead of "vite dev": pages load in a few seconds instead of half a minute.
+rem After changing the website code, close its window and run this file again. "npm run dev" is still there for live editing.
 curl -s -m 3 -o nul http://127.0.0.1:8080/
 if errorlevel 1 (
-    start "Delni Website - 8080 - keep open" /d "%WEBSITE%" cmd /k npx vite --port 8080 --strictPort --host 127.0.0.1
+    start "Delni Website - 8080 - keep open" /d "%WEBSITE%" cmd /k "npm run build:local && npm run start:local"
 ) else (
     echo        already running
 )

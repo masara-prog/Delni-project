@@ -119,7 +119,7 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
               return (
                 <article key={r[c.idKey]} id={`explore-${kind}-${r[c.idKey]}`} className={`rounded-2xl border bg-white overflow-hidden transition ${focused ? "ring-4 ring-amber-300 border-amber-400" : stopped ? "border-rose-200 opacity-75" : "border-slate-200"}`}>
                   <div className="relative h-32 bg-slate-100">
-                    {r.photos?.[0] && <img src={r.photos[0]} alt="" className="w-full h-full object-cover" />}
+                    {r.photos?.[0] && <img loading="lazy" decoding="async" src={r.photos[0]} alt="" className="w-full h-full object-cover" />}
                     <span className={`absolute top-2 start-2 text-[11px] font-black px-2 py-0.5 rounded-full text-white ${stopped ? "bg-rose-600" : "bg-emerald-600"}`}>{stopped ? "موقوف (مخفي)" : "نشط"}</span>
                     {(r.beach_type || r.place_name) && <span className="absolute top-2 end-2 text-[11px] font-black px-2 py-0.5 rounded-full bg-white/95 text-slate-700">{r.beach_type || r.place_name}</span>}
                   </div>
@@ -499,7 +499,7 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
                   {photos.map((p, i) => (
                     <div key={i} className="group relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-200 ring-1 ring-black/5">
-                      <img src={p} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                      <img loading="lazy" decoding="async" src={p} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                       {i === 0 && <span className="absolute bottom-1 start-1 text-[10px] font-black text-white px-1.5 py-0.5 rounded-md" style={{ background: c.color }}>الغلاف</span>}
                       <div className="absolute top-1 end-1 flex gap-1">
                         {i > 0 && (
@@ -548,7 +548,7 @@ function ExploreFormModal({ kind, row, places, onClose, onSaved }: { kind: Kind;
             <article className="rounded-3xl bg-white overflow-hidden ring-1 ring-slate-200 shadow-[0_24px_50px_-30px_rgba(11,20,36,.55)]">
               <div className="relative h-40 bg-gradient-to-br from-cyan-100 to-slate-100">
                 {photos[0] ? (
-                  <img key={photos[0].slice(-40)} src={photos[0]} alt="" className="ex-pop w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" key={photos[0].slice(-40)} src={photos[0]} alt="" className="ex-pop w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full grid place-items-center text-slate-400"><ImagePlus className="w-8 h-8" aria-hidden="true" /></div>
                 )}

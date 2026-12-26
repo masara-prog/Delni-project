@@ -16,6 +16,7 @@ import { AppIcon } from "@/components/AppIcon";
 import { restaurantCategory, type RestaurantCategory } from "@/lib/restaurantCategory";
 import { RestaurantCard, ShelfRow, SpotlightRestaurant } from "@/components/RestaurantCards";
 import { FilterBar, LocationLine } from "@/components/FilterBar";
+import { CityPulse } from "@/components/ExploreSignatures";
 import { RestaurantSearch } from "@/components/RestaurantSearch";
 export const Route = createFileRoute("/restaurants")({
   head: () => ({
@@ -265,7 +266,7 @@ function RestaurantDetailsView({
             <div className="lg:col-span-8 relative h-[360px] sm:h-[460px] md:h-[500px] rounded-3xl overflow-hidden bg-slate-950 border border-white/15 shadow-md group cursor-pointer"
               onClick={() => setLightboxOpen(true)}
             >
-              <img
+              <img loading="lazy" decoding="async"
                 src={photos[activePhoto]}
                 alt={restaurant.name}
                 key={activePhoto}
@@ -362,7 +363,7 @@ function RestaurantDetailsView({
                         : "border-white/10 hover:border-white/40 opacity-80 hover:opacity-100"
                     }`}
                   >
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={p}
                       alt=""
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
@@ -651,7 +652,7 @@ function RestaurantDetailsView({
           <div className="relative max-w-5xl mx-auto w-full my-auto flex items-center justify-center max-h-[70vh]"
             onClick={(e) => e.stopPropagation()}
           >
-            <img
+            <img loading="lazy" decoding="async"
               src={photos[activePhoto]}
               alt={restaurant.name}
               className="max-h-[70vh] max-w-full rounded-3xl object-contain shadow-md border border-white/20"
@@ -686,7 +687,7 @@ function RestaurantDetailsView({
                   activePhoto === idx ? "border-amber-400 scale-110 shadow-lg" : "border-white/20 opacity-60 hover:opacity-100"
                 }`}
               >
-                <img src={p} alt="" className="w-full h-full object-cover" />
+                <img loading="lazy" decoding="async" src={p} alt="" className="w-full h-full object-cover" />
               </div>
             ))}
           </div>
@@ -844,6 +845,21 @@ function RestaurantsPage() {
     }
     return [...counts.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "ar")).map(([name, count]) => ({ name, count }));
   }, [restaurants]);
+  // The city line: each city with its restaurants and how many have a Delni discount
+  const cityLine = useMemo(() => {
+    const m = new Map<string, { name: string; count: number; open: number }>();
+    for (const r of restaurants) {
+      if (r.partnership_status === "موقوف") continue;
+      for (const name of new Set(r.branches.map((b) => b.city.trim()).filter(Boolean))) {
+        const c = m.get(name) ?? { name, count: 0, open: 0 };
+        c.count += 1;
+        if ((r.discountPct ?? 0) > 0) c.open += 1;
+        m.set(name, c);
+      }
+    }
+    return [...m.values()].sort((x, y) => y.count - x.count || x.name.localeCompare(y.name, "ar"));
+  }, [restaurants]);
+  const liveRestaurants = restaurants.filter((r) => r.partnership_status !== "موقوف");
 
   const anyFilter = !!selectedCategory || !!searchQuery.trim() || city !== "all" || onlyDiscount || onlyNearMe;
   // Using any filter shows the list (the page stays a category picker until then)
@@ -1020,6 +1036,19 @@ function RestaurantsPage() {
           count={filtered.length}
           onClear={activeCount > 0 ? clearFilters : null}
           status={wantsLocation ? <LocationLine nearby={nearby} isAr={isAr} /> : null}
+        />
+      </div>
+
+      {/* Libya's clock and the line of cities (as on the malls page) */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+        <CityPulse
+          total={liveRestaurants.length}
+          open={liveRestaurants.filter((r) => (r.discountPct ?? 0) > 0).length}
+          cities={cityLine}
+          active={city}
+          onPick={setCity}
+          isAr={isAr}
+          labels={{ unitAr: "مطعم", unitEn: "restaurants", markAr: "بخصم لرواد دلّني", markEn: "with a Delni discount", emptyAr: "ستظهر المطاعم هنا", emptyEn: "Restaurants will show here", icon: UtensilsCrossed }}
         />
       </div>
 

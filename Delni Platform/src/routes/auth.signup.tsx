@@ -407,7 +407,7 @@ function SignupPage() {
                 idx === slideIdx ? "opacity-100 z-0" : "opacity-0 pointer-events-none"
               }`}
             >
-              <img
+              <img loading="lazy" decoding="async"
                 src={slide.img}
                 alt={slide.titleAr}
                 className="w-full h-full object-cover"
@@ -817,7 +817,7 @@ function SignupPage() {
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="relative shrink-0">
                         {guide.avatar ? (
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={guide.avatar}
                             alt="Guide Avatar"
                             className="w-14 h-14 rounded-2xl object-cover border-2 border-[#D96B27] shadow-sm"
@@ -1107,7 +1107,7 @@ function SignupPage() {
                                       }`}
                                     >
                                       {attr.place_image ? (
-                                        <img src={attr.place_image} alt="" className="absolute inset-0 w-full h-full object-cover transition-transform group-hover:scale-105" />
+                                        <img loading="lazy" decoding="async" src={attr.place_image} alt="" className="absolute inset-0 w-full h-full object-cover transition-transform group-hover:scale-105" />
                                       ) : (
                                         <div className="absolute inset-0 bg-gradient-to-br from-[#0B4F57] to-[#0F172A]" />
                                       )}

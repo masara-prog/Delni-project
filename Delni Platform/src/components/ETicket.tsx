@@ -63,7 +63,7 @@ export const ETicket = forwardRef<HTMLDivElement, ETicketProps>(function ETicket
           <div className="relative flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white p-1.5 shadow-sm">
-                <img src="/logo.png" alt="دلّني" className="h-full w-full object-contain" />
+                <img loading="lazy" decoding="async" src="/logo.png" alt="دلّني" className="h-full w-full object-contain" />
               </span>
               <div className="leading-tight">
                 <div className="text-lg font-black tracking-tight">دلّني</div>

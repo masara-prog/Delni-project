@@ -607,7 +607,7 @@ function EventSpotlight({
     <article className="group relative overflow-hidden rounded-[32px] bg-[#0B1424] text-white grid lg:grid-cols-[1.15fr_1fr] min-h-[420px] shadow-[0_40px_80px_-40px_rgba(11,20,36,0.8)] animate-fade-up">
       <div className="relative min-h-[260px] lg:min-h-full overflow-hidden">
         {photos.map((src, n) => (
-          <img
+          <img loading="lazy" decoding="async"
             key={src + n}
             src={src}
             alt={n === 0 ? event.title : ""}

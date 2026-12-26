@@ -71,7 +71,7 @@ function SouvenirsModal({ tripType, tripId, onClose }: { tripType: "daily" | "we
       </div>
       {zoom && (
         <div className="fixed inset-0 z-[160] bg-black/90 flex flex-col items-center justify-center p-4" onClick={(e) => { e.stopPropagation(); setZoom(null); }}>
-          <img src={zoom.photo_url} alt={zoom.souvenir_name} className="max-w-[92vw] max-h-[78vh] object-contain rounded-2xl" />
+          <img loading="lazy" decoding="async" src={zoom.photo_url} alt={zoom.souvenir_name} className="max-w-[92vw] max-h-[78vh] object-contain rounded-2xl" />
           <p className="mt-4 text-white text-lg font-black">{zoom.souvenir_name} <span className="text-white/60 text-sm font-bold">· {zoom.place_name}</span></p>
         </div>
       )}

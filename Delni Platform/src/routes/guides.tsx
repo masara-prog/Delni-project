@@ -440,7 +440,7 @@ function GuidesPage() {
                   {/* Top Image Section with Guide Photo */}
                   <div className="relative h-48 sm:h-52 w-full overflow-hidden bg-slate-100 flex items-center justify-center">
                     {guide.avatar ? (
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={guide.avatar}
                         alt={guide.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -567,7 +567,7 @@ function GuidesPage() {
             {/* Left Image (Image 2 style Traveller/Guide) */}
             <div className="lg:col-span-4 flex justify-center">
               <div className="relative w-48 h-48 sm:w-56 sm:h-56 rounded-3xl overflow-hidden border-4 border-white/20 shadow-md transform -rotate-3 hover:rotate-0 transition duration-300">
-                <img
+                <img loading="lazy" decoding="async"
                   src="/assets/guide-mohammed.jpg"
                   alt="انضم كمرشد سياحي"
                   className="w-full h-full object-cover"

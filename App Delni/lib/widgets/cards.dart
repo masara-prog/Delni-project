@@ -39,7 +39,7 @@ class TripCard extends StatelessWidget {
             children: [
               DelniImage(
                 t.imageUrl,
-                height: 180,
+                height: 128,
                 width: double.infinity,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
               ),
@@ -64,12 +64,12 @@ class TripCard extends StatelessWidget {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(t.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.h3.copyWith(fontSize: 15.5)),
-                const SizedBox(height: 6),
+                Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.h3.copyWith(fontSize: 14.5)),
+                const SizedBox(height: 4),
                 Wrap(
                   spacing: 14,
                   runSpacing: 4,
@@ -85,12 +85,12 @@ class TripCard extends StatelessWidget {
                   ],
                 ),
                 if (t.featuredReviewText.isNotEmpty) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 7),
                   FeaturedReviewQuote(name: t.featuredReviewName, text: t.featuredReviewText),
                 ],
-                const SizedBox(height: 12),
-                const Divider(),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
+                const Divider(height: 1),
+                const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
@@ -319,69 +319,47 @@ class HotelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = hotel;
+    final look = hotelKindLook(context, h.propertyType);
     return AppCard(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.all(10),
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
           Stack(
             children: [
-              DelniImage(
-                h.imageUrl,
-                height: 170,
-                width: double.infinity,
-                fallbackIcon: Icons.hotel_rounded,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-              ),
-              if (h.starRating > 0)
-                PositionedDirectional(
-                  top: 12,
-                  start: 12,
-                  child: PhotoBadge(label: context.tr('${h.starRating.clamp(1, 5)} نجوم', '${h.starRating.clamp(1, 5)}-star'), icon: Icons.star_rounded),
-                ),
+              DelniImage(h.imageUrl, width: 104, height: 104, fallbackIcon: Icons.hotel_rounded, borderRadius: BorderRadius.circular(14)),
+              PositionedDirectional(top: 6, start: 6, child: FavoriteHeart(type: 'hotel', itemId: h.id, size: 30)),
               if (h.discountPercentage > 0)
-                PositionedDirectional(
-                  top: 12,
-                  end: 12,
-                  child: DiscountTag(percent: h.discountPercentage),
-                ),
-              PositionedDirectional(bottom: 10, end: 10, child: FavoriteHeart(type: 'hotel', itemId: h.id)),
+                PositionedDirectional(bottom: 6, start: 6, end: 6, child: Center(child: DiscountTag(percent: h.discountPercentage, compact: true))),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(children: [
+                  CategoryChip(label: look.label, icon: look.icon, color: look.color),
+                  const Spacer(),
+                  if (h.starRating > 0)
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      for (var i = 0; i < h.starRating.clamp(1, 5); i++) const Icon(Icons.star_rounded, size: 12, color: AppColors.gold),
+                    ]),
+                ]),
+                const SizedBox(height: 6),
                 Text(h.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.h3),
                 const SizedBox(height: 4),
-                Row(
-                  children: [
-                    if (h.city.isNotEmpty) Flexible(child: MetaItem(icon: Icons.place_outlined, text: h.city)),
-                    if (h.propertyType.isNotEmpty) ...[
-                      const SizedBox(width: 12),
-                      Flexible(child: MetaItem(icon: Icons.apartment_rounded, text: propertyTypeLabel(context, h.propertyType))),
-                    ],
-                  ],
-                ),
-                if (h.description.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(h.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.bodyMuted.copyWith(fontSize: 12.5, height: 1.5)),
-                ],
-                const SizedBox(height: 8),
-                RatingLine(rating: h.ratingAvg, count: h.reviewsCount),
+                if (h.city.isNotEmpty) MetaItem(icon: Icons.place_outlined, text: h.city),
                 if (h.amenities.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      ...h.amenities.take(4).map((a) => StatusBadge(label: a, tone: Tone.neutral, dense: true)),
-                      if (h.amenities.length > 4) StatusBadge(label: '+${h.amenities.length - 4}', tone: Tone.primary, dense: true),
-                    ],
+                  const SizedBox(height: 2),
+                  MetaItem(
+                    icon: Icons.room_service_rounded,
+                    text: h.amenities.length > 2 ? '${h.amenities.take(2).join(' · ')} +${h.amenities.length - 2}' : h.amenities.join(' · '),
+                    color: AppColors.primary,
                   ),
                 ],
+                const SizedBox(height: 6),
+                RatingLine(rating: h.ratingAvg, count: h.reviewsCount),
               ],
             ),
           ),
@@ -389,6 +367,36 @@ class HotelCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Colour and icon of a stay kind, for the chip on the hotel card.
+({String label, IconData icon, Color color}) hotelKindLook(BuildContext context, String type) {
+  final label = propertyTypeLabel(context, type);
+  final t = '$type $label'.toLowerCase();
+  if (t.contains('منتجع') || t.contains('resort')) return (label: label, icon: Icons.beach_access_rounded, color: const Color(0xFF0284C7));
+  if (t.contains('شقق') || t.contains('apartment')) return (label: label, icon: Icons.apartment_rounded, color: const Color(0xFF7C3AED));
+  if (t.contains('مخيم') || t.contains('camp') || t.contains('heritage')) return (label: label, icon: Icons.cabin_rounded, color: const Color(0xFFB45309));
+  if (t.contains('ضيافة') || t.contains('guest')) return (label: label, icon: Icons.house_rounded, color: const Color(0xFF059669));
+  return (label: label, icon: Icons.hotel_rounded, color: AppColors.primary);
+}
+
+/// Small coloured pill with an icon, used at the top of the list cards (restaurants, hotels, malls).
+class CategoryChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  const CategoryChip({super.key, required this.label, required this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color)),
+        ]),
+      );
 }
 
 /// The name, icon and colour of a restaurant category (traditional, seafood, fastfood, international, cafe).
@@ -429,15 +437,7 @@ class RestaurantCard extends StatelessWidget {
               children: [
                 Builder(builder: (context) {
                   final look = restaurantCategoryLook(context, r.category);
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: look.color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(look.icon, size: 13, color: look.color),
-                      const SizedBox(width: 4),
-                      Text(look.label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: look.color)),
-                    ]),
-                  );
+                  return CategoryChip(label: look.label, icon: look.icon, color: look.color);
                 }),
                 const SizedBox(height: 6),
                 Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.h3),
@@ -521,55 +521,41 @@ class MallCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = mall;
+    final open = m.isOpenNow;
     return AppCard(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.all(10),
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Stack(
-            children: [
-              DelniImage(
-                m.imageUrl,
-                height: 170,
-                width: double.infinity,
-                fallbackIcon: Icons.local_mall_rounded,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-              ),
-              PositionedDirectional(top: 12, start: 12, child: MallOpenBadge(mall: m)),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+          DelniImage(m.imageUrl, width: 104, height: 104, fallbackIcon: Icons.local_mall_rounded, borderRadius: BorderRadius.circular(14)),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                CategoryChip(
+                  label: open ? context.tr('مفتوح الآن', 'Open now') : context.tr('مغلق الآن', 'Closed now'),
+                  icon: open ? Icons.door_front_door_rounded : Icons.door_back_door_outlined,
+                  color: open ? const Color(0xFF059669) : const Color(0xFFE11D48),
+                ),
+                const SizedBox(height: 6),
                 Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.h3),
                 const SizedBox(height: 4),
                 MetaItem(icon: Icons.place_outlined, text: m.city),
-                const SizedBox(height: 4),
-                Wrap(spacing: 14, runSpacing: 4, children: [
-                  MetaItem(icon: Icons.schedule_rounded, text: m.hoursLabel(context.isAr)),
-                  if (m.storesCount > 0) MetaItem(icon: Icons.storefront_rounded, text: context.tr('${m.storesCount} محلاً', '${m.storesCount} stores')),
-                ]),
-                if (m.services.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      ...m.services.take(4).map((s) => Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(8)),
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              Icon(mallServiceIcon(s), size: 14, color: AppColors.primary),
-                              const SizedBox(width: 4),
-                              Text(s, style: AppText.caption.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.navy)),
-                            ]),
-                          )),
-                      if (m.services.length > 4) StatusBadge(label: '+${m.services.length - 4}', tone: Tone.primary, dense: true),
+                const SizedBox(height: 2),
+                MetaItem(icon: Icons.schedule_rounded, text: m.hoursLabel(context.isAr)),
+                if (m.services.isNotEmpty || m.storesCount > 0) ...[
+                  const SizedBox(height: 6),
+                  Row(children: [
+                    if (m.storesCount > 0) ...[
+                      MetaItem(icon: Icons.storefront_rounded, text: context.tr('${m.storesCount} محلاً', '${m.storesCount} stores'), color: AppColors.primary),
+                      const SizedBox(width: 8),
                     ],
-                  ),
+                    ...m.services.take(4).map((s) => Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 4),
+                          child: Icon(mallServiceIcon(s), size: 15, color: AppColors.primary.withValues(alpha: 0.8)),
+                        )),
+                  ]),
                 ],
               ],
             ),
@@ -732,13 +718,13 @@ class PlaceCard extends StatelessWidget {
                         child: Text(place.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900, height: 1.25)),
+                            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900, height: 1.25)),
                       ),
                       Container(
-                        width: 28,
-                        height: 28,
+                        width: 24,
+                        height: 24,
                         decoration: const BoxDecoration(color: AppColors.brandOrange, shape: BoxShape.circle),
-                        child: Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 16),
+                        child: Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 14),
                       ),
                     ],
                   ),

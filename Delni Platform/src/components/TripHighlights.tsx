@@ -80,7 +80,7 @@ export function TripHighlightsButton({ tripType, tripId, className = "" }: { tri
           {fan.map((h, i) => {
             const meta = HIGHLIGHT_CATEGORIES[h.category] ?? HIGHLIGHT_CATEGORIES["تجربة"];
             return h.photo ? (
-              <img key={h.id} src={h.photo} alt="" className="w-10 h-10 rounded-xl object-cover ring-2 ring-[#0B1424] group-hover:-translate-y-0.5 transition" style={{ transitionDelay: `${i * 60}ms`, rotate: `${(i - 1) * 6}deg` }} />
+              <img loading="lazy" decoding="async" key={h.id} src={h.photo} alt="" className="w-10 h-10 rounded-xl object-cover ring-2 ring-[#0B1424] group-hover:-translate-y-0.5 transition" style={{ transitionDelay: `${i * 60}ms`, rotate: `${(i - 1) * 6}deg` }} />
             ) : (
               <span key={h.id} className="w-10 h-10 rounded-xl ring-2 ring-[#0B1424] grid place-items-center group-hover:-translate-y-0.5 transition" style={{ background: `linear-gradient(135deg,${meta.from},${meta.to})`, transitionDelay: `${i * 60}ms`, rotate: `${(i - 1) * 6}deg` }}>
                 <meta.icon className="w-5 h-5" />
@@ -165,7 +165,7 @@ function TakeAlongDeck({ tripType, tripId, items, onClose }: { tripType: string;
   return createPortal(
     <div className="fixed inset-0 z-[160] text-white overflow-hidden" dir="rtl" role="dialog" aria-modal="true" aria-label="ماذا تأخذ معك في هذه الرحلة؟">
       <div className="absolute inset-0 bg-[#06131A]" />
-      {current?.photo && <img key={current.photo} src={current.photo} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover scale-110 blur-3xl opacity-40 hl-fade" />}
+      {current?.photo && <img loading="lazy" decoding="async" key={current.photo} src={current.photo} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover scale-110 blur-3xl opacity-40 hl-fade" />}
       <div className="absolute inset-0 bg-gradient-to-b from-[#06131A]/70 via-[#06131A]/40 to-[#06131A]/90" />
 
       <div className="relative h-full flex flex-col max-w-6xl mx-auto px-4 sm:px-6">
@@ -231,7 +231,7 @@ function TakeAlongDeck({ tripType, tripId, items, onClose }: { tripType: string;
               >
                 <div className="relative aspect-[4/3.3] overflow-hidden">
                   {h.photo ? (
-                    <img src={h.photo} alt={h.title} draggable={false} className={`w-full h-full object-cover ${isCurrent ? "hl-zoom" : ""}`} />
+                    <img loading="lazy" decoding="async" src={h.photo} alt={h.title} draggable={false} className={`w-full h-full object-cover ${isCurrent ? "hl-zoom" : ""}`} />
                   ) : (
                     <div className="w-full h-full grid place-items-center" style={{ background: `linear-gradient(135deg,${meta.from},${meta.to})` }}>
                       <meta.icon className="w-20 h-20 text-white/85" strokeWidth={1.4} aria-hidden="true" />
@@ -340,7 +340,7 @@ function TakeAlongDeck({ tripType, tripId, items, onClose }: { tripType: string;
                                 <span className={`w-6 h-6 rounded-lg border-2 grid place-items-center shrink-0 transition ${done ? "bg-emerald-500 border-emerald-500" : "border-slate-300"}`}>
                                   {done && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
                                 </span>
-                                {h.photo ? <img src={h.photo} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" /> : (
+                                {h.photo ? <img loading="lazy" decoding="async" src={h.photo} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" /> : (
                                   <span className="w-11 h-11 rounded-xl grid place-items-center shrink-0 text-white" style={{ background: `linear-gradient(135deg,${meta.from},${meta.to})` }}><meta.icon className="w-5 h-5" /></span>
                                 )}
                                 <span className="min-w-0 flex-1">

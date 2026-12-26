@@ -476,7 +476,7 @@ export function RestaurantFormModal({
                       onDragEnd={() => setDragFrom(null)}
                       className={`ex-pop group relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-200 ring-1 ring-black/5 cursor-grab active:cursor-grabbing transition ${dragFrom === i ? "opacity-40 scale-95" : ""} ${i === 0 ? "ring-2 ring-[#C2410C]" : ""}`}
                     >
-                      <img src={p} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 pointer-events-none" />
+                      <img loading="lazy" decoding="async" src={p} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 pointer-events-none" />
                       <span className="absolute top-1 start-1 w-6 h-6 rounded-md bg-black/45 text-white grid place-items-center opacity-0 group-hover:opacity-100 transition"><GripVertical className="w-3.5 h-3.5" aria-hidden="true" /></span>
                       {i === 0 && <span className="absolute bottom-1 start-1 text-[10px] font-black bg-[#C2410C] text-white px-1.5 py-0.5 rounded-md">الغلاف</span>}
                       <div className="absolute top-1 end-1 flex gap-1">
@@ -513,7 +513,7 @@ export function RestaurantFormModal({
             <article className="rounded-3xl bg-white overflow-hidden ring-1 ring-slate-200 shadow-[0_24px_50px_-30px_rgba(11,20,36,.55)]">
               <div className="relative h-44 bg-gradient-to-br from-orange-100 to-slate-100">
                 {photos[0] ? (
-                  <img key={photos[0].slice(-40)} src={photos[0]} alt="" className="ex-pop w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" key={photos[0].slice(-40)} src={photos[0]} alt="" className="ex-pop w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full grid place-items-center text-slate-400"><ImagePlus className="w-8 h-8" aria-hidden="true" /></div>
                 )}
@@ -538,7 +538,7 @@ export function RestaurantFormModal({
                 )}
                 {photos.length > 1 && (
                   <div className="flex gap-1">
-                    {photos.slice(1).map((p, i) => <img key={i} src={p} alt="" className="w-10 h-8 rounded-md object-cover ring-1 ring-black/5" />)}
+                    {photos.slice(1).map((p, i) => <img loading="lazy" decoding="async" key={i} src={p} alt="" className="w-10 h-8 rounded-md object-cover ring-1 ring-black/5" />)}
                   </div>
                 )}
               </div>

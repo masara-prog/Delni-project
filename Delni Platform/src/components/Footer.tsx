@@ -43,8 +43,9 @@ export function Footer() {
   return (
     <footer id="contact" className="relative overflow-hidden group text-white border-t border-white/20" dir={dir}>
       {/* Changing Background Image Slideshow with Smooth Fade & Lightened Overlay for Clarity */}
-      {footerImages.map((item, index) => (
-        <img
+      {/* Only the shown picture and its neighbours are loaded (7 large pictures on every page made it slow) */}
+      {footerImages.map((item, index) => Math.min((index - currentIdx + footerImages.length) % footerImages.length, (currentIdx - index + footerImages.length) % footerImages.length) > 1 ? null : (
+        <img loading="lazy" decoding="async"
           key={item.img}
           src={item.img}
           alt={isAr ? item.titleAr : item.titleEn}

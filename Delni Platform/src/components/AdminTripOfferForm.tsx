@@ -179,7 +179,7 @@ export function TripOfferFormModal({
                   className={`group relative flex items-center gap-3 p-2 rounded-2xl text-start transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${on ? "bg-[#00736F]/[0.06] ring-2 ring-[#00736F]" : "bg-white ring-1 ring-slate-200 hover:ring-[#00736F]/40 hover:shadow-[0_10px_24px_-18px_rgba(0,115,111,.7)]"}`}
                 >
                   <span className="w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-slate-100">
-                    {t.photo && <img src={t.photo} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />}
+                    {t.photo && <img loading="lazy" decoding="async" src={t.photo} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[12.5px] font-black text-slate-900 truncate">{t.title}</span>
@@ -294,7 +294,7 @@ function OfferPreview({ trip, img, title, disc, price, after, left, de, label }:
       <p className="text-[11px] font-black text-slate-500 flex items-center gap-1"><Sparkles className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" /> هكذا يراه السائح</p>
       <div className="rounded-3xl bg-white overflow-hidden ring-1 ring-slate-200 shadow-[0_20px_40px_-28px_rgba(15,23,42,.6)]">
         <div className="relative h-40 bg-slate-200">
-          {(img || trip?.photo) && <img src={img || trip?.photo} alt="" className="w-full h-full object-cover" />}
+          {(img || trip?.photo) && <img loading="lazy" decoding="async" src={img || trip?.photo} alt="" className="w-full h-full object-cover" />}
           <span className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
           <span className="absolute top-3 start-3 text-[10.5px] font-black bg-white/95 text-[#00736F] rounded-full px-2.5 py-1">{label}</span>
           {Number.isFinite(disc) && disc > 0 && (

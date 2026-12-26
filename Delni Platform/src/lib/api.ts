@@ -265,15 +265,55 @@ export async function laravelRequest<T = any>(method: "GET" | "POST" | "PUT" | "
   // before giving up, so a page keeps its data instead of showing empty lists and zeros.
   // Writes are sent once, so nothing is ever saved twice.
   if (method === "GET") {
-    let res = await laravelRequestOnce<T>(method, path, payload, timeoutMs, baseUrl);
-    for (const wait of [800, 2000]) {
-      if (res.ok || res.error !== LARAVEL_UNREACHABLE_ERROR) break;
-      await new Promise((r) => setTimeout(r, wait));
-      res = await laravelRequestOnce<T>(method, path, payload, timeoutMs, baseUrl);
+    const key = `${baseUrl}${path}`;
+    const hit = readCache.get(key);
+    if (hit && Date.now() - hit.at < READ_CACHE_MS) return copyResult(hit.res) as LaravelResult<T>;
+    // The same read already on its way (two parts of a page asking for the hotels): wait for it instead of asking again
+    let pending = readsInFlight.get(key);
+    if (!pending) {
+      pending = (async () => {
+        let res = await laravelRequestOnce<T>(method, path, payload, timeoutMs, baseUrl);
+        for (const wait of [800, 2000]) {
+          if (res.ok || res.error !== LARAVEL_UNREACHABLE_ERROR) break;
+          await new Promise((r) => setTimeout(r, wait));
+          res = await laravelRequestOnce<T>(method, path, payload, timeoutMs, baseUrl);
+        }
+        if (res.ok && CACHED_READS.test(path)) readCache.set(key, { at: Date.now(), res });
+        return res;
+      })().finally(() => readsInFlight.delete(key));
+      readsInFlight.set(key, pending);
     }
-    return res;
+    return copyResult(await pending) as LaravelResult<T>;
   }
+  // Any save may change what the lists show: forget them, the next page reads them fresh
+  readCache.clear();
   return laravelRequestOnce<T>(method, path, payload, timeoutMs, baseUrl);
+}
+
+/*
+ * The public lists (hotels, restaurants, malls, events, landmarks, trips, offers, beaches, crafts) are kept for 30
+ * seconds, so moving between pages does not ask the one-request-at-a-time local server for the same lists again and
+ * again. Every save through laravelRequest clears them. Each caller gets its own copy, so sorting a list in one page
+ * does not change it in another.
+ */
+const READ_CACHE_MS = 30000;
+const CACHED_READS = /^\/(hotels|restaurants|malls|events|places|beaches|handicrafts|trips\/(daily|weekly)|offers\/(daily|weekly))(\?.*)?$/;
+const readCache = new Map<string, { at: number; res: LaravelResult<any> }>();
+const readsInFlight = new Map<string, Promise<LaravelResult<any>>>();
+const copyResult = (r: LaravelResult<any>): LaravelResult<any> => (r.ok ? { ...r, data: structuredClone(r.data), body: structuredClone(r.body) } : r);
+/** Forget the kept lists (after a save that did not go through laravelRequest). */
+export function clearReadCache(): void {
+  readCache.clear();
+}
+// Some forms save with fetch() directly (uploads, sign-up, reviews): any write to the server also forgets the lists
+if (typeof window !== "undefined" && !(window as any).__delniFetchWatch) {
+  (window as any).__delniFetchWatch = true;
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    const method = (init?.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
+    if (method !== "GET" && method !== "HEAD") readCache.clear();
+    return nativeFetch(input, init);
+  };
 }
 
 /*
@@ -1624,9 +1664,9 @@ export type RestaurantBranch = {
   branch_id: number;
   facility_id: string;
   branch_name: string;
-  city: string;
+  city: string;
   google_maps_url?: string | null;
-  phone_number?: string | null;
+  phone_number?: string | null;
   branch_order: number;
 };
 export async function apiGetRestaurantBranches(facilityId: string): Promise<RestaurantBranch[]> {

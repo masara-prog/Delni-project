@@ -162,7 +162,7 @@ function LoginPage() {
               idx === slideIdx ? "opacity-100 z-0" : "opacity-0 pointer-events-none"
             }`}
           >
-            <img
+            <img loading="lazy" decoding="async"
               src={slide.img}
               alt={slide.titleAr}
               className="w-full h-full object-cover"

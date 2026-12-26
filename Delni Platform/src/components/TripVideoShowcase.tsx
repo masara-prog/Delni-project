@@ -486,7 +486,7 @@ export function TripVideoShowcase({
           />
         ) : (
           <div className="relative w-full h-full overflow-hidden">
-            <img
+            <img loading="lazy" decoding="async"
               src={defaultImage || baseData?.fallbackPoster}
               alt={title}
               className="w-full h-full object-cover scale-105 transition-transform duration-7000 ease-out"

@@ -91,9 +91,12 @@ export function useSeen<T extends HTMLElement>() {
 }
 
 export function PhotoStack({ r, photo, hover, eager, tall }: { r: { name: string; photos: string[] }; photo: number; hover: boolean; eager: boolean; tall?: boolean }) {
+  // Only the photos shown so far and the next one are loaded: a list of 40 cards used to download every photo of every card at once
+  const [upTo, setUpTo] = useState(1);
+  useEffect(() => setUpTo((u) => Math.max(u, photo + 1)), [photo]);
   return (
     <>
-      {r.photos.map((src, i) => (
+      {r.photos.map((src, i) => i > upTo ? null : (
         <img
           key={src + i}
           src={src}

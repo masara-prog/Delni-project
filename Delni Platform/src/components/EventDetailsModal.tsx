@@ -174,7 +174,7 @@ export function EventDetailsModal({ event, onClose }: { event: DelniEvent | null
       >
         <div className="relative h-56 sm:h-72 bg-slate-900 overflow-hidden">
           {photos.map((src, i) => (
-            <img key={src + i} src={src} alt={i === photo ? event.title : ""} className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${i === photo ? "opacity-100" : "opacity-0"}`} />
+            <img loading="lazy" decoding="async" key={src + i} src={src} alt={i === photo ? event.title : ""} className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${i === photo ? "opacity-100" : "opacity-0"}`} />
           ))}
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/30 pointer-events-none" />
           <button type="button" onClick={onClose} aria-label={isAr ? "إغلاق" : "Close"} className="absolute top-3 end-3 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-800 grid place-items-center shadow-md cursor-pointer">

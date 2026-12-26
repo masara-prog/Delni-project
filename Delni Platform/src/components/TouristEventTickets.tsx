@@ -38,7 +38,7 @@ export function TouristEventTickets({ onCount }: { onCount?: (n: number) => void
   const card = (o: EventOrder) => (
     <li key={o.order_id} className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
       <button type="button" onClick={() => setOpen(open === o.order_id ? null : o.order_id)} aria-expanded={open === o.order_id} className="w-full flex items-center gap-3 p-3 text-right cursor-pointer hover:bg-slate-50">
-        <img src={o.cover_image} alt="" className="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0" />
+        <img loading="lazy" decoding="async" src={o.cover_image} alt="" className="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0" />
         <span className="flex-1 min-w-0">
           <span className="block font-black text-sm text-slate-900 truncate">{o.event_title}</span>
           <span className="block text-xs text-slate-600">{formatDay(o.visit_date)} · {o.venue_name}</span>

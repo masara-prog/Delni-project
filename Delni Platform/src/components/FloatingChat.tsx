@@ -228,7 +228,7 @@ export function FloatingChat() {
                         : "bg-[#FFF6EE] ring-1 ring-[#D96B27]/20 text-[#7A3B12] rounded-2xl rounded-se-md px-4 py-2.5"
                     }`}
                   >
-                    {m.image && <img src={m.image} alt="" className="w-full max-h-56 object-cover rounded-xl" />}
+                    {m.image && <img loading="lazy" decoding="async" src={m.image} alt="" className="w-full max-h-56 object-cover rounded-xl" />}
                     {m.text && <div className={`whitespace-pre-line ${m.image ? "px-2.5 pt-2" : ""}`}>{richText(m.text)}</div>}
                     {m.sources && m.sources.length > 0 && (
                       <div className="mt-2.5 pt-2.5 border-t border-black/[0.06] flex flex-wrap gap-1.5">
@@ -272,7 +272,7 @@ export function FloatingChat() {
           <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="p-3 bg-white border-t border-black/[0.05]">
             {pendingImage && (
               <div className="relative w-20 h-20 mb-2.5 ms-1">
-                <img src={pendingImage} alt="" className="w-full h-full object-cover rounded-xl ring-1 ring-black/10" />
+                <img loading="lazy" decoding="async" src={pendingImage} alt="" className="w-full h-full object-cover rounded-xl ring-1 ring-black/10" />
                 <button
                   type="button"
                   onClick={() => setPendingImage(null)}

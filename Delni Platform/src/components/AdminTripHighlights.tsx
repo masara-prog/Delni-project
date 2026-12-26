@@ -140,7 +140,7 @@ export function AdminTripHighlights({ tripType, tripId, tripTitle, onClose }: { 
                 <div>
                   <span className="text-sm font-black">الصورة</span>
                   <button type="button" onClick={() => fileRef.current?.click()} className="mt-1.5 relative w-full aspect-square rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#00736F] overflow-hidden grid place-items-center text-slate-500 cursor-pointer transition">
-                    {draft.photo ? <img src={draft.photo} alt="" className="absolute inset-0 w-full h-full object-cover" /> : (
+                    {draft.photo ? <img loading="lazy" decoding="async" src={draft.photo} alt="" className="absolute inset-0 w-full h-full object-cover" /> : (
                       <span className="text-center text-xs font-bold"><ImagePlus className="w-7 h-7 mx-auto mb-1" />اختر صورة</span>
                     )}
                   </button>
@@ -184,7 +184,7 @@ export function AdminTripHighlights({ tripType, tripId, tripTitle, onClose }: { 
                     const m = HIGHLIGHT_CATEGORIES[h.category] ?? HIGHLIGHT_CATEGORIES["تجربة"];
                     return (
                       <li key={h.highlight_id} className="flex items-center gap-3 p-2.5 rounded-2xl border border-slate-200 bg-white">
-                        {h.photo_url ? <img src={h.photo_url} alt="" className="w-16 h-16 rounded-xl object-cover shrink-0" /> : (
+                        {h.photo_url ? <img loading="lazy" decoding="async" src={h.photo_url} alt="" className="w-16 h-16 rounded-xl object-cover shrink-0" /> : (
                           <span className="w-16 h-16 rounded-xl grid place-items-center shrink-0 text-white" style={{ background: `linear-gradient(135deg,${m.from},${m.to})` }}><m.icon className="w-6 h-6" /></span>
                         )}
                         <div className="min-w-0 flex-1">
@@ -347,7 +347,7 @@ export function TakeAlongField({ rows, onChange }: { rows: TakeRow[]; onChange: 
             return (
               <div key={r.key} className={`rounded-2xl border transition ${open ? "border-teal-300 shadow-md" : "border-slate-200"}`}>
                 <div className="flex items-center gap-2.5 p-2">
-                  {r.photo ? <img src={r.photo} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" /> : (
+                  {r.photo ? <img loading="lazy" decoding="async" src={r.photo} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" /> : (
                     <span className="w-11 h-11 rounded-xl grid place-items-center shrink-0 text-white" style={{ background: `linear-gradient(135deg,${m.from},${m.to})` }}><m.icon className="w-5 h-5" /></span>
                   )}
                   <div className="min-w-0 flex-1">
@@ -380,7 +380,7 @@ export function TakeAlongField({ rows, onChange }: { rows: TakeRow[]; onChange: 
                     </div>
                     <div>
                       <button type="button" onClick={() => { photoFor.current = r.key; fileRef.current?.click(); }} className="relative w-full aspect-square rounded-xl border-2 border-dashed border-slate-300 hover:border-[#0F766E] overflow-hidden grid place-items-center text-slate-500 cursor-pointer">
-                        {r.photo ? <img src={r.photo} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <span className="text-center text-[11px] font-bold"><ImagePlus className="w-6 h-6 mx-auto mb-1" />صورة</span>}
+                        {r.photo ? <img loading="lazy" decoding="async" src={r.photo} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <span className="text-center text-[11px] font-bold"><ImagePlus className="w-6 h-6 mx-auto mb-1" />صورة</span>}
                       </button>
                       {r.photo && <button type="button" onClick={() => set(r.key, { photo: "" })} className="mt-1 text-[11px] font-bold text-red-600 cursor-pointer">إزالة الصورة</button>}
                     </div>

@@ -188,7 +188,7 @@ function DiscountPassModal({ kind, id, discount, onClose }: { kind: "hotel" | "r
             {/* QR */}
             <div className="px-6 pt-6 pb-5 text-center">
               <div className="relative mx-auto w-56 h-56 rounded-3xl p-3 bg-white ring-1 ring-slate-200 shadow-inner">
-                <img src={qr} alt="رمز QR لبطاقة الخصم" className="w-full h-full" />
+                <img loading="lazy" decoding="async" src={qr} alt="رمز QR لبطاقة الخصم" className="w-full h-full" />
                 <span className="absolute inset-x-6 top-6 h-0.5 bg-gradient-to-l from-transparent via-[#00736F] to-transparent animate-[qrscan_2.4s_ease-in-out_infinite]" aria-hidden="true" />
               </div>
               <p className="mt-4 text-sm font-black text-slate-800">اعرض هذا الرمز عند الاستقبال</p>

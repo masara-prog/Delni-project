@@ -49,12 +49,12 @@ if %ERRORLEVEL% EQU 0 (
 
 :: 5. تشغيل واجهة المستخدم
 echo [2/2] جاري تشغيل خادم الواجهة الأمامية (Frontend)...
-start "واجهة دلني - Frontend" cmd /k "chcp 65001 >nul && cd /d "%FRONTEND_DIR%" && npm run dev"
+start "واجهة دلني - Frontend" cmd /k "chcp 65001 >nul && cd /d "%FRONTEND_DIR%" && npm run build:local && npm run start:local"
 
 echo.
 echo ======================================================================
 echo  ✅ تم تشغيل الخوادم بنجاح!
-echo  - المنصة (الواجهة الأمامية): http://localhost:8080 أو http://localhost:5173
+echo  - المنصة (الواجهة الأمامية): http://localhost:8080
 echo  - خادم الباك إند (API):     http://127.0.0.1:8000
 echo  - خادم المساعد الذكي:       http://127.0.0.1:8001
 echo  - مستعرض قاعدة البيانات:     http://127.0.0.1:8000/db-viewer

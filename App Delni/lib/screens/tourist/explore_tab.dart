@@ -393,10 +393,10 @@ class _CatalogListState<T> extends State<_CatalogList<T>> with AutomaticKeepAliv
               padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.xl),
               sliver: SliverGrid(
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 220,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.74,
+                  maxCrossAxisExtent: 200,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.0,
                 ),
                 delegate: SliverChildBuilderDelegate((_, i) => withDistance(filtered[i], widget.itemBuilder(filtered[i])),
                     childCount: filtered.length),

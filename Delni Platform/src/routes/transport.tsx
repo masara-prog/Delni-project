@@ -602,7 +602,7 @@ function TransportPage() {
                   >
                     {/* Photo Container */}
                     <div className="relative h-52 bg-slate-800 overflow-hidden">
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={v.photos[0]}
                         alt={v.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
@@ -740,7 +740,7 @@ function TransportPage() {
                 >
                   {/* Photo Container */}
                   <div className="relative h-56 bg-slate-800 overflow-hidden">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={v.photos[0]}
                       alt={v.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
@@ -993,7 +993,7 @@ function TransportPage() {
                   {/* Photo & Quick Overview */}
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
                     <div className="md:col-span-7 h-60 rounded-2xl overflow-hidden bg-slate-800 relative">
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={selectedVehicle.photos[0]}
                         alt={selectedVehicle.name}
                         className="w-full h-full object-cover"
@@ -1225,7 +1225,7 @@ function TransportPage() {
             </div>
 
             <div className="p-4 max-h-[72vh] overflow-auto flex items-center justify-center bg-slate-100">
-              <img
+              <img loading="lazy" decoding="async"
                 src={previewDocUrl}
                 alt="وثيقة التأمين"
                 className="max-h-[68vh] w-auto max-w-full object-contain rounded-xl shadow-md border border-slate-300"

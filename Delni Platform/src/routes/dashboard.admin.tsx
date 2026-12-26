@@ -2103,7 +2103,7 @@ function AdminDashboard() {
                     <div key={g.license_number} className="p-4 rounded-xl border border-amber-200 bg-amber-50/40 flex flex-wrap justify-between items-center gap-3">
                       <div className="flex items-center gap-3">
                         {g.avatar ? (
-                          <img src={g.avatar} alt={g.full_name} className="w-11 h-11 rounded-full object-cover border border-amber-300" />
+                          <img loading="lazy" decoding="async" src={g.avatar} alt={g.full_name} className="w-11 h-11 rounded-full object-cover border border-amber-300" />
                         ) : (
                           <div className="w-11 h-11 rounded-full bg-amber-100 text-amber-800 grid place-items-center text-lg font-black">
                             <AppIcon name="map" />
@@ -2539,7 +2539,7 @@ function AdminDashboard() {
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2.5">
                           {g.avatar ? (
-                            <img src={g.avatar} alt={g.full_name} className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0" />
+                            <img loading="lazy" decoding="async" src={g.avatar} alt={g.full_name} className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0" />
                           ) : (
                             <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-600 grid place-items-center text-base shrink-0 border border-slate-200">
                               <AppIcon name="user" />
@@ -2891,7 +2891,7 @@ function AdminDashboard() {
               {emptyNote(shownDaily.length)}
               {newestFirst(shownDaily, dailyTripNo, (d) => String(d.id)).map((d) => (
                 <div key={d.id} className="p-4 rounded-2xl border border-border bg-white flex flex-wrap gap-4 hover:shadow-soft transition-shadow text-right">
-                  {d.photo && <img src={d.photo} alt={d.title} className="w-24 h-20 rounded-xl object-cover border flex-shrink-0" />}
+                  {d.photo && <img loading="lazy" decoding="async" src={d.photo} alt={d.title} className="w-24 h-20 rounded-xl object-cover border flex-shrink-0" />}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <RowNo n={dailyTripNo.get(String(d.id))} />
@@ -2951,7 +2951,7 @@ function AdminDashboard() {
               {emptyNote(shownWeekly.length)}
               {newestFirst(shownWeekly, weeklyTripNo, (w) => String(w.id)).map((w) => (
                 <div key={w.id} className="p-4 rounded-2xl border border-border bg-white flex flex-wrap gap-4 hover:shadow-soft transition-shadow text-right">
-                  {w.photo && <img src={w.photo} alt={w.title} className="w-28 h-20 rounded-xl object-cover border flex-shrink-0" />}
+                  {w.photo && <img loading="lazy" decoding="async" src={w.photo} alt={w.title} className="w-28 h-20 rounded-xl object-cover border flex-shrink-0" />}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <RowNo n={weeklyTripNo.get(String(w.id))} />
@@ -3359,7 +3359,7 @@ function AdminDashboard() {
 
                   return (
                     <div key={o.offer_daily_id || o.id} className="rounded-2xl border border-border bg-white overflow-hidden shadow-soft flex flex-col justify-between">
-                      {img && <img src={img} alt="" className="w-full h-40 object-cover" />}
+                      {img && <img loading="lazy" decoding="async" src={img} alt="" className="w-full h-40 object-cover" />}
                       <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
                         <div className="space-y-1.5">
                           <div className="flex justify-between items-start gap-2">
@@ -3414,7 +3414,7 @@ function AdminDashboard() {
 
                   return (
                     <div key={o.offer_weekly_id || o.id} className="rounded-2xl border border-border bg-white overflow-hidden shadow-soft flex flex-col justify-between">
-                      {img && <img src={img} alt="" className="w-full h-40 object-cover" />}
+                      {img && <img loading="lazy" decoding="async" src={img} alt="" className="w-full h-40 object-cover" />}
                       <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
                         <div className="space-y-1.5">
                           <div className="flex justify-between items-start gap-2">
@@ -3875,7 +3875,7 @@ function AdminDashboard() {
                     </div>
 
                     <div className="flex gap-3">
-                      <img src={a.place_image || (a as any).photo || "/assets/dest-leptis-theater.jpg"} alt="" className="w-24 h-24 rounded-xl object-cover flex-shrink-0 border border-slate-200 shadow-2xs" />
+                      <img loading="lazy" decoding="async" src={a.place_image || (a as any).photo || "/assets/dest-leptis-theater.jpg"} alt="" className="w-24 h-24 rounded-xl object-cover flex-shrink-0 border border-slate-200 shadow-2xs" />
                       <div className="flex-1 min-w-0">
                         <h4 className="font-black text-foreground text-sm truncate">{a.name}</h4>
                         <div className="text-xs text-muted-foreground mt-0.5">
@@ -4102,7 +4102,7 @@ function AdminDashboard() {
                       <div className="flex justify-between items-center mb-1">
                         <div className="flex items-center gap-2 min-w-0">
                           {actor?.avatar ? (
-                            <img src={actor.avatar} alt={s.user_name} className="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-slate-200" />
+                            <img loading="lazy" decoding="async" src={actor.avatar} alt={s.user_name} className="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-slate-200" />
                           ) : (
                             <span className={`w-8 h-8 rounded-full grid place-items-center text-[11px] font-black shrink-0 ${
                               activeChatId === s.id ? "bg-[#D96B27] text-white" : "bg-slate-100 text-slate-700"
@@ -4195,7 +4195,7 @@ function AdminDashboard() {
                       className={`flex items-center gap-3 text-right min-w-0 ${actor ? "cursor-pointer group" : "cursor-default"}`}
                     >
                       {actor?.avatar ? (
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={actor.avatar}
                           alt={session.user_name}
                           className="w-11 h-11 rounded-full object-cover ring-2 ring-[#EE8A45] shadow-sm group-hover:scale-105 transition-transform shrink-0"
@@ -6130,7 +6130,7 @@ function AssignedTripsPanel({
             className={`p-4 rounded-2xl border bg-white space-y-3 ${reassigned ? "border-emerald-200" : "border-red-200"}`}
           >
             <div className="flex flex-wrap items-start gap-3">
-              {photo && <img src={photo} alt={bt.title} className="w-24 h-20 rounded-xl object-cover border flex-shrink-0" />}
+              {photo && <img loading="lazy" decoding="async" src={photo} alt={bt.title} className="w-24 h-20 rounded-xl object-cover border flex-shrink-0" />}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h4 className="font-black text-foreground text-sm">{trip?.title || bt.title}</h4>
@@ -6299,7 +6299,7 @@ function GuideVerificationModal({
         <div className="rounded-2xl border border-border bg-white overflow-hidden">
           <div className="p-4 bg-gradient-to-l from-slate-50 to-white flex flex-wrap items-center gap-3 border-b border-border/70">
             {guide.avatar ? (
-              <img
+              <img loading="lazy" decoding="async"
                 src={guide.avatar}
                 alt={guide.full_name}
                 className="w-14 h-14 rounded-2xl object-cover border border-slate-200 shadow-2xs"
@@ -6399,7 +6399,7 @@ function GuideVerificationModal({
         ) : certFile ? (
           <div className="p-3 rounded-2xl border border-border bg-white flex items-center gap-3">
             {isImage ? (
-              <img src={certFile} alt="" className="w-12 h-12 rounded-xl object-cover border border-slate-200" />
+              <img loading="lazy" decoding="async" src={certFile} alt="" className="w-12 h-12 rounded-xl object-cover border border-slate-200" />
             ) : (
               <span className="w-12 h-12 rounded-xl bg-red-50 border border-red-100 text-red-600 flex items-center justify-center text-[11px] font-black">
                 {isPdf ? "PDF" : <AppIcon name="clip" />}
@@ -7258,7 +7258,7 @@ function TripRestaurantSelector({
                   : "bg-white border-slate-200 hover:border-orange-300"
               }`}
             >
-              <img
+              <img loading="lazy" decoding="async"
                 src={r.facility_image_1 || (isCafe ? "/assets/cafe-libya.jpg" : "/assets/restaurant-libya.jpg")}
                 alt={r.name}
                 className="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200 bg-slate-100"
@@ -7372,7 +7372,7 @@ function TripHotelSelector({
                   : "bg-white border-slate-200 hover:border-teal-300"
               }`}
             >
-              <img
+              <img loading="lazy" decoding="async"
                 src={h.hotel_photo_1 || "/assets/ai_hotel.jpg"}
                 alt={h.name}
                 className="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200 bg-slate-100"
@@ -8223,7 +8223,7 @@ function CreateTripModal({
                             }`}
                           >
                             <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-lg overflow-hidden shrink-0 border border-slate-200">
-                              {g.avatar ? <img src={g.avatar} alt={g.full_name} className="w-full h-full object-cover" /> : <AppIcon name="user" />}
+                              {g.avatar ? <img loading="lazy" decoding="async" src={g.avatar} alt={g.full_name} className="w-full h-full object-cover" /> : <AppIcon name="user" />}
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex justify-between items-start mb-0.5">
@@ -8294,7 +8294,7 @@ function CreateTripModal({
           <aside className="hidden lg:flex flex-col gap-3 overflow-y-auto">
             <div className="rounded-3xl bg-white ring-1 ring-slate-200 overflow-hidden">
               <div className="relative h-36 bg-slate-200">
-                {images[0] ? <img src={images[0]} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full grid place-items-center text-slate-400 text-3xl"><AppIcon name="camera" /></div>}
+                {images[0] ? <img loading="lazy" decoding="async" src={images[0]} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full grid place-items-center text-slate-400 text-3xl"><AppIcon name="camera" /></div>}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
                 <span className={`absolute top-2.5 start-2.5 text-[10.5px] font-black px-2 py-0.5 rounded-full text-white ${isActive ? "bg-emerald-500" : "bg-slate-600"}`}>{isActive ? "نشطة" : "مسودة"}</span>
                 <p className="absolute bottom-2.5 inset-x-3 text-white font-black text-sm leading-tight line-clamp-2">{title.trim() || "عنوان الرحلة"}</p>
@@ -8695,7 +8695,7 @@ function DailyTripEditModal({
                   }`}
                 >
                   <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-lg overflow-hidden shrink-0 border">
-                    {g.avatar ? <img src={g.avatar} alt={g.full_name} className="w-full h-full object-cover" /> : <AppIcon name="user" />}
+                    {g.avatar ? <img loading="lazy" decoding="async" src={g.avatar} alt={g.full_name} className="w-full h-full object-cover" /> : <AppIcon name="user" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-start mb-0.5">
@@ -9124,7 +9124,7 @@ function WeeklyTripEditModal({
                 }`}
               >
                 <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-lg overflow-hidden shrink-0 border">
-                  {g.avatar ? <img src={g.avatar} alt={g.full_name} className="w-full h-full object-cover" /> : <AppIcon name="user" />}
+                  {g.avatar ? <img loading="lazy" decoding="async" src={g.avatar} alt={g.full_name} className="w-full h-full object-cover" /> : <AppIcon name="user" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-start mb-0.5">
@@ -10166,7 +10166,7 @@ function TripImagesFiveManager({
             }`}
           >
             {src ? (
-              <img src={src} alt={`صورة ${i + 1}`} className="w-full h-full object-cover" />
+              <img loading="lazy" decoding="async" src={src} alt={`صورة ${i + 1}`} className="w-full h-full object-cover" />
             ) : (
               <div className="flex flex-col items-center justify-center p-1 text-center">
                 <span className="text-sm text-slate-400"><AppIcon name="camera" /></span>
@@ -10204,7 +10204,7 @@ function TripImagesFiveManager({
 
         <div className="flex items-center gap-2">
           {safeImages[activeSlot] ? (
-            <img
+            <img loading="lazy" decoding="async"
               src={safeImages[activeSlot]}
               alt=""
               className="w-14 h-14 rounded-lg object-cover border border-slate-200 shadow-xs shrink-0"
@@ -10253,7 +10253,7 @@ function ImageFilePicker({ label, value, onChange }: { label: string; value: str
         {value && <span className="text-[11px] text-emerald-600 font-bold">✓ تم التحميل</span>}
       </div>
       <div className="flex items-center gap-2">
-        {value ? <img src={value} alt="" className="w-12 h-12 rounded-lg object-cover border border-primary/40 shadow-xs flex-shrink-0" /> : <div className="w-12 h-12 rounded-lg bg-muted border border-dashed border-border grid place-items-center text-xs text-muted-foreground flex-shrink-0"><AppIcon name="camera" /></div>}
+        {value ? <img loading="lazy" decoding="async" src={value} alt="" className="w-12 h-12 rounded-lg object-cover border border-primary/40 shadow-xs flex-shrink-0" /> : <div className="w-12 h-12 rounded-lg bg-muted border border-dashed border-border grid place-items-center text-xs text-muted-foreground flex-shrink-0"><AppIcon name="camera" /></div>}
         <div className="flex-1 space-y-1">
           <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-sea text-white text-xs font-black cursor-pointer hover:opacity-90 transition shadow-soft">
             <AppIcon name="folder" /> اختيار من الجهاز

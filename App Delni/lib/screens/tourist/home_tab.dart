@@ -780,7 +780,7 @@ class _Promo {
 }
 
 class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixin {
-  final _page = PageController(viewportFraction: 0.88);
+  final _page = PageController(viewportFraction: 0.8);
   late final AnimationController _clock = AnimationController(vsync: this, duration: const Duration(milliseconds: 5000));
   String _tab = 'all';
   int _index = 0;
@@ -861,20 +861,20 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
             child: Row(
               children: [
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: 32,
+                  height: 32,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(colors: [AppColors.brandOrange, Color(0xFFE88A4A)]),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.local_activity_rounded, color: Colors.white, size: 20),
+                  child: const Icon(Icons.local_activity_rounded, color: Colors.white, size: 17),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(context.tr('عروض وفعاليات', 'Offers & events'), style: AppText.h2.copyWith(fontSize: 18)),
+                      Text(context.tr('عروض وفعاليات', 'Offers & events'), style: AppText.h2.copyWith(fontSize: 16)),
                       Text(context.tr('خصومات الرحلات وما يحدث في ليبيا', "Trip deals and what's on in Libya"),
                           style: AppText.caption.copyWith(fontSize: 11.5)),
                     ],
@@ -890,11 +890,11 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
             ),
           ),
           if (tabs.length > 2) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.page),
               child: Container(
-                height: 38,
+                height: 32,
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(color: const Color(0xFFF0EBE3), borderRadius: BorderRadius.circular(20)),
                 child: Row(
@@ -916,7 +916,7 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
                             child: Text(
                               '${t.$2}  ${t.$3}',
                               maxLines: 1,
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _tab == t.$1 ? AppColors.navy : AppColors.mutedText),
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _tab == t.$1 ? AppColors.navy : AppColors.mutedText),
                             ),
                           ),
                         ),
@@ -926,9 +926,9 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
               ),
             ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           SizedBox(
-            height: 232,
+            height: 158,
             child: Listener(
               onPointerDown: (_) => _clock.stop(),
               onPointerUp: (_) => _run(),
@@ -954,7 +954,7 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
             ),
           ),
           if (items.length > 1) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.page),
               child: Row(
@@ -1017,7 +1017,7 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
               ? context.tr('غداً', 'Tomorrow')
               : context.tr('بعد $start ${start <= 10 ? 'أيام' : 'يوماً'}', 'In $start days');
     }
-    final radius = BorderRadius.circular(26);
+    final radius = BorderRadius.circular(20);
     return Pressable(
       scale: 0.98,
       child: Material(
@@ -1038,34 +1038,34 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
                 ),
               ),
               PositionedDirectional(
-                top: 12,
-                start: 12,
+                top: 8,
+                start: 8,
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
+                  padding: const EdgeInsets.fromLTRB(6, 3, 8, 3),
                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.95), borderRadius: BorderRadius.circular(20)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(kindIcon, size: 13, color: t != null ? AppColors.brandOrange : AppColors.primary),
                     const SizedBox(width: 4),
-                    Text(kind, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.navy)),
+                    Text(kind, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AppColors.navy)),
                   ]),
                 ),
               ),
               if (discount > 0)
-                PositionedDirectional(top: 10, end: 10, child: DiscountTag(percent: discount, labelAr: t != null ? 'عرض' : 'خصم', labelEn: t != null ? 'Offer' : 'Off', compact: true)),
+                PositionedDirectional(top: 7, end: 7, child: DiscountTag(percent: discount, labelAr: t != null ? 'عرض' : 'خصم', labelEn: t != null ? 'Offer' : 'Off', compact: true)),
               // frosted panel
               PositionedDirectional(
-                start: 10,
-                end: 10,
-                bottom: 10,
+                start: 7,
+                end: 7,
+                bottom: 7,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(14),
                   child: BackdropFilter(
                     filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
                       decoration: BoxDecoration(
                         color: const Color(0xFF0B1424).withValues(alpha: 0.45),
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
                       ),
                       child: Row(
@@ -1076,12 +1076,12 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800, height: 1.25)),
-                                const SizedBox(height: 4),
+                                    style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800, height: 1.25)),
+                                const SizedBox(height: 3),
                                 if (t != null)
                                   Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                                     Text(context.tr('${t.offerPrice.round()} د.ل', '${t.offerPrice.round()} LYD'),
-                                        style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900, height: 1)),
+                                        style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900, height: 1)),
                                     const SizedBox(width: 6),
                                     Text('${t.price.round()}',
                                         style: const TextStyle(color: Colors.white60, fontSize: 11.5, decoration: TextDecoration.lineThrough, decorationColor: Colors.white60)),
@@ -1100,9 +1100,9 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
                           ),
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                             decoration: BoxDecoration(color: statusColor, borderRadius: BorderRadius.circular(20)),
-                            child: Text(status, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                            child: Text(status, style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w800)),
                           ),
                         ],
                       ),

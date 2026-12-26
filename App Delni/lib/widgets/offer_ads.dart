@@ -49,9 +49,14 @@ bool _isSnoozed(String key) {
   return true;
 }
 
+/// The ads were pushed off the screen with a swipe toward the edge: only a small arrow stays, a tap on it brings
+/// them back. Shared by every screen of the app, so the choice holds while the tourist moves around.
+final ValueNotifier<bool> adsDocked = ValueNotifier(false);
+
 /// A calm card floating at the bottom of the screen that shows the ads one at a time.
 /// It slides in a moment after the screen opens, then moves on to the next ad every few seconds with a soft fade.
-/// A swipe sideways moves to the next ad, a tap opens its details, ✕ hides it for five minutes.
+/// A swipe toward the screen's edge (left in Arabic) tucks the ads away behind a small arrow; a swipe the other way
+/// moves to the next ad. A tap opens its details, ✕ hides that ad for five minutes.
 /// Touching the card pauses it; with "reduce motion" on it only fades and does not move on by itself.
 class OfferCarousel extends StatefulWidget {
   final List<OfferAdItem> items;
@@ -72,6 +77,7 @@ class _OfferCarouselState extends State<OfferCarousel> {
   @override
   void initState() {
     super.initState();
+    adsDocked.addListener(_redraw);
     _show = Timer(const Duration(milliseconds: 1400), () {
       if (mounted) setState(() => _entered = true);
     });
@@ -81,8 +87,13 @@ class _OfferCarouselState extends State<OfferCarousel> {
     });
   }
 
+  void _redraw() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    adsDocked.removeListener(_redraw);
     _show?.cancel();
     _turn?.cancel();
     super.dispose();
@@ -105,37 +116,110 @@ class _OfferCarouselState extends State<OfferCarousel> {
     final live = _live;
     final ad = live.isEmpty ? null : live[_index % live.length];
     final reduce = MediaQuery.of(context).disableAnimations;
-    return IgnorePointer(
-      ignoring: ad == null || !_entered,
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final docked = adsDocked.value;
+    final show = _entered && ad != null;
+    final edge = rtl ? -1.0 : 1.0; // the card sits at the end side: left in Arabic, right in English
+    final card = IgnorePointer(
+      ignoring: !show || docked,
       child: AnimatedSlide(
-        offset: _entered && ad != null ? Offset.zero : const Offset(0, 1.4),
-        duration: Duration(milliseconds: reduce ? 1 : 520),
+        offset: !show ? const Offset(0, 1.4) : docked ? Offset(1.25 * edge, 0) : Offset.zero,
+        duration: Duration(milliseconds: reduce ? 1 : 460),
         curve: Curves.easeOutCubic,
         child: AnimatedOpacity(
-          opacity: _entered && ad != null ? 1 : 0,
-          duration: const Duration(milliseconds: 380),
-          child:
-              ad == null
-                  ? const SizedBox.shrink()
-                  : AnimatedSwitcher(
-                    duration: Duration(milliseconds: reduce ? 200 : 450),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder:
-                        (child, anim) => FadeTransition(
-                          opacity: anim,
-                          child: reduce ? child : SlideTransition(position: Tween(begin: const Offset(0, 0.18), end: Offset.zero).animate(anim), child: child),
-                        ),
-                    child: _AdCard(
-                      key: ValueKey(ad.key),
-                      ad: ad,
-                      position: '', // no '2/10' counter: it says nothing to the tourist
-                      onOpen: () => _open(ad),
-                      onClose: () => _close(ad),
-                      onSwipe: (step) => setState(() => _index = (_index % live.length + step + live.length) % live.length),
-                      onHold: (held) => _held = held,
-                    ),
+          opacity: show && !docked ? 1 : 0,
+          duration: const Duration(milliseconds: 320),
+          child: ad == null
+              ? const SizedBox.shrink()
+              : AnimatedSwitcher(
+                  duration: Duration(milliseconds: reduce ? 200 : 450),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: reduce ? child : SlideTransition(position: Tween(begin: const Offset(0, 0.18), end: Offset.zero).animate(anim), child: child),
                   ),
+                  child: _AdCard(
+                    key: ValueKey(ad.key),
+                    ad: ad,
+                    position: '', // no '2/10' counter: it says nothing to the tourist
+                    onOpen: () => _open(ad),
+                    onClose: () => _close(ad),
+                    onSwipe: (step) => setState(() => _index = (_index % live.length + step + live.length) % live.length),
+                    onDock: () => adsDocked.value = true,
+                    onHold: (held) => _held = held,
+                  ),
+                ),
+        ),
+      ),
+    );
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: AlignmentDirectional.bottomEnd,
+      children: [
+        card,
+        // The arrow left at the screen's edge: a tap (or a swipe inward) brings the ads back
+        IgnorePointer(
+          ignoring: !(show && docked),
+          child: AnimatedOpacity(
+            opacity: show && docked ? 1 : 0,
+            duration: Duration(milliseconds: reduce ? 1 : 300),
+            child: Transform.translate(
+              offset: Offset(10 * edge, -6),
+              child: _AdsTab(onOpen: () => adsDocked.value = false, count: live.length),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The small tab at the edge of the screen when the ads are tucked away.
+class _AdsTab extends StatelessWidget {
+  final VoidCallback onOpen;
+  final int count;
+  const _AdsTab({required this.onOpen, required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    const navy = Color(0xFF0B1727);
+    final inner = const Radius.circular(18);
+    return Semantics(
+      button: true,
+      label: context.tr('إظهار العروض', 'Show offers'),
+      child: GestureDetector(
+        onTap: onOpen,
+        onHorizontalDragEnd: (d) {
+          final v = d.primaryVelocity ?? 0;
+          if ((rtl && v > 120) || (!rtl && v < -120)) onOpen();
+        },
+        child: Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(8, 7, 6, 7),
+          decoration: BoxDecoration(
+            color: navy,
+            // flat on the screen's edge, round toward the screen
+            borderRadius: rtl ? BorderRadius.horizontal(right: inner) : BorderRadius.horizontal(left: inner),
+            boxShadow: [BoxShadow(color: navy.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4))],
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Stack(clipBehavior: Clip.none, children: [
+              const Icon(Icons.campaign_rounded, size: 17, color: Color(0xFFFBBF24)),
+              if (count > 0)
+                PositionedDirectional(
+                  top: -5,
+                  end: -7,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    decoration: BoxDecoration(color: AppColors.brandOrange, borderRadius: BorderRadius.circular(10)),
+                    child: Text('$count', style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w900)),
+                  ),
+                ),
+            ]),
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_left_rounded, size: 18, color: Colors.white), // mirrors itself: points into the screen
+          ]),
         ),
       ),
     );
@@ -158,6 +242,7 @@ class _AdCard extends StatelessWidget {
   final VoidCallback onOpen;
   final VoidCallback onClose;
   final ValueChanged<int> onSwipe;
+  final VoidCallback onDock;
   final ValueChanged<bool> onHold;
   const _AdCard({
     super.key,
@@ -166,6 +251,7 @@ class _AdCard extends StatelessWidget {
     required this.onOpen,
     required this.onClose,
     required this.onSwipe,
+    required this.onDock,
     required this.onHold,
   });
 
@@ -190,14 +276,17 @@ class _AdCard extends StatelessWidget {
         onTapCancel: () => onHold(false),
         onHorizontalDragEnd: (d) {
           final v = d.primaryVelocity ?? 0;
-          if (v.abs() > 150) onSwipe(v < 0 ? 1 : -1);
+          if (v.abs() < 150) return;
+          // toward the edge the card sits on: tuck the ads away; the other way: the next ad
+          final towardEdge = rtl ? v < 0 : v > 0;
+          towardEdge ? onDock() : onSwipe(1);
         },
         child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [BoxShadow(color: _navy.withValues(alpha: 0.35), blurRadius: 30, offset: const Offset(0, 14))],
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [BoxShadow(color: _navy.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 8))],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -205,34 +294,34 @@ class _AdCard extends StatelessWidget {
               // Header
               Container(
                 color: _navy,
-                padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
+                padding: const EdgeInsets.fromLTRB(7, 4, 5, 4),
                 child: Row(
                   children: [
                     Container(
-                      width: 26,
-                      height: 26,
+                      width: 17,
+                      height: 17,
                       decoration: const BoxDecoration(color: _amber, shape: BoxShape.circle),
-                      child: const Icon(Icons.campaign_rounded, size: 15, color: _navy),
+                      child: const Icon(Icons.campaign_rounded, size: 10.5, color: _navy),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             ad.near ? context.tr('قريب منك الآن', 'Near you now') : context.tr('عروض دلّني', 'Delni offers'),
-                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900),
+                            style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w900),
                           ),
                           Row(
                             children: [
-                              Icon(ad.near ? Icons.my_location_rounded : Icons.local_offer_outlined, size: 10, color: Colors.white60),
+                              Icon(ad.near ? Icons.my_location_rounded : Icons.local_offer_outlined, size: 8.5, color: Colors.white60),
                               const SizedBox(width: 3),
                               Flexible(
                                 child: Text(
                                   ad.near ? context.tr('حسب موقعك · إعلان', 'By your location · Ad') : context.tr('عرض حصري لرواد دلّني · إعلان', 'Members deal · Ad'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Colors.white60, fontSize: 10, fontWeight: FontWeight.w700),
+                                  style: const TextStyle(color: Colors.white60, fontSize: 8.5, fontWeight: FontWeight.w700),
                                 ),
                               ),
                             ],
@@ -242,9 +331,9 @@ class _AdCard extends StatelessWidget {
                     ),
                     if (position.isNotEmpty)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
-                        child: Text(position, textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w900)),
+                        child: Text(position, textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
                       ),
                     const SizedBox(width: 6),
                     InkResponse(
@@ -253,10 +342,10 @@ class _AdCard extends StatelessWidget {
                       child: Tooltip(
                         message: context.tr('إخفاء لمدة 5 دقائق', 'Hide for 5 minutes'),
                         child: Container(
-                          width: 28,
-                          height: 28,
+                          width: 19,
+                          height: 19,
                           decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.1), shape: BoxShape.circle),
-                          child: const Icon(Icons.close_rounded, size: 16, color: Colors.white),
+                          child: const Icon(Icons.close_rounded, size: 13, color: Colors.white),
                         ),
                       ),
                     ),
@@ -265,7 +354,7 @@ class _AdCard extends StatelessWidget {
               ),
               // The photo, with the kind, the discount, the name and the place on it
               SizedBox(
-                height: 118,
+                height: 76,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -276,53 +365,53 @@ class _AdCard extends StatelessWidget {
                       ),
                     ),
                     PositionedDirectional(
-                      top: 8,
-                      start: 8,
+                      top: 6,
+                      start: 6,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(color: _kindColor(ad.icon), borderRadius: BorderRadius.circular(20)),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(ad.icon, size: 12, color: Colors.white),
+                            Icon(ad.icon, size: 10, color: Colors.white),
                             const SizedBox(width: 4),
-                            Text(context.tr(ad.kindAr, ad.kindEn), style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w900)),
+                            Text(context.tr(ad.kindAr, ad.kindEn), style: const TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w900)),
                           ],
                         ),
                       ),
                     ),
                     if (ad.discount > 0)
                       PositionedDirectional(
-                        top: 8,
-                        end: 8,
+                        top: 6,
+                        end: 6,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(color: _amber, borderRadius: BorderRadius.circular(20)),
-                          child: Text('-${ad.discount}%', textDirection: TextDirection.ltr, style: const TextStyle(color: _navy, fontSize: 11, fontWeight: FontWeight.w900)),
+                          child: Text('-${ad.discount}%', textDirection: TextDirection.ltr, style: const TextStyle(color: _navy, fontSize: 10, fontWeight: FontWeight.w900)),
                         ),
                       ),
                     PositionedDirectional(
-                      start: 10,
-                      end: 10,
-                      bottom: 8,
+                      start: 8,
+                      end: 8,
+                      bottom: 5,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(ad.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900, height: 1.2)),
-                          const SizedBox(height: 4),
+                          Text(ad.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w900, height: 1.2)),
+                          const SizedBox(height: 2),
                           Row(
                             children: [
                               Flexible(
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
-                                  child: Text(ad.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                                  child: Text(ad.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700)),
                                 ),
                               ),
                               if (ad.detail.isNotEmpty && ad.price.isEmpty) ...[
                                 const SizedBox(width: 6),
                                 Flexible(
-                                  child: Text(ad.detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700)),
+                                  child: Text(ad.detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 9.5, fontWeight: FontWeight.w700)),
                                 ),
                               ],
                             ],
@@ -335,19 +424,20 @@ class _AdCard extends StatelessWidget {
               ),
               // The call to action
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 5),
                 child: Row(
                   children: [
                     Flexible(
-                      child: Text(cta, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.primary, fontSize: 12.5, fontWeight: FontWeight.w900)),
+                      child: Text(cta, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.primary, fontSize: 10, fontWeight: FontWeight.w900)),
                     ),
                     if (ad.oldPrice.isNotEmpty) ...[
                       const SizedBox(width: 6),
                       Text(ad.oldPrice, style: const TextStyle(fontSize: 11, color: AppColors.mutedText, decoration: TextDecoration.lineThrough)),
                     ],
-                    Icon(rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, size: 18, color: AppColors.primary),
+                    Icon(Icons.chevron_right_rounded, size: 15, color: AppColors.primary), // mirrors itself in Arabic
                     const Spacer(),
-                    Text(context.tr('اسحب للتالي', 'Swipe for more'), style: const TextStyle(fontSize: 10, color: AppColors.mutedText, fontWeight: FontWeight.w600)),
+                    Icon(rtl ? Icons.keyboard_double_arrow_left_rounded : Icons.keyboard_double_arrow_right_rounded, size: 12, color: AppColors.mutedText),
+                    Text(context.tr('اسحب للإخفاء', 'Swipe to hide'), style: const TextStyle(fontSize: 8, color: AppColors.mutedText, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),

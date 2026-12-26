@@ -65,7 +65,7 @@ function EventRequestPage() {
       <Header active="events" />
 
       <div className="relative overflow-hidden bg-[#0B1424] text-white">
-        <img src="/assets/dest-leptis-theater.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-25" />
+        <img loading="lazy" decoding="async" src="/assets/dest-leptis-theater.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-25" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(217,107,39,0.5),transparent_55%)]" />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-32 pb-20">
           <span className="inline-flex items-center gap-2 text-xs font-black bg-white/10 px-3 py-1.5 rounded-full"><Megaphone className="w-4 h-4" aria-hidden="true" />للجهات المنظِّمة</span>

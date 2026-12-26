@@ -68,7 +68,7 @@ export function GuideCVModal({ open, onClose, guide, onSelectForPrivateTrip }: G
           <div className="flex items-end justify-between gap-4 flex-wrap">
             <div className="relative">
               {guide.avatar ? (
-                <img
+                <img loading="lazy" decoding="async"
                   src={guide.avatar}
                   alt={guide.name}
                   className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover border-4 border-white shadow-md bg-white"
