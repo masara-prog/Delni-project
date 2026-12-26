@@ -29,8 +29,10 @@ class User extends Authenticatable
      */
     protected $hidden = [
         'password',
-        'remember_token',
     ];
+
+    // No "remember me" sessions: admins sign in with API tokens, and the users table has no remember_token column
+    protected $rememberTokenName = '';
 
     /**
      * Get the attributes that should be cast.
@@ -40,7 +42,6 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_super_admin' => 'boolean',
         ];

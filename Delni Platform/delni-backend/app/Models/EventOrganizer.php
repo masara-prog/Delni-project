@@ -8,7 +8,7 @@ use Laravel\Sanctum\HasApiTokens;
 /**
  * An organiser of promotions and events (event_organizers). One that registered from the sign-in page also has an
  * account (email + password): the "advertiser" role, which can only send promotional ads for the admin to review.
- * account_status: نشط / موقوف (NULL = an organiser that only sent the open request form).
+ * account_status: نشط / مقيّد / موقوف (NULL = an organiser that only sent the open request form).
  */
 class EventOrganizer extends Model
 {
@@ -16,6 +16,11 @@ class EventOrganizer extends Model
 
     public const ACTIVE = 'نشط';
     public const SUSPENDED = 'موقوف';
+    // Restricted: may still sign in and read, but sends no new ads, and none of its ads is shown to tourists
+    public const RESTRICTED = 'مقيّد';
+
+    /** Statuses whose ads are hidden from the site and the app. */
+    public const HIDDEN = [self::SUSPENDED, self::RESTRICTED];
 
     protected $table = 'event_organizers';
     protected $primaryKey = 'organizer_id';

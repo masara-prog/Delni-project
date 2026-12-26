@@ -12,11 +12,8 @@ import '../../widgets/brand.dart';
 import '../../widgets/cards.dart';
 import '../../widgets/common.dart';
 import '../../widgets/delni_image.dart';
-import '../../widgets/discount_tag.dart';
 import '../../widgets/states.dart';
-import 'detail_screens.dart';
 import 'events_screens.dart';
-import 'explore_gallery.dart';
 import 'private_trip_screen.dart';
 import 'tourist_shell.dart';
 import '../../widgets/motion.dart';
@@ -103,13 +100,11 @@ class _HomeTabState extends State<HomeTab> {
                         : ErrorState(onRetry: catalog.load, compact: true),
                   )
                 else ...[
-                  if (trips.isNotEmpty) ..._featured(context, trips),
                   SliverToBoxAdapter(child: Reveal(index: 4, child: _PrivateTripBanner())),
-                  if ((catalog.places ?? []).isNotEmpty) ..._places(context, catalog.places!),
                 ],
               ],
-              ..._tripList(context, catalog),
-              if (_query.trim().isEmpty && (catalog.guides ?? []).isNotEmpty) ..._guides(context, catalog.guides!),
+              // Search results only: the home page no longer lists open trips or guides
+              if (_query.trim().isNotEmpty) ..._tripList(context, catalog),
               const SliverToBoxAdapter(child: SizedBox(height: 28)),
             ],
           ),
@@ -117,72 +112,6 @@ class _HomeTabState extends State<HomeTab> {
       },
     );
   }
-
-  List<Widget> _featured(BuildContext context, List<Trip> trips) {
-    final featured = [...trips]..sort((a, b) {
-        final byRating = b.ratingAvg.compareTo(a.ratingAvg);
-        return byRating != 0 ? byRating : b.bookingsCount.compareTo(a.bookingsCount);
-      });
-    final list = featured.take(6).toList();
-    return [
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Gap.page, Gap.xl, Gap.page, Gap.md),
-          child: SectionHeader(
-            title: context.tr('رحلات مميزة', 'Featured trips'),
-            subtitle: context.tr('الأعلى تقييماً وحجزاً', 'Top rated and most booked'),
-            actionLabel: context.tr('عرض الكل', 'See all'),
-            onAction: () => openExplore(context, 0),
-          ),
-        ),
-      ),
-      SliverToBoxAdapter(
-        child: SizedBox(
-          height: 230,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-            itemCount: list.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 14),
-            itemBuilder: (_, i) => Reveal(index: i, axis: Axis.horizontal, child: TripHeroCard(
-              trip: list[i],
-              width: MediaQuery.of(context).size.width * 0.78,
-              onTap: () => _openTrip(list[i]),
-            )),
-          ),
-        ),
-      ),
-    ];
-  }
-
-  List<Widget> _places(BuildContext context, List<Place> places) => [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(Gap.page, Gap.xl, Gap.page, Gap.md),
-            child: SectionHeader(
-              title: context.tr('معالم ليبيا', 'Landmarks of Libya'),
-              actionLabel: context.tr('عرض الكل', 'See all'),
-              onAction: () => openExplore(context, 1),
-            ),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: SizedBox(
-            height: 190,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-              itemCount: places.length.clamp(0, 10),
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (_, i) => Reveal(index: i, axis: Axis.horizontal, child: PlaceCard(
-                place: places[i],
-                width: 150,
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlaceDetailsScreen(place: places[i]))),
-              )),
-            ),
-          ),
-        ),
-      ];
 
   List<Widget> _tripList(BuildContext context, CatalogStore catalog) {
     final trips = catalog.trips;
@@ -236,63 +165,6 @@ class _HomeTabState extends State<HomeTab> {
         ),
     ];
   }
-
-  List<Widget> _guides(BuildContext context, List<Guide> guides) => [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(Gap.page, Gap.xl, Gap.page, Gap.md),
-            child: SectionHeader(
-              title: context.tr('مرشدون معتمدون', 'Licensed guides'),
-              actionLabel: context.tr('عرض الكل', 'See all'),
-              onAction: () => openExplore(context, 5),
-            ),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: SizedBox(
-            height: 128,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-              itemCount: guides.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 10),
-              itemBuilder: (_, i) {
-                final g = guides[i];
-                return Pressable(scale: 0.98, child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GuideDetailsScreen(guide: g))),
-                  child: Container(
-                    width: 104,
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Column(
-                      children: [
-                        DelniAvatar(path: g.avatar, name: g.name, size: 54, ring: AppColors.primarySoft),
-                        const SizedBox(height: 8),
-                        Text(g.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.label.copyWith(fontSize: 12)),
-                        if (g.reviewsCount > 0)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.star_rounded, size: 13, color: AppColors.gold),
-                              Text(g.ratingAvg.toStringAsFixed(1), style: AppText.caption.copyWith(fontSize: 11)),
-                            ],
-                          )
-                        else
-                          Text(context.tr('مرشد معتمد', 'Licensed'), style: AppText.caption.copyWith(fontSize: 10.5)),
-                      ],
-                    ),
-                  ),
-                ));
-              },
-            ),
-          ),
-        ),
-      ];
 }
 
 class _Header extends StatelessWidget {
@@ -398,6 +270,7 @@ class _LibyaSlideshowState extends State<_LibyaSlideshow> {
   }
 }
 
+/// The hero: Libya photos that cross-fade, the title on them, and a white search bar floating half over the photo.
 class _SearchCard extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
@@ -406,67 +279,135 @@ class _SearchCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(Gap.page, Gap.lg, Gap.page, 0),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppRadius.xl), boxShadow: AppShadows.soft),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        child: Stack(
-          children: [
-            const Positioned.fill(child: _LibyaSlideshow()),
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: AlignmentDirectional.topStart,
-                    end: AlignmentDirectional.bottomEnd,
-                    colors: [AppColors.primary.withValues(alpha: 0.82), AppColors.navy.withValues(alpha: 0.55)],
-                  ),
-                ),
-              ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Gap.page, Gap.lg, Gap.page, 0),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            height: 196,
+            margin: const EdgeInsets.only(bottom: 28),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: const [BoxShadow(color: Color(0x290B1424), blurRadius: 28, offset: Offset(0, 14), spreadRadius: -10)],
             ),
-            Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Text(
-                    context.tr('اكتشف ليبيا مع دلّني', 'Discover Libya with Delni'),
-                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
+                  const _LibyaSlideshow(),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x1A0B1424), Color(0x000B1424), Color(0xCC0B1424)],
+                        stops: [0, 0.35, 1],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    context.tr('من لبدة وصبراتة إلى غدامس وأكاكوس', 'From Leptis and Sabratha to Ghadames and Acacus'),
-                    style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600),
+                  PositionedDirectional(
+                    top: 14,
+                    start: 14,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          color: Colors.white.withValues(alpha: 0.18),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.auto_awesome_rounded, size: 12, color: AppColors.desertSand),
+                            const SizedBox(width: 5),
+                            Text(context.tr('ليبيا بعيون ليبية', 'Libya through Libyan eyes'),
+                                style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                          ]),
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: controller,
-                    onChanged: onChanged,
-                    textInputAction: TextInputAction.search,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                    decoration: InputDecoration(
-                      hintText: context.tr('ابحث عن رحلة، مدينة أو وجهة...', 'Search a trip, city or destination...'),
-                      prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primary),
-                      suffixIcon: controller.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: context.tr('مسح البحث', 'Clear search'),
-                              icon: const Icon(Icons.close_rounded, size: 19),
-                              onPressed: () {
-                                controller.clear();
-                                onChanged('');
-                              },
-                            ),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                  PositionedDirectional(
+                    start: 18,
+                    end: 18,
+                    bottom: 40,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.tr('إلى أين في ليبيا؟', 'Where to in Libya?'),
+                          style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.15, letterSpacing: -0.3),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          context.tr('من لبدة وصبراتة إلى غدامس وأكاكوس', 'From Leptis and Sabratha to Ghadames and Acacus'),
+                          style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+          // floating search bar
+          PositionedDirectional(
+            start: 14,
+            end: 14,
+            bottom: 0,
+            child: Container(
+              height: 54,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x1F0B1424), blurRadius: 22, offset: Offset(0, 10), spreadRadius: -6),
+                  BoxShadow(color: Color(0x0D0B1424), blurRadius: 3, offset: Offset(0, 1)),
+                ],
+              ),
+              child: Row(
+                children: [
+                  const SizedBox(width: 6),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(13)),
+                    child: const Icon(Icons.search_rounded, color: AppColors.primary, size: 21),
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      onChanged: onChanged,
+                      textInputAction: TextInputAction.search,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.navy),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        filled: false,
+                        hintText: context.tr('ابحث عن رحلة أو مدينة أو وجهة', 'Search a trip, city or destination'),
+                        hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8), fontWeight: FontWeight.w600),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                      ),
+                    ),
+                  ),
+                  if (controller.text.isNotEmpty)
+                    IconButton(
+                      tooltip: context.tr('مسح البحث', 'Clear search'),
+                      icon: const Icon(Icons.close_rounded, size: 19, color: AppColors.mutedText),
+                      onPressed: () {
+                        controller.clear();
+                        onChanged('');
+                      },
+                    )
+                  else
+                    const SizedBox(width: 10),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -532,38 +473,33 @@ class _Categories extends StatelessWidget {
             count(catalog.guides, 'مرشد', 'guides'),
             Icons.badge_rounded,
             const Color(0xFF047857),
-            5,
+            7,
           ),
-          // Not Explore tabs: open their own screens
-          ('assets/images/dest-sabratha-coast.jpg', context.tr('شواطئ وبحيرات', 'Beaches & lakes'), context.tr('من الساحل إلى الصحراء', 'Coast to desert'), Icons.beach_access_rounded,
-              const Color(0xFF0284C7), 6),
-          ('assets/images/dest-ghadames-alleys.jpg', context.tr('الحرف اليدوية', 'Handicrafts'), context.tr('صناعات تقليدية', 'Traditional crafts'),
-              Icons.handshake_outlined, const Color(0xFF9A3412), 7),
+          ('assets/images/dest-sabratha-coast.jpg', context.tr('الشواطئ', 'Beaches'), context.tr('وبحيرات الجنوب', '& lakes'), Icons.beach_access_rounded,
+              const Color(0xFF0284C7), 5),
+          ('assets/images/dest-ghadames-alleys.jpg', context.tr('الحرف', 'Crafts'), context.tr('تراث ليبي', 'Libyan heritage'),
+              Icons.handshake_outlined, const Color(0xFF9A3412), 6),
         ];
         return Padding(
-          padding: const EdgeInsets.only(top: Gap.xl),
-          child: SizedBox(
-            height: 178,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (_, i) {
-                final c = items[i];
-                return _CategoryCard(
-                  image: c.$1,
-                  title: c.$2,
-                  subtitle: c.$3,
-                  icon: c.$4,
-                  color: c.$5,
-                  index: i,
-                  onTap: () => c.$6 >= 6
-                      ? Navigator.of(context).push(MaterialPageRoute(builder: (_) => ExploreGalleryScreen(crafts: c.$6 == 7)))
-                      : onTap(c.$6),
-                );
-              },
-            ),
+          padding: const EdgeInsets.fromLTRB(Gap.page, Gap.xl, Gap.page, 0),
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: items.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 14, crossAxisSpacing: 8, mainAxisExtent: 96),
+            itemBuilder: (_, i) {
+              final c = items[i];
+              return _CategoryTile(
+                image: c.$1,
+                title: c.$2,
+                subtitle: c.$3,
+                icon: c.$4,
+                color: c.$5,
+                index: i,
+                onTap: () => onTap(c.$6),
+              );
+            },
           ),
         );
       },
@@ -571,8 +507,8 @@ class _Categories extends StatelessWidget {
   }
 }
 
-/// One section card: slides in, shrinks a little under the finger, the photo slowly zooms while pressed.
-class _CategoryCard extends StatefulWidget {
+/// One section: a soft rounded square with a small photo behind a coloured glaze and the icon, the name and the count.
+class _CategoryTile extends StatefulWidget {
   final String image;
   final String title;
   final String subtitle;
@@ -580,119 +516,80 @@ class _CategoryCard extends StatefulWidget {
   final Color color;
   final int index;
   final VoidCallback onTap;
-
-  const _CategoryCard({
-    required this.image,
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.color,
-    required this.index,
-    required this.onTap,
-  });
+  const _CategoryTile({required this.image, required this.title, required this.subtitle, required this.icon, required this.color, required this.index, required this.onTap});
 
   @override
-  State<_CategoryCard> createState() => _CategoryCardState();
+  State<_CategoryTile> createState() => _CategoryTileState();
 }
 
-class _CategoryCardState extends State<_CategoryCard> {
+class _CategoryTileState extends State<_CategoryTile> {
   bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final card = AnimatedScale(
-      scale: _pressed ? 0.95 : 1,
-      duration: const Duration(milliseconds: 140),
-      curve: Curves.easeOut,
-      child: Container(
-        width: 136,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [BoxShadow(color: widget.color.withValues(alpha: 0.28), blurRadius: 16, offset: const Offset(0, 8), spreadRadius: -6)],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(22),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              AnimatedScale(
-                scale: _pressed ? 1.12 : 1.0,
-                duration: const Duration(milliseconds: 400),
-                curve: Curves.easeOut,
-                // decoded by height (the card is tall), sharp on 3x screens too
-                child: Image.asset(widget.image, fit: BoxFit.cover, cacheHeight: 620, filterQuality: FilterQuality.medium),
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: const [0.3, 1],
-                    colors: [Colors.transparent, Color.lerp(const Color(0xFF0B1727), widget.color, 0.25)!.withValues(alpha: 0.92)],
-                  ),
-                ),
-              ),
-              PositionedDirectional(
-                top: 10,
-                start: 10,
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2))],
-                  ),
-                  child: Icon(widget.icon, size: 18, color: widget.color),
-                ),
-              ),
-              PositionedDirectional(
-                start: 12,
-                end: 10,
-                bottom: 12,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(widget.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900, height: 1.2)),
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(widget.subtitle, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
-                          const SizedBox(width: 2),
-                          Icon(context.isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: Colors.white, size: 14),
-                        ],
+    final c = widget.color;
+    final tile = Column(
+      children: [
+        AnimatedScale(
+          scale: _pressed ? 0.9 : 1,
+          duration: const Duration(milliseconds: 140),
+          curve: Curves.easeOut,
+          child: Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(19),
+              boxShadow: [BoxShadow(color: c.withValues(alpha: 0.30), blurRadius: 14, offset: const Offset(0, 7), spreadRadius: -6)],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(19),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(widget.image, fit: BoxFit.cover, cacheWidth: 180),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [c.withValues(alpha: 0.78), Color.lerp(c, const Color(0xFF0B1424), 0.45)!.withValues(alpha: 0.88)],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  Icon(widget.icon, color: Colors.white, size: 24),
+                ],
               ),
-            ],
+            ),
           ),
         ),
-      ),
+        const SizedBox(height: 7),
+        Text(widget.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.navy, fontSize: 11.5, fontWeight: FontWeight.w800, height: 1.2)),
+        Text(widget.subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.mutedText, fontSize: 9.5, fontWeight: FontWeight.w600, height: 1.3)),
+      ],
     );
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 420 + widget.index * 90),
+      duration: Duration(milliseconds: 360 + widget.index * 60),
       curve: Curves.easeOutCubic,
-      builder: (_, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(24 * (1 - v), 0), child: child)),
+      builder: (_, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 14 * (1 - v)), child: child)),
       child: Semantics(
         button: true,
-        label: widget.title,
+        label: '${widget.title}، ${widget.subtitle}',
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTapDown: (_) => setState(() => _pressed = true),
           onTapCancel: () => setState(() => _pressed = false),
           onTapUp: (_) => setState(() => _pressed = false),
           onTap: widget.onTap,
-          child: card,
+          child: tile,
         ),
       ),
     );
@@ -780,7 +677,7 @@ class _Promo {
 }
 
 class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixin {
-  final _page = PageController(viewportFraction: 0.88);
+  final _page = PageController(viewportFraction: 0.8);
   late final AnimationController _clock = AnimationController(vsync: this, duration: const Duration(milliseconds: 5000));
   String _tab = 'all';
   int _index = 0;
@@ -841,16 +738,20 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
     return DateTime(d.year, d.month, d.day).difference(DateTime(n.year, n.month, n.day)).inDays;
   }
 
+  static const _months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  static const _monthsEn = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
   @override
   Widget build(BuildContext context) {
     if (_PromoHub.hidden || (widget.trips.isEmpty && widget.events.isEmpty)) return const SizedBox.shrink();
     final items = _items;
     if (!_clock.isAnimating && items.length > 1) WidgetsBinding.instance.addPostFrameCallback((_) => mounted && !_clock.isAnimating ? _run() : null);
     final tabs = [
-      ('all', context.tr('الكل', 'All'), widget.trips.length + widget.events.length),
-      if (widget.trips.isNotEmpty) ('trips', context.tr('عروض الرحلات', 'Trip offers'), widget.trips.length),
-      if (widget.events.isNotEmpty) ('events', context.tr('فعاليات', 'Events'), widget.events.length),
+      ('all', context.tr('الكل', 'All'), Icons.apps_rounded),
+      if (widget.trips.isNotEmpty) ('trips', context.tr('عروض', 'Offers'), Icons.local_offer_rounded),
+      if (widget.events.isNotEmpty) ('events', context.tr('فعاليات', 'Events'), Icons.celebration_rounded),
     ];
+    final w = MediaQuery.sizeOf(context).width;
     return Padding(
       padding: const EdgeInsets.only(top: Gap.xl),
       child: Column(
@@ -859,23 +760,19 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Gap.page),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [AppColors.brandOrange, Color(0xFFE88A4A)]),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(Icons.local_activity_rounded, color: Colors.white, size: 20),
-                ),
-                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(context.tr('عروض وفعاليات', 'Offers & events'), style: AppText.h2.copyWith(fontSize: 18)),
-                      Text(context.tr('خصومات الرحلات وما يحدث في ليبيا', "Trip deals and what's on in Libya"),
+                      Row(children: [
+                        Text(context.tr('عروض وفعاليات', 'Offers & events'), style: AppText.h2.copyWith(fontSize: 19)),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.auto_awesome_rounded, size: 16, color: AppColors.brandOrange),
+                      ]),
+                      const SizedBox(height: 2),
+                      Text(context.tr('خصومات حصرية لرواد دلّني وما يحدث في ليبيا', "Delni-only deals and what's on in Libya"),
                           style: AppText.caption.copyWith(fontSize: 11.5)),
                     ],
                   ),
@@ -883,52 +780,53 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
                 IconButton(
                   tooltip: context.tr('إخفاء', 'Hide'),
                   visualDensity: VisualDensity.compact,
+                  style: IconButton.styleFrom(backgroundColor: AppColors.muted),
                   onPressed: () => setState(() => _PromoHub.hidden = true),
-                  icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.mutedText),
+                  icon: const Icon(Icons.close_rounded, size: 16, color: AppColors.mutedText),
                 ),
               ],
             ),
           ),
           if (tabs.length > 2) ...[
             const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-              child: Container(
-                height: 38,
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(color: const Color(0xFFF0EBE3), borderRadius: BorderRadius.circular(20)),
-                child: Row(
-                  children: [
-                    for (final t in tabs)
-                      Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => _setTab(t.$1),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 240),
-                            curve: Curves.easeOutCubic,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: _tab == t.$1 ? Colors.white : Colors.transparent,
-                              borderRadius: BorderRadius.circular(17),
-                              boxShadow: _tab == t.$1 ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 8, offset: const Offset(0, 2))] : null,
-                            ),
-                            child: Text(
-                              '${t.$2}  ${t.$3}',
-                              maxLines: 1,
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _tab == t.$1 ? AppColors.navy : AppColors.mutedText),
-                            ),
-                          ),
+            SizedBox(
+              height: 34,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+                itemCount: tabs.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, i) {
+                  final t = tabs[i];
+                  final on = _tab == t.$1;
+                  return Pressable(
+                    scale: 0.95,
+                    child: GestureDetector(
+                      onTap: () => _setTab(t.$1),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.easeOutCubic,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: on ? AppColors.navy : Colors.white,
+                          borderRadius: BorderRadius.circular(17),
+                          border: Border.all(color: on ? AppColors.navy : AppColors.border),
                         ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(t.$3, size: 14, color: on ? AppColors.desertSand : AppColors.mutedText),
+                          const SizedBox(width: 6),
+                          Text(t.$2, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: on ? Colors.white : AppColors.navy)),
+                        ]),
                       ),
-                  ],
-                ),
+                    ),
+                  );
+                },
               ),
             ),
           ],
           const SizedBox(height: 14),
           SizedBox(
-            height: 232,
+            height: 310,
             child: Listener(
               onPointerDown: (_) => _clock.stop(),
               onPointerUp: (_) => _run(),
@@ -936,56 +834,38 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
               child: PageView.builder(
                 key: ValueKey(_tab),
                 controller: _page,
+                padEnds: false,
                 itemCount: items.length,
                 onPageChanged: (i) {
                   setState(() => _index = i);
                   _run();
                 },
                 itemBuilder: (context, i) => AnimatedBuilder(
-                  animation: _page,
-                  builder: (context, child) {
-                    var d = i == _index ? 0.0 : 1.0;
-                    if (_page.hasClients && _page.position.haveDimensions) d = ((_page.page ?? 0) - i).abs().clamp(0.0, 1.0);
-                    return Transform.scale(scale: 1 - 0.06 * d, child: Opacity(opacity: 1 - 0.3 * d, child: child));
+                  animation: Listenable.merge([_page, _clock]),
+                  builder: (context, _) {
+                    var off = i == _index ? 0.0 : 1.0;
+                    if (_page.hasClients && _page.position.haveDimensions) off = ((_page.page ?? 0) - i).clamp(-1.0, 1.0);
+                    final d = off.abs();
+                    final zoom = reduceMotion(context) || i != _index ? 0.0 : _clock.value;
+                    return Padding(
+                      padding: EdgeInsetsDirectional.only(start: i == 0 ? Gap.page : 6, end: i == items.length - 1 ? Gap.page : 6),
+                      child: Transform.scale(
+                        scale: 1 - 0.05 * d,
+                        alignment: Alignment.bottomCenter,
+                        child: _card(context, items[i], shift: off, zoom: zoom, width: w),
+                      ),
+                    );
                   },
-                  child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5), child: _card(context, items[i])),
                 ),
               ),
             ),
           ),
-          if (items.length > 1) ...[
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-              child: Row(
-                children: [
-                  Text('${_index + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: AppColors.navy)),
-                  Text(' / ${items.length}', style: AppText.caption.copyWith(fontSize: 11.5)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: AnimatedBuilder(
-                        animation: _clock,
-                        builder: (_, __) => LinearProgressIndicator(
-                          value: reduceMotion(context) ? (_index + 1) / items.length : (_index + _clock.value) / items.length,
-                          minHeight: 3,
-                          backgroundColor: AppColors.border,
-                          valueColor: const AlwaysStoppedAnimation(AppColors.brandOrange),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );
   }
 
-  Widget _card(BuildContext context, _Promo p) {
+  Widget _card(BuildContext context, _Promo p, {double shift = 0, double zoom = 0, double width = 390}) {
     final ar = context.isAr;
     final t = p.trip, e = p.event;
     final image = t != null ? t.imageUrl : (e!.photos.isNotEmpty ? e.photos.first : '');
@@ -993,9 +873,8 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
     final discount = t != null ? t.activeOffer!.discount : e!.discount;
     final kindIcon = t != null ? Icons.airport_shuttle_rounded : eventTypeIcon(e!.type);
     final kind = t != null
-        ? (t.isWeekly ? context.tr('عرض · متعددة الأيام', 'Offer · multi-day') : context.tr('عرض · رحلة يومية', 'Offer · day trip'))
+        ? (t.isWeekly ? context.tr('رحلة متعددة الأيام', 'Multi-day trip') : context.tr('رحلة يومية', 'Day trip'))
         : (e!.type.isEmpty ? context.tr('فعالية', 'Event') : e.type);
-    // status pill on the right of the panel
     String status;
     Color statusColor;
     if (t != null) {
@@ -1003,27 +882,29 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
       final left = _days(o.endDate), start = _days(o.startDate);
       statusColor = AppColors.brandOrange;
       status = o.startDate.isNotEmpty && start > 0
-          ? context.tr('يبدأ قريباً', 'Starts soon')
+          ? context.tr('يبدأ العرض قريباً', 'Offer starts soon')
           : left <= 0
-              ? context.tr('ينتهي اليوم', 'Ends today')
-              : context.tr('باقي $left ${left <= 10 ? 'أيام' : 'يوماً'}', '$left days left');
+              ? context.tr('آخر يوم للعرض', 'Last day')
+              : context.tr('العرض ينتهي بعد $left ${left <= 10 ? 'أيام' : 'يوماً'}', 'Ends in $left days');
     } else {
       final start = _days(e!.startDate), end = _days(e.endDate);
       final on = start <= 0 && end >= 0;
-      statusColor = on ? AppColors.accent : AppColors.primary;
+      statusColor = on ? AppColors.accent : AppColors.primaryMid;
       status = on
           ? context.tr('يحدث الآن', 'On now')
           : start == 1
               ? context.tr('غداً', 'Tomorrow')
               : context.tr('بعد $start ${start <= 10 ? 'أيام' : 'يوماً'}', 'In $start days');
     }
-    final radius = BorderRadius.circular(26);
+    final date = e == null ? null : DateTime.tryParse(e.startDate);
+    final radius = BorderRadius.circular(28);
     return Pressable(
-      scale: 0.98,
+      scale: 0.97,
       child: Material(
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         color: AppColors.navy,
+        elevation: 0,
         child: InkWell(
           onTap: () => t != null
               ? widget.onTrip(t)
@@ -1031,83 +912,145 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
           child: Stack(
             fit: StackFit.expand,
             children: [
-              DelniImage(image, fit: BoxFit.cover),
+              ClipRect(
+                child: Transform.translate(
+                  offset: Offset(shift * 60, 0),
+                  child: Transform.scale(scale: 1.14 + 0.08 * zoom, child: DelniImage(image, fit: BoxFit.cover)),
+                ),
+              ),
               const DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x40000000), Color(0x00000000), Color(0x660B1424)], stops: [0, 0.4, 1]),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x59000000), Color(0x00000000), Color(0x330B1424), Color(0xE60B1424)],
+                    stops: [0, 0.3, 0.55, 1],
+                  ),
                 ),
               ),
+              // top: a calendar leaf for events, the trip kind for offers
               PositionedDirectional(
-                top: 12,
-                start: 12,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.95), borderRadius: BorderRadius.circular(20)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(kindIcon, size: 13, color: t != null ? AppColors.brandOrange : AppColors.primary),
-                    const SizedBox(width: 4),
-                    Text(kind, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.navy)),
-                  ]),
-                ),
+                top: 14,
+                start: 14,
+                child: date != null
+                    ? Container(
+                        width: 52,
+                        padding: const EdgeInsets.only(bottom: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 4))],
+                        ),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Container(
+                            height: 18,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              color: AppColors.brandOrange,
+                              borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+                            ),
+                            child: Text(ar ? _months[date.month - 1] : _monthsEn[date.month - 1],
+                                style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w800)),
+                          ),
+                          Text('${date.day}', style: const TextStyle(color: AppColors.navy, fontSize: 22, fontWeight: FontWeight.w900, height: 1.25)),
+                        ]),
+                      )
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+                            color: Colors.white.withValues(alpha: 0.2),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(kindIcon, size: 14, color: Colors.white),
+                              const SizedBox(width: 5),
+                              Text(kind, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+                            ]),
+                          ),
+                        ),
+                      ),
               ),
               if (discount > 0)
-                PositionedDirectional(top: 10, end: 10, child: DiscountTag(percent: discount, labelAr: t != null ? 'عرض' : 'خصم', labelEn: t != null ? 'Offer' : 'Off', compact: true)),
-              // frosted panel
-              PositionedDirectional(
-                start: 10,
-                end: 10,
-                bottom: 10,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0B1424).withValues(alpha: 0.45),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800, height: 1.25)),
-                                const SizedBox(height: 4),
-                                if (t != null)
-                                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                                    Text(context.tr('${t.offerPrice.round()} د.ل', '${t.offerPrice.round()} LYD'),
-                                        style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900, height: 1)),
-                                    const SizedBox(width: 6),
-                                    Text('${t.price.round()}',
-                                        style: const TextStyle(color: Colors.white60, fontSize: 11.5, decoration: TextDecoration.lineThrough, decorationColor: Colors.white60)),
-                                  ])
-                                else
-                                  Row(children: [
-                                    const Icon(Icons.event_rounded, size: 12, color: AppColors.desertSand),
-                                    const SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text('${eventDates(e!, ar)} · ${e.city}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(color: Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w600)),
-                                    ),
-                                  ]),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                            decoration: BoxDecoration(color: statusColor, borderRadius: BorderRadius.circular(20)),
-                            child: Text(status, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
-                          ),
-                        ],
-                      ),
+                PositionedDirectional(
+                  top: 14,
+                  end: 14,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [Color(0xFFF59E0B), AppColors.brandOrange]),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [BoxShadow(color: AppColors.brandOrange.withValues(alpha: 0.45), blurRadius: 14, offset: const Offset(0, 5))],
                     ),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text('-$discount%', textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900, height: 1.1)),
+                      Text(context.tr('لرواد دلّني', 'Delni'), style: const TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800)),
+                    ]),
                   ),
+                ),
+              // bottom: status, title, details and the way in
+              PositionedDirectional(
+                start: 16,
+                end: 16,
+                bottom: 16,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+                      decoration: BoxDecoration(color: statusColor, borderRadius: BorderRadius.circular(20)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const _LiveDot(),
+                        const SizedBox(width: 5),
+                        Text(status, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                      ]),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, height: 1.3, letterSpacing: -0.2)),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: t != null
+                              ? Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                  Text(context.tr('${t.offerPrice.round()} د.ل', '${t.offerPrice.round()} LYD'),
+                                      style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900, height: 1)),
+                                  const SizedBox(width: 6),
+                                  Text('${t.price.round()}',
+                                      style: const TextStyle(color: Colors.white60, fontSize: 12, decoration: TextDecoration.lineThrough, decorationColor: Colors.white60)),
+                                  Text(context.tr('  للمقعد', ' / seat'), style: const TextStyle(color: Colors.white60, fontSize: 11, fontWeight: FontWeight.w600)),
+                                ])
+                              : Row(children: [
+                                  const Icon(Icons.place_rounded, size: 14, color: AppColors.desertSand),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                        [if (e!.city.isNotEmpty) e.city, if (e.venue.isNotEmpty) e.venue, if (e.city.isEmpty && e.venue.isEmpty) eventDates(e, ar)].join(' · '),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),
+                                  ),
+                                ]),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          height: 38,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(19)),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Text(t != null ? context.tr('احجز', 'Book') : context.tr('التفاصيل', 'Details'),
+                                style: const TextStyle(color: AppColors.navy, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.arrow_forward_rounded, size: 16, color: AppColors.navy),
+                          ]),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -1116,4 +1059,50 @@ class _PromoHubState extends State<_PromoHub> with SingleTickerProviderStateMixi
       ),
     );
   }
+}
+
+
+/// A small white dot that breathes, on the offer status (still when motion is reduced).
+class _LiveDot extends StatefulWidget {
+  const _LiveDot();
+
+  @override
+  State<_LiveDot> createState() => _LiveDotState();
+}
+
+class _LiveDotState extends State<_LiveDot> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (reduceMotion(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 10,
+        height: 10,
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, __) => Stack(alignment: Alignment.center, children: [
+            Container(
+              width: 6 + 4 * _c.value,
+              height: 6 + 4 * _c.value,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.5 * (1 - _c.value))),
+            ),
+            Container(width: 6, height: 6, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white)),
+          ]),
+        ),
+      );
 }

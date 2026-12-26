@@ -640,6 +640,54 @@ class RequirementsAndApiTest extends TestCase
         $this->assertEquals(0, DB::table('notifications')->where('tourist_id', 'T-2')->where('title', 'like', '%أُلغيت رحلتك%')->count());
     }
 
+    public function test_admin_calls_off_one_day_of_a_daily_trip_and_only_that_day(): void
+    {
+        $runDay = now('Africa/Tripoli')->addDays(3);
+        $otherDay = $runDay->copy()->addDay();
+        $names = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        DB::table('daily_trips')->insert([
+            'daily_trip_id' => 'DT-DAY', 'trip_title' => 'رحلة لبدة', 'price_per_seat' => 100, 'is_active' => true,
+            'max_capacity' => 20, 'guide_license_number' => 'G-1', 'guide_approval_status' => DailyTrip::GUIDE_APPROVED,
+        ]);
+        DB::table('daily_trip_days')->insert(['daily_trip_id' => 'DT-DAY', 'day_of_week' => $names[$runDay->dayOfWeek]]);
+        DB::table('bookings_daily')->insert([
+            'booking_daily_id' => 'BD-DAY', 'tourist_id' => 'T-1', 'daily_trip_id' => 'DT-DAY',
+            'booking_date' => now('Africa/Tripoli')->format('Y-m-d H:i:s'), 'number_of_seats' => 1, 'booking_status' => 'مؤكدة',
+            'total_price' => 100, 'payment_status' => 'unpaid', 'attended' => false, 'trip_date' => $runDay->toDateString(),
+        ]);
+
+        // A day the trip does not run on is refused
+        $this->asToken($this->adminToken)->postJson('/api/trips/daily/DT-DAY/cancel-date', ['date' => $otherDay->toDateString(), 'reason' => 'صيانة'])
+            ->assertStatus(422);
+        // Only the admin may call a day off
+        $this->asToken($this->tourist1Token)->postJson('/api/trips/daily/DT-DAY/cancel-date', ['date' => $runDay->toDateString()])
+            ->assertStatus(403);
+
+        $this->asToken($this->adminToken)->postJson('/api/trips/daily/DT-DAY/cancel-date', ['date' => $runDay->toDateString(), 'reason' => 'سوء الأحوال الجوية'])
+            ->assertStatus(200);
+        $this->assertSame(BookingController::CANCELLED_BY_ADMIN, DB::table('bookings_daily')->where('booking_daily_id', 'BD-DAY')->value('booking_status'));
+        $this->assertSame(1, DB::table('notifications')->where('tourist_id', 'T-1')->where('dedupe_key', 'like', 'trip-cancel-date-DT-DAY-%')->count());
+        // The trip itself stays active for its other days
+        $this->assertTrue((bool) DB::table('daily_trips')->where('daily_trip_id', 'DT-DAY')->value('is_active'));
+
+        // The same day twice is refused, and the trip list shows the day with its reason
+        $this->asToken($this->adminToken)->postJson('/api/trips/daily/DT-DAY/cancel-date', ['date' => $runDay->toDateString()])->assertStatus(409);
+        $trip = collect($this->asToken($this->adminToken)->getJson('/api/trips/daily?all=1')->json('data'))->firstWhere('daily_trip_id', 'DT-DAY');
+        $this->assertSame([['date' => $runDay->toDateString(), 'reason' => 'سوء الأحوال الجوية']], $trip['cancelled_dates']);
+    }
+
+    public function test_a_private_trip_request_needs_its_departure_city(): void
+    {
+        $body = [
+            'preferred_start_date' => now('Africa/Tripoli')->addDays(12)->toDateString(), 'duration_days' => 2,
+            'number_of_companions' => 2, 'place_ids' => ['PL-1'],
+        ];
+        $this->asToken($this->tourist1Token)->postJson('/api/private-trips', $body)->assertStatus(422);
+        $this->asToken($this->tourist1Token)->postJson('/api/private-trips', $body + ['departure_city' => 'مصراتة'])->assertStatus(422);
+        $id = $this->asToken($this->tourist1Token)->postJson('/api/private-trips', $body + ['departure_city' => 'بنغازي'])->assertStatus(201)->json('data.private_trip_id');
+        $this->assertSame('بنغازي', DB::table('private_trips')->where('private_trip_id', $id)->value('departure_city'));
+    }
+
     public function test_private_trip_lifecycle_favorites_support_and_public_catalog(): void
     {
         // Public catalog endpoints
@@ -670,10 +718,14 @@ class RequirementsAndApiTest extends TestCase
             'vehicle_plate' => 'PLT-100',
             'quoted_price' => 1200,
             'stations' => [
-                ['day_number' => 1, 'station_title' => 'اليوم الأول'],
-                ['day_number' => 2, 'station_title' => 'اليوم الثاني'],
+                ['day_number' => 1, 'station_title' => 'اليوم الأول', 'station_time' => '09:00', 'station_desc' => 'جولة في المدينة القديمة'],
+                ['day_number' => 2, 'station_title' => 'اليوم الثاني', 'station_time' => '08:30'],
             ],
         ])->assertStatus(200);
+        // The time and description reach the table (validate() keeps only the keys that have a rule)
+        $firstStop = DB::table('private_trip_stations')->where('private_trip_id', $ptId)->orderBy('station_order')->first();
+        $this->assertSame('09:00', $firstStop->station_time);
+        $this->assertSame('جولة في المدينة القديمة', $firstStop->station_desc);
 
         $this->asToken($this->guide1Token)->postJson("/api/private-trips/{$ptId}/guide-response", [
             'license_number' => 'G-1',
@@ -1462,6 +1514,91 @@ class RequirementsAndApiTest extends TestCase
         foreach (glob(base_path("../public/uploads/events/event-{$ad}-*")) as $f) {
             @unlink($f);
         }
+    }
+
+    public function test_restricting_an_advertiser_hides_their_ads_and_ending_ads_alert_both_sides(): void
+    {
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
+        $this->postJson('/api/auth/register/advertiser', [
+            'organizer_name' => 'شركة النخلة للعروض', 'organizer_type' => 'شركة خاصة', 'contact_person' => 'سالم علي',
+            'contact_phone' => '0913334455', 'email' => 'ads@nakhla.ly', 'password' => 'secret123',
+        ])->assertStatus(201);
+        $orgId = (int) DB::table('event_organizers')->where('email', 'ads@nakhla.ly')->value('organizer_id');
+        $token = $this->loginAs('advertiser', 'ads@nakhla.ly', 'secret123');
+        $today = now('Africa/Tripoli');
+        $png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+        $ad = $this->asToken($token)->postJson('/api/my/events', [
+            'title' => 'أسبوع النخلة للتسوق', 'event_type' => 'معرض', 'description' => 'تخفيضات وعروض للعائلات طوال الأسبوع في مركز المدينة.',
+            'city' => 'طرابلس', 'venue_name' => 'مركز المدينة', 'start_date' => $today->toDateString(),
+            'end_date' => $today->copy()->addDays(2)->toDateString(), 'cover_image' => $png, 'proposed_discount' => 10,
+            'sells_tickets' => false, 'ticket_types' => [],
+        ])->assertStatus(201)->json('data.event_id');
+        $this->asToken($this->adminToken)->postJson("/api/events/{$ad}/review", ['action' => 'approve'])->assertStatus(200);
+        $this->withoutToken();
+        $this->assertContains($ad, collect($this->getJson('/api/events')->json('data'))->pluck('event_id')->all());
+
+        // Ending in two days: the admin and the advertiser are told once each, and each link opens that ad
+        \App\Support\ContractExpiryAlerts::run();
+        \App\Support\ContractExpiryAlerts::run();
+        $toAdmin = DB::table('notifications')->where('recipient_role', 'admin')->where('type', 'event')->where('title', 'like', 'إعلان ينتهي%')->get();
+        $this->assertCount(1, $toAdmin);
+        $this->assertSame('/dashboard/admin?tab=events&event=' . $ad, $toAdmin[0]->link);
+        $toOwner = DB::table('notifications')->where('organizer_id', $orgId)->where('type', 'event')->get();
+        $this->assertCount(1, $toOwner);
+        $this->assertSame('إعلانك ينتهي بعد يومين', $toOwner[0]->title);
+        $this->assertSame('/dashboard/advertiser?tab=offers&ad=' . $ad, $toOwner[0]->link);
+
+        // Restricted: the ad leaves the public list and its page, the advertiser still signs in but cannot send a new ad
+        $this->asToken($this->adminToken)->putJson("/api/admin/advertisers/{$orgId}/status", ['account_status' => 'مقيّد', 'reason' => 'محتوى مخالف'])
+            ->assertStatus(200);
+        $this->assertTrue(DB::table('notifications')->where('organizer_id', $orgId)->where('title', 'تم تقييد حسابك')->where('body', 'like', '%محتوى مخالف%')->exists());
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
+        $this->assertNotContains($ad, collect($this->getJson('/api/events')->json('data'))->pluck('event_id')->all());
+        $this->getJson("/api/events/{$ad}")->assertStatus(404);
+        $mine = $this->asToken($token)->getJson('/api/my/events')->assertStatus(200);
+        $this->assertSame('مقيّد', $mine->json('account_status'));
+        $this->asToken($token)->postJson('/api/my/events', ['title' => 'إعلان آخر'])->assertStatus(403);
+        $admin = collect($this->asToken($this->adminToken)->getJson('/api/events?all=1')->json('data'))->firstWhere('event_id', $ad);
+        $this->assertSame('مقيّد', $admin['organizer_status']);
+
+        // Lifted: the ad is back
+        $this->asToken($this->adminToken)->putJson("/api/admin/advertisers/{$orgId}/status", ['account_status' => 'نشط'])->assertStatus(200);
+        $this->withoutToken();
+        $this->assertContains($ad, collect($this->getJson('/api/events')->json('data'))->pluck('event_id')->all());
+
+        // After its last day: one «انتهى» alert to each side
+        DB::table('events')->where('event_id', $ad)->update(['end_date' => $today->copy()->subDay()->toDateString()]);
+        \App\Support\ContractExpiryAlerts::run();
+        $this->assertTrue(DB::table('notifications')->where('organizer_id', $orgId)->where('title', 'انتهى عرض إعلانك')->exists());
+        $this->assertSame(1, DB::table('notifications')->where('recipient_role', 'admin')->where('title', 'like', 'انتهى إعلان:%')->count());
+        foreach (glob(base_path("../public/uploads/events/event-{$ad}-*")) as $f) {
+            @unlink($f);
+        }
+    }
+
+    public function test_admin_statistics_cover_the_whole_system_and_only_the_admin_reads_them(): void
+    {
+        $res = $this->asToken($this->adminToken)->getJson('/api/admin/stats?days=30')->assertStatus(200);
+        foreach (['period', 'kpis', 'previous', 'series', 'mix', 'top_trips', 'top_cities', 'weekdays', 'private_funnel', 'partners', 'people', 'ads', 'support', 'ratings', 'actions'] as $key) {
+            $this->assertArrayHasKey($key, $res->json('data'), $key);
+        }
+        $this->assertSame(30, $res->json('data.period.days'));
+        $this->assertSame('day', $res->json('data.series.step'));
+        $this->assertCount(30, $res->json('data.series.points'));
+        $this->assertCount(7, $res->json('data.weekdays'));
+        // Revenue = the confirmed rows only, and every action points at a dashboard section
+        $kpis = $res->json('data.kpis');
+        $this->assertEqualsWithDelta(array_sum(array_column($res->json('data.mix'), 'revenue')), $kpis['revenue'], 0.01);
+        foreach ($res->json('data.actions') as $a) {
+            $this->assertGreaterThan(0, $a['n']);
+            $this->assertNotEmpty($a['tab']);
+        }
+        // An unknown period falls back to 30 days; a year is counted by month
+        $this->assertSame(30, $this->asToken($this->adminToken)->getJson('/api/admin/stats?days=12')->json('data.period.days'));
+        $this->assertSame('month', $this->asToken($this->adminToken)->getJson('/api/admin/stats?days=365')->json('data.series.step'));
+        $this->asToken($this->tourist1Token)->getJson('/api/admin/stats')->assertStatus(403);
     }
 
     public function test_restaurant_branches_and_trip_highlights_are_saved_validated_and_public(): void

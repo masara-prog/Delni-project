@@ -19,7 +19,8 @@ export type NotificationType =
   | "system"
   | "offer"
   | "assignment"
-  | "private_trip";
+  | "private_trip"
+  | "event";
 
 export type NotificationItem = {
   id: string;

@@ -5,6 +5,8 @@ import { searchParam } from "@/lib/searchParam";
 import { AdminFormShell } from "@/components/AdminFormShell";
 import { registrationRank, dateFromId, newestFirst } from "@/lib/registrationRank";
 import { ChipFiltered, type ChipGroup } from "@/components/ChipFilters";
+import { CONTRACT_KNOWN, DISCOUNT_KNOWN, contractChip, discountChip } from "@/lib/adminChips";
+import { AdminAnalytics } from "@/components/AdminAnalytics";
 import { RowNo } from "@/components/RowNo";
 import { RouteChangeNoteField, RouteCitiesField, readRouteCities } from "@/components/RouteCities";
 import { DriverListToolbar, EntityListToolbar, LicenceBadge, filterBy, filterDrivers, licenceRowClass, useScrollToRow } from "@/components/DriverListTools";
@@ -26,6 +28,7 @@ import { TripOfferFormModal, type OfferTrip } from "@/components/AdminTripOfferF
 import { FieldError, FormDialog, FormField, FormStep, formInput } from "@/components/AdminFormKit";
 import { LandmarkFormModal } from "@/components/AdminLandmarkForm";
 import { BusTrackerModal } from "@/components/BusTrackerModal";
+import { CancelDayDialog, type CancelDayTrip } from "@/components/AdminCancelDay";
 import { EventTicket } from "@/components/EventDetailsModal";
 import { apiCheckinEventTicket, apiFindEventTicket, apiGetEvents, type EventOrder } from "@/lib/events";
 import { useLanguage } from "@/lib/i18n";
@@ -447,6 +450,7 @@ function mapRestaurantRow(r: any): Restaurant {
     description: r.description || "",
     google_maps_url: r.google_maps_url || "",
     features: Array.isArray(r.features) ? r.features : [],
+    branch_count: Array.isArray(r.branches) ? r.branches.length : Number(r.branch_count) || 0,
     contract_start_date: r.contract_start_date || "",
     contract_end_date: r.contract_end_date || "",
     facility_image_1: r.facility_image_1 || "",
@@ -714,7 +718,7 @@ function toRestaurantPayload(r: any) {
 }
 
 type Hotel = { id: string; created_at?: string; hotel_id?: string; name: string; city: string; address: string; phone: string; stars: number; bookings_count: number; rating_avg: number; partnership_status: "نشط" | "معلق" | "موقوف" | string; hotel_photo_1: string; hotel_photo_2: string; hotel_photo_3: string; hotel_photo_4: string; hotel_photo_5: string; description?: string; google_maps_url?: string; working_hours?: string; property_type?: "hotel" | "resort" | "apartment" | "heritage" | string; discount_percentage?: number; whatsapp?: string; amenities?: string[]; contract_start_date?: string; contract_end_date?: string };
-type Restaurant = { id: string; created_at?: string; facility_id?: string; name: string; type: string; category?: string; city: string; address: string; phone: string; rating_avg: number; facility_image_1: string; facility_image_2: string; facility_image_3: string; facility_image_4: string; facility_image_5: string; description?: string; google_maps_url?: string; discount_percentage?: number; whatsapp?: string; partnership_status?: "نشط" | "معلق" | "موقوف" | string; contract_start_date?: string; contract_end_date?: string; features?: string | string[] };
+type Restaurant = { id: string; created_at?: string; facility_id?: string; name: string; type: string; category?: string; city: string; address: string; phone: string; rating_avg: number; facility_image_1: string; facility_image_2: string; facility_image_3: string; facility_image_4: string; facility_image_5: string; description?: string; google_maps_url?: string; discount_percentage?: number; whatsapp?: string; partnership_status?: "نشط" | "معلق" | "موقوف" | string; contract_start_date?: string; contract_end_date?: string; features?: string | string[]; branch_count?: number };
 // Names joined by the Laravel bookings list (tourist and trip)
 type BookingNames = { tourist_name?: string; tourist_phone?: string; trip_title?: string };
 
@@ -1482,6 +1486,8 @@ function AdminDashboard() {
     setEditingDailyTrip(null);
   };
 
+  const [cancelDayTrip, setCancelDayTrip] = useState<CancelDayTrip | null>(null);
+
   const handleCancelDailyTrip = async (id: string) => {
     if (!await platformConfirm("سيتم إلغاء هذه الرحلة وإيقاف الحجز عليها وإشعار المرشد والسائق والشركة والسياح المحجوزين.\nلن يُحذف أي شيء. هل تريد المتابعة؟")) return;
     const res = await apiCancelDailyTrip(id);
@@ -2008,7 +2014,7 @@ function AdminDashboard() {
     { id: "souvenirs", label: isAr ? "ماذا تأخذ من المعالم" : "Souvenirs", icon: <Gift className="w-[18px] h-[18px]" aria-hidden="true" /> },
     { id: "experiences", label: isAr ? "تجارب السياح" : "Tourist experiences", icon: <CameraIcon className="w-[18px] h-[18px]" aria-hidden="true" /> },
     { id: "reviews", label: isAr ? "التقييمات والمراجعات" : "Reviews & Ratings", icon: <AppIcon name="star" /> },
-    { id: "analytics", label: isAr ? "إحصائيات الأكثر حجزاً وتقييماً" : "Analytics & Stats", icon: <AppIcon name="chart" /> },
+    { id: "analytics", label: isAr ? "إحصائيات النظام" : "System analytics", icon: <AppIcon name="chart" /> },
     { id: "inquiries_chat", label: isAr ? "الاستفسارات والشات بوت" : "Inquiries & AI Chat", icon: <AppIcon name="chat" />, badge: chatSessions.filter(s => s.unread).length || undefined },
     ...(isSuperAdmin ? [{ id: "admins", label: isAr ? "إدارة المشرفين والصلاحيات" : "Admins & Permissions", icon: <AppIcon name="shield" /> }] : []),
   ];
@@ -2938,6 +2944,7 @@ function AdminDashboard() {
                     {(d as any).vehicle_plate && d.is_active !== false && <button onClick={() => setTrackingTrip({ kind: "daily", id: d.daily_trip_id || d.id || "" })} className="px-3 py-1.5 bg-[#FFF4EC] text-[#B4541A] rounded-xl text-xs font-black">تتبّع الحافلة</button>}
                     <button onClick={() => setHighlightsTrip({ type: "daily", id: d.daily_trip_id || d.id || "", title: d.trip_title || (d as any).title || "" })} className="px-3 py-1.5 bg-teal-50 text-teal-700 rounded-xl text-xs font-black inline-flex items-center gap-1"><Backpack className="w-3.5 h-3.5" aria-hidden="true" />ماذا يأخذ معه</button>
                     <button onClick={() => setEditingDailyTrip(d)} className="px-3 py-1.5 bg-primary/10 text-primary rounded-xl text-xs font-black">تعديل الرحلة</button>
+                    {d.is_active !== false && <button onClick={() => setCancelDayTrip({ id: d.daily_trip_id || d.id || "", title: d.trip_title || (d as any).title || "", days: (d as any).days || [], cancelled: (d as any).cancelled_dates || [] })} className="px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-100 rounded-xl text-xs font-black inline-flex items-center gap-1"><AppIcon name="calendar" />إلغاء يوم{((d as any).cancelled_dates?.length ?? 0) > 0 && <span className="ms-0.5 rounded-full bg-rose-600 text-white px-1.5 text-[10px]">{(d as any).cancelled_dates.length}</span>}</button>}
                     {d.is_active !== false ? <button onClick={() => handleCancelDailyTrip(d.daily_trip_id || d.id || "")} className="px-3 py-1.5 bg-red-50 text-red-600 rounded-xl text-xs font-black">إلغاء الرحلة</button> : <span className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-xl text-xs font-black">ملغاة</span>}
                   </div>
                 </div>
@@ -3337,6 +3344,7 @@ function AdminDashboard() {
           <SectionCard title="عروض الرحلات اليومية" action={<button onClick={() => setShowAddDailyOffer(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة عرض يومي</button>}>
             <CompactEntityList
               items={dailyOffers}
+              filters={OFFER_CHIPS}
               emptyText="لا توجد عروض رحلات يومية منشأة حالياً. يمكنك إنشاء عرض جديد وربطه برحلة يومية الآن."
               summary={(o) => {
                 const trip = dailyTrips.find((t) => t.id === o.daily_trip_id);
@@ -3392,6 +3400,7 @@ function AdminDashboard() {
           <SectionCard title="عروض الرحلات متعددة الأيام" action={<button onClick={() => setShowAddWeeklyOffer(true)} className="px-4 py-2 bg-[#00736F] hover:bg-teal-900 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer transition">+ إضافة عرض رحلة متعددة الأيام</button>}>
             <CompactEntityList
               items={weeklyOffers}
+              filters={OFFER_CHIPS}
               emptyText="لا توجد عروض رحلات متعددة الأيام منشأة حالياً. يمكنك إنشاء عرض جديد وربطه برحلة متعددة الأيام الآن."
               summary={(o) => {
                 const trip = weeklyTrips.find((t) => t.id === o.weekly_trip_id);
@@ -3735,6 +3744,7 @@ function AdminDashboard() {
           }}
         />
       )}
+      {cancelDayTrip && <CancelDayDialog trip={cancelDayTrip} onClose={() => setCancelDayTrip(null)} onDone={async () => { setCancelDayTrip(null); await reloadTrips(); }} />}
       {trackingTrip && <BusTrackerModal kind={trackingTrip.kind} tripId={trackingTrip.id} onClose={() => setTrackingTrip(null)} />}
 
       {quickAdd === "mall" && (
@@ -3948,58 +3958,7 @@ function AdminDashboard() {
       )}
 
       {/* ANALYTICS */}
-      {active === "analytics" && (
-        <div className="space-y-6 text-right">
-          <div className="grid md:grid-cols-2 gap-6">
-            <SectionCard title="الرحلات الأكثر حجزاً">
-              <div className="space-y-3">
-                {[...dailyTrips, ...weeklyTrips].sort((a, b) => (b.bookings_count ?? 0) - (a.bookings_count ?? 0)).map((t, idx) => (
-                  <div key={t.id} className="flex justify-between items-center p-3 rounded-xl bg-muted/40">
-                    <div>
-                      <div className="font-black text-sm text-foreground">#{idx + 1} - {t.title}</div>
-                      <div className="text-xs text-muted-foreground"><AppIcon name="banknote" /> د.ل {('price_per_seat' in t) ? t.price_per_seat : t.seat_per_price}</div>
-                    </div>
-                    <Badge tone="green">{t.bookings_count} حجز</Badge>
-                  </div>
-                ))}
-              </div>
-            </SectionCard>
-            <SectionCard title="الأعلى تقييماً">
-              {(() => {
-                // Tourists' real ratings (average of their reviews) of trips and guides
-                const rated = [
-                  ...dailyTrips.map((t) => ({ name: t.title, rate: Number(t.rating_avg) || 0, count: Number((t as any).reviews_count) || 0, type: "رحلة يومية" })),
-                  ...weeklyTrips.map((t) => ({ name: t.title, rate: Number(t.rating_avg) || 0, count: Number((t as any).reviews_count) || 0, type: "رحلة متعددة الأيام" })),
-                  ...guides.map((g) => ({ name: g.full_name, rate: Number((g as any).rating_avg) || 0, count: Number((g as any).reviews_count) || 0, type: "مرشد سياحي" })),
-                ]
-                  .filter((x) => x.rate > 0)
-                  .sort((a, b) => b.rate - a.rate || b.count - a.count)
-                  .slice(0, 5);
-                if (rated.length === 0) {
-                  return (
-                    <div className="p-6 text-center text-xs font-bold text-muted-foreground rounded-2xl border border-dashed border-border">
-                      لا توجد تقييمات من السياح بعد. ستظهر هنا الرحلات والمرشدون الأعلى تقييماً فور تقييمهم.
-                    </div>
-                  );
-                }
-                return (
-                  <div className="space-y-3">
-                    {rated.map((item, idx) => (
-                      <div key={`${item.type}-${item.name}-${idx}`} className="flex justify-between items-center p-3 rounded-xl bg-muted/40">
-                        <div>
-                          <div className="font-black text-sm text-foreground">#{idx + 1} - {item.name}</div>
-                          <div className="text-xs text-muted-foreground">{item.type} · {item.count} تقييم</div>
-                        </div>
-                        <div className="text-gold-foreground font-black text-xs"><AppIcon name="star" /> {item.rate.toFixed(1)}/5</div>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
-            </SectionCard>
-          </div>
-        </div>
-      )}
+      {active === "analytics" && <AdminAnalytics onNavigate={(tab) => { setActive(tab); window.scrollTo({ top: 0, behavior: "smooth" }); }} />}
 
       {/* CHATBOT TAB */}
       {active === "inquiries_chat" && (
@@ -4728,12 +4687,17 @@ function normSearch(v: string): string {
 const PROPERTY_TYPE_AR: Record<string, string> = { hotel: "فندق", resort: "منتجع سياحي", apartment: "شقق فندقية", heritage: "مخيم صحراوي" };
 const activeOrStopped = (status?: string) => (status === "موقوف" || status === "موقوفة" ? "موقوف" : "نشط");
 const HOTEL_CHIPS: ChipGroup<Hotel>[] = [
+  { key: "contract", label: "العقد", of: (h) => contractChip(h.contract_end_date), known: CONTRACT_KNOWN },
+  { key: "discount", label: "الخصم", of: (h) => discountChip(h.discount_percentage), known: DISCOUNT_KNOWN },
   { key: "type", label: "النوع", of: (h) => PROPERTY_TYPE_AR[h.property_type || "hotel"] || String(h.property_type), known: Object.values(PROPERTY_TYPE_AR) },
   { key: "city", label: "المدينة", of: (h) => h.city },
   { key: "stars", label: "التصنيف", of: (h) => (h.stars ? `${h.stars} نجوم` : ""), known: ["5 نجوم", "4 نجوم", "3 نجوم", "2 نجوم", "1 نجوم"] },
   { key: "status", label: "الحالة", of: (h) => activeOrStopped(h.partnership_status), known: ["نشط", "موقوف"] },
 ];
 const RESTAURANT_CHIPS: ChipGroup<Restaurant>[] = [
+  { key: "branches", label: "الفروع", of: (r) => (Number(r.branch_count) > 0 ? "له فروع" : "فرع واحد"), known: ["له فروع", "فرع واحد"] },
+  { key: "contract", label: "العقد", of: (r) => contractChip(r.contract_end_date), known: CONTRACT_KNOWN },
+  { key: "discount", label: "الخصم", of: (r) => discountChip(r.discount_percentage), known: DISCOUNT_KNOWN },
   { key: "type", label: "النوع", of: (r) => r.type },
   { key: "city", label: "المدينة", of: (r) => r.city },
   { key: "status", label: "الحالة", of: (r) => activeOrStopped(r.partnership_status), known: ["نشط", "موقوف"] },
@@ -4745,6 +4709,24 @@ const LANDMARK_CHIPS: ChipGroup<Attraction>[] = [
 const COMPANY_CHIPS: ChipGroup<any>[] = [
   { key: "city", label: "المدينة", of: (c) => c.city || "طرابلس" },
   { key: "status", label: "الحالة", of: (c) => ((c.verification_status || c.status) === "موقوفة" ? "موقوفة" : "نشطة"), known: ["نشطة", "موقوفة"] },
+];
+// Trip offers (daily and multi-day): their period and the size of the discount
+const offerPeriod = (o: any) => {
+  const today = new Date().toISOString().slice(0, 10);
+  const start = String(o.start_date || o.date_start || "").slice(0, 10);
+  const end = String(o.end_date || o.date_end || "").slice(0, 10);
+  if (end && end < today) return "منتهٍ";
+  if (start && start > today) return "لم يبدأ";
+  if (end && (Date.parse(end) - Date.parse(today)) / 86_400_000 <= 3) return "ينتهي خلال 3 أيام";
+  return "ساري";
+};
+const offerDiscountBand = (o: any) => {
+  const d = Number(o.percent_discount || o.discount_percentage || 0);
+  return d >= 30 ? "30% فأكثر" : d >= 15 ? "15–29%" : d > 0 ? "أقل من 15%" : "";
+};
+const OFFER_CHIPS: ChipGroup<any>[] = [
+  { key: "period", label: "الفترة", of: offerPeriod, known: ["ساري", "ينتهي خلال 3 أيام", "لم يبدأ", "منتهٍ"] },
+  { key: "discount", label: "الخصم", of: offerDiscountBand, known: ["30% فأكثر", "15–29%", "أقل من 15%"] },
 ];
 const PRIVATE_TRIP_CHIPS: ChipGroup<any>[] = [{ key: "status", label: "حالة الطلب", of: (pt) => pt.status_order }];
 
@@ -9368,6 +9350,10 @@ function EvaluatePrivateTripModal({
     }
     if (itinerarySteps.some((st) => !String(st.title || "").trim())) {
       alert("يرجى كتابة عنوان لكل محطة في خط سير الرحلة.");
+      return;
+    }
+    if (itinerarySteps.some((st) => !String(st.time || "").trim())) {
+      alert("يرجى تحديد وقت لكل محطة في خط سير الرحلة، فهو يظهر للسائح في برنامج رحلته.");
       return;
     }
 

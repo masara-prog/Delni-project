@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Lock, Megaphone, Pencil, Search, ShieldCheck, X } from "lucide-react";
+import { Ban, Loader2, Lock, Megaphone, Pencil, Search, ShieldCheck, ShieldOff, X } from "lucide-react";
 import { SectionCard } from "@/components/DashboardShell";
 import { platformNotify } from "@/components/PlatformAlert";
-import { apiAdminUpdateAccount, apiGetAdvertisers, type AdminAccountRole } from "@/lib/api";
+import { apiAdminUpdateAccount, apiGetAdvertisers, apiSetAdvertiserStatus, type AdminAccountRole } from "@/lib/api";
 
 type Field = {
   key: string;
@@ -128,7 +128,7 @@ export function advertiserEdit(o: any): AccountEdit {
       { key: "contact_person", label: "اسم المسؤول", required: true },
       { key: "contact_phone", label: "رقم الهاتف", type: "tel", required: true, dir: "ltr" },
       { key: "license_number", label: "رقم الترخيص أو السجل التجاري" },
-      { key: "account_status", label: "حالة الحساب", type: "select", options: ["نشط", "موقوف"], required: true, hint: "الموقوف لا يستطيع الدخول ولا إرسال إعلانات" },
+      { key: "account_status", label: "حالة الحساب", type: "select", options: ["نشط", "مقيّد", "موقوف"], required: true, hint: "المقيّد يدخل حسابه لكن لا يرسل إعلانات وتُخفى إعلاناته؛ الموقوف لا يدخل أصلاً" },
     ],
     initial: {
       organizer_name: o.organizer_name ?? "",
@@ -278,15 +278,45 @@ export function EditAccountButton({ onClick }: { onClick: () => void }) {
 
 /* ---------- «الشركاء الإعلانيون»: the advertiser accounts ---------- */
 
+type AdvStatus = "نشط" | "مقيّد" | "موقوف";
+const ADV_TONE: Record<AdvStatus, string> = {
+  "نشط": "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  "مقيّد": "bg-amber-50 text-amber-800 ring-amber-200",
+  "موقوف": "bg-rose-50 text-rose-700 ring-rose-200",
+};
+const advStatus = (r: any): AdvStatus => (r.account_status === "مقيّد" || r.account_status === "موقوف" ? r.account_status : "نشط");
+
 export function AdminAdvertisersSection() {
   const [rows, setRows] = useState<any[] | null>(null);
   const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<"all" | AdvStatus>("all");
   const [editing, setEditing] = useState<any | null>(null);
+  const [restricting, setRestricting] = useState<any | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const load = () => apiGetAdvertisers().then(setRows);
   useEffect(() => {
     load();
   }, []);
-  const shown = (rows ?? []).filter((r) => !query.trim() || `${r.organizer_name} ${r.contact_person} ${r.contact_phone} ${r.email}`.includes(query.trim()));
+  const counts = useMemo(() => {
+    const all = rows ?? [];
+    return { all: all.length, "نشط": all.filter((r) => advStatus(r) === "نشط").length, "مقيّد": all.filter((r) => advStatus(r) === "مقيّد").length, "موقوف": all.filter((r) => advStatus(r) === "موقوف").length };
+  }, [rows]);
+  const shown = (rows ?? []).filter(
+    (r) => (status === "all" || advStatus(r) === status) && (!query.trim() || `${r.organizer_name} ${r.contact_person} ${r.contact_phone} ${r.email}`.includes(query.trim())),
+  );
+
+  const setAccount = async (r: any, next: AdvStatus, reason = "") => {
+    setBusy(String(r.organizer_id));
+    const res = await apiSetAdvertiserStatus(r.organizer_id, next, reason);
+    setBusy(null);
+    if (!res.ok) {
+      platformNotify(res.error || "تعذّر الحفظ", "error");
+      return;
+    }
+    platformNotify(res.message, "success");
+    setRestricting(null);
+    setRows((list) => (list ?? []).map((x) => (x.organizer_id === r.organizer_id ? { ...x, account_status: next } : x)));
+  };
 
   return (
     <SectionCard
@@ -298,16 +328,26 @@ export function AdminAdvertisersSection() {
       }
     >
       <div className="space-y-4 text-right">
-        <label className="flex items-center gap-2 h-11 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-[#00736F]">
-          <Search className="w-4 h-4 text-slate-400" aria-hidden="true" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث باسم الجهة أو المسؤول أو الهاتف أو البريد" className="flex-1 text-sm outline-none bg-transparent" />
-        </label>
+        <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+          <label className="flex-1 flex items-center gap-2 h-11 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-[#00736F]">
+            <Search className="w-4 h-4 text-slate-400" aria-hidden="true" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث باسم الجهة أو المسؤول أو الهاتف أو البريد" className="flex-1 text-sm outline-none bg-transparent" />
+          </label>
+          <div className="flex gap-1 p-1 rounded-xl bg-slate-100 overflow-x-auto shrink-0" role="radiogroup" aria-label="تصفية حسب حالة الحساب">
+            {(["all", "نشط", "مقيّد", "موقوف"] as const).map((id) => (
+              <button key={id} type="button" role="radio" aria-checked={status === id} onClick={() => setStatus(id)}
+                className={`h-9 px-3 rounded-lg text-[11px] font-black whitespace-nowrap cursor-pointer transition ${status === id ? "bg-white text-[#00736F] shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
+                {id === "all" ? "الكل" : id} <span className="tabular-nums opacity-70">{counts[id]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
         {rows === null ? (
           <div className="py-10 text-center"><Loader2 className="w-5 h-5 mx-auto animate-spin text-slate-400" aria-hidden="true" /></div>
         ) : shown.length === 0 ? (
           <div className="py-10 text-center text-sm text-slate-500">{rows.length === 0 ? "لا توجد حسابات شركاء إعلانيين بعد." : "لا توجد نتائج لهذا البحث."}</div>
         ) : (
-          <div className="text-right">
+          <div className="text-right overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-right text-xs text-muted-foreground border-b border-border bg-slate-50/60">
@@ -320,29 +360,54 @@ export function AdminAdvertisersSection() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {shown.map((r) => (
-                  <tr key={r.organizer_id}>
-                    <td className="py-3 px-3">
-                      <div className="font-black text-slate-900">{r.organizer_name}</div>
-                      <div className="text-[11px] text-slate-500">{r.organizer_type}{r.license_number ? ` · ${r.license_number}` : ""}</div>
-                    </td>
-                    <td className="py-3 px-3 font-bold">{r.contact_person}</td>
-                    <td className="py-3 px-3">
-                      <div dir="ltr" className="text-right">{r.contact_phone}</div>
-                      <div className="text-[11px] text-slate-500">{r.email}</div>
-                    </td>
-                    <td className="py-3 px-3 font-black tabular-nums">{r.ads_count}</td>
-                    <td className="py-3 px-3">
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-black ${r.account_status === "موقوف" ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"}`}>{r.account_status || "نشط"}</span>
-                    </td>
-                    <td className="py-3 px-3"><EditAccountButton onClick={() => setEditing(r)} /></td>
-                  </tr>
-                ))}
+                {shown.map((r) => {
+                  const st = advStatus(r);
+                  const id = String(r.organizer_id);
+                  return (
+                    <tr key={id} className={st === "نشط" ? "" : "bg-amber-50/30"}>
+                      <td className="py-3 px-3">
+                        <div className="font-black text-slate-900">{r.organizer_name}</div>
+                        <div className="text-[11px] text-slate-500">{r.organizer_type}{r.license_number ? ` · ${r.license_number}` : ""}</div>
+                      </td>
+                      <td className="py-3 px-3 font-bold">{r.contact_person}</td>
+                      <td className="py-3 px-3">
+                        <div dir="ltr" className="text-right">{r.contact_phone}</div>
+                        <div className="text-[11px] text-slate-500">{r.email}</div>
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="font-black tabular-nums">{r.ads_count}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {st === "نشط" ? `${r.live_ads_count ?? 0} ظاهر الآن` : "كلها مخفية"}
+                        </div>
+                      </td>
+                      <td className="py-3 px-3">
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-black ring-1 ${ADV_TONE[st]}`}>{st}</span>
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="flex items-center gap-1.5">
+                          {st === "نشط" ? (
+                            <button type="button" onClick={() => setRestricting(r)} disabled={busy === id}
+                              className="h-8 px-3 rounded-lg bg-amber-50 text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100 text-[11px] font-black inline-flex items-center gap-1 cursor-pointer transition active:scale-95">
+                              <Ban className="w-3.5 h-3.5" aria-hidden="true" /> تقييد
+                            </button>
+                          ) : (
+                            <button type="button" onClick={() => setAccount(r, "نشط")} disabled={busy === id}
+                              className="h-8 px-3 rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100 text-[11px] font-black inline-flex items-center gap-1 cursor-pointer transition active:scale-95">
+                              {busy === id ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />} رفع التقييد
+                            </button>
+                          )}
+                          <EditAccountButton onClick={() => setEditing(r)} />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </div>
+      {restricting && <RestrictDialog row={restricting} busy={busy === String(restricting.organizer_id)} onClose={() => setRestricting(null)} onConfirm={(next, reason) => setAccount(restricting, next, reason)} />}
       {editing && (
         <AccountEditModal
           edit={advertiserEdit(editing)}
@@ -354,5 +419,55 @@ export function AdminAdvertisersSection() {
         />
       )}
     </SectionCard>
+  );
+}
+
+/** Confirms restricting an advertiser: «مقيّد» (default) or «موقوف», with an optional reason sent to them. */
+function RestrictDialog({ row, busy, onClose, onConfirm }: { row: any; busy: boolean; onClose: () => void; onConfirm: (next: AdvStatus, reason: string) => void }) {
+  const [next, setNext] = useState<AdvStatus>("مقيّد");
+  const [reason, setReason] = useState("");
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[90] grid place-items-center p-4 bg-slate-900/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="restrict-title">
+      <div className="w-full max-w-md rounded-3xl bg-white shadow-2xl p-5 text-right animate-in fade-in zoom-in-95 duration-200">
+        <div className="flex items-start gap-3">
+          <span className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 grid place-items-center shrink-0"><ShieldOff className="w-5 h-5" aria-hidden="true" /></span>
+          <div className="flex-1 min-w-0">
+            <h3 id="restrict-title" className="text-base font-black text-slate-900">تقييد {row.organizer_name}</h3>
+            <p className="text-xs text-slate-500 mt-0.5">تُخفى كل إعلاناته من المنصة والتطبيق فوراً، وتبقى محفوظة حتى ترفع التقييد.</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="إغلاق" className="w-8 h-8 rounded-full hover:bg-slate-100 grid place-items-center cursor-pointer"><X className="w-4 h-4" aria-hidden="true" /></button>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label="نوع التقييد">
+          {([
+            ["مقيّد", "تقييد", "يدخل حسابه ويرى إعلاناته، ولا يرسل جديداً"],
+            ["موقوف", "إيقاف كامل", "لا يستطيع تسجيل الدخول"],
+          ] as [AdvStatus, string, string][]).map(([v, label, hint]) => (
+            <button key={v} type="button" role="radio" aria-checked={next === v} onClick={() => setNext(v)}
+              className={`p-3 rounded-2xl text-right ring-1 cursor-pointer transition ${next === v ? (v === "موقوف" ? "bg-rose-50 ring-rose-300" : "bg-amber-50 ring-amber-300") : "bg-white ring-slate-200 hover:bg-slate-50"}`}>
+              <div className="text-sm font-black text-slate-900">{label}</div>
+              <div className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">{hint}</div>
+            </button>
+          ))}
+        </div>
+        <label className="block mt-3">
+          <span className="text-xs font-black text-slate-700">السبب <span className="font-semibold text-slate-400">(اختياري، يصل للمعلن في إشعار)</span></span>
+          <textarea value={reason} onChange={(e) => setReason(e.target.value.slice(0, 300))} rows={2} placeholder="مثال: محتوى إعلان مخالف لسياسة المنصة"
+            className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-[#00736F] focus:ring-2 focus:ring-[#00736F]/15 resize-none" />
+        </label>
+        <div className="mt-4 flex gap-2">
+          <button type="button" onClick={() => onConfirm(next, reason.trim())} disabled={busy}
+            className={`flex-1 h-11 rounded-xl text-white text-sm font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-[0.98] disabled:opacity-60 ${next === "موقوف" ? "bg-rose-600 hover:bg-rose-700" : "bg-amber-500 hover:bg-amber-600"}`}>
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Ban className="w-4 h-4" aria-hidden="true" />}
+            {next === "موقوف" ? "أوقف الحساب" : "قيّد الحساب"}
+          </button>
+          <button type="button" onClick={onClose} className="h-11 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-black cursor-pointer transition">إلغاء</button>
+        </div>
+      </div>
+    </div>
   );
 }

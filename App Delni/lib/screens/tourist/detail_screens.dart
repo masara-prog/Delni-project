@@ -116,14 +116,13 @@ class _FacilityPage extends StatefulWidget {
 }
 
 class _FacilityPageState extends State<_FacilityPage> {
-  bool _showFeatures = false;
 
   @override
   Widget build(BuildContext context) {
     final w = widget;
     final photos = w.photos, name = w.name, fallbackIcon = w.fallbackIcon, heart = w.heart, badges = w.badges, tagline = w.tagline;
     final stars = w.stars, city = w.city, reviewsCount = w.reviewsCount, ratingAvg = w.ratingAvg, phone = w.phone, mapsUrl = w.mapsUrl;
-    final discount = w.discount, extras = w.extras, description = w.description, aboutTitle = w.aboutTitle, features = w.features;
+    final extras = w.extras, description = w.description, aboutTitle = w.aboutTitle, features = w.features;
     final featuresTitle = w.featuresTitle, featureIcon = w.featureIcon, hours = w.hours, address = w.address, hoursNote = w.hoursNote;
     final contactTitle = w.contactTitle, contactNote = w.contactNote, nearby = w.nearby;
     final shownFacts = w.facts.where((f) => f.$3.trim().isNotEmpty).take(3).toList();
@@ -196,94 +195,14 @@ class _FacilityPageState extends State<_FacilityPage> {
                     ),
                     const SizedBox(height: Gap.lg),
                   ],
-                  if (discount > 0) _DiscountBanner(discount: discount),
                   for (final w in extras) Padding(padding: const EdgeInsets.only(bottom: Gap.md), child: w),
                   if (description.isNotEmpty) ...[
                     DetailSection(title: aboutTitle),
                     ExpandableText(description),
                   ],
                   if (features.isNotEmpty) ...[
-                    const SizedBox(height: Gap.md),
-                    Container(
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.lg)),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
-                          InkWell(
-                            onTap: () => setState(() => _showFeatures = !_showFeatures),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                              child: Row(
-                                children: [
-                                  SizedBox(
-                                    width: 22.0 + 16.0 * (features.length.clamp(1, 3) - 1),
-                                    height: 26,
-                                    child: Stack(
-                                      children: [
-                                        for (var i = 0; i < features.length.clamp(1, 3); i++)
-                                          PositionedDirectional(
-                                            start: i * 16.0,
-                                            child: Container(
-                                              width: 26,
-                                              height: 26,
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFE6F2F1),
-                                                shape: BoxShape.circle,
-                                                border: Border.all(color: Colors.white, width: 2),
-                                              ),
-                                              child: Icon((featureIcon ?? amenityIcon)(features[i]), size: 13, color: AppColors.primary),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(child: Text('$featuresTitle (${features.length})', style: AppText.label.copyWith(fontSize: 13.5, fontWeight: FontWeight.w800))),
-                                  AnimatedRotation(
-                                    turns: _showFeatures ? 0.5 : 0,
-                                    duration: const Duration(milliseconds: 250),
-                                    child: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.mutedText),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 280),
-                            curve: Curves.easeOutCubic,
-                            alignment: Alignment.topCenter,
-                            child: !_showFeatures
-                                ? const SizedBox(width: double.infinity)
-                                : Padding(
-                                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                                    child: Align(
-                                      alignment: AlignmentDirectional.centerStart,
-                                      child: Wrap(
-                                        spacing: 6,
-                                        runSpacing: 6,
-                                        children: [
-                                          for (final f in features)
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFF8FAFC),
-                                                borderRadius: BorderRadius.circular(20),
-                                                border: Border.all(color: const Color(0xFFE2E8F0)),
-                                              ),
-                                              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                                Icon((featureIcon ?? amenityIcon)(f), size: 14, color: AppColors.primary),
-                                                const SizedBox(width: 5),
-                                                Flexible(child: Text(f, style: AppText.label.copyWith(fontSize: 12, fontWeight: FontWeight.w700))),
-                                              ]),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    const SizedBox(height: Gap.lg),
+                    FeaturesGrid(features: features, iconOf: featureIcon ?? amenityIcon, title: featuresTitle),
                   ],
                   if (hours.isNotEmpty || phone.isNotEmpty || address.isNotEmpty) ...[
                     DetailSection(title: contactTitle ?? context.tr('تواصل واحجز مباشرة', 'Get in touch and book directly')),
@@ -380,45 +299,6 @@ String _stayTagline(BuildContext context, Hotel h) {
     return context.tr('ليالٍ هادئة تحت نجوم الصحراء$inCity', 'Quiet nights under the desert stars$inCity');
   }
   return context.tr('إقامة مريحة وضيافة ليبية أصيلة$inCity', 'A comfortable stay with true Libyan hospitality$inCity');
-}
-
-class _DiscountBanner extends StatelessWidget {
-  final int discount;
-  const _DiscountBanner({required this.discount});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(AppRadius.lg)),
-      child: Row(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(16)),
-            child: Text('$discount%',
-                textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(context.tr('خصم حصري لعملاء دلّني', 'Exclusive Delni discount'),
-                    style: AppText.h3.copyWith(color: const Color(0xFF047857))),
-                Text(
-                  context.tr('اذكر أنك من عملاء دلّني عند الحجز أو الوصول.', 'Mention Delni when you book or arrive.'),
-                  style: AppText.caption.copyWith(color: const Color(0xFF047857)),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class HotelDetailsScreen extends StatelessWidget {
@@ -586,7 +466,7 @@ class GuideDetailsScreen extends StatelessWidget {
                     child: IconButton(
                       tooltip: context.tr('رجوع', 'Back'),
                       style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.16)),
-                      icon: Icon(context.isAr ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded, color: Colors.white),
+                      icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
                   ),
@@ -713,6 +593,7 @@ class PlaceDetailsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = place;
     final trips = (AppScope.of(context).catalog.trips ?? []).where((t) => t.destinations.contains(p.name)).toList();
+    final unesco = isUnescoSite(p.name);
     return Scaffold(
       backgroundColor: Colors.white,
       body: CustomScrollView(
@@ -725,73 +606,128 @@ class PlaceDetailsScreen extends StatelessWidget {
               action: FavoriteHeart(type: 'landmark', itemId: p.id, size: 40)),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(Gap.page, Gap.lg, Gap.page, Gap.xxl),
+              padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.xxl),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (p.category.isNotEmpty) StatusBadge(label: p.category, tone: Tone.orange, icon: Icons.category_rounded),
-                      if (p.region.isNotEmpty) StatusBadge(label: p.region, tone: Tone.primary, icon: Icons.map_rounded),
-                    ],
-                  ),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    if (p.category.isNotEmpty) StatusBadge(label: p.category, tone: Tone.orange, icon: Icons.account_balance_rounded),
+                    if (unesco) const StatusBadge(label: 'تراث عالمي', tone: Tone.warning, icon: Icons.workspace_premium_rounded),
+                  ]),
                   const SizedBox(height: 10),
-                  Text(p.name, style: AppText.h1),
+                  Text(p.name, style: AppText.display.copyWith(fontSize: 26)),
+                  if (p.region.isNotEmpty && p.region != p.name) ...[
+                    const SizedBox(height: 6),
+                    MetaItem(icon: Icons.place_rounded, text: p.region, color: AppColors.primary),
+                  ],
+                  const SizedBox(height: Gap.lg),
+                  IntrinsicHeight(
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      for (final (i, f) in [
+                        (Icons.category_rounded, context.tr('التصنيف', 'Type'), p.category.isEmpty ? context.tr('معلم سياحي', 'Landmark') : p.category),
+                        (Icons.map_rounded, context.tr('المنطقة', 'Region'), p.region.isEmpty ? '—' : p.region.split('(').first.trim()),
+                        (Icons.route_rounded, context.tr('رحلات تزوره', 'Trips'), trips.isEmpty ? context.tr('قريباً', 'Soon') : context.tr('${trips.length} رحلة', '${trips.length} trips')),
+                      ].indexed) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(child: Reveal(index: i, child: _FactTile(icon: f.$1, label: f.$2, value: f.$3, tone: i))),
+                      ],
+                    ]),
+                  ),
+                  if (unesco) ...[
+                    const SizedBox(height: Gap.lg),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [Color(0xFF3B2A12), Color(0xFF6B4A1B)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: const [BoxShadow(color: Color(0x406B4A1B), blurRadius: 20, offset: Offset(0, 10), spreadRadius: -10)],
+                      ),
+                      child: Row(children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(color: AppColors.gold.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(15)),
+                          child: const Icon(Icons.workspace_premium_rounded, color: AppColors.gold, size: 26),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(context.tr('موقع تراث عالمي · اليونسكو', 'UNESCO World Heritage Site'),
+                                style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 14, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 2),
+                            Text(context.tr('تُزار حصرياً عبر الرحلات المجدولة حفاظاً على التراث.', 'Visited only on scheduled trips, to protect it.'),
+                                style: const TextStyle(color: Colors.white70, fontSize: 11.5, height: 1.45, fontWeight: FontWeight.w600)),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  ],
                   if (p.description.isNotEmpty) ...[
                     DetailSection(title: context.tr('عن المعلم', 'About')),
                     ExpandableText(p.description),
                   ],
                   if (p.highlights.isNotEmpty) ...[
-                    DetailSection(title: context.tr('أبرز ما فيه', 'Highlights')),
-                    ...p.highlights.map((h) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Padding(
-                                padding: EdgeInsets.only(top: 3),
-                                child: Icon(Icons.check_circle_rounded, size: 18, color: AppColors.accent),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(child: Text(h, style: AppText.body)),
-                            ],
-                          ),
-                        )),
+                    DetailSection(title: context.tr('أبرز ما فيه', 'Highlights'), subtitle: context.tr('لا تفوّت هذه الأماكن', "Don't miss these")),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: EdgeInsets.zero,
+                      itemCount: p.highlights.length,
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 62),
+                      itemBuilder: (_, i) => Reveal(index: i, child: _HighlightTile(index: i, text: p.highlights[i])),
+                    ),
                   ],
                   if (p.mapsUrl.isNotEmpty) ...[
                     const SizedBox(height: Gap.lg),
                     ContactActions(phone: '', mapsUrl: p.mapsUrl),
                   ],
-                  if (trips.isNotEmpty) ...[
-                    DetailSection(title: context.tr('رحلات تزور هذا المعلم', 'Trips visiting this landmark')),
-                    ...trips.map((t) => Padding(
-                          padding: const EdgeInsets.only(bottom: Gap.lg),
-                          child: TripCard(
-                            trip: t,
-                            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TripDetailsScreen(trip: t))),
-                          ),
-                        )),
-                  ],
                 ],
               ),
             ),
           ),
-        ],
-      ),
-      bottomNavigationBar: isUnescoSite(p.name)
-          ? Container(
-              padding: EdgeInsets.fromLTRB(Gap.page, 12, Gap.page, 12 + MediaQuery.of(context).padding.bottom),
-              decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppColors.border))),
-              child: InlineMessage(
-                tone: Tone.warning,
-                icon: Icons.account_balance_rounded,
-                text: context.tr(
-                  'موقع تراث عالمي محمي (اليونسكو) — متاح للزيارة حصرياً عبر الرحلات المجدولة المعتمدة حفاظاً على التراث.',
-                  'UNESCO protected World Heritage Site — visited only through authorized scheduled trips to preserve the heritage.',
+          if (trips.isNotEmpty) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+                child: DetailSection(title: context.tr('رحلات تزور هذا المعلم', 'Trips visiting this landmark'), subtitle: context.tr('احجز مقعدك وانطلق', 'Book a seat and go')),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 230,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+                  itemCount: trips.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (_, i) => Reveal(
+                    index: i,
+                    axis: Axis.horizontal,
+                    child: TripHeroCard(
+                      trip: trips[i],
+                      width: MediaQuery.sizeOf(context).width * (trips.length == 1 ? 0.9 : 0.78),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TripDetailsScreen(trip: trips[i]))),
+                    ),
+                  ),
                 ),
               ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: Gap.xxl)),
+          ],
+        ],
+      ),
+      bottomNavigationBar: unesco
+          ? BookingBar(
+              price: 0,
+              unit: '',
+              icon: Icons.route_rounded,
+              label: context.tr('تصفّح الرحلات المجدولة', 'Browse scheduled trips'),
+              onPressed: () {
+                final state = AppScope.read(context);
+                Navigator.of(context).popUntil((r) => r.isFirst);
+                state.exploreSection.value = 0;
+                state.touristTab.value = 1;
+              },
             )
           : BookingBar(
               price: 0,
@@ -800,6 +736,215 @@ class PlaceDetailsScreen extends StatelessWidget {
               label: context.tr('خطط لرحلة خاصة إلى هنا', 'Plan a private trip here'),
               onPressed: () => openPrivateTripRequest(context, place: p),
             ),
+    );
+  }
+}
+
+
+/// «المزايا المتوفرة» / «المرافق والخدمات» behind a show/hide button.
+class FeaturesGrid extends StatefulWidget {
+  final List<String> features;
+  final IconData Function(String) iconOf;
+  final String title;
+  const FeaturesGrid({super.key, required this.features, required this.iconOf, required this.title});
+
+  @override
+  State<FeaturesGrid> createState() => _FeaturesGridState();
+}
+
+/// The amenities as one tidy card: closed it shows the title, the count and a few icons;
+/// a tap opens it smoothly into a list of chips, and a second tap folds it away.
+class _FeaturesGridState extends State<FeaturesGrid> {
+  bool _open = false;
+
+  static const _tones = [
+    Color(0xFF00736F),
+    Color(0xFFD96B27),
+    Color(0xFF2563EB),
+    Color(0xFF7C3AED),
+    Color(0xFF0E9F6E),
+    Color(0xFFDB2777),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final list = widget.features;
+    final peek = list.take(4).toList();
+    final dur = reduceMotion(context) ? Duration.zero : const Duration(milliseconds: 320);
+    return AnimatedContainer(
+      duration: dur,
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _open ? AppColors.primary.withValues(alpha: 0.30) : AppColors.border),
+        boxShadow: [
+          BoxShadow(color: AppColors.primary.withValues(alpha: _open ? 0.10 : 0.04), blurRadius: 20, offset: const Offset(0, 8), spreadRadius: -6),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => setState(() => _open = !_open),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Row(children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [Color(0xFF00736F), Color(0xFF0E9F6E)]),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(widget.title, style: AppText.h3.copyWith(fontSize: 15)),
+                      const SizedBox(height: 2),
+                      Text(
+                        _open
+                            ? context.tr('اضغط للإخفاء', 'Tap to hide')
+                            : context.tr('${list.length} ميزة · اضغط للعرض', '${list.length} features · tap to show'),
+                        style: AppText.caption.copyWith(fontSize: 11.5),
+                      ),
+                    ]),
+                  ),
+                  // A few icons as a teaser while the card is closed
+                  AnimatedOpacity(
+                    duration: dur,
+                    opacity: _open ? 0 : 1,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      for (var i = 0; i < peek.length; i++)
+                        Align(
+                          widthFactor: 0.72,
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: Color.alphaBlend(_tones[i % _tones.length].withValues(alpha: 0.12), Colors.white),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                            child: Icon(widget.iconOf(peek[i]), size: 14, color: _tones[i % _tones.length]),
+                          ),
+                        ),
+                    ]),
+                  ),
+                  const SizedBox(width: 8),
+                  AnimatedRotation(
+                    duration: dur,
+                    turns: _open ? 0.5 : 0,
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(color: _open ? AppColors.primary : AppColors.primarySoft, shape: BoxShape.circle),
+                      child: Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: _open ? Colors.white : AppColors.primary),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: dur,
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: !_open
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      const Divider(height: 1, color: AppColors.border),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (var i = 0; i < list.length; i++)
+                            Reveal(index: i, child: _FeatureChip(label: list[i], icon: widget.iconOf(list[i]), color: _tones[i % _tones.length])),
+                        ],
+                      ),
+                    ]),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeatureChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  const _FeatureChip({required this.label, required this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 12, 6),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(color.withValues(alpha: 0.06), Colors.white),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: color.withValues(alpha: 0.18)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.14), shape: BoxShape.circle),
+          child: Icon(icon, size: 13, color: color),
+        ),
+        const SizedBox(width: 7),
+        Text(label, style: AppText.label.copyWith(fontSize: 12, fontWeight: FontWeight.w700)),
+      ]),
+    );
+  }
+}
+
+
+/// One «أبرز ما فيه» item: a big soft number behind the name, in the landmark's warm colours.
+class _HighlightTile extends StatelessWidget {
+  final int index;
+  final String text;
+  const _HighlightTile({required this.index, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    const tones = [Color(0xFFB45309), Color(0xFF00736F), Color(0xFF7C3AED), Color(0xFFD96B27)];
+    final c = tones[index % tones.length];
+    return Pressable(
+      scale: 0.96,
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: Color.alphaBlend(c.withValues(alpha: 0.05), Colors.white),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: c.withValues(alpha: 0.16)),
+        ),
+        child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(children: [
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(9)),
+                child: Text('${index + 1}', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.label.copyWith(fontSize: 12.5, height: 1.35)),
+              ),
+            ]),
+          ),
+      ),
     );
   }
 }

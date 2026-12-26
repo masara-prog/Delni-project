@@ -67,7 +67,11 @@ class TripCatalogController extends Controller
 
         $offers = $this->runningOffers('offers_daily_trips', 'daily_trip_id', 'percent_discount', $ids);
         $cities = $this->routeCitiesOf('daily_trip_cities', 'daily_trip_id', $ids);
-        $data = $trips->map(function ($dt) use ($stations, $days, $places, $stats, $models, $offers, $cities) {
+        // Single days the admin called off (today onwards), so the dashboard can list them
+        $cancelledDays = DB::table('daily_trip_cancelled_dates')->whereIn('daily_trip_id', $ids)
+            ->where('cancelled_date', '>=', now('Africa/Tripoli')->toDateString())->orderBy('cancelled_date')->get()
+            ->groupBy('daily_trip_id');
+        $data = $trips->map(function ($dt) use ($stations, $days, $places, $stats, $models, $offers, $cities, $cancelledDays) {
             // Seats are per run date: the trip stays bookable while any of this month's dates has a free seat
             // (a full date is closed on its own in the booking window)
             $openDates = $models[$dt->daily_trip_id]->openDates();
@@ -98,6 +102,8 @@ class TripCatalogController extends Controller
                 'destinations' => array_column($tripPlaces, 'place_name'),
                 'open_dates' => $openDates,
                 'blocked_dates' => $models[$dt->daily_trip_id]->guideBusyDates(),
+                'cancelled_dates' => ($cancelledDays[$dt->daily_trip_id] ?? collect())
+                    ->map(fn ($c) => ['date' => substr((string) $c->cancelled_date, 0, 10), 'reason' => $c->reason])->values()->all(),
                 'next_trip_date' => $openDates[0]['date'] ?? null,
             ];
         })->values()->all();
@@ -330,6 +336,13 @@ class TripCatalogController extends Controller
         $today = now('Africa/Tripoli')->toDateString();
         if ($date < $today) {
             return $this->error('لا يمكن إلغاء تاريخ مضى', 422);
+        }
+        // Only a day the trip actually runs on can be called off
+        $norm = fn ($d) => str_replace(['إ', 'أ', 'آ'], 'ا', trim((string) $d));
+        $runDays = DB::table('daily_trip_days')->where('daily_trip_id', $tripId)->pluck('day_of_week')->map($norm)->all();
+        $dayName = \App\Models\DailyTrip::DAY_NAMES[\Carbon\Carbon::parse($date)->dayOfWeek] ?? '';
+        if ($runDays && !in_array($norm($dayName), $runDays, true)) {
+            return $this->error("الرحلة لا تنطلق يوم {$dayName}، فلا يوجد موعد لإلغائه في هذا التاريخ", 422);
         }
         if (DB::table('daily_trip_cancelled_dates')->where('daily_trip_id', $tripId)->where('cancelled_date', $date)->exists()) {
             return $this->error("تم إلغاء يوم ({$date}) لهذه الرحلة مسبقاً", 409);

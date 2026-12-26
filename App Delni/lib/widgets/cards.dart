@@ -3,6 +3,7 @@ import '../core/format.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../models.dart';
+import '../models_extra.dart';
 import 'common.dart';
 import 'motion.dart';
 import 'delni_image.dart';
@@ -19,7 +20,93 @@ String tripSeatsLabel(BuildContext context, Trip t) {
   return context.tr('${t.availableSeats} مقعد متاح', '${t.availableSeats} seats left');
 }
 
-/// Large trip card for vertical lists.
+/// Height of the compact list cards (trips, hotels, restaurants, malls): one size everywhere, so the lists read
+/// as one family and lay out in a grid on wide screens.
+const double kCompactCardHeight = 124;
+
+/// The shared look of the compact list cards: a rounded photo on the start side (heart and discount on it),
+/// then a coloured kind pill, the name, two short facts and a footer line.
+class CompactRowCard extends StatelessWidget {
+  final String image;
+  final IconData fallbackIcon;
+  final List<Widget> photoOverlays;
+  final Widget? pill;
+  final String title;
+  final List<Widget> facts;
+  final Widget? footer;
+  final VoidCallback onTap;
+
+  const CompactRowCard({
+    super.key,
+    required this.image,
+    required this.fallbackIcon,
+    required this.title,
+    required this.onTap,
+    this.photoOverlays = const [],
+    this.pill,
+    this.facts = const [],
+    this.footer,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: kCompactCardHeight,
+      child: AppCard(
+        padding: const EdgeInsets.all(9),
+        onTap: onTap,
+        child: Row(
+          children: [
+            SizedBox(
+              width: 106,
+              height: double.infinity,
+              child: Stack(
+                children: [
+                  Positioned.fill(child: DelniImage(image, fallbackIcon: fallbackIcon, borderRadius: BorderRadius.circular(15))),
+                  ...photoOverlays,
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (pill != null) ...[pill!, const SizedBox(height: 5)],
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.h3.copyWith(fontSize: 14.5, height: 1.3)),
+                  for (final f in facts) ...[const SizedBox(height: 3), f],
+                  if (footer != null) ...[const Spacer(), footer!],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Small coloured pill with an icon: the kind of the item at the top of a compact card.
+class KindPill extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  const KindPill({super.key, required this.label, required this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: color))),
+        ]),
+      );
+}
+
+/// Compact trip card for lists: photo, kind, name, where from and when, seats and price.
 class TripCard extends StatelessWidget {
   final Trip trip;
   final VoidCallback onTap;
@@ -29,83 +116,50 @@ class TripCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = trip;
-    return AppCard(
-      padding: EdgeInsets.zero,
+    final when = t.isWeekly
+        ? [if (t.durationDays > 0) context.tr('${t.durationDays} أيام', '${t.durationDays} days'), if (t.startDate.isNotEmpty) context.date(t.startDate)].join(' · ')
+        : t.days.map(context.sv).join(context.isAr ? '، ' : ', ');
+    final seatsOk = t.availableSeats > 0 && (t.isWeekly || t.openDates.isNotEmpty);
+    return CompactRowCard(
+      image: t.imageUrl,
+      fallbackIcon: Icons.route_rounded,
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      photoOverlays: [
+        PositionedDirectional(top: 6, start: 6, child: FavoriteHeart(type: FavoriteHeart.tripType(t), itemId: t.id, size: 30)),
+        if (t.activeOffer != null)
+          PositionedDirectional(bottom: 6, start: 6, end: 6, child: Center(child: DiscountTag(percent: t.activeOffer!.discount, labelAr: 'عرض', labelEn: 'OFFER', compact: true))),
+      ],
+      pill: Row(children: [
+        KindPill(
+          label: t.isWeekly ? context.tr('متعددة الأيام', 'Multi-day') : context.tr('يومية', 'Day trip'),
+          icon: t.isWeekly ? Icons.date_range_rounded : Icons.wb_sunny_rounded,
+          color: t.isWeekly ? AppColors.brandOrange : AppColors.primary,
+        ),
+        if (t.reviewsCount > 0) ...[
+          const SizedBox(width: 6),
+          const Icon(Icons.star_rounded, size: 14, color: AppColors.gold),
+          Text(context.rating(t.ratingAvg), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+        ],
+      ]),
+      title: t.title,
+      facts: [
+        if (t.departureCity.isNotEmpty) MetaItem(icon: Icons.place_outlined, text: context.tr('من ${t.departureCity}', 'From ${t.departureCity}')),
+        if (when.isNotEmpty) MetaItem(icon: t.isWeekly ? Icons.event_rounded : Icons.event_repeat_rounded, text: when),
+      ],
+      footer: Row(
         children: [
-          Stack(
-            children: [
-              DelniImage(
-                t.imageUrl,
-                height: 180,
-                width: double.infinity,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-              ),
-              PositionedDirectional(
-                top: 12,
-                start: 12,
-                child: StatusBadge(
-                  label: tripKindLabel(context, t.type),
-                  tone: t.isWeekly ? Tone.orange : Tone.primary,
-                  icon: t.isWeekly ? Icons.date_range_rounded : Icons.wb_sunny_rounded,
-                ),
-              ),
-              if (t.reviewsCount > 0)
-                PositionedDirectional(
-                  top: 12,
-                  end: 12,
-                  child: PhotoBadge(label: context.rating(t.ratingAvg), icon: Icons.star_rounded),
-                ),
-              if (t.activeOffer != null)
-                PositionedDirectional(bottom: 12, start: 12, child: OfferBadge(offer: t.activeOffer!)),
-              PositionedDirectional(bottom: 10, end: 10, child: FavoriteHeart(type: FavoriteHeart.tripType(t), itemId: t.id)),
-            ],
+          Expanded(
+            child: Text(tripSeatsLabel(context, t),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: seatsOk ? AppColors.accent : AppColors.destructive)),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(t.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.h3.copyWith(fontSize: 15.5)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 14,
-                  runSpacing: 4,
-                  children: [
-                    if (t.departureCity.isNotEmpty)
-                      MetaItem(icon: Icons.place_outlined, text: context.tr('من ${t.departureCity}', 'From ${t.departureCity}')),
-                    if (t.isWeekly && t.durationDays > 0)
-                      MetaItem(icon: Icons.schedule_rounded, text: context.tr('${t.durationDays} أيام', '${t.durationDays} days')),
-                    if (!t.isWeekly && t.days.isNotEmpty)
-                      MetaItem(icon: Icons.event_repeat_rounded, text: t.days.map(context.sv).join(context.isAr ? '، ' : ', ')),
-                    if (t.isWeekly && t.startDate.isNotEmpty)
-                      MetaItem(icon: Icons.event_rounded, text: context.date(t.startDate)),
-                  ],
-                ),
-                if (t.featuredReviewText.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  FeaturedReviewQuote(name: t.featuredReviewName, text: t.featuredReviewText),
-                ],
-                const SizedBox(height: 12),
-                const Divider(),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: MetaItem(
-                        icon: Icons.event_seat_outlined,
-                        text: tripSeatsLabel(context, t),
-                        color: t.availableSeats > 0 ? AppColors.accent : AppColors.destructive,
-                      ),
-                    ),
-                    if (t.price > 0) TripPrice(trip: t),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          if (t.price > 0)
+            Text.rich(TextSpan(children: [
+              if (t.offerAppliesNow)
+                TextSpan(text: '${context.money(t.price)} ', style: AppText.caption.copyWith(fontSize: 10.5, decoration: TextDecoration.lineThrough)),
+              TextSpan(text: context.money(t.offerAppliesNow ? t.offerPrice : t.price), style: AppText.price.copyWith(fontSize: 14.5)),
+            ])),
         ],
       ),
     );
@@ -319,74 +373,32 @@ class HotelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = hotel;
-    return AppCard(
-      padding: EdgeInsets.zero,
+    return CompactRowCard(
+      image: h.imageUrl,
+      fallbackIcon: Icons.hotel_rounded,
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              DelniImage(
-                h.imageUrl,
-                height: 170,
-                width: double.infinity,
-                fallbackIcon: Icons.hotel_rounded,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-              ),
-              if (h.starRating > 0)
-                PositionedDirectional(
-                  top: 12,
-                  start: 12,
-                  child: PhotoBadge(label: context.tr('${h.starRating.clamp(1, 5)} نجوم', '${h.starRating.clamp(1, 5)}-star'), icon: Icons.star_rounded),
-                ),
-              if (h.discountPercentage > 0)
-                PositionedDirectional(
-                  top: 12,
-                  end: 12,
-                  child: DiscountTag(percent: h.discountPercentage),
-                ),
-              PositionedDirectional(bottom: 10, end: 10, child: FavoriteHeart(type: 'hotel', itemId: h.id)),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(h.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.h3),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    if (h.city.isNotEmpty) Flexible(child: MetaItem(icon: Icons.place_outlined, text: h.city)),
-                    if (h.propertyType.isNotEmpty) ...[
-                      const SizedBox(width: 12),
-                      Flexible(child: MetaItem(icon: Icons.apartment_rounded, text: propertyTypeLabel(context, h.propertyType))),
-                    ],
-                  ],
-                ),
-                if (h.description.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(h.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.bodyMuted.copyWith(fontSize: 12.5, height: 1.5)),
-                ],
-                const SizedBox(height: 8),
-                RatingLine(rating: h.ratingAvg, count: h.reviewsCount),
-                if (h.amenities.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      ...h.amenities.take(4).map((a) => StatusBadge(label: a, tone: Tone.neutral, dense: true)),
-                      if (h.amenities.length > 4) StatusBadge(label: '+${h.amenities.length - 4}', tone: Tone.primary, dense: true),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
+      photoOverlays: [
+        PositionedDirectional(top: 6, start: 6, child: FavoriteHeart(type: 'hotel', itemId: h.id, size: 30)),
+        if (h.discountPercentage > 0)
+          PositionedDirectional(bottom: 6, start: 6, end: 6, child: Center(child: DiscountTag(percent: h.discountPercentage, compact: true))),
+      ],
+      pill: Row(children: [
+        Flexible(child: KindPill(label: propertyTypeLabel(context, h.propertyType), icon: Icons.apartment_rounded, color: const Color(0xFF0369A1))),
+        if (h.starRating > 0) ...[
+          const SizedBox(width: 6),
+          for (var k = 0; k < h.starRating.clamp(1, 5); k++) const Icon(Icons.star_rounded, size: 12, color: AppColors.gold),
         ],
-      ),
+      ]),
+      title: h.name,
+      facts: [
+        if (h.city.isNotEmpty) MetaItem(icon: Icons.place_outlined, text: h.city),
+        if (h.amenities.isNotEmpty)
+          MetaItem(
+            icon: Icons.room_service_outlined,
+            text: [h.amenities.take(2).join(context.isAr ? '، ' : ', '), if (h.amenities.length > 2) '+${h.amenities.length - 2}'].join(' '),
+          ),
+      ],
+      footer: RatingLine(rating: h.ratingAvg, count: h.reviewsCount),
     );
   }
 }
@@ -409,51 +421,24 @@ class RestaurantCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = restaurant;
-    return AppCard(
-      padding: const EdgeInsets.all(10),
+    final look = restaurantCategoryLook(context, r.category);
+    return CompactRowCard(
+      image: r.imageUrl,
+      fallbackIcon: Icons.restaurant_rounded,
       onTap: onTap,
-      child: Row(
-        children: [
-          Stack(
-            children: [
-              DelniImage(r.imageUrl, width: 104, height: 104, fallbackIcon: Icons.restaurant_rounded, borderRadius: BorderRadius.circular(14)),
-              PositionedDirectional(top: 6, start: 6, child: FavoriteHeart(type: 'restaurant', itemId: r.id, size: 30)),
-              if (r.discountPercentage > 0)
-                PositionedDirectional(bottom: 6, start: 6, end: 6, child: Center(child: DiscountTag(percent: r.discountPercentage, compact: true))),
-            ],
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Builder(builder: (context) {
-                  final look = restaurantCategoryLook(context, r.category);
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: look.color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(look.icon, size: 13, color: look.color),
-                      const SizedBox(width: 4),
-                      Text(look.label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: look.color)),
-                    ]),
-                  );
-                }),
-                const SizedBox(height: 6),
-                Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.h3),
-                const SizedBox(height: 4),
-                if (r.city.isNotEmpty) MetaItem(icon: Icons.place_outlined, text: r.city),
-                if (r.branches.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  MetaItem(icon: Icons.storefront_rounded, text: context.tr('${r.branches.length + 1} فروع', '${r.branches.length + 1} branches'), color: AppColors.primary),
-                ],
-                const SizedBox(height: 6),
-                RatingLine(rating: r.ratingAvg, count: r.reviewsCount),
-              ],
-            ),
-          ),
-        ],
-      ),
+      photoOverlays: [
+        PositionedDirectional(top: 6, start: 6, child: FavoriteHeart(type: 'restaurant', itemId: r.id, size: 30)),
+        if (r.discountPercentage > 0)
+          PositionedDirectional(bottom: 6, start: 6, end: 6, child: Center(child: DiscountTag(percent: r.discountPercentage, compact: true))),
+      ],
+      pill: KindPill(label: look.label, icon: look.icon, color: look.color),
+      title: r.name,
+      facts: [
+        if (r.city.isNotEmpty) MetaItem(icon: Icons.place_outlined, text: r.city),
+        if (r.branches.isNotEmpty)
+          MetaItem(icon: Icons.storefront_rounded, text: context.tr('${r.branches.length + 1} فروع', '${r.branches.length + 1} branches'), color: AppColors.primary),
+      ],
+      footer: RatingLine(rating: r.ratingAvg, count: r.reviewsCount),
     );
   }
 }
@@ -521,61 +506,40 @@ class MallCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = mall;
-    return AppCard(
-      padding: EdgeInsets.zero,
+    final open = m.isOpenNow;
+    return CompactRowCard(
+      image: m.imageUrl,
+      fallbackIcon: Icons.local_mall_rounded,
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              DelniImage(
-                m.imageUrl,
-                height: 170,
-                width: double.infinity,
-                fallbackIcon: Icons.local_mall_rounded,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-              ),
-              PositionedDirectional(top: 12, start: 12, child: MallOpenBadge(mall: m)),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.h3),
-                const SizedBox(height: 4),
-                MetaItem(icon: Icons.place_outlined, text: m.city),
-                const SizedBox(height: 4),
-                Wrap(spacing: 14, runSpacing: 4, children: [
-                  MetaItem(icon: Icons.schedule_rounded, text: m.hoursLabel(context.isAr)),
-                  if (m.storesCount > 0) MetaItem(icon: Icons.storefront_rounded, text: context.tr('${m.storesCount} محلاً', '${m.storesCount} stores')),
-                ]),
-                if (m.services.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      ...m.services.take(4).map((s) => Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(8)),
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              Icon(mallServiceIcon(s), size: 14, color: AppColors.primary),
-                              const SizedBox(width: 4),
-                              Text(s, style: AppText.caption.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.navy)),
-                            ]),
-                          )),
-                      if (m.services.length > 4) StatusBadge(label: '+${m.services.length - 4}', tone: Tone.primary, dense: true),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
+      pill: KindPill(
+        label: open ? context.tr('مفتوح الآن', 'Open now') : context.tr('مغلق الآن', 'Closed now'),
+        icon: open ? Icons.circle : Icons.circle_outlined,
+        color: open ? const Color(0xFF059669) : const Color(0xFFE11D48),
       ),
+      title: m.name,
+      facts: [
+        MetaItem(icon: Icons.place_outlined, text: m.storesCount > 0 ? context.tr('${m.city} · ${m.storesCount} محلاً', '${m.city} · ${m.storesCount} stores') : m.city),
+        MetaItem(icon: Icons.schedule_rounded, text: m.hoursLabel(context.isAr)),
+      ],
+      footer: m.services.isEmpty
+          ? null
+          : Row(children: [
+              for (final sv in m.services.take(5))
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 5),
+                  child: Tooltip(
+                    message: sv,
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)),
+                      child: Icon(mallServiceIcon(sv), size: 14, color: const Color(0xFF7C3AED)),
+                    ),
+                  ),
+                ),
+              if (m.services.length > 5)
+                Text('+${m.services.length - 5}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF7C3AED))),
+            ]),
     );
   }
 }
@@ -732,13 +696,13 @@ class PlaceCard extends StatelessWidget {
                         child: Text(place.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900, height: 1.25)),
+                            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800, height: 1.3)),
                       ),
                       Container(
-                        width: 28,
-                        height: 28,
+                        width: 24,
+                        height: 24,
                         decoration: const BoxDecoration(color: AppColors.brandOrange, shape: BoxShape.circle),
-                        child: Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 16),
+                        child: Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 14),
                       ),
                     ],
                   ),
@@ -749,5 +713,86 @@ class PlaceCard extends StatelessWidget {
         ),
       ),
     ));
+  }
+}
+
+/// Compact landmark row for the Explore list (same family as the hotel and restaurant cards)
+class PlaceRowCard extends StatelessWidget {
+  final Place place;
+  final VoidCallback onTap;
+  const PlaceRowCard({super.key, required this.place, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = place;
+    return CompactRowCard(
+      image: p.image,
+      fallbackIcon: Icons.account_balance_rounded,
+      onTap: onTap,
+      photoOverlays: [PositionedDirectional(top: 6, start: 6, child: FavoriteHeart(type: 'landmark', itemId: p.id, size: 30))],
+      pill: p.category.isEmpty ? null : KindPill(label: p.category, icon: Icons.account_balance_rounded, color: const Color(0xFFB45309)),
+      title: p.name,
+      facts: [
+        if (p.region.isNotEmpty && p.region != p.name) MetaItem(icon: Icons.place_outlined, text: p.region),
+        if (p.description.isNotEmpty)
+          Text(p.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.caption.copyWith(fontSize: 11.5, height: 1.45)),
+      ],
+    );
+  }
+}
+
+
+/// Compact card for a beach / lake or a handicraft, like the restaurant and mall cards: photo, type, name, city,
+/// and the first two features (or materials).
+class ExploreEntryRowCard extends StatelessWidget {
+  final ExploreEntry entry;
+  final bool crafts;
+  final VoidCallback onTap;
+  const ExploreEntryRowCard({super.key, required this.entry, required this.crafts, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final e = entry;
+    final color = crafts ? const Color(0xFF9A3412) : const Color(0xFF0891B2);
+    final fee = e.facts.where((f) => f.$1.contains('الدخول') || f.$1.contains('رسوم')).map((f) => f.$2).firstOrNull;
+    return CompactRowCard(
+      image: e.photos.isEmpty ? '' : e.photos.first,
+      fallbackIcon: crafts ? Icons.handshake_rounded : Icons.beach_access_rounded,
+      onTap: onTap,
+      photoOverlays: [
+        if (e.photos.length > 1)
+          PositionedDirectional(
+            bottom: 6,
+            start: 6,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(10)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.photo_library_rounded, size: 11, color: Colors.white),
+                const SizedBox(width: 3),
+                Text('${e.photos.length}', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+              ]),
+            ),
+          ),
+      ],
+      pill: KindPill(
+        label: e.tag.isNotEmpty ? e.tag : (crafts ? context.tr('حرفة تقليدية', 'Traditional craft') : context.tr('شاطئ', 'Beach')),
+        icon: crafts ? Icons.handshake_rounded : Icons.waves_rounded,
+        color: color,
+      ),
+      title: e.name,
+      facts: [
+        if (e.place.isNotEmpty) MetaItem(icon: Icons.place_outlined, text: e.place),
+        if (e.chips.isNotEmpty)
+          Text(e.chips.take(3).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption.copyWith(fontSize: 11.5)),
+      ],
+      footer: fee == null
+          ? null
+          : Row(children: [
+              Icon(Icons.confirmation_number_outlined, size: 14, color: color),
+              const SizedBox(width: 4),
+              Text(fee, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color)),
+            ]),
+    );
   }
 }

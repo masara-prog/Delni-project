@@ -67,6 +67,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       Navigator.of(context).popUntil((r) => r.isFirst);
       return;
     }
+    // An advertiser's notification (ad reviewed, ending, account restricted) opens their ads list
+    if (ApiService.currentSession?.role == 'advertiser' && (tab == 'offers' || n.type == 'event')) {
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      return;
+    }
     // A guide's trip or passenger notification opens "My trips"
     final isGuide = ApiService.currentSession?.role == 'guide';
     if (isGuide && (tab == 'assigned_trips' || tab == 'active_tourists' || code != null ||
@@ -196,6 +201,8 @@ IconData _iconFor(String type) => switch (type) {
       'chat' || 'support' => Icons.chat_bubble_rounded,
       'trip' || 'private_trip' => Icons.route_rounded,
       'offer' => Icons.local_offer_rounded,
+      'event' => Icons.campaign_rounded,
+      'contract' => Icons.event_busy_rounded,
       'alert' || 'warning' => Icons.warning_amber_rounded,
       _ => Icons.notifications_rounded,
     };
@@ -203,7 +210,8 @@ IconData _iconFor(String type) => switch (type) {
 Tone _toneFor(String type) => switch (type) {
       'booking' => Tone.success,
       'chat' || 'support' => Tone.primary,
-      'offer' => Tone.orange,
+      'offer' || 'event' => Tone.orange,
+      'contract' => Tone.warning,
       'alert' || 'warning' => Tone.warning,
       _ => Tone.primary,
     };
@@ -213,6 +221,8 @@ String _typeLabel(BuildContext context, String type) => switch (type) {
       'chat' || 'support' => context.tr('رسالة', 'Message'),
       'trip' || 'private_trip' => context.tr('رحلة', 'Trip'),
       'offer' => context.tr('عرض', 'Offer'),
+      'event' => context.tr('إعلان', 'Ad'),
+      'contract' => context.tr('عقد', 'Contract'),
       'alert' || 'warning' => context.tr('تنبيه', 'Alert'),
       _ => context.tr('إشعار', 'Notice'),
     };
@@ -354,7 +364,7 @@ class _NotificationTile extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(action, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
-                                    Icon(context.isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, size: 16, color: Colors.white),
+                                    Icon(Icons.chevron_right_rounded, size: 16, color: Colors.white),
                                   ],
                                 ),
                               ),

@@ -100,13 +100,13 @@ class _GuideCalendarScreenState extends State<GuideCalendarScreen> {
                   children: [
                     IconButton(
                       tooltip: context.tr('الشهر السابق', 'Previous month'),
-                      icon: Icon(context.isAr ? Icons.chevron_right_rounded : Icons.chevron_left_rounded),
+                      icon: Icon(Icons.chevron_left_rounded),
                       onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)),
                     ),
                     Expanded(child: Text(monthLabel, textAlign: TextAlign.center, style: AppText.h2)),
                     IconButton(
                       tooltip: context.tr('الشهر التالي', 'Next month'),
-                      icon: Icon(context.isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded),
+                      icon: Icon(Icons.chevron_right_rounded),
                       onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)),
                     ),
                   ],
@@ -186,7 +186,7 @@ class _GuideCalendarScreenState extends State<GuideCalendarScreen> {
                           ],
                         ),
                       ),
-                      Icon(context.isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: AppColors.mutedText),
+                      Icon(Icons.chevron_right_rounded, color: AppColors.mutedText),
                     ],
                   ),
                 ),

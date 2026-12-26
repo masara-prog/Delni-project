@@ -220,7 +220,14 @@ class _AdvertiserHomeState extends State<AdvertiserHome> {
     });
   }
 
+  bool get _restricted => ApiService.advertiserStatus == 'مقيّد';
+
   Future<void> _add() async {
+    if (_restricted) {
+      showAppSnack(context, context.tr('حسابك مقيّد حالياً، فلا يمكنك إرسال إعلان جديد. تواصل مع الدعم الفني.',
+          'Your account is restricted, so you cannot send a new ad. Contact support.'), tone: Tone.danger);
+      return;
+    }
     final sent = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const AdFormScreen()));
     if (sent == true) _load();
   }
@@ -257,7 +264,7 @@ class _AdvertiserHomeState extends State<AdvertiserHome> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
-        backgroundColor: AppColors.brandOrange,
+        backgroundColor: _restricted ? const Color(0xFF94A3B8) : AppColors.brandOrange,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
         label: Text(context.tr('إضافة إعلان ترويجي', 'Add a promotional ad'), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -283,6 +290,35 @@ class _AdvertiserHomeState extends State<AdvertiserHome> {
                 ]),
               ]),
             ),
+            if (_restricted) ...[
+              const SizedBox(height: Gap.md),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [Color(0xFFFFFBEB), Colors.white]),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFFCD34D)),
+                ),
+                child: Row(children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(color: const Color(0xFFF59E0B), borderRadius: BorderRadius.circular(14)),
+                    child: const Icon(Icons.gpp_maybe_rounded, color: Colors.white, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(context.tr('حسابك مقيّد من إدارة المنصة', 'Your account is restricted'), style: AppText.h3.copyWith(fontSize: 14)),
+                      const SizedBox(height: 2),
+                      Text(context.tr('إعلاناتك مخفية عن السياح ولا يمكنك إرسال جديد. تواصل مع الدعم من زر الحساب.',
+                              'Your ads are hidden and you cannot send new ones. Contact support from the account button.'),
+                          style: AppText.caption.copyWith(fontSize: 11.5, height: 1.4)),
+                    ]),
+                  ),
+                ]),
+              ),
+            ],
             const SizedBox(height: Gap.lg),
             if (_failed)
               ErrorState(onRetry: _load, compact: true)

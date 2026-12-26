@@ -85,7 +85,7 @@ class AuthScaffold extends StatelessWidget {
                               tooltip: context.tr('رجوع', 'Back'),
                               onPressed: () => Navigator.of(context).maybePop(),
                               style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.18)),
-                              icon: Icon(context.isAr ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded, color: Colors.white),
+                              icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
                             ),
                           const Spacer(),
                           const LanguagePill(light: true),

@@ -780,7 +780,7 @@ class _GuideTripCard extends StatelessWidget {
                           text: t.kind == 'private' ? context.tr('$seats أشخاص', '$seats people') : context.tr('$seats مقعد', '$seats seats'),
                         ),
                         const SizedBox(width: 6),
-                        Icon(context.isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: AppColors.mutedText),
+                        Icon(Icons.chevron_right_rounded, color: AppColors.mutedText),
                       ],
                     ),
                     if (onRespond != null) ...[

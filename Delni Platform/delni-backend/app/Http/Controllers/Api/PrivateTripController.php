@@ -109,7 +109,7 @@ class PrivateTripController extends Controller
             'guide_license_number' => 'nullable|string|max:50',
             'customer_requirements' => 'nullable|string|max:4000',
             // where the trip leaves from: the platform's offices (optional for older app versions)
-            'departure_city' => 'nullable|string|in:طرابلس,بنغازي',
+            'departure_city' => 'required|string|in:طرابلس,بنغازي',
         ], [
             'tourist_id' => 'حساب السائح', 'preferred_start_date' => 'تاريخ بدء الرحلة', 'duration_days' => 'مدة الرحلة بالأيام',
             'number_of_companions' => 'عدد المرافقين', 'place_ids' => 'المعالم السياحية المطلوبة', 'guide_license_number' => 'المرشد المفضل',
@@ -286,11 +286,16 @@ class PrivateTripController extends Controller
             'stations' => 'nullable|array',
             'stations.*.station_title' => 'required|string|max:200',
             'stations.*.day_number' => 'nullable|integer|min:1',
+            // Every key read below has to be listed: validate() returns only the fields that have a rule
+            'stations.*.station_order' => 'nullable|integer|min:1',
+            'stations.*.station_time' => 'required|string|max:30',
+            'stations.*.station_desc' => 'nullable|string|max:1000',
             'admin_notes' => 'nullable|string|max:2000',
         ], [
             'status_order' => 'حالة الطلب', 'quoted_price' => 'السعر المقترح', 'additional_expenses' => 'المصاريف الإضافية',
             'guide_license_number' => 'المرشد', 'vehicle_plate' => 'المركبة', 'stations.*.station_title' => 'عنوان المحطة',
-            'stations.*.day_number' => 'رقم اليوم', 'admin_notes' => 'ملاحظات الإدارة',
+            'stations.*.day_number' => 'رقم اليوم', 'stations.*.station_time' => 'وقت المحطة', 'stations.*.station_desc' => 'وصف المحطة',
+            'stations.*.station_order' => 'ترتيب المحطة', 'admin_notes' => 'ملاحظات الإدارة',
         ]);
         if ($data instanceof JsonResponse) {
             return $data;

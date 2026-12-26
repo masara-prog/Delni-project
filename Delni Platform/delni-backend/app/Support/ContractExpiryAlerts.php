@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Schema;
  *  2. "expired": on the expiry date itself (or the first run after it, up to EXPIRED_LOOKBACK days later).
  * Covered:
  *  - hotel, restaurant/cafe, mall, beach/lake and handicraft contracts: the admin
+ *  - promotional ads (events): the advertiser who sent the ad and the admin, ADS_DAYS_BEFORE (3) days before the
+ *    ad's last day and the day after it ends; each alert opens that ad
  * Guides' and drivers' licences and transport companies' contracts follow App\Support\LicenceRules (run from here):
  * reminders 60 and 30 days before, then the account is restricted 14 days before.
  * Runs from the scheduler (hourly) and, at most once an hour, when notifications are loaded,
@@ -21,6 +23,10 @@ use Illuminate\Support\Facades\Schema;
 class ContractExpiryAlerts
 {
     private const DAYS_BEFORE = 30;
+
+    // Ads run for days or weeks, so they are announced closer to their end
+    private const ADS_DAYS_BEFORE = 3;
+    private const ADS_LOOKBACK = 7;
 
     // An expiry older than this is not announced any more (avoids a flood of old alerts the first time it runs)
     private const EXPIRED_LOOKBACK = 30;
@@ -100,10 +106,58 @@ class ContractExpiryAlerts
             }
         }
 
+        $created += self::adAlerts($today, $dateAs);
+
         // Guides' and drivers' licences and transport companies' contracts: reminders two months and one month before,
         // then the account is restricted two weeks before (and restored once renewed)
         $created += \App\Support\LicenceRules::run()[0];
 
+        return $created;
+    }
+
+    /**
+     * Published ads near their last day, then ended: the advertiser (when the ad came from an account) and the admin
+     * are told once per ad and end date. «ينتهي غداً» / «ينتهي اليوم» / «بعد 3 أيام», then «انتهى».
+     */
+    private static function adAlerts(\Carbon\CarbonInterface $today, \Closure $dateAs): int
+    {
+        if (!Schema::hasTable('events')) {
+            return 0;
+        }
+        $from = $today->copy()->subDays(self::ADS_LOOKBACK)->toDateString();
+        $to = $today->copy()->addDays(self::ADS_DAYS_BEFORE)->toDateString();
+        $rows = DB::table('events as e')->join('event_organizers as o', 'o.organizer_id', '=', 'e.organizer_id')
+            ->where('e.status', 'منشور')->whereBetween('e.end_date', [$from, $to])
+            ->get(['e.event_id', 'e.title', $dateAs('e.end_date'), 'o.organizer_id', 'o.organizer_name', 'o.email']);
+        $created = 0;
+        foreach ($rows as $row) {
+            $days = (int) $today->diffInDays(\Carbon\Carbon::parse($row->end_date, 'Africa/Tripoli')->startOfDay(), false);
+            $ended = $days < 0; // the end date is the ad's last day: it has ended from the next day
+            $title = \Illuminate\Support\Str::limit((string) $row->title, 50);
+            $when = match (true) {
+                $days === 0 => 'اليوم',
+                $days === 1 => 'غداً',
+                default => 'بعد ' . self::daysInWords($days),
+            };
+            $adminLink = '/dashboard/admin?tab=events&event=' . rawurlencode((string) $row->event_id);
+            $ownerLink = '/dashboard/advertiser?tab=offers&ad=' . rawurlencode((string) $row->event_id);
+            $created += $ended
+                ? self::send("ad-ended-admin-{$row->event_id}-{$row->end_date}", 'admin', null,
+                    "انتهى إعلان: {$title}",
+                    "إعلان {$row->organizer_name} انتهى في {$row->end_date} واختفى من المنصة والتطبيق.", $adminLink, 'event')
+                : self::send("ad-soon-admin-{$row->event_id}-{$row->end_date}", 'admin', null,
+                    "إعلان ينتهي {$when}: {$title}",
+                    "إعلان {$row->organizer_name} · آخر يوم {$row->end_date}. افتحه لتمديده أو مراجعته.", $adminLink, 'event');
+            if ($row->email) {
+                $created += $ended
+                    ? self::send("ad-ended-owner-{$row->event_id}-{$row->end_date}", 'advertiser', (string) $row->organizer_id,
+                        'انتهى عرض إعلانك',
+                        "«{$title}» لم يعد يظهر للسياح. أرسل إعلاناً جديداً لتعود للظهور.", $ownerLink, 'event')
+                    : self::send("ad-soon-owner-{$row->event_id}-{$row->end_date}", 'advertiser', (string) $row->organizer_id,
+                        "إعلانك ينتهي {$when}",
+                        "«{$title}» · آخر يوم للظهور {$row->end_date}. جهّز إعلانك التالي حتى لا يتوقف ظهورك.", $ownerLink, 'event');
+            }
+        }
         return $created;
     }
 
@@ -154,7 +208,7 @@ class ContractExpiryAlerts
     }
 
     // Creates the alert once (dedupe key); returns 1 when created
-    private static function send(string $key, string $role, ?string $recipientId, string $title, string $body, string $link): int
+    private static function send(string $key, string $role, ?string $recipientId, string $title, string $body, string $link, string $type = 'contract'): int
     {
         if (Notification::where('dedupe_key', $key)->exists()) {
             return 0;
@@ -165,7 +219,7 @@ class ContractExpiryAlerts
         }
         Notification::create($recipient + [
             'id' => 'notif-' . (int) (microtime(true) * 1000) . '-' . random_int(1000, 9999),
-            'type' => 'contract',
+            'type' => $type,
             'title' => $title,
             'body' => $body,
             'link' => $link,

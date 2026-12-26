@@ -103,7 +103,7 @@ class DailyTrip extends Model
     }
 
     // Weekday names in Carbon's dayOfWeek order (0 = Sunday)
-    private const DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    public const DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
     // Run dates open for booking one calendar month at a time: the current month only (the next month opens on its 1st).
     // Kept as the most dates any month can list.
     public const BOOKING_HORIZON_DAYS = 31;

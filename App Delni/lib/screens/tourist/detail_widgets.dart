@@ -1,3 +1,4 @@
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
@@ -5,40 +6,68 @@ import '../../core/theme.dart';
 import '../../models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/delni_image.dart';
+import '../../widgets/motion.dart';
+import '../../widgets/slideshow.dart';
 
-/// Collapsing photo header with a page indicator, used by every details page.
+/// Photo header of every details page (trip, landmark, hotel, restaurant, mall, beach, craft, event).
+///  * the photos move on by themselves in one direction (a loop, never rewinding), with a slow zoom and a parallax drift;
+///    a finger on the photo pauses them, and the phone's "reduce motion" setting keeps them still;
+///  * a strip of thumbnails at the bottom shows where you are and jumps to any photo; a tap on the photo opens it full screen;
+///  * the page below starts in a white sheet with round corners over the photo's edge; once scrolled up, the name shows in the bar.
 class DetailHeader extends StatefulWidget {
   final List<String> photos;
   final String title;
   final IconData fallbackIcon;
   /// Shown at the end of the bar (the favourites heart).
   final Widget? action;
+  /// Colour of the sheet edge under the photo (the colour the page starts with).
+  final Color sheetColor;
 
-  const DetailHeader({super.key, required this.photos, required this.title, this.fallbackIcon = Icons.landscape_rounded, this.action});
+  const DetailHeader({
+    super.key,
+    required this.photos,
+    required this.title,
+    this.fallbackIcon = Icons.landscape_rounded,
+    this.action,
+    this.sheetColor = Colors.white,
+  });
 
   @override
   State<DetailHeader> createState() => _DetailHeaderState();
 }
 
 class _DetailHeaderState extends State<DetailHeader> with SingleTickerProviderStateMixin {
-  int _page = 0;
-  final PageController _pages = PageController();
+  static const _expanded = 350.0;
+  static const _sheet = 26.0;
 
-  /// Fills the current story bar; when it ends the next photo slides in (a finger on the photo pauses it).
-  late final AnimationController _story = AnimationController(vsync: this, duration: const Duration(milliseconds: 4200))
+  late final List<String> _photos = widget.photos.where((p) => p.trim().isNotEmpty).toSet().toList();
+  int get _n => _photos.isEmpty ? 1 : _photos.length;
+  bool get _many => _photos.length > 1;
+
+  // A long virtual strip so the photos always move forward: page k shows photo k % n
+  late final PageController _pages = PageController(initialPage: _many ? _n * 400 : 0);
+  late int _raw = _many ? _n * 400 : 0;
+  int get _page => _raw % _n;
+
+  late final AnimationController _story = AnimationController(vsync: this, duration: const Duration(milliseconds: 5200))
     ..addStatusListener((s) {
-      if (s == AnimationStatus.completed && mounted) {
-        final count = widget.photos.length;
-        if (count > 1 && _pages.hasClients) {
-          _pages.animateToPage((_page + 1) % count, duration: const Duration(milliseconds: 650), curve: Curves.easeOutCubic);
-        }
+      if (s == AnimationStatus.completed && mounted && _many && _pages.hasClients) {
+        _pages.animateToPage(_raw + 1, duration: const Duration(milliseconds: 900), curve: Curves.easeInOutCubic);
       }
     });
 
   @override
-  void initState() {
-    super.initState();
-    if (widget.photos.length > 1) _story.forward();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _run();
+  }
+
+  void _run() {
+    if (!_many || MediaQuery.maybeDisableAnimationsOf(context) == true) {
+      _story.stop();
+      return;
+    }
+    if (!_story.isAnimating) _story.forward(from: _story.value >= 1 ? 0 : _story.value);
   }
 
   @override
@@ -49,105 +78,251 @@ class _DetailHeaderState extends State<DetailHeader> with SingleTickerProviderSt
   }
 
   void _onPage(int i) {
-    setState(() => _page = i);
-    if (widget.photos.length > 1) _story.forward(from: 0);
+    setState(() => _raw = i);
+    _story.value = 0;
+    _run();
+  }
+
+  void _goTo(int photo) {
+    if (!_pages.hasClients || photo == _page) return;
+    final target = _raw - _page + photo;
+    _pages.animateToPage(target, duration: const Duration(milliseconds: 600), curve: Curves.easeOutCubic);
   }
 
   @override
   Widget build(BuildContext context) {
-    final photos = widget.photos.isEmpty ? [''] : widget.photos;
+    final top = MediaQuery.paddingOf(context).top;
+    final minH = top + kToolbarHeight + _sheet;
     return SliverAppBar(
       pinned: true,
       stretch: true, // pulling down past the top enlarges the photo
-      expandedHeight: 300,
+      expandedHeight: _expanded,
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
+      automaticallyImplyLeading: false,
       leading: Padding(
-        padding: const EdgeInsets.all(6),
-        child: IconButton(
-          tooltip: context.tr('رجوع', 'Back'),
-          style: IconButton.styleFrom(backgroundColor: Colors.black26),
-          icon: Icon(context.isAr ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Navigator.of(context).maybePop(),
+        padding: const EdgeInsetsDirectional.only(start: 10),
+        child: Center(
+          child: _GlassButton(
+            icon: Icons.arrow_back_rounded,
+            tooltip: context.tr('رجوع', 'Back'),
+            onTap: () => Navigator.of(context).maybePop(),
+          ),
         ),
       ),
+      leadingWidth: 60,
       actions: [
         if (widget.action != null) Padding(padding: const EdgeInsetsDirectional.only(end: 10), child: Center(child: widget.action)),
       ],
-      flexibleSpace: FlexibleSpaceBar(
-        stretchModes: const [StretchMode.zoomBackground, StretchMode.blurBackground],
-        collapseMode: CollapseMode.parallax,
-        background: Stack(
-          fit: StackFit.expand,
-          children: [
-            Listener(
-              onPointerDown: (_) => _story.stop(),
-              onPointerUp: (_) => photos.length > 1 ? _story.forward() : null,
-              onPointerCancel: (_) => photos.length > 1 ? _story.forward() : null,
-              child: PageView.builder(
-                controller: _pages,
-                itemCount: photos.length,
-                onPageChanged: _onPage,
-                itemBuilder: (_, i) => AnimatedBuilder(
-                  animation: _story,
-                  builder: (_, child) {
-                    // A slow zoom on the photo in view, like the platform's slideshow
-                    final t = _page == i ? _story.value : 0.0;
-                    return Transform.scale(scale: 1.0 + 0.06 * t, child: child);
-                  },
-                  child: DelniImage(photos[i], fallbackIcon: widget.fallbackIcon),
-                ),
-              ),
-            ),
-            const IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: [0, 0.3, 0.75, 1],
-                    colors: [Color(0x66000000), Colors.transparent, Colors.transparent, Color(0x55000000)],
-                  ),
-                ),
-              ),
-            ),
-            if (photos.length > 1)
-              Positioned(
-                bottom: 14,
-                left: 16,
-                right: 16,
-                child: IgnorePointer(
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: AnimatedBuilder(
-                      animation: _story,
-                      builder: (_, __) => Row(
-                        children: [
-                          for (var i = 0; i < photos.length; i++) ...[
-                            if (i > 0) const SizedBox(width: 4),
-                            Expanded(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
-                                child: LinearProgressIndicator(
-                                  minHeight: 3.5,
-                                  value: i < _page ? 1 : i > _page ? 0 : _story.value,
-                                  backgroundColor: Colors.white38,
-                                  valueColor: const AlwaysStoppedAnimation(Colors.white),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(_sheet),
+        child: Container(
+          height: _sheet,
+          decoration: BoxDecoration(
+            color: widget.sheetColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          alignment: Alignment.topCenter,
+          padding: const EdgeInsets.only(top: 8),
+          child: Container(width: 38, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(4))),
+        ),
+      ),
+      flexibleSpace: LayoutBuilder(
+        builder: (context, box) {
+          // 1 when fully open, 0 when collapsed to the bar
+          final t = ((box.maxHeight - minH) / (_expanded + top - minH)).clamp(0.0, 1.0);
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              FlexibleSpaceBar(
+                stretchModes: const [StretchMode.zoomBackground],
+                collapseMode: CollapseMode.parallax,
+                background: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _photosView(context),
+                    const IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: [0, 0.28, 0.62, 1],
+                            colors: [Color(0x73000000), Colors.transparent, Colors.transparent, Color(0x8C000000)],
+                          ),
+                        ),
                       ),
+                    ),
+                    if (_many)
+                      PositionedDirectional(
+                        start: 0,
+                        end: 0,
+                        bottom: _sheet + 14,
+                        child: Opacity(opacity: t, child: Center(child: _thumbs(context))),
+                      ),
+                  ],
+                ),
+              ),
+              // the name in the bar once the photo is scrolled away
+              PositionedDirectional(
+                top: top,
+                start: 64,
+                end: 64,
+                height: kToolbarHeight,
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: (1 - t * 3).clamp(0.0, 1.0),
+                    child: Center(
+                      child: Text(widget.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w800)),
                     ),
                   ),
                 ),
               ),
-          ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _photosView(BuildContext context) {
+    if (_photos.isEmpty) return DelniImage('', fallbackIcon: widget.fallbackIcon);
+    return Listener(
+      onPointerDown: (_) => _story.stop(),
+      onPointerUp: (_) => _run(),
+      onPointerCancel: (_) => _run(),
+      child: GestureDetector(
+        onTap: () => openPhotoViewer(context, _photos, initial: _page),
+        child: PageView.builder(
+          controller: _pages,
+          itemCount: _many ? null : 1,
+          onPageChanged: _onPage,
+          itemBuilder: (context, i) {
+            final photo = _photos[i % _n];
+            return AnimatedBuilder(
+              animation: Listenable.merge([_pages, _story]),
+              builder: (context, child) {
+                var delta = 0.0;
+                if (_pages.hasClients && _pages.position.haveDimensions) delta = (_pages.page ?? i.toDouble()) - i;
+                final w = MediaQuery.sizeOf(context).width;
+                final dir = Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
+                final zoom = i == _raw ? _story.value : 0.0;
+                return ClipRect(
+                  child: Transform.translate(
+                    // the photo moves slower than the page: depth while it slides
+                    offset: Offset(delta * w * 0.45 * dir, 0),
+                    child: Transform.scale(scale: 1.04 + 0.07 * zoom, child: child),
+                  ),
+                );
+              },
+              child: DelniImage(photo, fallbackIcon: widget.fallbackIcon),
+            );
+          },
         ),
       ),
     );
   }
+
+  Widget _thumbs(BuildContext context) {
+    const maxShown = 5;
+    final extra = _photos.length - maxShown;
+    final shown = extra > 0 ? maxShown : _photos.length;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.22),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < shown; i++) ...[
+                if (i > 0) const SizedBox(width: 5),
+                _thumb(context, i, more: extra > 0 && i == shown - 1 ? extra + 1 : 0),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _thumb(BuildContext context, int i, {int more = 0}) {
+    final on = more == 0 ? _page == i : _page >= i;
+    return Semantics(
+      button: true,
+      selected: on,
+      label: context.tr('الصورة ${i + 1}', 'Photo ${i + 1}'),
+      child: GestureDetector(
+        onTap: () => more > 0 ? openPhotoViewer(context, _photos, initial: i) : _goTo(i),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+          width: on ? 54 : 38,
+          height: 38,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: on ? Colors.white : Colors.white.withValues(alpha: 0.25), width: on ? 2.2 : 1),
+            boxShadow: on ? const [BoxShadow(color: Color(0x55000000), blurRadius: 10, offset: Offset(0, 4))] : null,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Stack(fit: StackFit.expand, children: [
+              AnimatedOpacity(
+                duration: const Duration(milliseconds: 320),
+                opacity: on ? 1 : 0.65,
+                child: DelniImage(_photos[i], fallbackIcon: widget.fallbackIcon),
+              ),
+              if (more > 0)
+                Container(
+                  color: Colors.black.withValues(alpha: 0.5),
+                  alignment: Alignment.center,
+                  child: Text('+$more', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A round frosted-glass button for the photo header (back, share…).
+class _GlassButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  const _GlassButton({required this.icon, required this.tooltip, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: Pressable(
+          scale: 0.9,
+          child: ClipOval(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+              child: Material(
+                color: Colors.black.withValues(alpha: 0.22),
+                shape: CircleBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.25))),
+                child: InkWell(
+                  onTap: onTap,
+                  customBorder: const CircleBorder(),
+                  child: SizedBox(width: 42, height: 42, child: Icon(icon, color: Colors.white, size: 21)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 class DetailSection extends StatelessWidget {

@@ -45,7 +45,7 @@ if errorlevel 1 (
 echo  [4/4] App on port 5050 ...
 curl -s -m 3 -o nul http://127.0.0.1:5050/
 if errorlevel 1 (
-    start "Delni App - 5050 - keep open" /d "%APPWEB%" cmd /k python -m http.server 5050 --bind 0.0.0.0
+    start "Delni App - 5050 - keep open" /d "%APPWEB%" cmd /k python "%ROOT%App Delni\serve_web.py" 5050
 ) else (
     echo        already running
 )
@@ -64,7 +64,7 @@ echo  Waiting for the servers to be ready ...
 timeout /t 12 > nul
 
 start "" http://localhost:8080
-start "" msedge.exe --app=http://127.0.0.1:5050/ --window-size=420,880 --user-data-dir="%TEMP%\delni-app-preview"
+start "" msedge.exe --app=http://127.0.0.1:5050/ --window-size=420,880 --user-data-dir="%TEMP%\delni-app-v2"
 
 if exist "%ADB%" (
     "%ADB%" get-state > nul 2>&1

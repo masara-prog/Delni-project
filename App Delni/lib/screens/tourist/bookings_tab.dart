@@ -981,7 +981,7 @@ class _HistoryLink extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(context.isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: AppColors.primary),
+              Icon(Icons.chevron_right_rounded, color: AppColors.primary),
             ],
           ),
         ),

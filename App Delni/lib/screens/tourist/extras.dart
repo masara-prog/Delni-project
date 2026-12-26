@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'budget_planner.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -593,8 +594,10 @@ class _PassFact extends StatelessWidget {
 /* ========================================================================== */
 
 class TripExtrasButtons extends StatelessWidget {
-  const TripExtrasButtons({super.key, required this.tripType, required this.tripId, required this.seatPrice, required this.days, required this.places});
+  const TripExtrasButtons({super.key, required this.tripType, required this.tripId, required this.seatPrice, required this.days, required this.places, this.tripTitle = '', this.hotelIncluded = false});
   final String tripType; // daily / weekly
+  final String tripTitle;
+  final bool hotelIncluded;
   final String tripId;
   final double seatPrice;
   final int days;
@@ -620,8 +623,8 @@ class TripExtrasButtons extends StatelessWidget {
       btn(Icons.backpack_rounded, context.tr('ماذا تأخذ معك؟', 'What to take?'), AppColors.brandOrange,
           () => showAppSheet<void>(context, expand: true, builder: (_) => _SouvenirsSheet(tripType: tripType, tripId: tripId))),
       const SizedBox(width: 8),
-      btn(Icons.calculate_outlined, context.tr('احسب مصاريفك', 'Estimate costs'), AppColors.primary,
-          () => showAppSheet<void>(context, expand: true, builder: (_) => _BudgetSheet(seatPrice: seatPrice, tripDays: days, places: places))),
+      btn(Icons.calculate_outlined, context.tr('هل يكفي مصروفك؟', 'Is my money enough?'), AppColors.primary,
+          () => openBudgetPlanner(context, tripTitle: tripTitle, seatPrice: seatPrice, days: days, stations: places < 1 ? 1 : places, hotelIncluded: hotelIncluded)),
     ]);
   }
 }
@@ -853,158 +856,6 @@ class _SouvenirsSheetState extends State<_SouvenirsSheet> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _BudgetSheet extends StatefulWidget {
-  const _BudgetSheet({required this.seatPrice, required this.tripDays, required this.places});
-  final double seatPrice;
-  final int tripDays;
-  final int places;
-
-  @override
-  State<_BudgetSheet> createState() => _BudgetSheetState();
-}
-
-class _BudgetSheetState extends State<_BudgetSheet> {
-  // Typical prices in Libyan dinars (the same as the platform's calculator)
-  static const _hotel = {'none': ('لا أحتاج / مشمولة', 0), '3': ('3 نجوم', 180), '4': ('4 نجوم', 300), '5': ('5 نجوم', 480)};
-  static const _food = {'eco': ('اقتصادي', 45), 'mid': ('متوسط', 90), 'lux': ('فاخر', 180)};
-  static const _cafe = {'low': ('قليل', 10), 'mid': ('متوسط', 25), 'high': ('كثير', 50)};
-  static const _shop = {'none': ('لا شيء', 0), 'low': ('هدايا بسيطة', 60), 'mid': ('متوسط', 180), 'high': ('كثير', 450)};
-
-  final _budget = TextEditingController();
-  late int _people = 2;
-  late int _days = widget.tripDays < 1 ? 1 : widget.tripDays;
-  late String _h = widget.tripDays > 1 ? '3' : 'none';
-  String _f = 'mid', _c = 'mid', _s = 'low';
-  double _factor = 1;
-  bool _shown = false;
-
-  @override
-  void dispose() {
-    _budget.dispose();
-    super.dispose();
-  }
-
-  int _r10(num v) => (v / 10).round() * 10;
-
-  @override
-  Widget build(BuildContext context) {
-    final nights = _days > 1 ? _days - 1 : 0;
-    final rooms = (_people / 2).ceil();
-    final lines = <(IconData, String, num)>[
-      (Icons.confirmation_number_outlined, context.tr('تذاكر الرحلة', 'Trip seats'), widget.seatPrice * _people),
-      (Icons.hotel_outlined, context.tr('الإقامة ($nights ليلة × $rooms غرفة)', 'Stay ($nights nights × $rooms rooms)'), _hotel[_h]!.$2 * nights * rooms),
-      (Icons.restaurant_outlined, context.tr('الأكل', 'Food'), _food[_f]!.$2 * _days * _people),
-      (Icons.local_cafe_outlined, context.tr('المقاهي والمشروبات', 'Cafés'), _cafe[_c]!.$2 * _days * _people),
-      (Icons.shopping_bag_outlined, context.tr('الهدايا والمشتريات', 'Gifts & shopping'), _shop[_s]!.$2 * _people),
-      (Icons.local_taxi_outlined, context.tr('تنقلات داخل المدن', 'Local transport'), 35 * _days),
-      (Icons.account_balance_outlined, context.tr('تذاكر دخول المعالم', 'Landmark tickets'), 10 * (widget.places < 1 ? 1 : widget.places) * _people),
-    ].where((l) => l.$3 > 0).toList();
-    final base = lines.fold<num>(0, (a, l) => a + l.$3);
-    final total = _r10(base * _factor);
-    final budget = int.tryParse(_budget.text.trim()) ?? 0;
-
-    Widget q(int n, String title, Widget child) => Padding(
-          padding: const EdgeInsets.only(bottom: Gap.md),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              CircleAvatar(radius: 10, backgroundColor: AppColors.primarySoft, child: Text('$n', style: const TextStyle(fontSize: 10, color: AppColors.primary, fontWeight: FontWeight.w800))),
-              const SizedBox(width: 6),
-              Text(title, style: AppText.label),
-            ]),
-            const SizedBox(height: 6),
-            child,
-          ]),
-        );
-    Widget chips(Map<String, (String, int)> m, String sel, ValueChanged<String> on) => Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final e in m.entries)
-            ChoiceChip(
-              label: Text(e.value.$1),
-              selected: sel == e.key,
-              onSelected: (_) => setState(() => on(e.key)),
-              selectedColor: AppColors.primary,
-              labelStyle: TextStyle(color: sel == e.key ? Colors.white : AppColors.navy, fontWeight: FontWeight.w700, fontSize: 12),
-            ),
-        ]);
-    Widget counter(int v, int min, int max, ValueChanged<int> on) => Row(mainAxisSize: MainAxisSize.min, children: [
-          IconButton.filledTonal(onPressed: v > min ? () => setState(() => on(v - 1)) : null, icon: const Icon(Icons.remove)),
-          SizedBox(width: 34, child: Text('$v', textAlign: TextAlign.center, style: AppText.h2)),
-          IconButton.filledTonal(onPressed: v < max ? () => setState(() => on(v + 1)) : null, icon: const Icon(Icons.add)),
-        ]);
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.xl),
-      children: [
-        SheetHeader(title: context.tr('كم تحتاج أن تأخذ معك؟', 'How much should you carry?'), subtitle: context.tr('أسئلة قصيرة وتقدير للمصاريف', 'A few questions and an estimate'), icon: Icons.calculate_outlined),
-        const SizedBox(height: Gap.lg),
-        q(1, context.tr('ميزانيتك (اختياري)', 'Your budget (optional)'), TextField(
-          controller: _budget,
-          keyboardType: TextInputType.number,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(hintText: context.tr('مثال: 1500', 'e.g. 1500'), suffixText: context.tr('د.ل', 'LYD')),
-        )),
-        Row(children: [
-          Expanded(child: q(2, context.tr('عدد المسافرين', 'Travellers'), counter(_people, 1, 20, (v) => _people = v))),
-          Expanded(child: q(3, context.tr('عدد الأيام', 'Days'), counter(_days, 1, 30, (v) => _days = v))),
-        ]),
-        q(4, context.tr('نوع الفندق', 'Hotel'), chips(_hotel, _h, (v) => _h = v)),
-        q(5, context.tr('مستوى الأكل', 'Food'), chips(_food, _f, (v) => _f = v)),
-        q(6, context.tr('المقاهي والمشروبات', 'Cafés'), chips(_cafe, _c, (v) => _c = v)),
-        q(7, context.tr('الهدايا والمشتريات', 'Gifts & shopping'), chips(_shop, _s, (v) => _s = v)),
-        if (!_shown)
-          AppButton(label: context.tr('احسب التكلفة', 'Calculate'), icon: Icons.calculate_rounded, onPressed: () => setState(() {
-            _shown = true;
-            _factor = 1;
-          }))
-        else
-          Container(
-            padding: const EdgeInsets.all(Gap.lg),
-            decoration: BoxDecoration(color: AppColors.primarySoft.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.primary.withValues(alpha: 0.25))),
-            child: Column(children: [
-              Text(context.tr('خذ معك تقريباً', 'Carry about'), style: AppText.caption),
-              Text('$total ${context.tr('د.ل', 'LYD')}', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: AppColors.primary)),
-              Text(context.tr('بين ${_r10(total * 0.9)} و${_r10(total * 1.15)} د.ل', 'Between ${_r10(total * 0.9)} and ${_r10(total * 1.15)} LYD'), style: AppText.caption),
-              if (budget > 0) ...[
-                const SizedBox(height: 8),
-                InlineMessage(
-                  tone: budget >= total ? Tone.success : Tone.warning,
-                  text: budget >= total
-                      ? context.tr('ميزانيتك تكفي، ويبقى معك نحو ${budget - total} د.ل', 'Your budget is enough (≈${budget - total} LYD left)')
-                      : context.tr('ميزانيتك أقل من التقدير بنحو ${total - budget} د.ل، جرّب خيارات أوفر', 'About ${total - budget} LYD short; try cheaper options'),
-                ),
-              ],
-              const SizedBox(height: 8),
-              for (final l in lines)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(children: [
-                    Icon(l.$1, size: 16, color: AppColors.primary),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text(l.$2, style: AppText.caption)),
-                    Text('${(l.$3 * _factor).round()} ${context.tr('د.ل', 'LYD')}', style: AppText.label),
-                  ]),
-                ),
-              const SizedBox(height: 10),
-              Row(children: [
-                Expanded(child: AppButton(label: context.tr('نقّصلي العيار', 'Lower it'), icon: Icons.remove, variant: ButtonVariant.secondary, height: 44,
-                    onPressed: () => setState(() => _factor = (_factor - 0.1).clamp(0.5, 2.0)))),
-                const SizedBox(width: 8),
-                Expanded(child: AppButton(label: context.tr('زيدلي العيار', 'Raise it'), icon: Icons.add, height: 44,
-                    onPressed: () => setState(() => _factor = (_factor + 0.1).clamp(0.5, 2.0)))),
-              ]),
-              const SizedBox(height: 10),
-              Text(
-                context.tr('هذه حسبة تقديرية حسب الأسعار المعتادة في ليبيا، وقد تزيد أو تنقص حسب اختياراتك والموسم. خذ معك مبلغاً احتياطياً.',
-                    'An estimate from typical prices in Libya; it can go up or down. Carry some extra.'),
-                style: AppText.caption,
-                textAlign: TextAlign.center,
-              ),
-            ]),
-          ),
-      ],
     );
   }
 }

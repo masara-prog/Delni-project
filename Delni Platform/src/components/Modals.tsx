@@ -2470,14 +2470,8 @@ export function PrivateTripModal({
     setIsSubmitting(true);
 
     const touristId = session?.user?.tourist_id || session?.user?.id || session?.user?.username || null;
-    const placesNames = selectedLandmarks.map((l) => l.name).join(" • ");
-    const placesWithCities = selectedLandmarks.map((l) => (l.city && l.city !== l.name ? `${l.name} (${l.city})` : l.name)).join("، ");
-
-    const guideRequirement = selectedGuide
-      ? `المرشد المفضل: ${selectedGuide.name} [ترخيص: ${selectedGuide.licenseNumber} - ${selectedGuide.gender === "female" ? "مرشدة" : "مرشد"}]. `
-      : "المرشد: تكليف مرشد سياحي معتمد بمعرفة إدارة المنصة. ";
-
-    const requirements = `مدينة الانطلاق: ${departureCity}. المعالم السياحية المستهدفة: ${placesWithCities}. ${guideRequirement}${notes ? `ملاحظات ومتطلبات السائح: ${notes}` : ""}`.trim();
+    // Only the tourist's own words: the departure city, landmarks and guide go in their own columns and tables
+    const requirements = notes.trim();
 
     // The id, status and price are set by the server; the tourist only sends the request details
     const payload = {
@@ -2486,7 +2480,7 @@ export function PrivateTripModal({
       number_of_companions: Math.max(1, parseInt(companions, 10) || 1),
       guide_license_number: selectedGuideLicense || null,
       tourist_id: touristId,
-      customer_requirements: requirements,
+      customer_requirements: requirements || null,
       place_ids: selectedLandmarkIds,
       departure_city: departureCity,
     };

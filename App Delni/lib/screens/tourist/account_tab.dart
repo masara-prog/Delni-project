@@ -9,6 +9,7 @@ import '../../core/theme.dart';
 import '../../models.dart';
 import '../../widgets/account_widgets.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/states.dart';
 import '../auth/auth_widgets.dart';
 import '../auth/login_screen.dart';
@@ -29,47 +30,48 @@ class AccountTab extends StatelessWidget {
     final session = state.session;
     final guest = session == null || session.isGuest;
     return Scaffold(
-      appBar: AppBar(centerTitle: false, title: Text(context.tr('حسابي', 'Account'), style: AppText.h1)),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.xxl),
+        padding: const EdgeInsets.only(bottom: Gap.xxl),
         children: [
-          if (guest) const _GuestCard() else
-            ProfileHeader(
-              name: session.name,
-              subtitle: session.email,
-              roleLabel: context.tr('سائح مسجل', 'Registered tourist'),
-              roleIcon: Icons.verified_rounded,
-            ),
-          const SizedBox(height: Gap.lg),
-          QuickActions(actions: [
-            QuickAction(
-              icon: Icons.confirmation_number_rounded,
-              label: context.tr('حجوزاتي', 'Bookings'),
-              color: AppColors.primary,
-              onTap: () => state.touristTab.value = 2,
-            ),
-            QuickAction(
-              icon: Icons.favorite_rounded,
-              label: context.tr('مفضلتي', 'Favourites'),
-              color: const Color(0xFFE11D48),
-              badge: state.favorites.keys.length,
-              onTap: () => _push(context, const FavoritesScreen()),
-            ),
-            QuickAction(
-              icon: Icons.notifications_rounded,
-              label: context.tr('الإشعارات', 'Alerts'),
-              color: AppColors.brandOrange,
-              badge: state.unreadNotifications,
-              onTap: () => _push(context, const NotificationsScreen()),
-            ),
-            QuickAction(
-              icon: Icons.auto_awesome_rounded,
-              label: context.tr('رحلة VIP', 'VIP trip'),
-              color: AppColors.accent,
-              onTap: () => openPrivateTripRequest(context),
-            ),
-          ]),
-          const SizedBox(height: Gap.xl),
+          _AccountHero(
+            guest: guest,
+            name: guest ? context.tr('زائر دلّني', 'Delni visitor') : session.name,
+            email: guest ? '' : session.email,
+            actions: [
+              QuickAction(
+                icon: Icons.confirmation_number_rounded,
+                label: context.tr('حجوزاتي', 'Bookings'),
+                color: AppColors.primary,
+                onTap: () => state.touristTab.value = 2,
+              ),
+              QuickAction(
+                icon: Icons.favorite_rounded,
+                label: context.tr('مفضلتي', 'Favourites'),
+                color: const Color(0xFFE11D48),
+                badge: state.favorites.keys.length,
+                onTap: () => _push(context, const FavoritesScreen()),
+              ),
+              QuickAction(
+                icon: Icons.notifications_rounded,
+                label: context.tr('الإشعارات', 'Alerts'),
+                color: AppColors.brandOrange,
+                badge: state.unreadNotifications,
+                onTap: () => _push(context, const NotificationsScreen()),
+              ),
+              QuickAction(
+                icon: Icons.auto_awesome_rounded,
+                label: context.tr('رحلة VIP', 'VIP trip'),
+                color: const Color(0xFF7C3AED),
+                onTap: () => openPrivateTripRequest(context),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+          const SizedBox(height: Gap.md),
           if (!guest) ...[
             MenuGroup(
               title: context.tr('حسابي', 'My account'),
@@ -129,54 +131,194 @@ class AccountTab extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Gap.xl),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-class _GuestCard extends StatelessWidget {
-  const _GuestCard();
+/// Top of «حسابي»: a Libya photo under the brand teal with the avatar, name and role, and a white card
+/// that rises over its edge with the four shortcuts. Visitors get sign-in and sign-up buttons instead of the email.
+class _AccountHero extends StatelessWidget {
+  final bool guest;
+  final String name;
+  final String email;
+  final List<QuickAction> actions;
+  const _AccountHero({required this.guest, required this.name, required this.email, required this.actions});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(gradient: AppGradients.sun, borderRadius: BorderRadius.circular(AppRadius.xl), boxShadow: AppShadows.soft),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(context.tr('أنت تتصفح كزائر', 'You are browsing as a visitor'), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 4),
-          Text(
-            context.tr('أنشئ حساباً لحجز الرحلات ومتابعة تذاكرك وطلب الرحلات الخاصة.', 'Create an account to book trips, follow tickets and request private trips.'),
-            style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.55, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.primary, minimumSize: const Size(0, 46)),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginScreen(role: AuthRole.tourist))),
-                  child: Text(context.tr('تسجيل الدخول', 'Sign in')),
-                ),
+    final top = MediaQuery.paddingOf(context).top;
+    final initials = name.trim().isEmpty ? '?' : name.trim().split(RegExp(r'\s+')).take(2).map((w) => w.characters.first).join();
+    return Stack(
+      children: [
+        Column(
+          children: [
+            Container(
+              decoration: const BoxDecoration(
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(34)),
+                image: DecorationImage(image: AssetImage('assets/images/libya-ghadames-palms.jpg'), fit: BoxFit.cover),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white54),
-                    minimumSize: const Size(0, 46),
+              child: Container(
+                padding: EdgeInsets.fromLTRB(Gap.page, top + 10, Gap.page, 84),
+                decoration: BoxDecoration(
+                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(34)),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AppColors.navy.withValues(alpha: 0.55), AppColors.primary.withValues(alpha: 0.92)],
                   ),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TouristSignupScreen())),
-                  child: Text(context.tr('حساب جديد', 'New account')),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(context.tr('حسابي', 'Account'),
+                            style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                        const Spacer(),
+                        if (!guest) const NotificationBell(light: true),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        // avatar with a sand-to-orange ring
+                        Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: SweepGradient(colors: [AppColors.desertSand, AppColors.brandOrange, AppColors.desertSand]),
+                          ),
+                          child: Container(
+                            width: 68,
+                            height: 68,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.navy.withValues(alpha: 0.55)),
+                            child: guest
+                                ? const Icon(Icons.person_rounded, color: Colors.white, size: 34)
+                                : Text(initials, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, height: 1.3)),
+                              if (email.isNotEmpty)
+                                Text(email, maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr,
+                                    style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 7),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(30),
+                                  border: Border.all(color: Colors.white24),
+                                ),
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                  Icon(guest ? Icons.travel_explore_rounded : Icons.verified_rounded, size: 13, color: AppColors.desertSand),
+                                  const SizedBox(width: 5),
+                                  Text(guest ? context.tr('تتصفح كزائر', 'Browsing as a visitor') : context.tr('سائح مسجل', 'Registered tourist'),
+                                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                                ]),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (guest) ...[
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.primary, minimumSize: const Size(0, 44)),
+                              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginScreen(role: AuthRole.tourist))),
+                              child: Text(context.tr('تسجيل الدخول', 'Sign in')),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54), minimumSize: const Size(0, 44)),
+                              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TouristSignupScreen())),
+                              child: Text(context.tr('حساب جديد', 'New account')),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
               ),
+            ),
+            const SizedBox(height: 58),
+          ],
+        ),
+        PositionedDirectional(
+          start: Gap.page,
+          end: Gap.page,
+          bottom: 14,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(AppRadius.xl),
+              border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
+              boxShadow: const [BoxShadow(color: Color(0x1A0F172A), blurRadius: 28, offset: Offset(0, 12), spreadRadius: -10)],
+            ),
+            child: Row(children: [for (final a in actions) Expanded(child: _HeroAction(action: a))]),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HeroAction extends StatelessWidget {
+  final QuickAction action;
+  const _HeroAction({required this.action});
+
+  @override
+  Widget build(BuildContext context) {
+    final a = action;
+    return Pressable(
+      scale: 0.92,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: a.onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Badge(
+                isLabelVisible: a.badge > 0,
+                backgroundColor: AppColors.brandOrange,
+                label: Text(a.badge > 99 ? '99+' : '${a.badge}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+                child: Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: [a.color, Color.lerp(a.color, Colors.white, 0.25)!], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                    borderRadius: BorderRadius.circular(15),
+                    boxShadow: [BoxShadow(color: a.color.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 6), spreadRadius: -5)],
+                  ),
+                  child: Icon(a.icon, color: Colors.white, size: 22),
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(a.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.label.copyWith(fontSize: 11.5)),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

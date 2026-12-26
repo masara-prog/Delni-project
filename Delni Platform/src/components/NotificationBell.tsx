@@ -13,6 +13,7 @@ import {
   AlarmClock,
   CalendarClock,
   FileSignature,
+  Megaphone,
 } from "lucide-react";
 import { openSupport } from "@/lib/floating";
 import {
@@ -37,7 +38,9 @@ const cleanNotifTitle = (t: string) =>
 // «ذكّرني غداً» hides the card on this device for a day; it then comes back marked as a reminder.
 const SNOOZE_KEY = "dalni_contract_snooze";
 const DAY_MS = 24 * 60 * 60 * 1000;
-const isContract = (n: NotificationItem) => (n.type as string) === "contract";
+// Ads near their end (type «event») get the same pinned card, with «افتح الإعلان»
+const isAdAlert = (n: NotificationItem) => (n.type as string) === "event" && /ينتهي|انتهى/.test(n.title || "");
+const isContract = (n: NotificationItem) => (n.type as string) === "contract" || isAdAlert(n);
 const readSnoozes = (): Record<string, number> => {
   try {
     return JSON.parse(localStorage.getItem(SNOOZE_KEY) || "{}") || {};
@@ -48,6 +51,11 @@ const readSnoozes = (): Record<string, number> => {
 // «بعد 20 يوماً» / «بعد يومين» from the title, or «انتهى»
 const contractLeft = (n: NotificationItem) => {
   const t = `${n.title || ""}`;
+  if (isAdAlert(n)) {
+    if (t.includes("انتهى")) return { text: "انتهى الإعلان", ended: true };
+    const w = t.match(/ينتهي\s+([^:]+?)(?:\s*:|$)/);
+    return { text: w ? `ينتهي ${w[1].trim()}` : "ينتهي قريباً", ended: false };
+  }
   if (t.includes("انتهى")) return { text: "انتهى العقد", ended: true };
   const m = t.match(/بعد\s+([^:،]+?)(?:\s*:|$)/);
   return { text: m ? `باقي ${m[1].trim()}` : "قريباً", ended: false };
@@ -185,6 +193,8 @@ export function NotificationBell() {
         return <MessageSquare className="w-4 h-4 text-teal-600" />;
       case "offer":
         return <Tag className="w-4 h-4 text-purple-600" />;
+      case "event":
+        return <Megaphone className="w-4 h-4 text-orange-600" />;
       default:
         return <ShieldAlert className="w-4 h-4 text-slate-600" />;
     }
@@ -277,7 +287,7 @@ export function NotificationBell() {
                         >
                           <div className="flex items-start gap-3">
                             <span className={`relative w-10 h-10 shrink-0 rounded-xl grid place-items-center text-white ${left.ended ? "bg-rose-500" : "bg-amber-500"}`}>
-                              <FileSignature className="w-5 h-5" aria-hidden="true" />
+                              {isAdAlert(item) ? <Megaphone className="w-5 h-5" aria-hidden="true" /> : <FileSignature className="w-5 h-5" aria-hidden="true" />}
                               {!left.ended && <span className="absolute inset-0 rounded-xl ring-2 ring-amber-400 animate-ping opacity-40" aria-hidden="true" />}
                             </span>
                             <div className="flex-1 min-w-0">
@@ -295,7 +305,11 @@ export function NotificationBell() {
                           <div className="mt-3 flex gap-2">
                             <button type="button" onClick={(e) => { e.stopPropagation(); handleItemClick(item); }}
                               className={`flex-1 h-9 rounded-xl text-white text-[12px] font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95 ${left.ended ? "bg-rose-600 hover:bg-rose-700" : "bg-amber-500 hover:bg-amber-600"}`}>
-                              <FileSignature className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "جدّد العقد" : "Renew"}
+                              {isAdAlert(item) ? (
+                                <><Megaphone className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "افتح الإعلان" : "Open ad"}</>
+                              ) : (
+                                <><FileSignature className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "جدّد العقد" : "Renew"}</>
+                              )}
                             </button>
                             <button type="button" onClick={(e) => snooze(e, item)}
                               className="h-9 px-3 rounded-xl bg-white ring-1 ring-slate-200 hover:bg-slate-50 text-slate-700 text-[12px] font-black inline-flex items-center gap-1.5 cursor-pointer transition active:scale-95">

@@ -217,7 +217,7 @@ class MenuTile extends StatelessWidget {
             trailing ??
                 (onTap == null
                     ? const SizedBox.shrink()
-                    : Icon(context.isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: AppColors.mutedText)),
+                    : Icon(Icons.chevron_right_rounded, color: AppColors.mutedText)),
           ],
         ),
       ),

@@ -247,54 +247,113 @@ class ExploreEntryScreen extends StatelessWidget {
   final ExploreEntry entry;
   final bool crafts;
 
+  static const _tones = [
+    (Color(0xFFF0F9FF), Color(0xFFBAE6FD), Color(0xFF0891B2), Color(0xFF155E75)),
+    (Color(0xFFFFF7ED), Color(0xFFFFEDD5), Color(0xFFD96B27), Color(0xFF9A3412)),
+    (Color(0xFFF0FDFA), Color(0xFFCCFBF1), Color(0xFF0D9488), Color(0xFF115E59)),
+  ];
+
+  IconData _factIcon(String label) {
+    if (label.contains('الدخول') || label.contains('رسوم')) return Icons.confirmation_number_rounded;
+    if (label.contains('نوع')) return Icons.category_rounded;
+    if (label.contains('مدين') || label.contains('موقع') || label.contains('منطق')) return Icons.place_rounded;
+    if (label.contains('وقت') || label.contains('ساع')) return Icons.schedule_rounded;
+    if (label.contains('مادة') || label.contains('مواد')) return Icons.texture_rounded;
+    return Icons.info_rounded;
+  }
+
   @override
   Widget build(BuildContext context) {
     final e = entry;
+    final color = crafts ? const Color(0xFF9A3412) : const Color(0xFF0891B2);
     final maps = e.mapsUrl.isNotEmpty ? e.mapsUrl : 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent('${e.name} ${e.place}')}';
+    // the city is already under the name, so its tile is left out
+    final facts = e.facts.where((f) => f.$2.trim().isNotEmpty && f.$2.trim() != e.place.trim()).take(3).toList();
     return Scaffold(
       backgroundColor: Colors.white,
-      body: CustomScrollView(slivers: [
-        DetailHeader(photos: e.photos, title: e.name, fallbackIcon: crafts ? Icons.handshake_outlined : Icons.beach_access_rounded),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(Gap.page, Gap.lg, Gap.page, Gap.xxl),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (e.tag.isNotEmpty) StatusBadge(label: e.tag, tone: crafts ? Tone.orange : Tone.primary, icon: crafts ? Icons.account_balance_rounded : Icons.waves_rounded),
-              const SizedBox(height: 10),
-              Text(e.name, style: AppText.h1),
-              const SizedBox(height: Gap.lg),
-              if (e.facts.isNotEmpty)
+      body: CustomScrollView(
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        slivers: [
+          DetailHeader(photos: e.photos, title: e.name, fallbackIcon: crafts ? Icons.handshake_rounded : Icons.beach_access_rounded),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.xxl),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final f in e.facts)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.border)),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(f.$1, style: AppText.caption.copyWith(fontSize: 11)),
-                        Text(f.$2, style: AppText.label),
-                      ]),
-                    ),
+                  StatusBadge(
+                    label: e.tag.isNotEmpty ? e.tag : (crafts ? context.tr('حرفة تقليدية', 'Traditional craft') : context.tr('شاطئ', 'Beach')),
+                    tone: crafts ? Tone.orange : Tone.primary,
+                    icon: crafts ? Icons.handshake_rounded : Icons.waves_rounded,
+                  ),
                 ]),
-              if (e.description.isNotEmpty) ...[
-                DetailSection(title: crafts ? context.tr('عن الحرفة', 'About the craft') : context.tr('عن الشاطئ', 'About the beach')),
-                ExpandableText(e.description),
-              ],
-              if (e.chips.isNotEmpty) ...[
-                DetailSection(title: crafts ? context.tr('المواد المستخدمة', 'Materials') : context.tr('المميزات', 'Features')),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final c in e.chips)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(20)),
-                      child: Text(c, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
-                    ),
-                ]),
-              ],
-              const SizedBox(height: Gap.xl),
-              AppButton(label: context.tr('الاتجاهات على الخريطة', 'Directions'), icon: Icons.directions_rounded, onPressed: () => openLink(context, maps)),
-            ]),
+                const SizedBox(height: 10),
+                Text(e.name, style: AppText.display.copyWith(fontSize: 24)),
+                if (e.place.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  MetaItem(icon: Icons.place_rounded, text: e.place, color: color),
+                ],
+                if (facts.isNotEmpty) ...[
+                  const SizedBox(height: Gap.lg),
+                  IntrinsicHeight(
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      for (var i = 0; i < facts.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(child: _fact(facts[i], i)),
+                      ],
+                    ]),
+                  ),
+                ],
+                if (e.description.isNotEmpty) ...[
+                  DetailSection(title: crafts ? context.tr('عن الحرفة', 'About the craft') : context.tr('عن المكان', 'About the place')),
+                  ExpandableText(e.description),
+                ],
+                if (e.chips.isNotEmpty) ...[
+                  DetailSection(title: crafts ? context.tr('المواد المستخدمة', 'Materials') : context.tr('المميزات', 'Features')),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final c in e.chips)
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(8, 7, 12, 7),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: color.withValues(alpha: 0.18)),
+                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(crafts ? Icons.texture_rounded : Icons.check_circle_rounded, size: 15, color: color),
+                          const SizedBox(width: 6),
+                          Text(c, style: AppText.label.copyWith(fontSize: 12.5)),
+                        ]),
+                      ),
+                  ]),
+                ],
+              ]),
+            ),
           ),
+        ],
+      ),
+      bottomNavigationBar: Container(
+        padding: EdgeInsets.fromLTRB(Gap.page, 12, Gap.page, 12 + MediaQuery.paddingOf(context).bottom),
+        decoration: const BoxDecoration(color: Colors.white, boxShadow: AppShadows.navBar),
+        child: AppButton(label: context.tr('الاتجاهات على الخريطة', 'Directions'), icon: Icons.directions_rounded, onPressed: () => openLink(context, maps)),
+      ),
+    );
+  }
+
+  Widget _fact((String, String) f, int i) {
+    final (bg, border, iconBg, text) = _tones[i % _tones.length];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(11)),
+          child: Icon(_factIcon(f.$1), size: 18, color: Colors.white),
         ),
+        const SizedBox(height: 6),
+        Text(f.$1, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: AppText.caption.copyWith(fontSize: 10.5, fontWeight: FontWeight.w700)),
+        Text(f.$2, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, height: 1.3, fontWeight: FontWeight.w900, color: text)),
       ]),
     );
   }

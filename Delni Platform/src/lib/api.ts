@@ -1014,6 +1014,12 @@ export async function apiGetMyEvents(): Promise<any[]> {
   return res.ok && Array.isArray(res.data) ? res.data : [];
 }
 
+/** The advertiser's ads plus their account status («مقيّد» shows a banner and disables «إضافة إعلان»). */
+export async function apiGetMyEventsWithStatus(): Promise<{ ads: any[]; status: string }> {
+  const res = await laravelRequest<any[]>("GET", "/my/events");
+  return { ads: res.ok && Array.isArray(res.data) ? res.data : [], status: String((res as any).body?.account_status || "نشط") };
+}
+
 /** Delni discount pass (QR) for one hotel, restaurant or promoted event; the tourist must be signed in. */
 export type DiscountPass = {
   code: string; verify_path: string; tourist_name: string; tourist_ref: string; place_name: string; place_kind: string;
@@ -1624,9 +1630,11 @@ export type RestaurantBranch = {
   branch_id: number;
   facility_id: string;
   branch_name: string;
-  city: string;
+  city: string;
+
   google_maps_url?: string | null;
-  phone_number?: string | null;
+  phone_number?: string | null;
+
   branch_order: number;
 };
 export async function apiGetRestaurantBranches(facilityId: string): Promise<RestaurantBranch[]> {
@@ -1649,6 +1657,13 @@ export async function apiAdminUpdateAccount(role: AdminAccountRole, id: string, 
   const res = await laravelRequest("PUT", `/admin/accounts/${role}/${encodeURIComponent(id)}`, data);
   if (!res.ok) return { ok: false as const, error: res.error };
   return { ok: true as const, message: String(res.body?.message || "تم حفظ التعديلات بنجاح"), data: res.body?.data };
+}
+
+/** «نشط» / «مقيّد» / «موقوف» for one advertiser; restricted or suspended hides all their ads from the site and the app. */
+export async function apiSetAdvertiserStatus(id: string | number, status: "نشط" | "مقيّد" | "موقوف", reason = "") {
+  const res = await laravelRequest("PUT", `/admin/advertisers/${encodeURIComponent(String(id))}/status`, { account_status: status, reason });
+  if (!res.ok) return { ok: false as const, error: res.error };
+  return { ok: true as const, message: String(res.body?.message || "تم الحفظ"), data: res.body?.data };
 }
 
 export async function apiGetAdvertisers(): Promise<any[]> {

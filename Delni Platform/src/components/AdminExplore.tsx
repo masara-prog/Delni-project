@@ -6,6 +6,7 @@ import {
 import { SectionCard } from "@/components/DashboardShell";
 import { CoverPicker } from "@/components/AdminFormKit";
 import { ChipFiltered } from "@/components/ChipFilters";
+import { CONTRACT_KNOWN, contractChip } from "@/lib/adminChips";
 import { platformNotify } from "@/components/PlatformAlert";
 import { apiGetBeaches, apiGetHandicrafts, apiGetPlaces, apiSaveBeach, apiSaveHandicraft } from "@/lib/api";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
@@ -85,6 +86,9 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
     return (rows ?? []).filter((r) => !q || `${r[c.nameKey]} ${r[c.idKey]} ${r.city ?? ""} ${r.place_name ?? ""}`.includes(q));
   }, [rows, query, c.nameKey]);
 
+  // Records saved before contract dates existed: without an end date no expiry reminder can reach the admin
+  const undated = useMemo(() => (rows ?? []).filter((r) => !r.contract_end_date), [rows]);
+
   return (
     <SectionCard
       title={
@@ -104,12 +108,28 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
           <Search className="w-4 h-4 text-slate-400" aria-hidden="true" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={kind === "beach" ? "ابحث باسم الشاطئ أو البحيرة أو المدينة" : "ابحث باسم الحرفة أو المعلم"} className="flex-1 text-sm outline-none bg-transparent" />
         </label>
+        {undated.length > 0 && (
+          <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" aria-hidden="true" />
+            <p className="flex-1 min-w-[220px] text-xs font-bold text-amber-900 leading-relaxed">
+              {undated.length} {kind === "beach" ? "من الشواطئ والبحيرات" : "من الحرف"} بدون تاريخ عقد، فلا يصلك تذكير قبل انتهاء عقدها. افتح كل سجل وأدخل تاريخي العقد من العقد الورقي.
+            </p>
+            <button type="button" onClick={() => setEditing(undated[0])} className="h-9 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition">
+              <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> ابدأ بـ«{undated[0][c.nameKey]}»
+            </button>
+          </div>
+        )}
         {rows === null ? (
           <div className="py-10 text-center text-sm text-slate-500"><Loader2 className="w-5 h-5 mx-auto animate-spin" aria-hidden="true" /></div>
         ) : shown.length === 0 ? (
           <div className="py-10 text-center text-sm text-slate-500">{rows.length === 0 ? `لا توجد سجلات بعد. اضغط «${c.add}».` : "لا توجد نتائج لهذا البحث."}</div>
         ) : (
-          <ChipFiltered items={shown} groups={[{ key: "city", label: kind === "beach" ? "المدينة" : "المعلم", of: (r: any) => (kind === "beach" ? r.city : r.place_name || r.city) }, { key: "status", label: "الحالة", of: (r: any) => (r.status === "موقوف" ? "موقوف" : "نشط"), known: ["نشط", "موقوف"] }]}>{(chipped) => (
+          <ChipFiltered items={shown} groups={[
+            ...(kind === "beach" ? [{ key: "type", label: "النوع", of: (r: any) => r.beach_type || "", known: BEACH_TYPES }, { key: "fee", label: "الدخول", of: (r: any) => (Number(r.entry_fee) > 0 ? "برسوم" : "مجاني"), known: ["مجاني", "برسوم"] }] : []),
+            { key: "city", label: kind === "beach" ? "المدينة" : "المعلم", of: (r: any) => (kind === "beach" ? r.city : r.place_name || r.city) },
+            { key: "status", label: "الحالة", of: (r: any) => (r.status === "موقوف" ? "موقوف" : "نشط"), known: ["نشط", "موقوف"] },
+            { key: "contract", label: "العقد", of: (r: any) => contractChip(r.contract_end_date), known: CONTRACT_KNOWN },
+          ]}>{(chipped) => (
           <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
             {chipped.map((r) => {
               const stopped = r.status === "موقوف";
@@ -129,7 +149,7 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
                     <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-black">
                       <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono" dir="ltr">{r[c.idKey]}</span>
                       {daysLeft === null ? (
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">بدون تاريخ عقد</span>
+                        <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 inline-flex items-center gap-1"><AlertCircle className="w-3 h-3" aria-hidden="true" />أدخل تاريخ العقد</span>
                       ) : daysLeft <= 0 ? (
                         <span className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700">انتهى العقد {end}</span>
                       ) : daysLeft <= 30 ? (
@@ -138,8 +158,8 @@ export function AdminExploreSection({ kind, openNew, onOpened }: { kind: Kind; o
                         <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">العقد حتى {end}</span>
                       )}
                     </div>
-                    <button type="button" onClick={() => setEditing(r)} className={`w-full h-9 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition ${daysLeft !== null && daysLeft <= 30 ? "bg-amber-500 hover:bg-amber-600 text-white" : "bg-[#F4F6F8] hover:bg-slate-200 text-slate-800"}`}>
-                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> {daysLeft !== null && daysLeft <= 30 ? "جدّد العقد" : "تعديل"}
+                    <button type="button" onClick={() => setEditing(r)} className={`w-full h-9 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition ${daysLeft === null || daysLeft <= 30 ? "bg-amber-500 hover:bg-amber-600 text-white" : "bg-[#F4F6F8] hover:bg-slate-200 text-slate-800"}`}>
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> {daysLeft === null ? "أدخل تاريخ العقد" : daysLeft <= 30 ? "جدّد العقد" : "تعديل"}
                     </button>
                   </div>
                 </article>

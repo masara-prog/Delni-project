@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { SectionCard } from "@/components/DashboardShell";
 import { ChipFiltered } from "@/components/ChipFilters";
+import { CONTRACT_KNOWN, contractChip } from "@/lib/adminChips";
 import { apiGetMalls, apiSaveMall } from "@/lib/api";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
 import { hoursLabel, mapMall, openState, MALL_SERVICES, type Mall } from "@/lib/malls";
@@ -110,7 +111,7 @@ export function AdminMallsSection({
         ) : shown.length === 0 ? (
           <div className="py-10 text-center text-sm text-slate-500">{malls.length === 0 ? "لا توجد مولات مسجلة بعد. أضف أول مول من الزر أعلاه." : "لا توجد نتائج لهذا البحث."}</div>
         ) : (
-          <ChipFiltered items={shown} groups={[{ key: "city", label: "المدينة", of: (m: Mall) => m.city }, { key: "status", label: "الحالة", of: (m: Mall) => (m.status === "موقوف" ? "موقوف" : "نشط"), known: ["نشط", "موقوف"] }]}>{(chipped) => (
+          <ChipFiltered items={shown} groups={[{ key: "city", label: "المدينة", of: (m: Mall) => m.city }, { key: "status", label: "الحالة", of: (m: Mall) => (m.status === "موقوف" ? "موقوف" : "نشط"), known: ["نشط", "موقوف"] }, { key: "contract", label: "العقد", of: (m: Mall) => contractChip(m.contractEnd), known: CONTRACT_KNOWN }]}>{(chipped) => (
           <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
             {chipped.map((m) => {
               const suspended = m.status === "موقوف";

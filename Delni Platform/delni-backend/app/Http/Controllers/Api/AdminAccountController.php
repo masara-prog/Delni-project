@@ -39,6 +39,8 @@ class AdminAccountController extends Controller
                 'account_status' => $o->account_status,
                 'created_at' => $o->created_at,
                 'ads_count' => \Illuminate\Support\Facades\DB::table('events')->where('organizer_id', $o->organizer_id)->count(),
+                'live_ads_count' => \Illuminate\Support\Facades\DB::table('events')->where('organizer_id', $o->organizer_id)
+                    ->where('status', 'منشور')->where('end_date', '>=', now('Africa/Tripoli')->toDateString())->count(),
             ]);
         return $this->listResponse($rows->values());
     }
@@ -167,7 +169,7 @@ class AdminAccountController extends Controller
             'contact_person' => ['required', 'string', 'min:3', 'max:150', ...self::NAME],
             'contact_phone' => ['required', 'string', 'regex:/^(09\d{8}|0[1-8]\d{7,8})$/'],
             'license_number' => ['nullable', 'string', 'max:100', 'regex:/^[\p{L}\p{N}\s\/\-]+$/u'],
-            'account_status' => 'required|string|in:' . EventOrganizer::ACTIVE . ',' . EventOrganizer::SUSPENDED,
+            'account_status' => 'required|string|in:' . EventOrganizer::ACTIVE . ',' . EventOrganizer::RESTRICTED . ',' . EventOrganizer::SUSPENDED,
         ], [
             'organizer_name' => 'اسم الجهة', 'organizer_type' => 'نوع الجهة', 'contact_person' => 'اسم المسؤول',
             'contact_phone' => 'رقم الهاتف', 'license_number' => 'رقم الترخيص', 'account_status' => 'حالة الحساب',
@@ -179,6 +181,7 @@ class AdminAccountController extends Controller
         if ($data instanceof JsonResponse) {
             return $data;
         }
+        $before = $o->account_status;
         $o->update([
             'organizer_name' => trim($data['organizer_name']),
             'organizer_type' => $data['organizer_type'],
@@ -188,7 +191,52 @@ class AdminAccountController extends Controller
             'account_status' => $data['account_status'],
         ]);
         // A suspended advertiser is refused on the next request (RequireRole checks the status)
+        $this->tellAdvertiser($o, $before, $data['account_status'], null);
         return $this->saved('تم تعديل بيانات المعلن بنجاح', $o->fresh());
+    }
+
+    /**
+     * One-click status of an advertiser from the admin's list: «نشط», «مقيّد» (signs in, sends nothing, ads hidden)
+     * or «موقوف» (cannot sign in, ads hidden). The ads themselves are kept; lifting the restriction shows them again.
+     */
+    public function advertiserStatus(Request $request, string $id): JsonResponse
+    {
+        $o = EventOrganizer::query()->whereNotNull('email')->find((int) $id);
+        if (!$o) {
+            return $this->error('حساب المعلن غير موجود', 404);
+        }
+        $data = $this->validateArabic($request, [
+            'account_status' => 'required|string|in:' . EventOrganizer::ACTIVE . ',' . EventOrganizer::RESTRICTED . ',' . EventOrganizer::SUSPENDED,
+            'reason' => 'nullable|string|max:300',
+        ], ['account_status' => 'حالة الحساب', 'reason' => 'سبب التقييد']);
+        if ($data instanceof JsonResponse) {
+            return $data;
+        }
+        $before = $o->account_status;
+        $o->update(['account_status' => $data['account_status']]);
+        $this->tellAdvertiser($o, $before, $data['account_status'], trim((string) ($data['reason'] ?? '')) ?: null);
+        $message = match ($data['account_status']) {
+            EventOrganizer::RESTRICTED => 'تم تقييد حساب المعلن، وأُخفيت إعلاناته من المنصة والتطبيق',
+            EventOrganizer::SUSPENDED => 'تم إيقاف حساب المعلن، وأُخفيت إعلاناته من المنصة والتطبيق',
+            default => 'تم رفع التقييد، وعادت إعلانات المعلن المنشورة للظهور',
+        };
+        return $this->saved($message, $o->fresh());
+    }
+
+    // The advertiser is told when their account is restricted or the restriction is lifted (link: their ads)
+    private function tellAdvertiser(EventOrganizer $o, ?string $before, string $after, ?string $reason): void
+    {
+        if (($before ?: EventOrganizer::ACTIVE) === $after) {
+            return;
+        }
+        [$title, $body] = match ($after) {
+            EventOrganizer::RESTRICTED => ['تم تقييد حسابك',
+                'إعلاناتك مخفية عن السياح ولا يمكنك إرسال إعلان جديد الآن.' . ($reason ? " السبب: {$reason}" : '') . ' تواصل مع الدعم لرفع التقييد.'],
+            EventOrganizer::SUSPENDED => ['تم إيقاف حسابك', 'إعلاناتك مخفية عن السياح. تواصل مع إدارة المنصة.'],
+            default => ['رُفع التقييد عن حسابك', 'عادت إعلاناتك المنشورة للظهور، ويمكنك إرسال إعلانات جديدة.'],
+        };
+        $this->notify('advertiser-account-' . $o->organizer_id . '-' . now('Africa/Tripoli')->format('YmdHis'), 'advertiser',
+            (string) $o->organizer_id, 'system', $title, \Illuminate\Support\Str::limit($body, 200), '/dashboard/advertiser?tab=offers');
     }
 
     private function saved(string $message, $row): JsonResponse

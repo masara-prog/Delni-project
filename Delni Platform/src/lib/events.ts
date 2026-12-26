@@ -44,6 +44,8 @@ export type DelniEvent = {
   ticket_types: TicketType[];
   min_price: number | null;
   // Admin only
+  /** The advertiser account's status: «مقيّد» / «موقوف» hide all its ads from tourists */
+  organizer_status?: string | null;
   contact_person?: string;
   contact_email?: string | null;
   license_number?: string | null;

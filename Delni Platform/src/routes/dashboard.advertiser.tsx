@@ -1,10 +1,11 @@
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, CheckCircle2, Clock3, Megaphone, Plus, XCircle, X, BadgePercent, Building2, Phone, Mail } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock3, Megaphone, Plus, XCircle, X, BadgePercent, Building2, Phone, Mail, ShieldAlert, LifeBuoy } from "lucide-react";
 import { Badge, DashboardShell, SectionCard, StatCard, type NavItem } from "@/components/DashboardShell";
 import { EventForm } from "@/components/EventForm";
 import { platformNotify } from "@/components/PlatformAlert";
-import { apiGetMyEvents, getStoredSession } from "@/lib/api";
+import { apiGetMyEventsWithStatus, getStoredSession } from "@/lib/api";
+import { openSupport } from "@/lib/floating";
 import { eventDates, eventPhotos } from "@/lib/events";
 
 export const Route = createFileRoute("/dashboard/advertiser")({
@@ -42,7 +43,13 @@ function AdvertiserDashboard() {
   const orgName = String(user.organizer_name || "الشريك الإعلاني");
   const phone = String(user.contact_phone || "");
 
-  const load = () => apiGetMyEvents().then((list) => setAds(list as MyAd[]));
+  const [accountStatus, setAccountStatus] = useState("نشط");
+  const restricted = accountStatus === "مقيّد";
+  const load = () =>
+    apiGetMyEventsWithStatus().then(({ ads: list, status }) => {
+      setAds(list as MyAd[]);
+      setAccountStatus(status);
+    });
   useEffect(() => {
     load();
   }, []);
@@ -55,7 +62,7 @@ function AdvertiserDashboard() {
     const add = q.get("add") === "1";
     if (ad) setFocusAd(ad);
     if (add) setAdding(true);
-    if (ad) load();
+    if (ad || q.get("tab") === "offers") load();
     if (ad || add) navigate({ href: "/dashboard/advertiser?tab=offers", replace: true });
   }, [searchStr]);
 
@@ -78,8 +85,9 @@ function AdvertiserDashboard() {
   const addButton = (
     <button
       type="button"
-      onClick={() => setAdding(true)}
-      className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#00736F] hover:bg-[#005f5b] text-white text-sm font-black transition cursor-pointer shadow-sm"
+      onClick={() => (restricted ? platformNotify("حسابك مقيّد حالياً، فلا يمكنك إرسال إعلان جديد. تواصل مع الدعم الفني.", "error") : setAdding(true))}
+      aria-disabled={restricted}
+      className={`inline-flex items-center gap-2 h-10 px-4 rounded-xl text-white text-sm font-black transition shadow-sm ${restricted ? "bg-slate-400 cursor-not-allowed" : "bg-[#00736F] hover:bg-[#005f5b] cursor-pointer"}`}
     >
       <Plus className="w-4 h-4" aria-hidden="true" /> إضافة إعلان ترويجي
     </button>
@@ -87,6 +95,18 @@ function AdvertiserDashboard() {
 
   return (
     <DashboardShell role="advertiser" roleLabel="شريك إعلاني" userName={orgName} nav={nav} active={active} onNavigate={setActive}>
+      {restricted && (
+        <div role="alert" className="mb-5 flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-2xl bg-gradient-to-l from-amber-50 to-white ring-1 ring-amber-200">
+          <span className="w-11 h-11 rounded-2xl bg-amber-500 text-white grid place-items-center shrink-0"><ShieldAlert className="w-5 h-5" aria-hidden="true" /></span>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-black text-slate-900">حسابك مقيّد من إدارة المنصة</p>
+            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">إعلاناتك مخفية عن السياح الآن ولا يمكنك إرسال إعلان جديد. تواصل مع الدعم الفني لمعرفة السبب ورفع التقييد.</p>
+          </div>
+          <button type="button" onClick={() => openSupport()} className="h-10 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition active:scale-95">
+            <LifeBuoy className="w-4 h-4" aria-hidden="true" /> تواصل مع الدعم
+          </button>
+        </div>
+      )}
       {active === "overview" && (
         <div className="space-y-6">
           <div className="relative overflow-hidden rounded-3xl bg-[#0B1424] text-white p-6 sm:p-8">
@@ -106,11 +126,11 @@ function AdvertiserDashboard() {
             <StatCard label="منشورة" value={counts.published} icon={<CheckCircle2 className="w-4 h-4" />} tone="green" onClick={() => setActive("offers")} />
             <StatCard label="مرفوضة" value={counts.rejected} icon={<XCircle className="w-4 h-4" />} tone="clay" onClick={() => setActive("offers")} />
           </div>
-          <AdsList ads={ads} limit={3} onAdd={() => setAdding(true)} action={<button type="button" onClick={() => setActive("offers")} className="text-xs font-black text-[#00736F] cursor-pointer">عرض الكل</button>} />
+          <AdsList ads={ads} limit={3} onAdd={() => (restricted ? platformNotify("حسابك مقيّد حالياً، فلا يمكنك إرسال إعلان جديد.", "error") : setAdding(true))} action={<button type="button" onClick={() => setActive("offers")} className="text-xs font-black text-[#00736F] cursor-pointer">عرض الكل</button>} />
         </div>
       )}
 
-      {active === "offers" && <AdsList ads={ads} focus={focusAd} onAdd={() => setAdding(true)} action={addButton} />}
+      {active === "offers" && <AdsList ads={ads} focus={focusAd} onAdd={() => (restricted ? platformNotify("حسابك مقيّد حالياً، فلا يمكنك إرسال إعلان جديد.", "error") : setAdding(true))} action={addButton} />}
 
       {active === "profile" && (
         <SectionCard title="بيانات الجهة">

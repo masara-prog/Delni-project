@@ -313,7 +313,7 @@ class SectionHeader extends StatelessWidget {
               children: [
                 Text(actionLabel!),
                 const SizedBox(width: 2),
-                Icon(context.isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, size: 18),
+                Icon(Icons.chevron_right_rounded, size: 18),
               ],
             ),
           ),

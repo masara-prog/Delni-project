@@ -44,7 +44,7 @@ class EventController extends Controller
 
     // Fields a visitor never sees (organiser contact details for the admin, the venue's check-in code)
     private const PRIVATE_FIELDS = ['organizer_id', 'contact_person', 'contact_email', 'license_number', 'proposed_discount', 'admin_notes',
-        'rejection_reason', 'checkin_code', 'reviewed_at'];
+        'rejection_reason', 'checkin_code', 'reviewed_at', 'organizer_status'];
 
     /* ===================== Public ===================== */
 
@@ -56,6 +56,7 @@ class EventController extends Controller
         $query = $this->events()->orderBy('e.start_date');
         if (!$admin) {
             $query->where('e.status', self::PUBLISHED)->where('e.end_date', '>=', $today);
+            $this->visibleOrganizer($query);
         }
         $events = $query->get();
         $types = DB::table('event_ticket_types')->whereIn('event_id', $events->pluck('event_id'))->orderBy('price')->get()->groupBy('event_id');
@@ -82,7 +83,8 @@ class EventController extends Controller
     {
         $event = $this->events()->where('e.event_id', $eventId)->first();
         $admin = Actor::role() === 'admin';
-        if (!$event || (!$admin && ($event->status !== self::PUBLISHED || substr((string) $event->end_date, 0, 10) < $this->today()))) {
+        if (!$event || (!$admin && ($event->status !== self::PUBLISHED || substr((string) $event->end_date, 0, 10) < $this->today()
+            || in_array($event->organizer_status, \App\Models\EventOrganizer::HIDDEN, true)))) {
             return $this->error('العرض غير متاح', 404);
         }
         $types = DB::table('event_ticket_types')->where('event_id', $eventId)->orderBy('price')->get();
@@ -93,7 +95,7 @@ class EventController extends Controller
     public function availability(Request $request, string $eventId): JsonResponse
     {
         $event = DB::table('events')->where('event_id', $eventId)->where('status', self::PUBLISHED)->first();
-        if (!$event || !$event->sells_tickets) {
+        if (!$event || !$event->sells_tickets || $this->organizerHidden($event)) {
             return $this->error('لا تُباع تذاكر لهذا العرض', 404);
         }
         $date = (string) $request->query('date', '');
@@ -125,6 +127,9 @@ class EventController extends Controller
     public function advertiserCreate(Request $request): JsonResponse
     {
         $org = Actor::user();
+        if ($org->account_status === \App\Models\EventOrganizer::RESTRICTED) {
+            return $this->error('حسابك مقيّد من إدارة المنصة، فلا يمكنك إرسال إعلانات جديدة الآن. تواصل مع الدعم الفني لرفع التقييد.', 403);
+        }
         $request->merge([
             'organizer_name' => $org->organizer_name,
             'organizer_type' => $org->organizer_type,
@@ -152,7 +157,7 @@ class EventController extends Controller
             $row['created_at'] = $e->created_at;
             $row['proposed_discount'] = (int) $e->proposed_discount;
             return $row;
-        })->values());
+        })->values(), ['account_status' => Actor::user()->account_status ?: \App\Models\EventOrganizer::ACTIVE]);
     }
 
     private function storeEvent(Request $request, bool $byAdmin, ?int $ownOrganizerId = null): JsonResponse
@@ -434,7 +439,7 @@ class EventController extends Controller
             return $this->error('حسابك مقيّد من قبل إدارة المنصة ولا يمكنه إجراء حجوزات جديدة.', 403);
         }
         $event = DB::table('events')->where('event_id', $eventId)->first();
-        if (!$event || $event->status !== self::PUBLISHED || !$event->sells_tickets) {
+        if (!$event || $event->status !== self::PUBLISHED || !$event->sells_tickets || $this->organizerHidden($event)) {
             return $this->error('حجز التذاكر غير متاح لهذا العرض', 404);
         }
         $date = $data['visit_date'];
@@ -607,7 +612,19 @@ class EventController extends Controller
     {
         return DB::table('events as e')->join('event_organizers as org', 'e.organizer_id', '=', 'org.organizer_id')
             ->select('e.*', 'org.organizer_name', 'org.organizer_type', 'org.contact_person', 'org.contact_phone', 'org.contact_email',
-                'org.license_number', ...PhotoSlots::columns('event', 'e.event_id'));
+                'org.license_number', 'org.account_status as organizer_status', ...PhotoSlots::columns('event', 'e.event_id'));
+    }
+
+    // Ads of a restricted or suspended advertiser are hidden from tourists (kept in the database and in the admin's list)
+    private function visibleOrganizer($query): void
+    {
+        $query->where(fn ($q) => $q->whereNull('org.account_status')->orWhereNotIn('org.account_status', \App\Models\EventOrganizer::HIDDEN));
+    }
+
+    private function organizerHidden(object $event): bool
+    {
+        return in_array(DB::table('event_organizers')->where('organizer_id', $event->organizer_id)->value('account_status'),
+            \App\Models\EventOrganizer::HIDDEN, true);
     }
 
     private function today(): string

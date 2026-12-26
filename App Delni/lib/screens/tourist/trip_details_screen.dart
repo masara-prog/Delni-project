@@ -65,6 +65,8 @@ class TripDetailsScreen extends StatelessWidget {
                     seatPrice: offerNow ? t.offerPrice : t.price,
                     days: t.isWeekly ? (t.durationDays < 1 ? 1 : t.durationDays) : 1,
                     places: t.places.length,
+                    tripTitle: t.title,
+                    hotelIncluded: t.hotelIds.isNotEmpty || t.hotelNames.isNotEmpty,
                   ),
                   if (t.activeOffer != null) ...[const SizedBox(height: Gap.lg), OfferCard(offer: t.activeOffer!)],
                   if (t.description.isNotEmpty) ...[
@@ -404,7 +406,7 @@ class _TeamRow extends StatelessWidget {
               context.tr('التفاصيل', 'Details'),
               style: const TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.w800),
             ),
-            Icon(context.isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: AppColors.primary, size: 18),
+            Icon(Icons.chevron_right_rounded, color: AppColors.primary, size: 18),
           ],
         ),
       ),
@@ -939,7 +941,7 @@ class _PartnerCardState extends State<_PartnerCard> {
                   width: 30,
                   height: 30,
                   decoration: BoxDecoration(color: soft, shape: BoxShape.circle),
-                  child: Icon(context.isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: strong, size: 20),
+                  child: Icon(Icons.chevron_right_rounded, color: strong, size: 20),
                 ),
               ],
             ),
@@ -1597,7 +1599,6 @@ class _RouteCitiesLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final cities = trip.routeCities.length > 1 ? trip.routeCities : trip.places.map((p) => p.name).where((n) => n.isNotEmpty).toList();
     if (cities.length < 2) return const SizedBox.shrink();
-    final isAr = Directionality.of(context) == TextDirection.rtl;
     final style = AppText.body.copyWith(fontWeight: FontWeight.w800, color: AppColors.navy);
     return Padding(
       padding: const EdgeInsets.only(top: Gap.lg),
@@ -1609,7 +1610,7 @@ class _RouteCitiesLine extends StatelessWidget {
           for (var i = 0; i < cities.length; i++) ...[
             Text(cities[i], style: style),
             if (i < cities.length - 1)
-              Icon(isAr ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded, size: 18, color: AppColors.brandOrange),
+              Icon(Icons.arrow_forward_rounded, size: 18, color: AppColors.brandOrange),
           ],
         ],
       ),

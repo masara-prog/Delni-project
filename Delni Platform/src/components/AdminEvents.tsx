@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { SectionCard } from "@/components/DashboardShell";
+import { ChipFiltered, type ChipGroup } from "@/components/ChipFilters";
 import { EventForm } from "@/components/EventForm";
 import {
   apiEventOrders,
@@ -36,6 +37,27 @@ import {
 } from "@/lib/events";
 
 type Tab = "pending" | "published" | "closed";
+
+const hiddenByAdvertiser = (e: DelniEvent) => e.organizer_status === "مقيّد" || e.organizer_status === "موقوف";
+// Days until the ad's last day (0 = today), from the Tripoli date
+const daysLeft = (e: DelniEvent) => {
+  const today = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Tripoli" }));
+  const t = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const [y, m, d] = String(e.end_date).slice(0, 10).split("-").map(Number);
+  return Math.round((Date.UTC(y, m - 1, d) - t) / 86_400_000);
+};
+const EVENT_CHIPS: ChipGroup<DelniEvent>[] = [
+  { key: "type", label: "النوع", of: (e) => e.event_type },
+  { key: "city", label: "المدينة", of: (e) => e.city },
+  { key: "org", label: "الجهة", of: (e) => e.organizer_name },
+  {
+    key: "time",
+    label: "المدة",
+    of: (e) => (e.ended ? "منتهٍ" : daysLeft(e) <= 3 ? "ينتهي خلال 3 أيام" : "سارٍ"),
+    known: ["ينتهي خلال 3 أيام", "سارٍ", "منتهٍ"],
+  },
+  { key: "home", label: "الظهور", of: (e) => (hiddenByAdvertiser(e) ? "مخفي (المعلن مقيّد)" : e.status === "منشور" && !e.show_on_home ? "مخفي من الرئيسية" : e.status === "منشور" ? "ظاهر" : ""), known: ["ظاهر", "مخفي من الرئيسية", "مخفي (المعلن مقيّد)"] },
+];
 
 const statusTone: Record<string, string> = {
   "بانتظار المراجعة": "bg-amber-100 text-amber-900",
@@ -161,8 +183,11 @@ export function AdminEventsSection({ onPendingCount }: { onPendingCount?: (n: nu
             {q ? "لا توجد نتائج مطابقة للبحث في هذا القسم." : tab === "pending" ? "لا توجد طلبات جديدة. تصل الطلبات من نموذج «اطلب عرضاً لجهتك»." : "لا يوجد شيء هنا."}
           </div>
         ) : (
+          <ChipFiltered key={tab} items={list} groups={EVENT_CHIPS}>{(chipped) => chipped.length === 0 ? (
+            <div className="py-10 text-center text-sm text-slate-500">لا يوجد ما يطابق التصنيف المختار.</div>
+          ) : (
           <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
-            {list.map((e) => {
+            {chipped.map((e) => {
               const type = eventTypeInfo(e.event_type);
               return (
                 <article key={e.event_id} className="rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col">
@@ -171,7 +196,13 @@ export function AdminEventsSection({ onPendingCount }: { onPendingCount?: (n: nu
                     <span className={`absolute top-2 start-2 text-[11px] font-black px-2 py-0.5 rounded-full ${e.ended ? "bg-slate-200 text-slate-700" : statusTone[e.status] ?? ""}`}>
                       {e.ended ? "انتهى" : e.status}
                     </span>
-                    {e.status === "منشور" && !e.show_on_home && <span className="absolute top-2 end-2 text-[11px] font-black px-2 py-0.5 rounded-full bg-white/95">مخفي من الرئيسية</span>}
+                    {hiddenByAdvertiser(e) ? (
+                      <span className="absolute top-2 end-2 text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-500 text-white">مخفي · المعلن {e.organizer_status}</span>
+                    ) : e.status === "منشور" && !e.show_on_home ? (
+                      <span className="absolute top-2 end-2 text-[11px] font-black px-2 py-0.5 rounded-full bg-white/95">مخفي من الرئيسية</span>
+                    ) : e.status === "منشور" && !e.ended && daysLeft(e) <= 3 ? (
+                      <span className="absolute top-2 end-2 text-[11px] font-black px-2 py-0.5 rounded-full bg-rose-500 text-white animate-pulse">{daysLeft(e) === 0 ? "آخر يوم اليوم" : daysLeft(e) === 1 ? "ينتهي غداً" : daysLeft(e) === 2 ? "ينتهي بعد يومين" : `ينتهي بعد ${daysLeft(e)} أيام`}</span>
+                    ) : null}
                   </div>
                   <div className="p-3.5 space-y-1.5 flex-1 flex flex-col">
                     <div className="text-[11px] font-bold text-slate-500 inline-flex items-center gap-1"><type.icon className="w-3.5 h-3.5" aria-hidden="true" />{e.event_type} · {e.organizer_name}</div>
@@ -190,6 +221,7 @@ export function AdminEventsSection({ onPendingCount }: { onPendingCount?: (n: nu
               );
             })}
           </div>
+          )}</ChipFiltered>
         )}
       </div>
 

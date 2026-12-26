@@ -305,6 +305,7 @@ class ApiService {
   // --- Private (VIP) trips (signed-in tourist only) ---
   static Future<ApiResult> requestPrivateTrip({
     required List<String> placeIds,
+    required String departureCity,
     required int companions,
     required String preferredStartDate,
     required int durationDays,
@@ -319,6 +320,7 @@ class ApiService {
       '/private-trips',
       {
         'place_ids': placeIds,
+        'departure_city': departureCity,
         'preferred_start_date': preferredStartDate,
         'duration_days': durationDays,
         'number_of_companions': companions,
@@ -811,7 +813,16 @@ class ApiService {
     }
   }
 
-  static Future<List<AdvertiserAd>?> fetchMyAds() => _getList('/my/events', AdvertiserAd.fromJson, auth: true);
+  /// The advertiser's account status from the last [fetchMyAds]: «مقيّد» hides their ads and stops new ones.
+  static String advertiserStatus = 'نشط';
+
+  static Future<List<AdvertiserAd>?> fetchMyAds() async {
+    final decoded = await _getJson('/my/events', auth: true, seconds: 6);
+    if (decoded == null) return null;
+    if (decoded is Map && decoded['account_status'] != null) advertiserStatus = jStr(decoded['account_status']);
+    final list = decoded is List ? decoded : (decoded is Map ? decoded['data'] : null);
+    return jMaps(list).map(AdvertiserAd.fromJson).toList();
+  }
 
   /// The ad form (without the organiser part, which the server takes from the account). Images as data URLs.
   static Future<ApiResult> createAdvertiserAd(Map<String, dynamic> body) async {
