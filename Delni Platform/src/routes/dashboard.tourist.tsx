@@ -672,7 +672,7 @@ function TouristDashboard() {
                     >
                       <div className="relative h-28 overflow-hidden bg-[#0B1727]">
                         {b.tripImage && (
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={b.tripImage}
                             alt={b.tripName}
                             className={`w-full h-full object-cover transition duration-700 group-hover:scale-105 ${cancelled ? "grayscale" : ""}`}
@@ -1244,7 +1244,7 @@ function TouristDashboard() {
               {/* Photo header */}
               <div className="relative h-32 bg-[#0B1727]">
                 {reviewModalTicket.tripImage && (
-                  <img src={reviewModalTicket.tripImage} alt="" className="absolute inset-0 w-full h-full object-cover opacity-70" />
+                  <img loading="lazy" decoding="async" src={reviewModalTicket.tripImage} alt="" className="absolute inset-0 w-full h-full object-cover opacity-70" />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0B1727] via-[#0B1727]/50 to-transparent" />
                 <button

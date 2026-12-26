@@ -166,7 +166,7 @@ export function RestaurantSearch<T extends Item>({
                         onClick={() => pick(it)}
                         className={`w-full flex items-center gap-3 px-3 py-2 text-start cursor-pointer transition-colors ${i === active ? "bg-[#EAF4F3]" : "hover:bg-slate-50"}`}
                       >
-                        <img src={it.photos[0]} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0 bg-slate-100" />
+                        <img loading="lazy" decoding="async" src={it.photos[0]} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0 bg-slate-100" />
                         <span className="flex-1 min-w-0">
                           <span className="block text-[13.5px] font-black text-[#0F172A] truncate">{mark(it.name)}</span>
                           <span className="flex items-center gap-2 text-[11.5px] font-bold text-slate-500">

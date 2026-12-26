@@ -46,7 +46,7 @@ export function Logo({
     <div className={`inline-flex items-center gap-3 select-none ${className}`}>
       {/* Icon Emblem - Pure Borderless Image */}
       <div className={`relative ${iconSizes[size]} shrink-0 flex items-center justify-center `}>
-        <img
+        <img loading="lazy" decoding="async"
           src="/logo.png"
           alt="دَلِّني"
           className="w-full h-full object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.35)]"

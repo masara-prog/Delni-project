@@ -292,7 +292,7 @@ function Hero() {
     <section className="relative min-h-[85vh] w-full overflow-hidden pb-12">
       {/* Changing Background Image Slideshow with Silky Smooth Crossfade */}
       {heroLandmarks.map((item, index) => (
-        <img
+        <img loading="lazy" decoding="async"
           key={item.img}
           src={item.img}
           alt={language === 'ar' ? item.titleAr : item.titleEn}
@@ -631,10 +631,10 @@ function WhyUs() {
         <Reveal>
           <div className="relative">
             <div className="relative rounded-[2.5rem] overflow-hidden shadow-card aspect-[4/5]">
-              <img src="/assets/libya/sabratha-temple-sea.jpg" alt={language === 'ar' ? "معبد صبراتة على البحر" : "Sabratha temple by the sea"} className="w-full h-full object-cover" />
+              <img loading="lazy" decoding="async" src="/assets/libya/sabratha-temple-sea.jpg" alt={language === 'ar' ? "معبد صبراتة على البحر" : "Sabratha temple by the sea"} className="w-full h-full object-cover" />
             </div>
             <div className="absolute -bottom-6 -left-6 hidden md:block w-56 rounded-3xl overflow-hidden shadow-card rotate-[-4deg] hover:rotate-0 transition-transform">
-              <img src="/assets/libya/ubari-oasis-dunes.jpg" alt={language === 'ar' ? "واحات أوباري" : "Ubari oases"} className="w-full h-40 object-cover" />
+              <img loading="lazy" decoding="async" src="/assets/libya/ubari-oasis-dunes.jpg" alt={language === 'ar' ? "واحات أوباري" : "Ubari oases"} className="w-full h-40 object-cover" />
               <div className="px-4 py-3 bg-white font-black text-sm">{language === 'ar' ? "واحات أوباري" : "Ubari Oases"}</div>
             </div>
           </div>
@@ -850,7 +850,7 @@ function TripTypes() {
         <Reveal>
           <div className="mt-10 grid lg:grid-cols-2 gap-8 items-center bg-gradient-sand rounded-[2.5rem] overflow-hidden shadow-card">
             <div className="relative h-72 lg:h-[480px] overflow-hidden">
-              <img src={current.img} alt={current.title} className="absolute inset-0 w-full h-full object-cover animate-zoom-slow" />
+              <img loading="lazy" decoding="async" src={current.img} alt={current.title} className="absolute inset-0 w-full h-full object-cover animate-zoom-slow" />
               <div className="absolute inset-0 bg-black/10" />
               <div className="absolute bottom-6 right-6 px-4 py-2 rounded-full bg-white/95 backdrop-blur text-primary font-black text-sm">
                 {current.tag}

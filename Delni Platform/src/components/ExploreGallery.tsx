@@ -288,7 +288,7 @@ function ExploreCard({ item, index, accent, distance: d, onOpen }: { item: Explo
     >
       {/* Photos */}
       <div className="relative h-64 overflow-hidden bg-slate-900">
-        {photos.map((src, i) => (
+        {photos.map((src, i) => i > photo + 1 && i !== photos.length - 1 ? null : (
           <img
             key={src + i}
             src={src}
@@ -432,7 +432,7 @@ function ExploreDetails({ item, accent, onClose }: { item: ExploreItem; accent: 
         {/* Photos: one large with a slow zoom, thumbnails under it */}
         <div className="relative bg-slate-950 min-h-[300px] md:min-h-[560px] overflow-hidden" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
           {photos.map((src, n) => (
-            <img
+            <img loading="lazy" decoding="async"
               key={src + n}
               src={src}
               alt={n === idx ? item.name : ""}
@@ -457,7 +457,7 @@ function ExploreDetails({ item, accent, onClose }: { item: ExploreItem; accent: 
                 {photos.map((src, n) => (
                   <button key={n} type="button" onClick={() => setIdx(n)} aria-label={`الصورة ${n + 1}`}
                     className={`relative w-14 h-10 rounded-lg overflow-hidden cursor-pointer transition ${n === idx ? "ring-2 ring-white scale-105" : "opacity-60 hover:opacity-100"}`}>
-                    <img src={src} alt="" className="w-full h-full object-cover" />
+                    <img loading="lazy" decoding="async" src={src} alt="" className="w-full h-full object-cover" />
                     {n === idx && !paused && <span key={idx} className="xd-bar absolute bottom-0 start-0 h-0.5 bg-white" />}
                   </button>
                 ))}

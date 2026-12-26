@@ -187,7 +187,7 @@ export const FloatingNearbyPromo: React.FC<FloatingNearbyPromoProps> = ({
               className="flex items-center gap-3 p-2 pl-3 rounded-2xl bg-white/95 backdrop-blur border border-amber-200/80 shadow-[0_8px_24px_rgba(15,23,42,0.14)] hover:shadow-[0_14px_34px_rgba(15,23,42,0.22)] hover:-translate-y-0.5 hover:border-[#00736F]/50 transition-all duration-300"
             >
               <div className="relative w-16 h-16 shrink-0 rounded-xl overflow-hidden">
-                <img
+                <img loading="lazy" decoding="async"
                   src={p.image}
                   alt={p.name}
                   className="w-full h-full object-cover transition duration-500 group-hover:scale-110"

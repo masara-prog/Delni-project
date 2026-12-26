@@ -309,7 +309,7 @@ function MallCard({ mall: m, index, seen, isAr, distance: d, onOpen }: { mall: M
     >
       {/* Photos */}
       <div className="relative h-52 overflow-hidden bg-slate-900">
-        {m.photos.map((src, i) => (
+        {m.photos.map((src, i) => i > photo + 1 && i !== m.photos.length - 1 ? null : (
           <img
             key={src + i}
             src={src}

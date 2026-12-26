@@ -42,7 +42,8 @@ class _TouristShellState extends State<TouristShell> {
                 children: const [HomeTab(), ExploreTab(), BookingsTab(), AccountTab()],
               ),
               // Offers and discounts of the screen in view, one calm card at a time
-              const PositionedDirectional(start: 12, end: 12, bottom: 12, child: ShellOfferAds()),
+              // A small card in the corner, so it does not cover the screen
+              PositionedDirectional(end: 10, bottom: 10, width: (MediaQuery.sizeOf(context).width * 0.52).clamp(190.0, 250.0), child: const ShellOfferAds()),
             ],
           ),
           bottomNavigationBar: DelniNavBar(

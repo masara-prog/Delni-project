@@ -192,7 +192,7 @@ export function AdminEventsSection({ onPendingCount }: { onPendingCount?: (n: nu
               return (
                 <article key={e.event_id} className="rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col">
                   <div className="relative h-32 bg-slate-100">
-                    <img src={e.cover_image} alt="" className="w-full h-full object-cover" />
+                    <img loading="lazy" decoding="async" src={e.cover_image} alt="" className="w-full h-full object-cover" />
                     <span className={`absolute top-2 start-2 text-[11px] font-black px-2 py-0.5 rounded-full ${e.ended ? "bg-slate-200 text-slate-700" : statusTone[e.status] ?? ""}`}>
                       {e.ended ? "انتهى" : e.status}
                     </span>
@@ -336,10 +336,9 @@ function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; on
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl" onClick={onClose}>
       <div className="w-full max-w-3xl bg-[#F4F6F8] rounded-3xl overflow-hidden my-3 flex flex-col max-h-[calc(100dvh-1.5rem)] animate-dialog-in" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={event.title}>
-        {/* The whole photo is shown (contain) over a blurred copy of itself, so nothing at its top or bottom is cut off */}
+        {/* The photo fills the whole header box */}
         <div className="relative shrink-0 h-[min(18rem,34dvh)] bg-slate-900 overflow-hidden">
-          <img src={photo} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-60" />
-          <img src={photo} alt={event.title} className="relative w-full h-full object-contain" />
+          <img loading="lazy" decoding="async" src={photo} alt={event.title} className="absolute inset-0 w-full h-full object-cover" />
           <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/85 to-transparent" />
           <button type="button" onClick={onClose} aria-label="إغلاق" className="absolute top-3 end-3 w-9 h-9 rounded-full bg-white/90 grid place-items-center cursor-pointer"><X className="w-4 h-4" aria-hidden="true" /></button>
           <div className="absolute bottom-3 inset-x-4 text-white">
@@ -361,7 +360,7 @@ function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; on
                 {eventPhotos(event).map((p) => (
                   <button key={p} type="button" onClick={() => setPhoto(p)} aria-label="عرض الصورة في الأعلى" aria-pressed={p === photo}
                     className={`rounded-lg overflow-hidden cursor-pointer ring-2 transition ${p === photo ? "ring-[#00736F]" : "ring-transparent hover:ring-slate-300"}`}>
-                    <img src={p} alt="" className="w-20 h-14 object-cover" />
+                    <img loading="lazy" decoding="async" src={p} alt="" className="w-20 h-14 object-cover" />
                   </button>
                 ))}
               </div>

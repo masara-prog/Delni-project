@@ -696,7 +696,7 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
 
             {/* 2. Image Showcase (Placed SECOND in DOM -> Renders on the LEFT in Arabic RTL) */}
             <div className="md:col-span-5 relative h-72 sm:h-80 md:h-[420px] rounded-3xl overflow-hidden shadow-md border border-slate-200 shrink-0 w-full group">
-              <img
+              <img loading="lazy" decoding="async"
                 src={currentImg}
                 alt={item.title}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -723,7 +723,7 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
                       onClick={() => setActiveImg(idx)}
                       className={`w-10 h-8 rounded-lg overflow-hidden border-2 transition cursor-pointer shadow-md ${activeImg === idx ? "border-[#EA580C] scale-110 ring-2 ring-white/50" : "border-white/50 opacity-70 hover:opacity-100"}`}
                     >
-                      <img src={p} alt="" className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={p} alt="" className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>
@@ -743,7 +743,7 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
         <div className="relative w-full h-80 sm:h-96 md:h-[420px] overflow-hidden bg-slate-950 shrink-0">
           {/* Ambient Blurred Background for perfect clarity & zero distortion */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <img
+            <img loading="lazy" decoding="async"
               src={currentImg}
               alt=""
               className="w-full h-full object-cover blur-2xl opacity-40 scale-110"
@@ -759,7 +759,7 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
               brightness="brightness-95"
             />
           ) : (
-            <img
+            <img loading="lazy" decoding="async"
               src={currentImg}
               alt={item.title}
               className="relative z-10 w-full h-full object-cover object-center animate-ken-burns-a brightness-95"
@@ -789,7 +789,7 @@ export function DetailsModal({ open, onClose, item, onBook }: { open: boolean; o
                   }`}
                   aria-label={`Photo ${idx + 1}`}
                 >
-                  <img src={p} alt="" className="w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" src={p} alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
@@ -1933,7 +1933,7 @@ function BookingDoneTicket(p: { dir: "rtl" | "ltr"; isAr: boolean; photo?: strin
     <div className="bk-done relative overflow-hidden" dir={p.dir}>
       {/* Photo of the trip with the check drawn over it */}
       <div className="relative h-44 sm:h-48 overflow-hidden">
-        <img src={p.photo || heroImg} alt="" className="bk-ken w-full h-full object-cover" />
+        <img loading="lazy" decoding="async" src={p.photo || heroImg} alt="" className="bk-ken w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-[#00736F]/70 via-[#0B132B]/55 to-[#0B132B]/85" />
         <span aria-hidden className="bk-confetti">{Array.from({ length: 14 }).map((_, i) => <i key={i} style={{ ["--i" as string]: i }} />)}</span>
         <div className="absolute inset-0 grid place-items-center text-center text-white px-6">

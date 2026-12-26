@@ -217,7 +217,7 @@ export function PlatformAlert() {
           </span>
           <div className="min-w-0 pt-0.5">
             <div className="flex items-center gap-2 text-[11px] font-bold text-slate-400 tracking-wide" data-no-translate>
-              <img src="/logo.svg" alt="" className="w-3.5 h-3.5 object-contain" onError={(e) => (e.currentTarget.style.display = "none")} />
+              <img loading="lazy" decoding="async" src="/logo.svg" alt="" className="w-3.5 h-3.5 object-contain" onError={(e) => (e.currentTarget.style.display = "none")} />
               {isAr ? "منصة دَلِّني" : "Delni Platform"}
             </div>
             <h2 id="platform-alert-title" className="mt-0.5 text-[17px] font-black text-slate-900 leading-snug" data-no-translate>

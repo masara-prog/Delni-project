@@ -124,7 +124,7 @@ export function PlaceDetailsShell({
         {/* Photos: one large with a slow zoom, thumbnails under it */}
         <div className="relative bg-slate-950 min-h-[300px] md:min-h-[600px] overflow-hidden" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
           {photos.map((src, n) => (
-            <img
+            <img loading="lazy" decoding="async"
               key={src + n}
               src={src}
               alt={n === idx ? title : ""}
@@ -152,7 +152,7 @@ export function PlaceDetailsShell({
                 {photos.map((src, n) => (
                   <button key={n} type="button" onClick={() => setIdx(n)} aria-label={`الصورة ${n + 1}`}
                     className={`relative w-14 h-10 rounded-lg overflow-hidden cursor-pointer transition ${n === idx ? "ring-2 ring-white scale-105" : "opacity-60 hover:opacity-100"}`}>
-                    <img src={src} alt="" className="w-full h-full object-cover" />
+                    <img loading="lazy" decoding="async" src={src} alt="" className="w-full h-full object-cover" />
                     {n === idx && !paused && <span key={idx} className="xd-bar absolute bottom-0 start-0 h-0.5 bg-white" />}
                   </button>
                 ))}

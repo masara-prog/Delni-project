@@ -32,7 +32,7 @@ export function StatusScreen({
       <div aria-hidden className="st-blob st-blob-b pointer-events-none absolute -bottom-48 -end-32 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgba(217,107,39,0.12),transparent_65%)]" />
 
       <div className="st-in relative w-full max-w-[400px] rounded-[28px] bg-white ring-1 ring-black/[0.05] shadow-[0_30px_80px_-40px_rgba(11,27,43,0.45)] px-7 pt-7 pb-6 text-center">
-        <img src="/logo.png" alt={isAr ? "دلّني" : "Delni"} className="mx-auto h-11 w-auto" />
+        <img loading="lazy" decoding="async" src="/logo.png" alt={isAr ? "دلّني" : "Delni"} className="mx-auto h-11 w-auto" />
         <div className="mt-3 flex justify-center">
           <RouteScene variant={variant} />
         </div>

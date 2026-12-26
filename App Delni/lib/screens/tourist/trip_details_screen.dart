@@ -127,7 +127,7 @@ class TripDetailsScreen extends StatelessWidget {
         ],
       ),
           // Hotels, restaurants and malls near the trip's stops, one calm card at a time above the booking bar
-          PositionedDirectional(start: 12, end: 12, bottom: 12, child: TripNearbyLauncher(trip: t)),
+          PositionedDirectional(end: 10, bottom: 10, width: (MediaQuery.sizeOf(context).width * 0.52).clamp(190.0, 250.0), child: TripNearbyLauncher(trip: t)),
         ],
       ),
       bottomNavigationBar: BookingBar(

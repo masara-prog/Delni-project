@@ -185,7 +185,19 @@ function libyaClock() {
   return { time: `${get("hour")}:${get("minute")}`, day: days[get("weekday")] ?? "", part: h < 5 ? "ليل" : h < 12 ? "صباح" : h < 17 ? "ظهيرة" : h < 20 ? "مساء" : "ليل" };
 }
 
-export function MallPulse({ total, open, cities, active, onPick, isAr }: { total: number; open: number; cities: { name: string; count: number; open: number }[]; active: string; onPick: (city: string) => void; isAr: boolean }) {
+export function MallPulse(props: { total: number; open: number; cities: { name: string; count: number; open: number }[]; active: string; onPick: (city: string) => void; isAr: boolean }) {
+  return <CityPulse {...props} />;
+}
+
+type PulseLabels = { unitAr: string; unitEn: string; markAr: string; markEn: string; emptyAr: string; emptyEn: string; icon: LucideIcon };
+const MALL_LABELS: PulseLabels = { unitAr: "مول", unitEn: "malls", markAr: "مفتوح الآن", markEn: "open now", emptyAr: "ستظهر المولات المفتوحة هنا", emptyEn: "Open malls will show here", icon: ShoppingBag };
+
+/**
+ * Libya's live clock and the line of cities (first made for the malls page, now on the hotels and restaurants pages too).
+ * `open` is the count the ring and the green dots show: the malls open now, or the places with a Delni discount.
+ */
+export function CityPulse({ total, open, cities, active, onPick, isAr, labels = MALL_LABELS }: { total: number; open: number; cities: { name: string; count: number; open: number }[]; active: string; onPick: (city: string) => void; isAr: boolean; labels?: PulseLabels }) {
+  const LineIcon = labels.icon;
   const [clock, setClock] = useState(libyaClock);
   useEffect(() => {
     const t = setInterval(() => setClock(libyaClock()), 20_000);
@@ -195,7 +207,7 @@ export function MallPulse({ total, open, cities, active, onPick, isAr }: { total
   const C = 2 * Math.PI * 34;
   const line = useMemo(() => (cities.length ? cities : ["طرابلس", "بنغازي", "مصراتة", "الزاوية", "سبها"].map((name) => ({ name, count: 0, open: 0 }))), [cities]);
   return (
-    <section className="rounded-[30px] bg-white ring-1 ring-slate-200/80 shadow-[0_20px_50px_-35px_rgba(11,20,36,.6)] overflow-hidden" aria-label={isAr ? "المولات الآن" : "Malls right now"}>
+    <section className="rounded-[30px] bg-white ring-1 ring-slate-200/80 shadow-[0_20px_50px_-35px_rgba(11,20,36,.6)] overflow-hidden" aria-label={isAr ? `خط المدن · ${labels.unitAr}` : "Cities"}>
       <div className="grid md:grid-cols-[300px_1fr]">
         {/* Live clock */}
         <div className="relative p-5 text-white flex items-center gap-4" style={{ background: "linear-gradient(135deg,#0B1424,#0B4F57 60%,#00736F)" }}>
@@ -210,13 +222,13 @@ export function MallPulse({ total, open, cities, active, onPick, isAr }: { total
             <div className="text-[11px] font-black text-white/60">{isAr ? `${clock.day} · ${clock.part} في ليبيا` : "Libya time"}</div>
             <div className="text-4xl font-black tabular-nums tracking-tight" dir="ltr">{clock.time}</div>
             <div className="text-xs font-black text-emerald-200 mt-0.5">
-              {total ? (isAr ? `${open} من ${total} مفتوح الآن` : `${open} of ${total} open now`) : isAr ? "ستظهر المولات المفتوحة هنا" : "Open malls will show here"}
+              {total ? (isAr ? `${open} من ${total} ${labels.markAr}` : `${open} of ${total} ${labels.markEn}`) : isAr ? labels.emptyAr : labels.emptyEn}
             </div>
           </div>
         </div>
         {/* The city line */}
         <div className="p-5">
-          <div className="text-xs font-black text-slate-500 inline-flex items-center gap-1.5"><ShoppingBag className="w-4 h-4 text-[#00736F]" /> {isAr ? "خط المدن: اختر محطتك" : "Pick your city"}</div>
+          <div className="text-xs font-black text-slate-500 inline-flex items-center gap-1.5"><LineIcon className="w-4 h-4 text-[#00736F]" /> {isAr ? "خط المدن: اختر محطتك" : "Pick your city"}</div>
           <div className="mt-4 relative overflow-x-auto no-scrollbar">
             <div className="relative flex items-start gap-0 min-w-max pb-1">
               <span aria-hidden="true" className="absolute top-[13px] inset-x-4 h-1 rounded-full bg-gradient-to-l from-[#00736F] via-[#D96B27] to-[#F59E0B] opacity-80" />
@@ -232,7 +244,7 @@ export function MallPulse({ total, open, cities, active, onPick, isAr }: { total
                       {c.open > 0 && <span className="absolute -top-1 -end-1 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white" />}
                     </span>
                     <span className={`text-xs font-black ${on ? "text-[#D96B27]" : c.count ? "text-slate-800" : "text-slate-400"}`}>{c.name}</span>
-                    <span className="text-[10px] font-bold text-slate-400 tabular-nums -mt-1.5">{c.count ? (isAr ? `${c.count} مول` : `${c.count}`) : isAr ? "قريباً" : "soon"}</span>
+                    <span className="text-[10px] font-bold text-slate-400 tabular-nums -mt-1.5">{c.count ? (isAr ? `${c.count} ${labels.unitAr}` : `${c.count}`) : isAr ? "قريباً" : "soon"}</span>
                   </button>
                 );
               })}

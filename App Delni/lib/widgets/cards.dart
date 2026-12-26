@@ -403,6 +403,36 @@ class HotelCard extends StatelessWidget {
   }
 }
 
+/// Colour and icon of a stay kind, for the chip on the hotel card.
+({String label, IconData icon, Color color}) hotelKindLook(BuildContext context, String type) {
+  final label = propertyTypeLabel(context, type);
+  final t = '$type $label'.toLowerCase();
+  if (t.contains('منتجع') || t.contains('resort')) return (label: label, icon: Icons.beach_access_rounded, color: const Color(0xFF0284C7));
+  if (t.contains('شقق') || t.contains('apartment')) return (label: label, icon: Icons.apartment_rounded, color: const Color(0xFF7C3AED));
+  if (t.contains('مخيم') || t.contains('camp') || t.contains('heritage')) return (label: label, icon: Icons.cabin_rounded, color: const Color(0xFFB45309));
+  if (t.contains('ضيافة') || t.contains('guest')) return (label: label, icon: Icons.house_rounded, color: const Color(0xFF059669));
+  return (label: label, icon: Icons.hotel_rounded, color: AppColors.primary);
+}
+
+/// Small coloured pill with an icon, used at the top of the list cards (restaurants, hotels, malls).
+class CategoryChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  const CategoryChip({super.key, required this.label, required this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color)),
+        ]),
+      );
+}
+
 /// The name, icon and colour of a restaurant category (traditional, seafood, fastfood, international, cafe).
 ({String label, IconData icon, Color color}) restaurantCategoryLook(BuildContext context, String category) => switch (category) {
       'seafood' => (label: context.tr('مأكولات بحرية', 'Seafood'), icon: Icons.set_meal_rounded, color: const Color(0xFF0284C7)),

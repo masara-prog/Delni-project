@@ -168,8 +168,8 @@ async function loadAds(): Promise<OfferAd[]> {
       to: "/restaurants",
       search: { open: String(r.facility_id) },
       mapsUrl: r.google_maps_url || "",
-      detailAr: [oneLine(r.facility_type), oneLine(r.working_hours)].filter(Boolean).join(" · "),
-      detailEn: [oneLine(r.facility_type), oneLine(r.working_hours)].filter(Boolean).join(" · "),
+      detailAr: oneLine(r.facility_type),
+      detailEn: oneLine(r.facility_type),
       detailIcon: "clock",
       blurb: oneLine(r.description),
       ctaAr: "عرض المطعم",
@@ -238,10 +238,9 @@ async function readPosition(quiet: boolean): Promise<LatLng | null> {
 }
 
 const NEAR_YOU_KM = 50;
-// Hotels, restaurants and malls pages show the partner places of those three kinds, nearest first.
-// The events and trips pages show their own offers (the trips page also the places near the open trip). The home page shows all.
-const PLACES: OfferAd["kind"][] = ["hotel", "restaurant", "mall"];
-const PAGE_KINDS: Record<string, OfferAd["kind"][]> = { "/hotels": PLACES, "/restaurants": PLACES, "/malls": PLACES, "/events": ["event"], "/trips": ["trip"] };
+// Each page shows ONLY its own ads (hotel offers on the hotels page, restaurant offers on the restaurants page, and so on),
+// nearest first; the trips page also shows the places near the open trip. The home page shows every offer.
+const PAGE_KINDS: Record<string, OfferAd["kind"][]> = { "/hotels": ["hotel"], "/restaurants": ["restaurant"], "/malls": ["mall"], "/events": ["event"], "/trips": ["trip"] };
 const HIDDEN = /^\/(dashboard|auth|login|signup|events\/(checkin|request))/;
 
 /**
@@ -323,10 +322,10 @@ export function OfferAds() {
     if (origin) {
       // By distance: the places around the tourist, nearest first (all of them by distance if none is close)
       const near = withDistance.filter((x) => x.km <= NEAR_YOU_KM);
-      rest = (near.length ? near : withDistance.filter((x) => x.a.kind !== "mall")).sort((x, y) => x.km - y.km || y.a.discount - x.a.discount);
+      rest = (near.length ? near : withDistance.filter((x) => pathname === "/malls" || x.a.kind !== "mall")).sort((x, y) => x.km - y.km || y.a.discount - x.a.discount);
     } else {
       // Position not known yet: the biggest discounts (malls need a position, they have no discount)
-      rest = withDistance.filter((x) => x.a.kind !== "mall").sort((x, y) => y.a.discount - x.a.discount);
+      rest = withDistance.filter((x) => pathname === "/malls" || x.a.kind !== "mall").sort((x, y) => y.a.discount - x.a.discount);
     }
     const nearTrip = pathname === "/trips" ? context : [];
     return [...nearTrip, ...rest.map((x) => x.a)].filter((a) => !snoozed[a.key] && !seen.has(a.key) && (seen.add(a.key), true));

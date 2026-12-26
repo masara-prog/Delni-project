@@ -25,7 +25,7 @@ function BudgetPage() {
       <Header />
       {/* Hero */}
       <section className="relative overflow-hidden pt-28 pb-24 sm:pb-28 text-white" style={{ background: "linear-gradient(140deg,#0B1424 0%,#0B4F57 55%,#00736F 100%)" }}>
-        <img src="/assets/libya/leptis-severus-arch.jpg" alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover opacity-20" onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = "none")} />
+        <img loading="lazy" decoding="async" src="/assets/libya/leptis-severus-arch.jpg" alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover opacity-20" onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = "none")} />
         <div className="absolute inset-0 bg-gradient-to-t from-[#F6F7F9] via-transparent to-transparent opacity-0" />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
           <span className="inline-flex items-center gap-2 h-8 px-3.5 rounded-full bg-white/10 border border-white/20 text-xs font-black"><Wallet className="w-4 h-4 text-amber-300" />مصروف الرحلة</span>

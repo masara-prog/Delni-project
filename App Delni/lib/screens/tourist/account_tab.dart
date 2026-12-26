@@ -17,7 +17,6 @@ import '../auth/tourist_signup_screen.dart';
 import '../shared/notifications_screen.dart';
 import 'favorites_screen.dart';
 import 'private_trip_screen.dart';
-import '../shared/support_chat_screen.dart';
 
 class AccountTab extends StatelessWidget {
   const AccountTab({super.key});
@@ -104,7 +103,6 @@ class AccountTab extends StatelessWidget {
                 tone: Tone.warning,
                 onTap: () => openPrivateTripRequest(context),
               ),
-              if (!guest) const SupportChatTile(),
               MenuTile(
                 icon: Icons.account_balance_wallet_outlined,
                 title: context.tr('الدفع', 'Payments'),

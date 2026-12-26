@@ -482,7 +482,7 @@ function GuideDashboard() {
           <div className="flex items-center gap-4">
             {/* The guide's own photo, as tourists see it on the platform */}
             {guideInfo.avatar ? (
-              <img
+              <img loading="lazy" decoding="async"
                 src={guideInfo.avatar}
                 alt={guideInfo.full_name}
                 className="w-20 h-20 md:w-24 md:h-24 rounded-2xl object-cover ring-4 ring-white/15 shadow-lg flex-shrink-0"
@@ -1080,7 +1080,7 @@ function GuideDashboard() {
                         className="w-14 h-14 rounded-lg overflow-hidden border border-stone-200 bg-stone-100 shrink-0 cursor-pointer hover:opacity-90 relative group"
                         title="انقر لتكبير ومعاينة الوثيقة"
                       >
-                        <img src={guideInfo.digital_certificate_file} alt="وثيقة الترخيص" className="w-full h-full object-cover" />
+                        <img loading="lazy" decoding="async" src={guideInfo.digital_certificate_file} alt="وثيقة الترخيص" className="w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs transition">
                           <AppIcon name="search" />
                         </div>
@@ -1206,7 +1206,7 @@ function GuideDashboard() {
                   title="معاينة PDF"
                 />
               ) : (
-                <img
+                <img loading="lazy" decoding="async"
                   src={guideInfo.digital_certificate_file}
                   alt="الشهادة الرقمية"
                   className="max-w-full max-h-[60vh] object-contain rounded-lg border border-stone-200 shadow-sm"
@@ -1523,7 +1523,7 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
         {/* Header: trip photo with title */}
         <div className="relative h-48 sm:h-56 bg-gradient-to-l from-[#0B4F57] to-[#0F172A] overflow-hidden rounded-t-3xl">
           {headerPhotos.map((src, i) => (
-            <img
+            <img loading="lazy" decoding="async"
               key={src + i}
               src={src}
               alt=""

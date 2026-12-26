@@ -378,7 +378,7 @@ function AttractionsPage() {
       {/* Hero Banner with Cinematic Layer & High Quality Asset - Standardized Height */}
       <div className="relative h-80 sm:h-96 overflow-hidden bg-[#0F172A]">
         {heroImages.map((src, idx) => (
-          <img
+          <img loading="lazy" decoding="async"
             key={src}
             src={src}
             alt={isAr ? "معالم ليبيا الخالدة" : "Immortal Landmarks of Libya"}
@@ -596,7 +596,7 @@ function AttractionsPage() {
 
               {/* Column 2: BIG Photographic Display (Equal Height Flush with Details) */}
               <div className="lg:col-span-7 relative h-72 sm:h-80 lg:h-[395px] rounded-3xl overflow-hidden shadow-lg group border border-slate-200/90">
-                <img
+                <img loading="lazy" decoding="async"
                   key={activeUnescoSite.id}
                   src={activeUnescoSite.img}
                   alt={isAr ? activeUnescoSite.name : activeUnescoSite.nameEn}
@@ -737,7 +737,7 @@ function AttractionsPage() {
                   className="min-w-[280px] sm:min-w-[310px] max-w-[330px] h-[440px] sm:h-[500px] rounded-[32px] overflow-hidden relative shadow-md hover:shadow-md border-2 border-white/80 cursor-pointer transition duration-300 group shrink-0 select-none bg-stone-900"
                 >
                   {/* Full Background Photo */}
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={city.img}
                     alt={isAr ? city.name : city.nameEn}
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-300 brightness-[1.02] contrast-[1.02]"
@@ -804,7 +804,7 @@ function AttractionsPage() {
                   className="w-full h-[440px] sm:h-[500px] rounded-[32px] overflow-hidden relative shadow-md hover:shadow-md border-2 border-white/80 cursor-pointer transition duration-300 group select-none bg-stone-900"
                 >
                   {/* Full Background Photo */}
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={city.img}
                     alt={isAr ? city.name : city.nameEn}
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-300 brightness-[1.02] contrast-[1.02]"

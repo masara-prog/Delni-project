@@ -62,7 +62,7 @@ export function AdRequestModal({ open, onClose }: { open: boolean; onClose: () =
         {/* Header with a Libyan photo and the megaphone */}
         <div className="relative z-10 h-36 bg-[#0B1424]">
           <div className="absolute inset-0 overflow-hidden">
-            <img src="/assets/libya/sabratha-theatre.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-55 ev-kenburns" />
+            <img loading="lazy" decoding="async" src="/assets/libya/sabratha-theatre.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-55 ev-kenburns" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0B1424] via-[#0B1424]/40 to-transparent" />
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(217,107,39,0.55),transparent_60%)]" />
           </div>

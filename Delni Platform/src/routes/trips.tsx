@@ -797,7 +797,7 @@ function TripDetailsView({
             className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
             style={{ opacity: idx === activeSlide ? 1 : 0, zIndex: idx === activeSlide ? 2 : 1 }}
           >
-            <img
+            <img loading="lazy" decoding="async"
               src={imgSrc}
               alt={`${trip.title} - ${idx + 1}`}
               className={`w-full h-full object-cover ${idx === activeSlide ? KB_CLASSES[idx % KB_CLASSES.length] : ""}`}
@@ -1206,7 +1206,7 @@ function TripDetailsView({
                       return (
                         <div key={h.hotel_id || h.id || hIdx} className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E8E2D6] flex flex-col justify-between space-y-3">
                           <div className="flex items-start gap-3">
-                            <img
+                            <img loading="lazy" decoding="async"
                               src={hImg}
                               alt={hName}
                               className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0"
@@ -1303,7 +1303,7 @@ function TripDetailsView({
                     return (
                       <div key={r.facility_id || r.id || rIdx} className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E8E2D6] space-y-2.5 shadow-xs">
                         <div className="flex items-start gap-3">
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={rImg}
                             alt={rName}
                             className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0"
@@ -1366,7 +1366,7 @@ function TripDetailsView({
                   <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E8E2D6] space-y-2.5 shadow-xs">
                     <div className="flex items-start gap-3">
                       {info.restaurant.image ? (
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={info.restaurant.image}
                           alt={info.restaurant.name}
                           className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0"
@@ -1584,7 +1584,7 @@ function TripDetailsView({
                 <>
                   <div className="p-3 bg-[#FAF7F2] rounded-2xl border border-[#E8E2D6] flex items-center gap-3 text-xs">
                     {info.guide.avatar ? (
-                      <img src={info.guide.avatar} alt={info.guide.name} className="w-12 h-12 rounded-xl object-cover border border-white shadow-xs flex-shrink-0" />
+                      <img loading="lazy" decoding="async" src={info.guide.avatar} alt={info.guide.name} className="w-12 h-12 rounded-xl object-cover border border-white shadow-xs flex-shrink-0" />
                     ) : (
                       <span className="w-12 h-12 rounded-xl bg-white border border-[#E8E2D6] flex items-center justify-center flex-shrink-0"><User className="w-6 h-6 text-slate-500" /></span>
                     )}

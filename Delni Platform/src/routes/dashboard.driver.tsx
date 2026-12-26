@@ -422,7 +422,7 @@ function DriverDashboard() {
               {/* Left Column: Assigned Vehicle Image & Dedicated Company Badge */}
               <div className="lg:col-span-5 space-y-4">
                 <div className="rounded-3xl overflow-hidden border-2 border-primary/20 bg-white shadow-soft relative group">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={assignedVehicle.vehicle_image || "/assets/office-bus.jpg"}
                     alt={assignedVehicle.vehicle_type}
                     className="w-full h-56 object-cover transition duration-300 group-hover:scale-105"

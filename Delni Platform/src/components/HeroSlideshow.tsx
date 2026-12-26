@@ -41,7 +41,7 @@ export function HeroSlideshow({
             zIndex: idx === activeIdx ? 1 : 0,
           }}
         >
-          <img
+          <img loading="lazy" decoding="async"
             src={src}
             alt={alt}
             className={`w-full h-full object-cover ${KB_ANIMATIONS[idx % KB_ANIMATIONS.length]} ${brightness}`}

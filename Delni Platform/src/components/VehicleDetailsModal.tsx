@@ -80,7 +80,7 @@ export function VehicleDetailsModal({ vehicle, onClose }: VehicleDetailsModalPro
         <div className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
           {photo ? (
             <div className="h-52 sm:h-60 rounded-2xl overflow-hidden relative border border-slate-200 bg-slate-100">
-              <img src={photo} alt={model} className="w-full h-full object-cover" />
+              <img loading="lazy" decoding="async" src={photo} alt={model} className="w-full h-full object-cover" />
               {capacity && (
                 <span className="absolute bottom-3 right-3 bg-black/70 backdrop-blur-md px-3 py-1 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-amber-300" />

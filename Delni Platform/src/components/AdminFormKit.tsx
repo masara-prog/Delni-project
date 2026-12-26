@@ -236,7 +236,7 @@ export function PhotoBoard({
               className={`ex-pop group relative ${max === 1 ? "aspect-[16/9] max-h-64" : "aspect-[4/3]"} rounded-xl overflow-hidden bg-slate-200 ring-1 ring-black/5 ${max > 1 ? "cursor-grab active:cursor-grabbing" : ""} transition ${dragFrom === i ? "opacity-40 scale-95" : ""}`}
               style={i === 0 && max > 1 ? { boxShadow: `0 0 0 2px ${accent}` } : undefined}
             >
-              <img src={p} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 pointer-events-none" />
+              <img loading="lazy" decoding="async" src={p} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 pointer-events-none" />
               {max > 1 && <span className="absolute top-1 start-1 w-6 h-6 rounded-md bg-black/45 text-white grid place-items-center opacity-0 group-hover:opacity-100 transition"><GripVertical className="w-3.5 h-3.5" aria-hidden="true" /></span>}
               {i === 0 && max > 1 && <span className="absolute bottom-1 start-1 text-[10px] font-black text-white px-1.5 py-0.5 rounded-md" style={{ background: accent }}>الغلاف</span>}
               <div className="absolute top-1 end-1 flex gap-1">
@@ -307,7 +307,7 @@ export function CoverPicker({ photos, onPick, accent = "#00736F" }: { photos: st
               className={`group relative shrink-0 w-[92px] h-[64px] rounded-xl overflow-hidden cursor-pointer transition active:scale-95 ${on ? "ring-[3px] ring-offset-2" : "ring-1 ring-slate-200 opacity-80 hover:opacity-100 hover:-translate-y-0.5"}`}
               style={on ? ({ ["--tw-ring-color" as string]: accent } as React.CSSProperties) : undefined}
             >
-              <img src={p} alt="" className="w-full h-full object-cover" />
+              <img loading="lazy" decoding="async" src={p} alt="" className="w-full h-full object-cover" />
               {on ? (
                 <span className="absolute inset-x-0 bottom-0 py-0.5 text-[10px] font-black text-white text-center" style={{ background: accent }}>الغلاف</span>
               ) : (

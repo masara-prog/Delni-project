@@ -201,7 +201,7 @@ export function HotelFormModal({
       <p className="text-[11px] font-black text-slate-500 inline-flex items-center gap-1.5"><Eye className="w-3.5 h-3.5" aria-hidden="true" /> هكذا يراه السائح</p>
       <article className="rounded-3xl bg-white overflow-hidden ring-1 ring-slate-200 shadow-[0_24px_50px_-30px_rgba(11,20,36,.55)]">
         <div className="relative h-44 bg-gradient-to-br from-teal-100 to-slate-100">
-          {photos[0] ? <img key={photos[0].slice(-40)} src={photos[0]} alt="" className="ex-pop w-full h-full object-cover" /> : <div className="w-full h-full grid place-items-center text-slate-400"><ImagePlus className="w-8 h-8" aria-hidden="true" /></div>}
+          {photos[0] ? <img loading="lazy" decoding="async" key={photos[0].slice(-40)} src={photos[0]} alt="" className="ex-pop w-full h-full object-cover" /> : <div className="w-full h-full grid place-items-center text-slate-400"><ImagePlus className="w-8 h-8" aria-hidden="true" /></div>}
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
           <span className={`absolute top-2.5 start-2.5 inline-flex items-center gap-1 text-[11px] font-black px-2 py-1 rounded-full text-white bg-gradient-to-br ${kind.tone}`}>
             <kind.icon className="w-3 h-3" aria-hidden="true" />{kind.label}
@@ -217,7 +217,7 @@ export function HotelFormModal({
           {f.working_hours.trim() && <p className="text-[11px] font-black text-emerald-800 bg-emerald-50 inline-flex items-center gap-1 px-2 py-1 rounded-full"><Clock3 className="w-3 h-3" aria-hidden="true" />{f.working_hours}</p>}
           <p className="text-[12px] leading-6 text-slate-600 line-clamp-3 min-h-[3rem]">{f.description.trim() || "ستظهر النبذة هنا."}</p>
           {amenities.length > 0 && <div className="flex flex-wrap gap-1.5">{amenities.slice(0, 5).map((x) => <span key={x} className="text-[10.5px] font-black px-2 py-0.5 rounded-full bg-teal-50 text-[#00736F]">{x}</span>)}</div>}
-          {photos.length > 1 && <div className="flex gap-1">{photos.slice(1).map((p, i) => <img key={i} src={p} alt="" className="w-10 h-8 rounded-md object-cover ring-1 ring-black/5" />)}</div>}
+          {photos.length > 1 && <div className="flex gap-1">{photos.slice(1).map((p, i) => <img loading="lazy" decoding="async" key={i} src={p} alt="" className="w-10 h-8 rounded-md object-cover ring-1 ring-black/5" />)}</div>}
         </div>
       </article>
       <VisibilitySwitch value={f.partnership_status} onChange={(v) => setF((p) => ({ ...p, partnership_status: v }))} />

@@ -299,7 +299,7 @@ export function EventForm({ admin = false, advertiser, onDone, onCancel }: {
         <div data-field="photos" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {photos.map((p, i) => (
             <div key={i} className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-200">
-              <img src={p} alt="" className="w-full h-full object-cover" />
+              <img loading="lazy" decoding="async" src={p} alt="" className="w-full h-full object-cover" />
               {i === 0 && <span className="absolute bottom-1.5 start-1.5 text-[10px] font-black bg-[#00736F] text-white px-2 py-0.5 rounded-md">الغلاف</span>}
               <button type="button" onClick={() => setPhotos((x) => x.filter((_, j) => j !== i))} aria-label="حذف الصورة" className="absolute top-1.5 end-1.5 w-8 h-8 rounded-xl bg-white/95 text-rose-600 grid place-items-center cursor-pointer">
                 <Trash2 className="w-4 h-4" aria-hidden="true" />

@@ -356,7 +356,7 @@ function TransportDashboard() {
                   {vehicles.map((v) => (
                     <div key={v.plate_number} className="p-4 rounded-2xl border border-border bg-white flex flex-col justify-between hover:border-primary/40 transition shadow-sm space-y-3 text-right">
                       <div className="flex gap-3 items-center">
-                        <img src={v.vehicle_image || officeBusImg} alt={v.vehicle_type} className="w-16 h-16 rounded-xl object-cover border" />
+                        <img loading="lazy" decoding="async" src={v.vehicle_image || officeBusImg} alt={v.vehicle_type} className="w-16 h-16 rounded-xl object-cover border" />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between">
                             <span className="font-black text-foreground text-sm">{v.vehicle_type}</span>
@@ -544,7 +544,7 @@ function TransportDashboard() {
             {vehicles.map((v) => (
               <div key={v.plate_number} className="border border-border rounded-2xl overflow-hidden hover:shadow-soft transition flex flex-col bg-white">
                 <div className="h-44 relative">
-                  <img src={v.vehicle_image || officeBusImg} alt={v.vehicle_type} className="w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" src={v.vehicle_image || officeBusImg} alt={v.vehicle_type} className="w-full h-full object-cover" />
                   <div className="absolute top-3 right-3">
                     <Badge tone={v.vehicle_status === "جاهزة" ? "green" : v.vehicle_status === "صيانة" ? "sun" : "red"}>{v.vehicle_status}</Badge>
                   </div>
@@ -896,7 +896,7 @@ function TransportDashboard() {
               </button>
             </div>
             <div className="p-4 max-h-[72vh] overflow-auto flex items-center justify-center bg-slate-100">
-              <img
+              <img loading="lazy" decoding="async"
                 src={previewInsuranceDoc}
                 alt="وثيقة التأمين"
                 className="max-h-[68vh] w-auto max-w-full object-contain rounded-xl shadow-md border border-slate-300"
@@ -1485,7 +1485,7 @@ function ImageFilePicker({ label, value, onChange }: { label: string; value: str
       </div>
       <div className="flex items-center gap-2">
         {value ? (
-          <img src={value} alt="" className="w-12 h-12 rounded-lg object-cover border border-primary/40 shadow-xs flex-shrink-0" />
+          <img loading="lazy" decoding="async" src={value} alt="" className="w-12 h-12 rounded-lg object-cover border border-primary/40 shadow-xs flex-shrink-0" />
         ) : (
           <div className="w-12 h-12 rounded-lg bg-muted border border-dashed border-border grid place-items-center text-xs text-muted-foreground flex-shrink-0"><AppIcon name="camera" /></div>
         )}

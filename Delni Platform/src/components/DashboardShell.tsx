@@ -226,7 +226,7 @@ export function DashboardShell({
             <NotificationBell />
             <div className="flex items-center gap-2.5 px-3 border-x border-border">
               {userAvatar ? (
-                <img src={userAvatar} alt={userName} className="w-9 h-9 rounded-full object-cover shadow-soft ring-2 ring-white" />
+                <img loading="lazy" decoding="async" src={userAvatar} alt={userName} className="w-9 h-9 rounded-full object-cover shadow-soft ring-2 ring-white" />
               ) : (
                 <div className="w-9 h-9 rounded-full bg-gradient-sea text-white grid place-items-center font-black text-sm shadow-soft">
                   {userName.charAt(0)}
@@ -288,7 +288,7 @@ export function DashboardShell({
             <div className="mb-5 p-3.5 rounded-2xl" style={{ background: "rgba(197,160,89,0.08)", border: "1px solid rgba(197,160,89,0.18)" }}>
               <div className="flex items-center gap-3">
                 {userAvatar ? (
-                  <img src={userAvatar} alt={userName} className="w-10 h-10 rounded-xl object-cover shadow-gold flex-shrink-0" />
+                  <img loading="lazy" decoding="async" src={userAvatar} alt={userName} className="w-10 h-10 rounded-xl object-cover shadow-gold flex-shrink-0" />
                 ) : (
                   <div className="w-10 h-10 rounded-xl bg-gradient-sun text-gold-foreground grid place-items-center font-black text-base shadow-gold flex-shrink-0">
                     {userName.charAt(0)}

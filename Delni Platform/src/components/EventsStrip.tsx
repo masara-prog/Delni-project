@@ -60,7 +60,7 @@ export function EventCard({ event, onOpen, className = "" }: { event: DelniEvent
       className={`group bg-white rounded-[28px] overflow-hidden cursor-pointer flex flex-col outline-none focus-visible:ring-4 focus-visible:ring-[#00736F]/30 ring-1 ring-slate-200/70 hover:ring-[#00736F]/30 shadow-[0_1px_0_rgba(15,23,42,0.04)] hover:shadow-[0_28px_50px_-30px_rgba(11,20,36,0.6)] hover:-translate-y-1 transition duration-300 ${className}`}
     >
       <div className="relative h-48 overflow-hidden bg-slate-900">
-        {photos.map((src, i) => (
+        {photos.map((src, i) => i > shot + 1 && i !== photos.length - 1 ? null : (
           <img
             key={src + i}
             src={src}
