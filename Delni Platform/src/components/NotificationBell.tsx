@@ -19,6 +19,7 @@ import { openSupport } from "@/lib/floating";
 import {
   getUserNotifications,
   fetchUserNotifications,
+  fetchOlderNotifications,
   notificationTarget,
   markNotificationRead,
   markAllNotificationsRead,
@@ -38,6 +39,18 @@ const cleanNotifTitle = (t: string) =>
 // «ذكّرني غداً» hides the card on this device for a day; it then comes back marked as a reminder.
 const SNOOZE_KEY = "dalni_contract_snooze";
 const DAY_MS = 24 * 60 * 60 * 1000;
+// A contract or ad alert that was opened stays at the top, marked as read, for three days. It used to fall at once to
+// its place by date, under dozens of newer notifications, and looked as if it had been deleted.
+const OPENED_KEY = "dalni_opened_alerts";
+const KEEP_OPENED_MS = 3 * DAY_MS;
+const readOpened = (): Record<string, number> => {
+  try {
+    const all = JSON.parse(localStorage.getItem(OPENED_KEY) || "{}") || {};
+    return Object.fromEntries(Object.entries(all).filter(([, at]) => Date.now() - Number(at) < KEEP_OPENED_MS)) as Record<string, number>;
+  } catch {
+    return {};
+  }
+};
 // Ads near their end (type «event») get the same pinned card, with «افتح الإعلان»
 const isAdAlert = (n: NotificationItem) => (n.type as string) === "event" && /ينتهي|انتهى/.test(n.title || "");
 const isContract = (n: NotificationItem) => (n.type as string) === "contract" || isAdAlert(n);
@@ -136,10 +149,32 @@ export function NotificationBell() {
   const now = Date.now();
   // Snoozed reminders are hidden until their time; once it passes they count again as unread
   const remindedIds = new Set(Object.entries(snoozes).filter(([, until]) => until <= now).map(([id]) => id));
-  const visible = notifications.filter((n) => !(snoozes[n.id] > now));
+  // The latest 50 come with every refresh; older pages are added under them on request
+  const [older, setOlder] = useState<NotificationItem[]>([]);
+  const [olderPage, setOlderPage] = useState(1);
+  const [hasOlder, setHasOlder] = useState(true);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const loadOlder = async () => {
+    setLoadingOlder(true);
+    const res = await fetchOlderNotifications(olderPage + 1);
+    setLoadingOlder(false);
+    if (!res) return;
+    setOlder((prev) => [...prev, ...res.items]);
+    setOlderPage((p) => p + 1);
+    setHasOlder(res.more);
+  };
+  const latestIds = new Set(notifications.map((n) => n.id));
+  const all = [...notifications, ...older.filter((n, i) => !latestIds.has(n.id) && older.findIndex((x) => x.id === n.id) === i)];
+  const markReadHere = (id: string) => {
+    const read = (list: NotificationItem[]) => list.map((n) => (n.id === id ? { ...n, read: true } : n));
+    setNotifications(read);
+    setOlder(read);
+  };
+  const [opened, setOpened] = useState<Record<string, number>>(() => (typeof window === "undefined" ? {} : readOpened()));
+  const visible = all.filter((n) => !(snoozes[n.id] > now));
   // Unread contract and ad alerts come first. The pinned set is taken when the list opens, so a notification
   // that is clicked (and turns read) keeps its place instead of dropping out of sight
-  const isPinnedNow = (n: NotificationItem) => isContract(n) && (!n.read || remindedIds.has(n.id));
+  const isPinnedNow = (n: NotificationItem) => isContract(n) && (!n.read || remindedIds.has(n.id) || n.id in opened);
   const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (isOpen) setPinnedIds(new Set(visible.filter(isPinnedNow).map((n) => n.id)));
@@ -155,7 +190,7 @@ export function NotificationBell() {
     localStorage.setItem(SNOOZE_KEY, JSON.stringify(next));
     setSnoozes(next);
     markNotificationRead(notif.id);
-    setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n)));
+    markReadHere(notif.id);
   };
   const clearSnooze = (id: string) => {
     if (!(id in snoozes)) return;
@@ -166,9 +201,16 @@ export function NotificationBell() {
   };
 
   const handleItemClick = (notif: NotificationItem) => {
+    if (isContract(notif) && (!notif.read || remindedIds.has(notif.id))) {
+      const next = { ...readOpened(), [notif.id]: Date.now() };
+      try {
+        localStorage.setItem(OPENED_KEY, JSON.stringify(next));
+      } catch {}
+      setOpened(next);
+    }
     clearSnooze(notif.id);
     markNotificationRead(notif.id);
-    setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n)));
+    markReadHere(notif.id);
     const target = notificationTarget(notif);
     if (target) {
       setIsOpen(false);
@@ -183,6 +225,7 @@ export function NotificationBell() {
     e.stopPropagation();
     markAllNotificationsRead();
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    setOlder((prev) => prev.map((n) => ({ ...n, read: true })));
   };
 
   const getIcon = (type: NotificationItem["type"]) => {
@@ -374,6 +417,12 @@ export function NotificationBell() {
                   )}
                 </div>
               ))
+            )}
+            {notifications.length >= 50 && hasOlder && (
+              <button type="button" onClick={loadOlder} disabled={loadingOlder}
+                className="w-full py-3 text-xs font-black text-[#00736F] hover:bg-teal-50 transition cursor-pointer disabled:opacity-60">
+                {loadingOlder ? (isAr ? "جارٍ التحميل…" : "Loading…") : (isAr ? "عرض الإشعارات الأقدم" : "Show older notifications")}
+              </button>
             )}
           </div>
 

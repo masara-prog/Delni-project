@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Droplets, Images, Ticket, Waves, Loader2, LocateFixed, MapPin, Navigation, Search, SearchX, X, type LucideIcon } from "lucide-react";
 import { Header } from "@/components/Header";
@@ -425,6 +426,7 @@ export function ExploreDetails({ item, accent, onClose }: { item: ExploreItem; a
 
   return (
     <div className="fixed inset-0 z-[100] bg-[#06121F]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in" dir="rtl" onClick={onClose}>
+      <BackClose onClose={onClose} />
       <div
         className="xd-card relative w-full max-w-5xl my-auto bg-white rounded-[30px] overflow-hidden shadow-[0_50px_120px_-40px_rgba(0,0,0,.8)] grid md:grid-cols-[1.1fr_1fr]"
         onClick={(e) => e.stopPropagation()}

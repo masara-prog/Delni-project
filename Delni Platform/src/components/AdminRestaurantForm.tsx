@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CoverPicker } from "@/components/AdminFormKit";
 import {
@@ -308,6 +309,7 @@ export function RestaurantFormModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-[#0B1424]/70 backdrop-blur-md grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl">
+      <BackClose onClose={onClose} />
       <form
         ref={formRef}
         onSubmit={submit}

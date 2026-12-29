@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { sessionGet, sessionSet, sessionRemove } from "@/lib/session";
 import { useEffect, useState, useMemo, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
@@ -95,6 +96,7 @@ export function Modal({ open, onClose, children, size = "md" }: { open: boolean;
   const sizeClass = size === "2xl" ? "max-w-5xl" : size === "xl" ? "max-w-4xl" : size === "lg" ? "max-w-3xl" : "max-w-lg";
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4" dir={dir}>
+      <BackClose onClose={onClose} />
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in" onClick={onClose} />
       <div className={`relative bg-white rounded-3xl shadow-card overflow-hidden w-full ${sizeClass} max-h-[92vh] overflow-y-auto`}>
         <button onClick={onClose} aria-label="Close" className="absolute top-3 left-3 z-10 w-9 h-9 rounded-full bg-white shadow-soft grid place-items-center hover:bg-muted cursor-pointer"><X className="w-4 h-4" /></button>
@@ -2970,6 +2972,7 @@ export function PrivateTripModal({
           {/* Sign-in prompt (the choices are kept and restored after signing in) */}
           {showAuthModal && (
             <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+              <BackClose onClose={() => setShowAuthModal(false)} />
               <div className="bg-white rounded-3xl p-7 max-w-sm w-full text-center space-y-4 shadow-[var(--shadow-glow)]" dir={dir}>
                 <span className="w-12 h-12 mx-auto rounded-full bg-primary/10 text-primary grid place-items-center">
                   <Lock className="w-5 h-5" />

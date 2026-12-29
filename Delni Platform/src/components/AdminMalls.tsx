@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CoverPicker } from "@/components/AdminFormKit";
 import { platformNotify } from "@/components/PlatformAlert";
@@ -409,6 +410,7 @@ function MallFormModal({
   const liveError = tried && wrong ? (wrong === 1 ? "بقي حقل واحد يحتاج تصحيحاً، وهو محدد باللون الأحمر." : `بقيت ${wrong} حقول تحتاج تصحيحاً، وهي محددة باللون الأحمر.`) : error;
   return (
     <div className="fixed inset-0 z-50 bg-[#0B1424]/70 backdrop-blur-md grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl">
+      <BackClose onClose={onClose} />
       <form
         ref={formRef}
         onSubmit={submit}

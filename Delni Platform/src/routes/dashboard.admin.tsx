@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { RestaurantFormModal } from "@/components/AdminRestaurantForm";
 import { platformConfirm, platformNotify } from "@/components/PlatformAlert";
 import { AccountEditModal, AdminAdvertisersSection, EditAccountButton, driverEdit, guideEdit, touristEdit, type AccountEdit } from "@/components/AdminAccountEdit";
@@ -7993,6 +7994,7 @@ function CreateTripModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-[#F3F5F7] flex flex-col animate-overlay-in text-right" dir="rtl">
+      <BackClose onClose={onClose} />
       {/* Top bar: what is being created, progress, close */}
       <header className="shrink-0 text-white" style={{ background: isDaily ? "linear-gradient(110deg,#003B39,#00736F 60%,#139E97)" : "linear-gradient(110deg,#3A1D05,#B45309 60%,#E08A2E)" }}>
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-3.5 flex items-center gap-3">

@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Backpack, Camera, Check, ChevronLeft, ChevronRight, Gift, Landmark, MapPin, Shirt, ShoppingBag, Sparkles, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
@@ -164,6 +165,7 @@ function TakeAlongDeck({ tripType, tripId, items, onClose }: { tripType: string;
 
   return createPortal(
     <div className="fixed inset-0 z-[160] text-white overflow-hidden" dir="rtl" role="dialog" aria-modal="true" aria-label="ماذا تأخذ معك في هذه الرحلة؟">
+      <BackClose onClose={onClose} />
       <div className="absolute inset-0 bg-[#06131A]" />
       {current?.photo && <img loading="lazy" decoding="async" key={current.photo} src={current.photo} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover scale-110 blur-3xl opacity-40 hl-fade" />}
       <div className="absolute inset-0 bg-gradient-to-b from-[#06131A]/70 via-[#06131A]/40 to-[#06131A]/90" />

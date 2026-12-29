@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useRef, useState, type ComponentType, type ReactNode } from "react";
 import { AlertCircle, Camera, Check, CloudUpload, CornerDownLeft, GripVertical, ImagePlus, Loader2, Star, Trash2, X } from "lucide-react";
 import { fileToCompressedDataUrl } from "@/lib/imageCompress";
@@ -108,6 +109,7 @@ export function FormDialog({
   const done = steps.filter(Boolean).length;
   return (
     <div className="fixed inset-0 z-50 bg-[#0B1424]/70 backdrop-blur-md grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl">
+      <BackClose onClose={onClose} />
       <form
         ref={formRef}
         onSubmit={onSubmit}

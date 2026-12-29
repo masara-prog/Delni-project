@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { ExperiencesButton } from "@/components/TouristExperiences";
 import { DiscountPassButton } from "@/components/DiscountPass";
@@ -168,6 +169,7 @@ export function EventDetailsModal({ event, onClose }: { event: DelniEvent | null
       aria-modal="true"
       aria-label={event.title}
     >
+        <BackClose onClose={onClose} />
       <div
         className="relative w-full sm:max-w-4xl max-h-[94vh] sm:max-h-[90vh] overflow-y-auto overflow-x-hidden bg-white rounded-t-3xl sm:rounded-3xl shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)] animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-300"
         onClick={(e) => e.stopPropagation()}

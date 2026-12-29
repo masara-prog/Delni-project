@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { DiscountWelcome } from "@/components/DiscountWelcome";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpDown, BadgePercent, Loader2, LocateFixed, BedDouble, Building2, Camera, CarFront, Check, ChevronLeft, ChevronRight, ConciergeBell, CreditCard, Crown, Landmark, Map as MapIcon, MapPin, MessageCircle, Phone, Search, SearchX, ShieldCheck, Sparkles, Star, Sun, Tag, Tent, UtensilsCrossed, Waves, Wifi, Wind, X, ZoomIn } from "lucide-react";
@@ -781,6 +782,7 @@ function HotelDetailsView({
         <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-2xl flex flex-col justify-between p-4 sm:p-6 animate-in fade-in duration-300"
           onClick={() => setLightboxOpen(false)}
         >
+          <BackClose onClose={() => setLightboxOpen(false)} />
           {/* Top Bar */}
           <div className="flex items-center justify-between text-white max-w-7xl mx-auto w-full"
             onClick={(e) => e.stopPropagation()}

@@ -150,7 +150,7 @@ export function DashboardShell({
       else url.searchParams.delete("tab");
       if (url.href !== window.location.href) {
         // the router counts history entries by __TSR_index, so a new entry gets the next index and its own key
-        const state = window.history.state || {};
+        const { __dlgDepth: _dlg, ...state } = window.history.state || {}; // not the open-window mark (BackClose)
         const key = Math.random().toString(36).slice(2, 10);
         window.history.pushState({ ...state, __TSR_index: (state.__TSR_index ?? 0) + 1, __TSR_key: key, key }, "", url.href);
       }

@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertCircle, Anchor, Bath, Camera, Check, CloudUpload, Compass, Droplet, Droplets, Eye, EyeOff, Fish, Gem, GraduationCap, ImagePlus, Landmark, Loader2, Mail, MapPin, Mountain, Pencil, Plus,
@@ -351,6 +352,7 @@ function ExploreFormModal({ kind, row, onClose, onSaved }: { kind: Kind; row: an
   const liveError = tried && wrong ? (wrong === 1 ? "بقي حقل واحد يحتاج تصحيحاً، وهو محدد باللون الأحمر." : `بقيت ${wrong} حقول تحتاج تصحيحاً، وهي محددة باللون الأحمر.`) : error;
   return (
     <div className="fixed inset-0 z-50 bg-[#0B1424]/70 backdrop-blur-md grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl">
+      <BackClose onClose={onClose} />
       <form ref={formRef} onSubmit={submit} onKeyDown={enterToNextField} noValidate onClick={(e) => e.stopPropagation()} className="w-full max-w-5xl bg-[#F4F6F8] rounded-[28px] overflow-hidden my-6 animate-dialog-in text-right shadow-[0_40px_100px_-30px_rgba(0,0,0,.6)]" aria-label={isNew ? c.add : "تعديل"}>
         {/* Header: the sea (or the clay) with the progress of the form */}
         <div className="relative overflow-hidden text-white" style={{ background: beach ? "linear-gradient(120deg,#0B3B52,#0E7490 55%,#22B8CF)" : "linear-gradient(120deg,#3B1F0B,#B45309 60%,#E59A3C)" }}>

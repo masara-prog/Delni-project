@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
@@ -57,6 +58,7 @@ export function AdRequestModal({ open, onClose }: { open: boolean; onClose: () =
 
   return createPortal(
     <div className="fixed inset-0 z-[140] grid place-items-center p-4" dir={isAr ? "rtl" : "ltr"} role="dialog" aria-modal="true" aria-labelledby="ad-gate-title">
+      <BackClose onClose={onClose} />
       <button type="button" aria-label={isAr ? "إغلاق" : "Close"} onClick={onClose} className="absolute inset-0 bg-[#0B1424]/60 backdrop-blur-sm cursor-default" style={{ animation: "dw-rise .25s ease-out both" }} />
       <div className="relative w-full max-w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto no-scrollbar rounded-[32px] bg-white shadow-[0_40px_80px_-30px_rgba(11,20,36,0.7)]" style={{ animation: "dw-pop .45s cubic-bezier(.2,.9,.3,1.2) both" }}>
         {/* Header with a Libyan photo and the megaphone */}

@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useMemo, useState } from "react";
 import { Ban, Loader2, Lock, Megaphone, Pencil, Search, ShieldCheck, ShieldOff, X } from "lucide-react";
 import { SectionCard } from "@/components/DashboardShell";
@@ -180,6 +181,7 @@ export function AccountEditModal({ edit, onClose, onSaved }: { edit: AccountEdit
 
   return (
     <div className="fixed inset-0 z-[130] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto" dir="rtl">
+      <BackClose onClose={onClose} />
       <div className="w-full max-w-2xl my-auto bg-white rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={edit.title}>
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white">
           <div className="flex items-center gap-3 min-w-0">
@@ -433,6 +435,7 @@ function RestrictDialog({ row, busy, onClose, onConfirm }: { row: any; busy: boo
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-[90] grid place-items-center p-4 bg-slate-900/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="restrict-title">
+      <BackClose onClose={onClose} />
       <div className="w-full max-w-md rounded-3xl bg-white shadow-2xl p-5 text-right animate-in fade-in zoom-in-95 duration-200">
         <div className="flex items-start gap-3">
           <span className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 grid place-items-center shrink-0"><ShieldOff className="w-5 h-5" aria-hidden="true" /></span>

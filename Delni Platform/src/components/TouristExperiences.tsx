@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -67,6 +68,7 @@ function ExperiencesModal({ type, id, title, items, onClose, onAdded }: {
 
   return createPortal(
     <div className="fixed inset-0 z-[150] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto" dir="rtl" onClick={onClose}>
+      <BackClose onClose={onClose} />
       <div className="w-full max-w-3xl my-auto bg-[#F7F8FA] rounded-3xl overflow-hidden shadow-2xl animate-in zoom-in-95" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="تجارب السياح">
         <div className="p-5 bg-[#0B1424] text-white flex items-start justify-between gap-3">
           <div>
@@ -135,6 +137,7 @@ function ExperiencesModal({ type, id, title, items, onClose, onAdded }: {
 
       {viewer && (
         <div className="fixed inset-0 z-[160] bg-black/95 flex items-center justify-center" onClick={(ev) => { ev.stopPropagation(); setViewer(null); }}>
+          <BackClose onClose={() => setViewer(null)} />
           <img loading="lazy" decoding="async" src={viewer.photos[viewer.i]} alt="" className="max-w-[92vw] max-h-[85vh] object-contain rounded-xl" onClick={(ev) => ev.stopPropagation()} />
           <button type="button" onClick={(ev) => { ev.stopPropagation(); setViewer(null); }} aria-label="إغلاق" className="absolute top-4 left-4 w-10 h-10 rounded-full bg-white/15 text-white grid place-items-center cursor-pointer"><X className="w-5 h-5" /></button>
           {viewer.photos.length > 1 && (

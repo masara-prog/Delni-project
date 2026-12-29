@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { BedDouble, ChevronLeft, MapPin, ShoppingBag, UtensilsCrossed, X } from "lucide-react";
@@ -194,6 +195,7 @@ export function NearbyPlacesButton(props: Parameters<typeof NearbyPlaces>[0] & {
       {open &&
         createPortal(
           <div className="fixed inset-0 z-[160] bg-slate-950/70 backdrop-blur-md grid place-items-center p-3 sm:p-5 overflow-y-auto animate-in fade-in" dir={isAr ? "rtl" : "ltr"} onClick={() => setOpen(false)}>
+            <BackClose onClose={() => setOpen(false)} />
             <div className="w-full max-w-2xl my-auto bg-white rounded-[26px] overflow-hidden shadow-2xl animate-in zoom-in-95" role="dialog" aria-modal="true" aria-label={isAr ? "أماكن قريبة" : "Nearby places"} onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
                 <div className="min-w-0">

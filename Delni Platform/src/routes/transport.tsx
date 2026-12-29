@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { FilterBar } from "@/components/FilterBar";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, useEffect, useRef } from "react";
@@ -918,6 +919,7 @@ function TransportPage() {
       {/* ── 5. VEHICLE SPECS MODAL (No Black Color, No Fake Dates/Static Clutter) ── */}
       {selectedVehicle && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-y-auto" dir={dir}>
+          <BackClose onClose={() => setSelectedVehicle(null)} />
           <div
             className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity"
             onClick={() => setSelectedVehicle(null)}
@@ -1204,6 +1206,7 @@ function TransportPage() {
           className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 animate-in fade-in"
           onClick={() => setPreviewDocUrl(null)}
         >
+            <BackClose onClose={() => setPreviewDocUrl(null)} />
           <div
             className="relative max-w-3xl w-full bg-white rounded-3xl overflow-hidden shadow-md border-2 border-slate-200 flex flex-col"
             onClick={(e) => e.stopPropagation()}

@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useMemo, useState } from "react";
 import { platformNotify } from "@/components/PlatformAlert";
 import {
@@ -263,6 +264,7 @@ function discountLabel(e: DelniEvent) {
 export function AddEventModal({ onClose, onAdded }: { onClose: () => void; onAdded: (e: DelniEvent, message: string) => void }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl">
+      <BackClose onClose={onClose} />
       <div className="w-full max-w-3xl bg-[#F4F6F8] rounded-3xl overflow-hidden my-6 animate-dialog-in text-right" role="dialog" aria-modal="true" aria-label="إضافة عرض أو فعالية">
         <div className="relative overflow-hidden p-5 sm:p-6 text-white flex items-start justify-between gap-3" style={{ background: "linear-gradient(120deg,#1A0B2E,#4C1D95 45%,#9D174D 75%,#F97316)" }}>
           <div className="flex items-center gap-3">
@@ -335,6 +337,7 @@ function EventReviewModal({ event, onClose, onChanged }: { event: DelniEvent; on
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl" onClick={onClose}>
+      <BackClose onClose={onClose} />
       <div className="w-full max-w-3xl bg-[#F4F6F8] rounded-3xl overflow-hidden my-3 flex flex-col max-h-[calc(100dvh-1.5rem)] animate-dialog-in" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={event.title}>
         {/* The photo fills the whole header box */}
         <div className="relative shrink-0 h-[min(18rem,34dvh)] bg-slate-900 overflow-hidden">

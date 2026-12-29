@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { sessionGet, sessionSet, sessionRemove } from "@/lib/session";
 import { TimeGreeting } from "@/components/TimeGreeting";
 import { LicenceNotice } from "@/components/LicenceNotice";
@@ -1210,6 +1211,7 @@ function GuideDashboard() {
       {/* Certificate Lightbox Inspection Modal */}
       {previewCertificateModal && guideInfo.digital_certificate_file && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs grid place-items-center p-4 animate-overlay-in">
+          <BackClose onClose={() => setPreviewCertificateModal(false)} />
           <div className="w-full max-w-2xl bg-white rounded-2xl overflow-hidden shadow-md border border-stone-200 text-right animate-dialog-in">
             <div className="p-3.5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
               <button
@@ -1548,6 +1550,7 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs grid place-items-center p-4 animate-overlay-in" onClick={onClose}>
+      <BackClose onClose={onClose} />
       <div
         className="w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white rounded-3xl shadow-md text-right border border-stone-200 animate-dialog-in"
         onClick={(e) => e.stopPropagation()}

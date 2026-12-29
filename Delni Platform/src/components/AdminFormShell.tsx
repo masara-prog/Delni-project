@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BedDouble, Building2, Bus, CalendarDays, Compass, Landmark, MapPinned, Megaphone, Pencil, Plus, ShieldCheck, User, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
 
@@ -73,6 +74,7 @@ export function AdminFormShell({ title, children, onClose, maxWidth = "max-w-lg"
 
   return (
     <div className="fixed inset-0 z-50 bg-[#0B1424]/70 backdrop-blur-md grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl">
+      <BackClose onClose={onClose} />
       <div
         className={`w-full ${maxWidth} bg-[#F4F6F8] rounded-[28px] overflow-hidden my-6 animate-dialog-in text-right shadow-[0_40px_100px_-30px_rgba(0,0,0,.6)]`}
         role="dialog"
