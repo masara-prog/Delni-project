@@ -95,6 +95,9 @@ class InMemorySchema
             $t->timestamp('created_at')->nullable();
             $t->dateTime('rejected_at')->nullable();
             $t->dateTime('licence_suspended_at')->nullable();
+            $t->date('birth_date')->nullable();
+            $t->timestamp('age_warned_at')->nullable();
+            $t->timestamp('age_suspended_at')->nullable();
         });
 
         Schema::create('guide_working_days', function (Blueprint $t) {
@@ -472,6 +475,7 @@ class InMemorySchema
             $t->string('payment_status', 30);
             $t->boolean('attended')->default(false);
             $t->date('trip_date')->nullable();
+            $t->timestamp('senior_ack_at')->nullable();
         });
 
         Schema::create('bookings_multi_day', function (Blueprint $t) {
@@ -484,6 +488,7 @@ class InMemorySchema
             $t->decimal('total_price', 10, 2);
             $t->string('payment_status', 30);
             $t->boolean('attended')->default(false);
+            $t->timestamp('senior_ack_at')->nullable();
         });
 
         // Free seats of a multi-day trip = capacity - seats of its bookings that were not cancelled, as on SQL Server
@@ -511,6 +516,7 @@ class InMemorySchema
             $t->timestamp('guide_requested_at')->nullable();
             $t->boolean('guide_reply_expired')->default(false);
             $t->string('departure_city', 100)->nullable();
+            $t->timestamp('senior_ack_at')->nullable();
         });
 
         Schema::create('private_trip_stations', function (Blueprint $t) {

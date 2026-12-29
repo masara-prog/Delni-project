@@ -10,6 +10,7 @@ import '../../widgets/delni_image.dart';
 import '../../widgets/states.dart';
 import '../../widgets/motion.dart';
 import '../shared/login_prompt.dart';
+import 'extras.dart';
 
 /// Opens the private-trip request (tourist accounts only), optionally with a landmark or guide already chosen.
 Future<void> openPrivateTripRequest(BuildContext context, {Place? place, Guide? guide}) async {
@@ -47,6 +48,10 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
   bool _allPlaces = false;
   int _duration = 3;
   int _companions = 2;
+
+  // A tourist aged 70 to 80 confirms the caution about the landmarks and length chosen; changing them asks again
+  final int? _seniorAge = seniorTouristAge();
+  bool _cautionAccepted = false;
   String? _guideId;
   final _notes = TextEditingController();
   bool _sending = false;
@@ -98,6 +103,8 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
       error = context.tr('يرجى اختيار معلم سياحي واحد على الأقل', 'Please choose at least one landmark');
     } else if (_start == null) {
       error = context.tr('يرجى اختيار تاريخ بدء الرحلة', 'Please choose a start date');
+    } else if (_seniorAge != null && !_cautionAccepted) {
+      error = context.tr('يرجى قراءة تنبيه السلامة وتأكيده قبل إرسال الطلب', 'Please read and confirm the safety notice first');
     }
     if (error != null) {
       setState(() => _error = error);
@@ -116,6 +123,7 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
       durationDays: _duration,
       guideLicenseNumber: _guideId,
       notes: _notes.text,
+      seniorAck: _cautionAccepted,
     );
     if (!mounted) return;
     setState(() => _sending = false);
@@ -298,8 +306,8 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
                         icon: Icons.schedule_rounded,
                         label: context.tr('المدة', 'Length'),
                         valueLabel: context.tr('$_duration أيام', '$_duration days'),
-                        onMinus: _duration > 1 ? () => setState(() => _duration--) : null,
-                        onPlus: _duration < 30 ? () => setState(() => _duration++) : null,
+                        onMinus: _duration > 1 ? () => setState(() { _duration--; _cautionAccepted = false; }) : null,
+                        onPlus: _duration < 30 ? () => setState(() { _duration++; _cautionAccepted = false; }) : null,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -368,6 +376,19 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
                   ),
                 ),
               ),
+              if (_seniorAge != null && _placeIds.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                SeniorCautionCard(
+                  age: _seniorAge,
+                  text: [for (final p in _places ?? const <Place>[]) if (_placeIds.contains(p.id)) '${p.name} ${p.region} ${p.category} ${p.description}'].join(' '),
+                  days: _duration,
+                  accepted: _cautionAccepted,
+                  onChanged: (v) => setState(() {
+                    _cautionAccepted = v;
+                    _error = null;
+                  }),
+                ),
+              ],
             ]),
           ),
         ],
@@ -434,6 +455,7 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
               selected: on,
               onTap: () => setState(() {
                 on ? _placeIds.remove(p.id) : _placeIds.add(p.id);
+                _cautionAccepted = false;
                 _error = null;
               }),
             );

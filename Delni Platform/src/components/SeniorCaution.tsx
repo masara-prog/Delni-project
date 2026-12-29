@@ -1,13 +1,12 @@
 import { CalendarRange, Footprints, HeartPulse, Mountain, Sun, Waves, type LucideIcon } from "lucide-react";
 import { getStoredSession } from "@/lib/api";
-import { ageFrom, TOURIST_CAUTION_AGE } from "@/lib/age";
+import { seniorAgeFrom } from "@/lib/age";
 
 /** The signed-in tourist's age when it is 70 or more (the caution is shown before booking), else null. */
 export function seniorAge(): number | null {
   const s = getStoredSession();
   if (s.role !== "tourist") return null;
-  const age = ageFrom(s.user?.birth_date);
-  return age !== null && age >= TOURIST_CAUTION_AGE ? age : null;
+  return seniorAgeFrom(s.user?.birth_date);
 }
 
 type Point = { icon: LucideIcon; title: string; text: string };

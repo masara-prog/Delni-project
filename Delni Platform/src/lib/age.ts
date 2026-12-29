@@ -18,6 +18,12 @@ export function ageFrom(birthDate?: string | null): number | null {
   return age >= 0 && age < 130 ? age : null;
 }
 
+/** The age when it is 70 or more (caution for the tourist, a note for the guide), else null. */
+export function seniorAgeFrom(birthDate?: string | null): number | null {
+  const age = ageFrom(birthDate);
+  return age !== null && age >= TOURIST_CAUTION_AGE ? age : null;
+}
+
 export function touristAgeProblem(birthDate: string): string | null {
   const age = ageFrom(birthDate);
   if (age === null) return "يرجى إدخال تاريخ ميلاد صحيح.";

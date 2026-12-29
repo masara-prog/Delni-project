@@ -284,6 +284,7 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
                     tourist_id: touristId,
                     weekly_trip_id: item.id || "",
                     number_of_seats: nSeats,
+                    senior_ack: seniorOk,
                   });
                 } else {
                   res = await apiBookDailyTrip({
@@ -291,6 +292,7 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
                     daily_trip_id: item.id || "",
                     number_of_seats: nSeats,
                     trip_date: date,
+                    senior_ack: seniorOk,
                   });
                 }
 
@@ -1693,8 +1695,8 @@ export function TripScheduleModal({
                 const targetTripId = selectedTrip?.tripId || selectedTrip?.id || tripId || trip?.id || "";
 
                 const res = isWeekly
-                  ? await apiBookWeeklyTrip({ tourist_id: touristId, weekly_trip_id: targetTripId, number_of_seats: n })
-                  : await apiBookDailyTrip({ tourist_id: touristId, daily_trip_id: targetTripId, number_of_seats: n, trip_date: selectedTrip.tripDate || "" });
+                  ? await apiBookWeeklyTrip({ tourist_id: touristId, weekly_trip_id: targetTripId, number_of_seats: n, senior_ack: seniorOk })
+                  : await apiBookDailyTrip({ tourist_id: touristId, daily_trip_id: targetTripId, number_of_seats: n, trip_date: selectedTrip.tripDate || "", senior_ack: seniorOk });
                 if (res.status !== "success") {
                   alert("لم يتم تسجيل الحجز.\n" + (res.message || ""));
                   return;
@@ -2221,6 +2223,10 @@ export function PrivateTripModal({
   const [departureCity, setDepartureCity] = useState<"" | "طرابلس" | "بنغازي">("");
   const [formError, setFormError] = useState<string | null>(null);
   const [createdTripId, setCreatedTripId] = useState("");
+  // A tourist aged 70 to 80 confirms the caution about the landmarks and length chosen; changing them asks again
+  const [seniorOk, setSeniorOk] = useState(false);
+  const senior = open && isTourist ? seniorAge() : null;
+  useEffect(() => setSeniorOk(false), [open, selectedLandmarkIds, durationDays]);
 
   // Auto-fill and pending state restoration on modal open
   useEffect(() => {
@@ -2466,6 +2472,11 @@ export function PrivateTripModal({
       return;
     }
 
+    if (seniorAge() !== null && !seniorOk) {
+      setFormError("يرجى قراءة تنبيه السلامة وتأكيده قبل إرسال الطلب.");
+      return;
+    }
+
     // Case 1: Active Logged-in Tourist -> Process and Save to Database
     setIsSubmitting(true);
 
@@ -2483,6 +2494,7 @@ export function PrivateTripModal({
       customer_requirements: requirements || null,
       place_ids: selectedLandmarkIds,
       departure_city: departureCity,
+      ...(seniorOk ? { senior_ack: true } : {}),
     };
 
     try {
@@ -2945,6 +2957,15 @@ export function PrivateTripModal({
             <aside className="mt-5 lg:mt-0">
               <div className="lg:sticky lg:top-4 space-y-4">
                 {routePanel}
+                {senior !== null && selectedLandmarkIds.length > 0 && (
+                  <SeniorTripCaution
+                    age={senior}
+                    text={allAttractions.filter((a) => selectedLandmarkIds.includes(a.id)).map((a) => `${a.name} ${a.region} ${a.category}`).join(" ")}
+                    days={Math.max(1, parseInt(durationDays, 10) || 1)}
+                    accepted={seniorOk}
+                    onAccept={(v) => { setSeniorOk(v); setFormError(null); }}
+                  />
+                )}
                 {formError && (
                   <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 leading-relaxed">
                     {formError}

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../api_service.dart';
+import '../../core/age.dart';
 import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
@@ -939,6 +940,12 @@ class GuideTripScreen extends StatelessWidget {
                           value: '${t.touristName} • ${context.tr('${t.companions} أشخاص', '${t.companions} people')}',
                           trailing: t.touristPhone.isEmpty ? null : CallButton(phone: t.touristPhone),
                         ),
+                      if (t.kind == 'private' && seniorAgeFrom(t.touristBirthDate) != null)
+                        InfoRow(
+                          icon: Icons.favorite_outline_rounded,
+                          label: context.tr('عمر السائح', "Tourist's age"),
+                          value: context.tr('${seniorAgeFrom(t.touristBirthDate)} سنة، راعِ راحته في المشي والتنقل', '${seniorAgeFrom(t.touristBirthDate)}: please keep walking comfortable'),
+                        ),
                     ],
                   ),
                 ),
@@ -999,6 +1006,8 @@ class GuideTripScreen extends StatelessWidget {
                                         const SizedBox(height: 4),
                                         Wrap(spacing: 6, children: [
                                           StatusBadge(label: p.paid ? context.tr('مدفوع', 'Paid') : context.tr('غير مدفوع', 'Unpaid'), tone: p.paid ? Tone.success : Tone.warning, dense: true),
+                                          if (seniorAgeFrom(p.birthDate) != null)
+                                            StatusBadge(label: context.tr('عمره ${seniorAgeFrom(p.birthDate)} سنة', 'Age ${seniorAgeFrom(p.birthDate)}'), tone: Tone.warning, dense: true),
                                           if (p.attended) StatusBadge(label: context.tr('حضر', 'Checked in'), tone: Tone.primary, dense: true),
                                         ]),
                                       ],

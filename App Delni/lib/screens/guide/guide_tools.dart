@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/age.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
@@ -454,7 +455,11 @@ class _PassengerCard extends StatelessWidget {
                   Text(p.name.isEmpty ? p.bookingId : p.name, style: AppText.label),
                   const SizedBox(height: 2),
                   Text(
-                    [context.tr('${p.seats} مقعد', '${p.seats} seats'), if (p.phone.isNotEmpty) p.phone].join(' • '),
+                    [
+                      context.tr('${p.seats} مقعد', '${p.seats} seats'),
+                      if (p.phone.isNotEmpty) p.phone,
+                      if (seniorAgeFrom(p.birthDate) != null) context.tr('عمره ${seniorAgeFrom(p.birthDate)} سنة', 'Age ${seniorAgeFrom(p.birthDate)}'),
+                    ].join(' • '),
                     style: AppText.caption.copyWith(fontSize: 11.5),
                   ),
                   const SizedBox(height: 6),

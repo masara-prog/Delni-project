@@ -949,6 +949,7 @@ export async function apiBookDailyTrip(params: {
   daily_trip_id: string;
   number_of_seats: number;
   trip_date: string; // the run date (Y-m-d): a daily trip runs every week on its days
+  senior_ack?: boolean; // a tourist of 70 or more accepted the caution (required by the server)
 }): Promise<ApiResponse> {
   return bookTrip("daily", params);
 }
@@ -960,6 +961,7 @@ export async function apiBookWeeklyTrip(params: {
   tourist_id: string;
   weekly_trip_id: string;
   number_of_seats: number;
+  senior_ack?: boolean;
 }): Promise<ApiResponse> {
   return bookTrip("weekly", params);
 }
@@ -972,6 +974,7 @@ async function bookTrip(kind: "daily" | "weekly", params: Record<string, any>): 
     [key]: params[key],
     number_of_seats: params.number_of_seats,
     ...(kind === "daily" ? { trip_date: params.trip_date } : {}),
+    ...(params.senior_ack ? { senior_ack: true } : {}),
   });
   if (!res.ok) return { status: "error", message: res.error };
   notifySeatsChanged();

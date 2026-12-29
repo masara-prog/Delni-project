@@ -1251,6 +1251,126 @@ class RequirementsAndApiTest extends TestCase
         $this->assertSame(['سينما'], $list[0]['services']);
     }
 
+    public function test_a_tourist_of_70_accepts_the_caution_before_booking_and_the_guide_is_told(): void
+    {
+        $birth = fn (int $years) => now('Africa/Tripoli')->subYears($years)->toDateString();
+        DB::table('multi_day_trips')->insert([
+            'weekly_trip_id' => 'WT-SEN', 'trip_title' => 'رحلة غدامس', 'max_capacity' => 10, 'seat_per_price' => 500,
+            'start_date' => now('Africa/Tripoli')->addDays(5)->toDateString(), 'end_date' => now('Africa/Tripoli')->addDays(7)->toDateString(),
+            'guide_license_number' => 'G-1', 'is_active' => true, 'vehicle_plate' => 'PLT-100', 'guide_approval_status' => WeeklyTrip::GUIDE_APPROVED,
+        ]);
+        $book = fn (array $more = []) => $this->asToken($this->tourist1Token)->postJson('/api/bookings/weekly',
+            ['tourist_id' => 'T-1', 'weekly_trip_id' => 'WT-SEN', 'number_of_seats' => 1] + $more);
+        $private = fn (array $more = []) => $this->asToken($this->tourist1Token)->postJson('/api/private-trips', [
+            'tourist_id' => 'T-1', 'preferred_start_date' => now('Africa/Tripoli')->addDays(12)->toDateString(), 'duration_days' => 1,
+            'number_of_companions' => 1, 'departure_city' => 'طرابلس', 'place_ids' => ['PL-1']] + $more);
+
+        // 69: no caution, nothing stored, nothing about age in the guide's notice
+        DB::table('tourists')->where('tourist_id', 'T-1')->update(['birth_date' => $birth(69)]);
+        $young = $book()->assertStatus(201)->json('booking_id');
+        $this->assertNull(DB::table('bookings_multi_day')->where('booking_weekly_id', $young)->value('senior_ack_at'));
+        $this->assertStringNotContainsString('عمر السائح', DB::table('notifications')->where('dedupe_key', "guide-booking-{$young}")->value('body'));
+
+        // 70 today: refused without the caution, accepted with it, the time is stored and the guide is told
+        DB::table('tourists')->where('tourist_id', 'T-1')->update(['birth_date' => $birth(70)]);
+        $book()->assertStatus(422);
+        $book(['senior_ack' => false])->assertStatus(422);
+        $id = $book(['senior_ack' => true])->assertStatus(201)->json('booking_id');
+        $this->assertNotNull(DB::table('bookings_multi_day')->where('booking_weekly_id', $id)->value('senior_ack_at'));
+        $this->assertStringContainsString('عمر السائح 70 سنة', DB::table('notifications')->where('dedupe_key', "guide-booking-{$id}")->value('body'));
+
+        // The same for a private trip, up to the notice asking the guide to accept it
+        $private()->assertStatus(422);
+        $trip = $private(['senior_ack' => true])->assertStatus(201)->json('trip_id');
+        $this->assertNotNull(DB::table('private_trips')->where('private_trip_id', $trip)->value('senior_ack_at'));
+        $this->asToken($this->adminToken)->postJson("/api/private-trips/{$trip}/review", [
+            'status_order' => 'بانتظار تأكيد السائح', 'guide_license_number' => 'G-2', 'vehicle_plate' => 'PLT-100', 'quoted_price' => 500,
+        ])->assertStatus(200);
+        $this->assertStringContainsString('عمر السائح 70 سنة',
+            DB::table('notifications')->where('dedupe_key', 'like', "guide-priv-request-{$trip}-%")->value('body'));
+    }
+
+    public function test_a_guides_experience_grows_each_year_and_the_birth_date_stays_locked(): void
+    {
+        $set = fn (array $v) => DB::table('tour_guides')->where('license_number', 'G-1')->update($v);
+        $stored = fn () => (int) DB::table('tour_guides')->where('license_number', 'G-1')->value('years_of_experience');
+        $shown = fn () => \App\Models\TourGuide::find('G-1')->toArray()['years_of_experience'];
+        $today = now('Africa/Tripoli')->startOfDay();
+        $set(['years_of_experience' => 5, 'birth_date' => '1990-01-01', 'verification_status' => 'موثق',
+            'created_at' => $today->copy()->subYear()->addDay()->toDateString()]);
+        $this->assertSame(5, $shown());
+        $set(['created_at' => $today->copy()->subYear()->toDateString()]);
+        $this->assertSame(6, $shown());
+        $set(['created_at' => $today->copy()->subYears(3)->toDateString()]);
+        $this->assertSame(8, $shown());
+        $set(['verification_status' => 'قيد المراجعة']);
+        $this->assertSame(5, $shown());
+        $set(['verification_status' => 'موثق']);
+
+        // Trips show the same number, without the helper columns
+        DB::table('daily_trips')->insert(['daily_trip_id' => 'DT-EXP', 'trip_title' => 'جولة', 'price_per_seat' => 90, 'is_active' => true,
+            'max_capacity' => 15, 'guide_license_number' => 'G-1', 'guide_approval_status' => DailyTrip::GUIDE_APPROVED]);
+        $trip = collect($this->getJson('/api/trips/daily')->json('data'))->firstWhere('daily_trip_id', 'DT-EXP');
+        $this->assertSame(8, (int) $trip['guide_years']);
+        $this->assertArrayNotHasKey('guide_since', $trip);
+
+        // Saving the profile with the number shown does not count the years twice; the birth date is not accepted
+        $guide = \App\Models\TourGuide::find('G-1');
+        $guide->update(['years_of_experience' => 8]);
+        $this->assertSame(5, $stored());
+        $guide->update(['years_of_experience' => 10]);
+        $this->assertSame([7, 10], [$stored(), $shown()]);
+        $token = $guide->createToken('t', ['guide'])->plainTextToken;
+        $this->asToken($token)->putJson('/api/dashboard/guide/G-1', ['years_of_experience' => 10, 'birth_date' => '2000-01-01'])->assertOk();
+        $this->assertSame([7, '1990-01-01'], [$stored(), substr((string) DB::table('tour_guides')->where('license_number', 'G-1')->value('birth_date'), 0, 10)]);
+    }
+
+    public function test_a_guide_near_the_age_limit_takes_no_trip_past_it_and_the_admin_hears_of_trips_left(): void
+    {
+        $day = fn (int $n) => now('Africa/Tripoli')->addDays($n)->toDateString();
+        // G-1 turns 56 in 13 days; G-2 has no birth date and is not affected
+        $limit = now('Africa/Tripoli')->startOfDay()->addDays(13);
+        DB::table('tour_guides')->where('license_number', 'G-1')->update(['birth_date' => $limit->copy()->subYears(56)->toDateString()]);
+        $request = fn (int $days) => $this->asToken($this->tourist1Token)->postJson('/api/private-trips', [
+            'tourist_id' => 'T-1', 'preferred_start_date' => $day(12), 'duration_days' => $days, 'number_of_companions' => 1,
+            'departure_city' => 'طرابلس', 'place_ids' => ['PL-1'], 'guide_license_number' => 'G-1']);
+        $this->assertStringContainsString('يتجاوز العمر المسموح', $request(2)->assertStatus(422)->json('error'));
+        $trip = $request(1)->assertStatus(201)->json('trip_id'); // ends the day before the limit
+        DB::table('private_trips')->where('private_trip_id', $trip)->update(['duration_days' => 2]);
+        $this->asToken($this->adminToken)->postJson("/api/private-trips/{$trip}/review", [
+            'status_order' => 'بانتظار تأكيد السائح', 'guide_license_number' => 'G-1', 'vehicle_plate' => 'PLT-100', 'quoted_price' => 500,
+        ])->assertStatus(422);
+        $options = collect($this->asToken($this->adminToken)->getJson("/api/private-trips/{$trip}/guide-options")->json('data'))->keyBy('license_number');
+        $this->assertFalse($options['G-1']['available']);
+        $this->assertTrue($options['G-2']['available']);
+
+        // The month-before notice reaches the admin with the trips that need another guide
+        DB::table('daily_trips')->insert(['daily_trip_id' => 'DT-AGE', 'trip_title' => 'جولة صبراتة', 'price_per_seat' => 90, 'is_active' => true,
+            'max_capacity' => 15, 'guide_license_number' => 'G-1', 'guide_approval_status' => DailyTrip::GUIDE_APPROVED]);
+        $body = fn (string $key) => DB::table('notifications')->where('dedupe_key', $key)->value('body');
+        $this->assertSame([1, 0], \App\Support\AgeRules::checkGuides());
+        $this->assertStringContainsString('جولة صبراتة', $body('guide-age-warning-admin-G-1'));
+
+        // On the day: restricted, the admin gets the list; then one reminder a day until the trip has another guide
+        \Carbon\Carbon::setTestNow($limit->copy()->addHours(9));
+        try {
+            $this->assertSame([0, 1], \App\Support\AgeRules::checkGuides());
+            $this->assertStringContainsString('جولة صبراتة', $body('guide-age-suspended-admin-G-1'));
+            $reminders = fn () => DB::table('notifications')->where('dedupe_key', 'like', 'guide-age-trips-G-1-%')->count();
+            $this->assertSame(0, $reminders());
+            \Carbon\Carbon::setTestNow($limit->copy()->addDay()->addHours(9));
+            \App\Support\AgeRules::checkGuides();
+            \App\Support\AgeRules::checkGuides();
+            $this->assertSame(1, $reminders());
+            DB::table('daily_trips')->where('daily_trip_id', 'DT-AGE')->update(['guide_license_number' => 'G-2']);
+            \Carbon\Carbon::setTestNow($limit->copy()->addDays(2)->addHours(9));
+            \App\Support\AgeRules::checkGuides();
+            $this->assertSame(1, $reminders());
+        } finally {
+            \Carbon\Carbon::setTestNow();
+        }
+    }
+
     public function test_event_request_review_ticket_booking_capacity_and_venue_checkin(): void
     {
         $png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -1524,6 +1644,11 @@ class RequirementsAndApiTest extends TestCase
             'organizer_name' => 'شركة النخلة للعروض', 'organizer_type' => 'شركة خاصة', 'contact_person' => 'سالم علي',
             'contact_phone' => '0913334455', 'email' => 'ads@nakhla.ly', 'password' => 'secret123',
         ])->assertStatus(201);
+        // The same name and phone again (another email): a clear 422, not a database error
+        $this->postJson('/api/auth/register/advertiser', [
+            'organizer_name' => 'شركة النخلة للعروض', 'organizer_type' => 'شركة خاصة', 'contact_person' => 'سالم علي',
+            'contact_phone' => '0913334455', 'email' => 'ads2@nakhla.ly', 'password' => 'secret123',
+        ])->assertStatus(422)->assertJsonFragment(['success' => false]);
         $orgId = (int) DB::table('event_organizers')->where('email', 'ads@nakhla.ly')->value('organizer_id');
         $token = $this->loginAs('advertiser', 'ads@nakhla.ly', 'secret123');
         $today = now('Africa/Tripoli');

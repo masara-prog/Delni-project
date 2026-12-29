@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../api_service.dart';
+import '../../core/age.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
@@ -95,6 +96,14 @@ class _GuideProfileEditScreenState extends State<GuideProfileEditScreen> {
       helpText: context.tr('تاريخ انتهاء الترخيص', 'Licence expiry date'),
     );
     if (picked != null) setState(() => _expiry = picked);
+  }
+
+  /// The age from the registered birth date; only the team can correct that date.
+  String _ageText(BuildContext context) {
+    final birth = DateTime.tryParse(widget.guide.birthDate);
+    if (birth == null) return context.tr('غير مسجّل، تواصل مع الإدارة', 'Not recorded, contact the team');
+    final age = ageOn(birth);
+    return context.tr('$age سنة', '$age years');
   }
 
   String? _validate() {
@@ -240,6 +249,14 @@ class _GuideProfileEditScreenState extends State<GuideProfileEditScreen> {
             icon: Icons.alternate_email_rounded,
             readOnly: true,
             ltr: true,
+            suffix: const _LockMark(),
+          ),
+          const SizedBox(height: Gap.md),
+          AppTextField(
+            label: context.tr('العمر', 'Age'),
+            controller: TextEditingController(text: _ageText(context)),
+            icon: Icons.cake_outlined,
+            readOnly: true,
             suffix: const _LockMark(),
           ),
           const SizedBox(height: Gap.md),

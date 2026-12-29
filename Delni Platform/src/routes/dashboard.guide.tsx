@@ -23,6 +23,7 @@ import {
 } from "@/lib/api";
 
 import { AppIcon } from "@/components/AppIcon";
+import { ageFrom, seniorAgeFrom, yearsLabel } from "@/lib/age";
 import { registrationRank, newestFirst } from "@/lib/registrationRank";
 export const Route = createFileRoute("/dashboard/guide")({
   head: () => ({
@@ -57,6 +58,7 @@ type TouristManifestItem = {
   trip_name: string;
   payment_status: "paid" | "unpaid" | "cash_at_office";
   attended: boolean;
+  senior_age: number | null; // 70 or more: the guide keeps their comfort in mind
 };
 
 const WEEKDAYS = [
@@ -129,10 +131,12 @@ function GuideDashboard() {
       total_tours_completed: Number(u.total_tours_completed) || 0,
       digital_certificate_file: u.digital_certificate_file,
       license_expiry_date: u.license_expiry_date ? String(u.license_expiry_date).slice(0, 10) : "",
+      birth_date: u.birth_date ? String(u.birth_date).slice(0, 10) : "",
       availability_status: u.availability_status || "متاح",
     };
   });
 
+  const guideAge = ageFrom(guideInfo.birth_date);
   const [previewCertificateModal, setPreviewCertificateModal] = useState(false);
   const isVerified = (guideInfo.verification_status || "").trim() === "موثق" || (guideInfo.verification_status || "").trim() === "verified";
 
@@ -183,6 +187,7 @@ function GuideDashboard() {
           total_tours_completed: Number(g.total_tours_completed) || 0,
           digital_certificate_file: g.digital_certificate_file,
           license_expiry_date: g.license_expiry_date ? String(g.license_expiry_date).slice(0, 10) : "",
+          birth_date: g.birth_date ? String(g.birth_date).slice(0, 10) : "",
           availability_status: g.availability_status || "متاح",
         });
 
@@ -274,6 +279,7 @@ function GuideDashboard() {
                   trip_name: d.trip_title || d.title,
                   payment_status: b.payment_status || (b.is_paid ? "paid" : "cash_at_office"),
                   attended: b.attended === true || b.attended === 1 || b.attended === "1",
+                  senior_age: seniorAgeFrom(b.tourist?.birth_date),
                 });
               });
             }
@@ -293,6 +299,7 @@ function GuideDashboard() {
                   trip_name: w.trip_title || w.title,
                   payment_status: b.payment_status || (b.is_paid ? "paid" : "cash_at_office"),
                   attended: b.attended === true || b.attended === 1 || b.attended === "1",
+                  senior_age: seniorAgeFrom(b.tourist?.birth_date),
                 });
               });
             }
@@ -782,7 +789,7 @@ function GuideDashboard() {
                       {activeTripTourists.map((tr) => (
                         <tr key={tr.booking_id} className={tr.attended ? "bg-emerald-50/30" : ""}>
                           <td className="p-2.5 font-mono text-[11px] font-bold text-stone-600">{tr.booking_id}</td>
-                          <td className="p-2.5 font-bold text-stone-900">{tr.tourist_name}</td>
+                          <td className="p-2.5 font-bold text-stone-900">{tr.tourist_name}<SeniorBadge age={tr.senior_age} /></td>
                           <td className="p-2.5 font-mono text-stone-600 text-[11px]" dir="ltr">{tr.phone_number}</td>
                           <td className="p-2.5 font-bold text-[#0B4F57]">{tr.seats_count} مقاعد</td>
                           <td className="p-2.5">
@@ -869,6 +876,12 @@ function GuideDashboard() {
                 />
               </div>
               <Field
+                label="العمر"
+                value={guideAge !== null ? yearsLabel(guideAge) : "غير مسجّل، تواصل مع الإدارة لإضافة تاريخ ميلادك"}
+                disabled={true}
+                badge={guideAge !== null ? "يُحسب من تاريخ الميلاد" : undefined}
+              />
+              <Field
                 label="تاريخ انتهاء ترخيص الإرشاد"
                 type="date"
                 min={tomorrow}
@@ -946,6 +959,7 @@ function GuideDashboard() {
                   type="number"
                   value={String(guideInfo.years_of_experience || 0)}
                   onChange={(v) => setGuideInfo({ ...guideInfo, years_of_experience: Number(v) })}
+                  badge="تزيد سنة كل عام"
                 />
                 <Field
                   label="سعر اليوم الواحد (دينار ليبي)"
@@ -1290,7 +1304,17 @@ const CALENDAR_DAYS = 30;
 const normalizeDay = (d: string) => String(d || "").trim().replace("إ", "ا");
 const isoDay = (d: Date) => d.toLocaleDateString("en-CA");
 
-type CalendarEntry = { trip: AssignedTrip; passengers: { id: string; name: string; phone: string; seats: number; paid: boolean; attended: boolean }[] };
+type CalendarEntry = { trip: AssignedTrip; passengers: { id: string; name: string; phone: string; seats: number; paid: boolean; attended: boolean; seniorAge: number | null }[] };
+
+/** Shown beside a tourist of 70 or more, as the caution they accepted promises («سيكون المرشد على علم») */
+function SeniorBadge({ age }: { age: number | null }) {
+  if (age === null) return null;
+  return (
+    <span className="ms-1.5 inline-block px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-bold whitespace-nowrap" title="يرجى مراعاة راحته في المشي والتنقل">
+      عمره {age} سنة
+    </span>
+  );
+}
 
 // Trips the guide has accepted (or were assigned before the approval step) that run on this date
 function tripsOn(date: Date, trips: AssignedTrip[]): CalendarEntry[] {
@@ -1308,6 +1332,7 @@ function tripsOn(date: Date, trips: AssignedTrip[]): CalendarEntry[] {
       seats: Number(b.number_of_seats) || 0,
       paid: b.payment_status === "paid",
       attended: b.attended === true || b.attended === 1 || b.attended === "1",
+      seniorAge: seniorAgeFrom(b.tourist?.birth_date),
     }));
 
   const entries: CalendarEntry[] = [];
@@ -1332,7 +1357,7 @@ function tripsOn(date: Date, trips: AssignedTrip[]): CalendarEntry[] {
       entries.push({
         trip: t,
         passengers: [{ id: r.private_trip_id, name: r.tourist?.full_name || r.tourist_id, phone: r.tourist?.phone_number || "",
-          seats: Number(r.number_of_companions) || 0, paid: true, attended: false }],
+          seats: Number(r.number_of_companions) || 0, paid: true, attended: false, seniorAge: seniorAgeFrom(r.tourist?.birth_date) }],
       });
     }
   }
@@ -1419,7 +1444,7 @@ function GuideCalendar({ trips, onDetails }: { trips: AssignedTrip[]; onDetails:
                     {passengers.map((p) => (
                       <tr key={p.id}>
                         <td className="p-2 font-mono text-[11px] text-stone-600">{p.id}</td>
-                        <td className="p-2 font-bold text-stone-900">{p.name}</td>
+                        <td className="p-2 font-bold text-stone-900">{p.name}<SeniorBadge age={p.seniorAge} /></td>
                         <td className="p-2 font-mono text-[11px] text-stone-600" dir="ltr">{p.phone || "—"}</td>
                         <td className="p-2 font-bold">{p.seats}</td>
                         <td className="p-2">{trip.type === "خاصة VIP" ? "—" : p.paid ? "مدفوع" : "نقداً بالفرع"}</td>

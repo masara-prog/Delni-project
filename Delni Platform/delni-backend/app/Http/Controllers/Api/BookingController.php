@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Concerns\JsonApiResponses;
 use App\Http\Controllers\Controller;
 use App\Models\DailyTrip;
 use App\Models\WeeklyTrip;
+use App\Support\AgeRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,9 @@ class BookingController extends Controller
             'number_of_seats' => 'required|integer|between:1,50',
             // A daily trip runs every week, so the tourist picks which run date the seats are for
             'trip_date' => $kind === 'daily' ? 'required|date_format:Y-m-d' : 'prohibited',
-        ], ['tourist_id' => 'حساب السائح', $tripKey => "الرحلة {$label}", 'number_of_seats' => 'عدد المقاعد', 'trip_date' => 'تاريخ الرحلة']);
+            // A tourist of 70 or more accepted the caution about the trip (AgeRules)
+            'senior_ack' => 'nullable|boolean',
+        ], ['tourist_id' => 'حساب السائح', $tripKey => "الرحلة {$label}", 'number_of_seats' => 'عدد المقاعد', 'trip_date' => 'تاريخ الرحلة', 'senior_ack' => 'تأكيد تنبيه السلامة']);
         if ($data instanceof JsonResponse) {
             return $data;
         }
@@ -62,6 +65,9 @@ class BookingController extends Controller
         }
         if ($tourist->account_status === 'مقيّد') {
             return $this->error('حسابك مقيّد من قبل إدارة المنصة ولا يمكنه إجراء حجوزات جديدة. يرجى التواصل مع الإدارة.', 403);
+        }
+        if ($problem = AgeRules::seniorAckProblem($tourist->birth_date ?? null, (bool) ($data['senior_ack'] ?? false))) {
+            return $this->error($problem, 422);
         }
         // Exact trip id only (the old code fell back to any active trip when the id was not found)
         $trip = $model::find($data[$tripKey]);
@@ -99,7 +105,7 @@ class BookingController extends Controller
                 'total_price' => $total,
                 'payment_status' => self::UNPAID,
                 'attended' => false,
-            ] + ($tripDate ? ['trip_date' => $tripDate] : []));
+            ] + ($tripDate ? ['trip_date' => $tripDate] : []) + AgeRules::seniorAckColumn($table, $tourist->birth_date ?? null));
 
             $when = $tripDate ? " يوم {$tripDate}" : '';
             $this->notify("booking-created-{$id}", 'tourist', $tourist->tourist_id, 'booking',
@@ -114,7 +120,7 @@ class BookingController extends Controller
             if ($trip->guide_license_number) {
                 $this->notify("guide-booking-{$id}", 'guide', $trip->guide_license_number, 'booking',
                     "مسافر جديد في رحلتك",
-                    "{$tourist->full_name} · {$seats} " . ($seats == 1 ? 'مقعد' : 'مقاعد') . " في {$trip->trip_title}{$when}.",
+                    "{$tourist->full_name} · {$seats} " . ($seats == 1 ? 'مقعد' : 'مقاعد') . " في {$trip->trip_title}{$when}." . AgeRules::guideNote($tourist->birth_date ?? null),
                     '/dashboard/guide?tab=active_tourists');
             }
             return null;

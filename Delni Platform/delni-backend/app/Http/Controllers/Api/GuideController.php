@@ -76,7 +76,7 @@ class GuideController extends Controller
 
         $status = $data['verification_status'];
         // A guide leaving the verified list must not keep upcoming trips nobody would lead
-        if ($status !== 'موثق' && $guide->verification_status === 'موثق' && ($blocking = $this->upcomingTripItems($guide->license_number))) {
+        if ($status !== 'موثق' && $guide->verification_status === 'موثق' && ($blocking = self::upcomingTripItems($guide->license_number))) {
             $action = $status === 'موقوف' ? 'التقييد' : 'الرفض';
             $titles = array_map(fn ($t) => $t['title'], $blocking);
             return response()->json([
@@ -124,7 +124,7 @@ class GuideController extends Controller
     }
 
     // Structured list of the guide's active daily trips, weekly trips not yet ended, and private trips still running or ahead
-    private function upcomingTripItems(string $license): array
+    public static function upcomingTripItems(string $license): array
     {
         $today = now('Africa/Tripoli')->toDateString();
         $daily = DB::table('daily_trips')->where('guide_license_number', $license)->where('is_active', true)

@@ -868,10 +868,7 @@ class _SouvenirsSheetState extends State<_SouvenirsSheet> {
 int? seniorTouristAge() {
   final s = ApiService.currentSession;
   if (s == null || !s.isTourist) return null;
-  final birth = DateTime.tryParse(s.birthDate);
-  if (birth == null) return null;
-  final age = ageOn(birth);
-  return age >= 70 ? age : null;
+  return seniorAgeFrom(s.birthDate);
 }
 
 List<(IconData, String, String)> tripDemands(String text, int days) {

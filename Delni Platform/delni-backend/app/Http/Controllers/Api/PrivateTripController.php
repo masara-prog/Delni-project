@@ -110,10 +110,13 @@ class PrivateTripController extends Controller
             'customer_requirements' => 'nullable|string|max:4000',
             // where the trip leaves from: the platform's offices (optional for older app versions)
             'departure_city' => 'required|string|in:طرابلس,بنغازي',
+            // A tourist of 70 or more accepted the caution about the trip (AgeRules)
+            'senior_ack' => 'nullable|boolean',
         ], [
             'tourist_id' => 'حساب السائح', 'preferred_start_date' => 'تاريخ بدء الرحلة', 'duration_days' => 'مدة الرحلة بالأيام',
             'number_of_companions' => 'عدد المرافقين', 'place_ids' => 'المعالم السياحية المطلوبة', 'guide_license_number' => 'المرشد المفضل',
             'customer_requirements' => 'المتطلبات والملاحظات', 'departure_city' => 'مدينة الانطلاق',
+            'senior_ack' => 'تأكيد تنبيه السلامة',
         ]);
         if ($data instanceof JsonResponse) {
             return $data;
@@ -125,6 +128,9 @@ class PrivateTripController extends Controller
         }
         if ($tourist->account_status === 'مقيّد') {
             return $this->error('حسابك مقيّد من قبل إدارة المنصة ولا يمكنه إرسال طلبات رحلات جديدة. يرجى التواصل مع الإدارة.', 403);
+        }
+        if ($problem = \App\Support\AgeRules::seniorAckProblem($tourist->birth_date ?? null, (bool) ($data['senior_ack'] ?? false))) {
+            return $this->error($problem, 422);
         }
         $minDate = now('Africa/Tripoli')->startOfDay()->addDays(self::MIN_DAYS_AHEAD)->toDateString();
         if (substr($data['preferred_start_date'], 0, 10) < $minDate) {
@@ -151,6 +157,9 @@ class PrivateTripController extends Controller
         if ($guide) {
             $start = substr($data['preferred_start_date'], 0, 10);
             $end = date('Y-m-d', strtotime($start . ' +' . max(0, (int) $data['duration_days'] - 1) . ' days'));
+            if ($problem = \App\Support\AgeRules::guideTripProblem($guide, $end)) {
+                return $this->error($problem, 422);
+            }
             // ...and work on every weekday of it (a guide with no stored working days is not offered)
             $workDays = ListInput::weekOrder(DB::table('guide_working_days')->where('license_number', $guide)->pluck('day_of_week')->all());
             $tripDays = ListInput::weekOrder($this->weekdaysBetween($start, $end));
@@ -179,7 +188,7 @@ class PrivateTripController extends Controller
                 'additional_expenses' => 0,
                 'departure_city' => $data['departure_city'] ?? null,
                 'created_at' => now('Africa/Tripoli'),
-            ]);
+            ] + \App\Support\AgeRules::seniorAckColumn('private_trips', $tourist->birth_date ?? null));
             foreach ($placeIds as $i => $placeId) {
                 DB::table('places_trip_private')->insert(['private_trip_id' => $id, 'place_id' => $placeId, 'visit_order' => $i + 1]);
             }
@@ -418,7 +427,8 @@ class PrivateTripController extends Controller
                 }
                 $this->notify("guide-priv-request-{$tripId}-{$guide}-" . now()->timestamp, 'guide', $guide, 'trip',
                     "رحلة خاصة بانتظار موافقتك",
-                    "تبدأ {$trip->preferred_start_date} لمدة {$trip->duration_days} " . ($trip->duration_days == 1 ? 'يوم' : 'أيام') . ". راجعها واقبلها أو اعتذر.",
+                    "تبدأ {$trip->preferred_start_date} لمدة {$trip->duration_days} " . ($trip->duration_days == 1 ? 'يوم' : 'أيام') . ". راجعها واقبلها أو اعتذر."
+                        . \App\Support\AgeRules::guideNote(DB::table('tourists')->where('tourist_id', $trip->tourist_id)->value('birth_date')),
                     '/dashboard/guide?tab=assigned_trips');
             } elseif ($status === self::REJECTED && $trip->tourist_id) {
                 $this->notify("priv-rejected-{$tripId}", 'tourist', $trip->tourist_id, 'private_trip',
@@ -561,7 +571,8 @@ class PrivateTripController extends Controller
                 if ($trip->guide_license_number) {
                     $this->notify("guide-priv-assign-{$tripId}-{$trip->guide_license_number}", 'guide', $trip->guide_license_number, 'trip',
                         "تكليف برحلة خاصة",
-                        "مع {$name} لمدة {$trip->duration_days} " . ($trip->duration_days == 1 ? 'يوم' : 'أيام') . ".",
+                        "مع {$name} لمدة {$trip->duration_days} " . ($trip->duration_days == 1 ? 'يوم' : 'أيام') . "."
+                            . \App\Support\AgeRules::guideNote(DB::table('tourists')->where('tourist_id', $trip->tourist_id)->value('birth_date')),
                         '/dashboard/guide?tab=assigned_trips');
                 }
             } else {

@@ -233,6 +233,7 @@ class ApiService {
     required String tripType,
     required int seats,
     String? tripDate,
+    bool seniorAck = false, // a tourist of 70 or more accepted the caution (required by the server)
   }) async {
     if (!_isTourist) {
       return ApiResult(false, _m('يجب تسجيل الدخول بحساب سائح لإتمام الحجز', 'Sign in with a tourist account to book'));
@@ -248,6 +249,7 @@ class ApiService {
         isWeekly ? 'weekly_trip_id' : 'daily_trip_id': tripId,
         if (!isWeekly) 'trip_date': tripDate,
         'number_of_seats': seats,
+        if (seniorAck) 'senior_ack': true,
       },
       okCodes: [201],
       code: (d) => d is Map ? jStr(d['booking_id']) : '',
@@ -311,6 +313,7 @@ class ApiService {
     required int durationDays,
     String? guideLicenseNumber,
     String notes = '',
+    bool seniorAck = false,
   }) async {
     if (!_isTourist) {
       return ApiResult(false, _m('يجب تسجيل الدخول بحساب سائح لإرسال طلب الرحلة الخاصة', 'Sign in with a tourist account to request a private trip'));
@@ -326,6 +329,7 @@ class ApiService {
         'number_of_companions': companions,
         if (guideLicenseNumber != null && guideLicenseNumber.isNotEmpty) 'guide_license_number': guideLicenseNumber,
         if (notes.trim().isNotEmpty) 'customer_requirements': notes.trim(),
+        if (seniorAck) 'senior_ack': true,
       },
       okCodes: [201],
       code: (d) => d is Map ? jStr(d['trip_id']) : '',

@@ -312,6 +312,11 @@ trait ManagesTrips
             return ["ترخيص المرشد ({$g->full_name}) ينتهي بتاريخ {$g->license_expiry_date} قبل انتهاء الرحلة. لا يمكن إسناد الرحلة إليه قبل تجديد الترخيص.", null];
         }
 
+        // Nor a guide who passes the age limit before the trip is over
+        if ($problem = \App\Support\AgeRules::guideTripProblem($guide, max($lastDay, $today))) {
+            return [$problem, null];
+        }
+
         $workDays = DB::table('guide_working_days')->where('license_number', $guide)->pluck('day_of_week')->map([$this, 'normalizeDayName'])->all();
         $tripDays = $weekdays !== null ? array_map([$this, 'normalizeDayName'], $weekdays) : $this->weekdaysBetween($start, $end);
         // No working days recorded means the guide works no day yet, so every trip day is outside them

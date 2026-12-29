@@ -34,6 +34,7 @@ export interface TourGuide {
   avatar?: string | null; // NVARCHAR(MAX)
   digital_certificate_file?: string | null; // NVARCHAR(MAX)
   license_expiry_date?: string | null; // DATE: guiding licence expiry
+  birth_date?: string | null; // DATE: shown as the age, never edited by the guide
   availability_status?: "متاح" | "إجازة" | string | null; // NVARCHAR(30) DEFAULT متاح
   total_tours_completed?: number; // INT DEFAULT 0
   // Deprecated/Virtual helpers:

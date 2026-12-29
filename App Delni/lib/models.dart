@@ -783,6 +783,7 @@ class Guide {
   final String phone;
   final String bio;
   final int experienceYears;
+  final String birthDate; // Y-m-d, on the guide's own profile
   final String gender;
   final String avatar;
   final bool speaksEnglish;
@@ -810,6 +811,7 @@ class Guide {
     this.phone = '',
     this.bio = '',
     this.experienceYears = 0,
+    this.birthDate = '',
     this.gender = '',
     this.avatar = '',
     this.speaksEnglish = false,
@@ -839,6 +841,7 @@ class Guide {
         phone: jStr(j['phone_number']),
         bio: jStr(j['bio']),
         experienceYears: jInt(j['years_of_experience']),
+        birthDate: jStr(j['birth_date']),
         gender: jStr(j['gender']),
         avatar: jStr(j['avatar']),
         speaksEnglish: jBool(j['speaks_english']),
@@ -1122,6 +1125,7 @@ class Passenger {
   final String status;
   final bool attended;
   final bool paid;
+  final String birthDate;
 
   Passenger({
     required this.bookingId,
@@ -1132,6 +1136,7 @@ class Passenger {
     this.status = '',
     this.attended = false,
     this.paid = false,
+    this.birthDate = '',
   });
 
   bool get isCancelled => status.startsWith('ملغ');
@@ -1147,6 +1152,7 @@ class Passenger {
       status: jStr(j['booking_status']),
       attended: jBool(j['attended']),
       paid: jStr(j['payment_status']) == 'paid',
+      birthDate: jDate(t['birth_date']),
     );
   }
 }
@@ -1172,6 +1178,7 @@ class GuideTrip {
   final String driverPhone;
   final String touristName;
   final String touristPhone;
+  final String touristBirthDate;
   final int companions;
   final String requirements;
   final String photo;
@@ -1200,6 +1207,7 @@ class GuideTrip {
     this.driverPhone = '',
     this.touristName = '',
     this.touristPhone = '',
+    this.touristBirthDate = '',
     this.companions = 0,
     this.requirements = '',
     this.photo = '',
@@ -1242,6 +1250,7 @@ class GuideTrip {
       driverPhone: jStr(driver['phone_number']),
       touristName: jStr(tourist['full_name']),
       touristPhone: jStr(tourist['phone_number']),
+      touristBirthDate: jDate(tourist['birth_date']),
       companions: jInt(j['number_of_companions']),
       requirements: jStr(j['customer_requirements']),
       photo: jStr(j['photo_1']),

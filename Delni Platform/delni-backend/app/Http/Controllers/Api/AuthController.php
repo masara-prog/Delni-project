@@ -535,6 +535,11 @@ class AuthController extends Controller
         if (Tourist::where('email', $email)->exists() || TourGuide::where('email', $email)->exists() || User::where('email', $email)->exists()) {
             return $this->error('هذا البريد الإلكتروني مستخدم لحساب آخر في المنصة؛ استخدم بريد الجهة', 422);
         }
+        // The same organiser name and phone already belong to an advertiser account (the table keeps the pair unique)
+        if (EventOrganizer::where('organizer_name', trim($data['organizer_name']))
+            ->where('contact_phone', $data['contact_phone'])->whereNotNull('password')->exists()) {
+            return $this->error('هذه الجهة مسجلة من قبل بنفس الاسم ورقم الهاتف. سجّل الدخول بحسابها، أو استخدم «نسيت كلمة المرور».', 422);
+        }
 
         $values = [
             'organizer_type' => $data['organizer_type'],

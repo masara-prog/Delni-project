@@ -1,7 +1,8 @@
 /// Ages on Delni, from the birth date (the same limits as the platform and the server's AgeRules):
-/// a tourist registers from 16 to 80, a guide from 25 to 55.
+/// a tourist registers from 16 to 80 (from 70 a caution is shown before booking), a guide from 25 to 55.
 const touristMinAge = 16;
 const touristMaxAge = 80;
+const touristCautionAge = 70;
 const guideMinAge = 25;
 const guideMaxAge = 55;
 
@@ -11,6 +12,14 @@ int ageOn(DateTime birth, [DateTime? today]) {
   var age = t.year - birth.year;
   if (t.month < birth.month || (t.month == birth.month && t.day < birth.day)) age--;
   return age;
+}
+
+/// The age when it is 70 or more (caution for the tourist, a note for the guide), else null.
+int? seniorAgeFrom(String birthDate) {
+  final birth = DateTime.tryParse(birthDate);
+  if (birth == null) return null;
+  final age = ageOn(birth);
+  return age >= touristCautionAge ? age : null;
 }
 
 /// Arabic and English message when a tourist's age is outside 16..80, else null.

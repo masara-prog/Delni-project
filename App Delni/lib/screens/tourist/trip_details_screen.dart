@@ -1289,7 +1289,7 @@ class _BookingSheetState extends State<_BookingSheet> {
       _sending = true;
       _error = null;
     });
-    final res = await ApiService.createBooking(tripId: _trip.id, tripType: _trip.type, seats: _seats, tripDate: _date);
+    final res = await ApiService.createBooking(tripId: _trip.id, tripType: _trip.type, seats: _seats, tripDate: _date, seniorAck: _cautionAccepted);
     if (!mounted) return;
     setState(() => _sending = false);
     if (res.success) {

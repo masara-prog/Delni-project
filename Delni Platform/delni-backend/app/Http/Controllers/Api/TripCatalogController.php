@@ -41,7 +41,7 @@ class TripCatalogController extends Controller
             ->leftJoin('drivers as d', 'd.assigned_vehicle_plate', '=', 'v.plate_number')
             ->leftJoin('restaurants_cafes as r', 'dt.restaurant_id', '=', 'r.facility_id')
             ->select('dt.*', 'g.full_name as guide_name', 'g.phone_number as guide_phone', 'g.avatar as guide_avatar',
-                'g.years_of_experience as guide_years', 'g.price_per_day as guide_price_per_day', 'g.bio as guide_bio',
+                'g.years_of_experience as guide_years', 'g.created_at as guide_since', 'g.verification_status as guide_status', 'g.price_per_day as guide_price_per_day', 'g.bio as guide_bio',
                 'v.vehicle_type as vehicle_model', 'v.seating_capacity as vehicle_capacity', 'v.vehicle_image',
                 'v.category as vehicle_category', 'v.daily_rate as vehicle_daily_rate', 'v.vehicle_status',
                 'tc.company_name as transport_company_name', 'tc.phone_number as transport_company_phone', 'd.full_name as driver_name', 'd.phone_number as driver_phone',
@@ -77,6 +77,7 @@ class TripCatalogController extends Controller
             $openDates = $models[$dt->daily_trip_id]->openDates();
             $dt->available_seats = $openDates ? max(array_column($openDates, 'seats_left')) : 0;
             $dt->open_dates_count = count($openDates);
+            $this->growGuideYears($dt);
             $tripStations = ($stations[$dt->daily_trip_id] ?? collect())->values();
             // Saturday-first week order (the database returns the rows in no fixed order)
             $tripDays = ($days[$dt->daily_trip_id] ?? collect())->pluck('day_of_week')
@@ -411,7 +412,7 @@ class TripCatalogController extends Controller
             ->leftJoin('transportation_companies as tc', 'v.contract_number', '=', 'tc.contract_number')
             ->leftJoin('drivers as d', 'd.assigned_vehicle_plate', '=', 'v.plate_number')
             ->select('wt.*', 'g.full_name as guide_name', 'g.phone_number as guide_phone', 'g.avatar as guide_avatar',
-                'g.years_of_experience as guide_years', 'g.price_per_day as guide_price_per_day', 'g.bio as guide_bio',
+                'g.years_of_experience as guide_years', 'g.created_at as guide_since', 'g.verification_status as guide_status', 'g.price_per_day as guide_price_per_day', 'g.bio as guide_bio',
                 'v.vehicle_type as vehicle_model', 'v.seating_capacity as vehicle_capacity', 'v.vehicle_image',
                 'v.category as vehicle_category', 'v.daily_rate as vehicle_daily_rate', 'v.vehicle_status',
                 'tc.company_name as transport_company_name', 'tc.phone_number as transport_company_phone', 'd.full_name as driver_name', 'd.phone_number as driver_phone',
@@ -441,6 +442,7 @@ class TripCatalogController extends Controller
         $offers = $this->runningOffers('offers_multi_day_trips', 'weekly_trip_id', 'discount_percentage', $ids);
         $cities = $this->routeCitiesOf('multi_day_trip_cities', 'weekly_trip_id', $ids);
         $data = $trips->map(function ($wt) use ($stations, $places, $hotels, $restaurants, $stats, $offers, $cities) {
+            $this->growGuideYears($wt);
             $tripStations = ($stations[$wt->weekly_trip_id] ?? collect())->values();
             $itinerary = $tripStations->map(fn ($s) => [
                 'time' => 'اليوم ' . $s->day_number, 'title' => $s->station_title, 'desc' => $s->station_desc ?? '',
@@ -820,6 +822,15 @@ class TripCatalogController extends Controller
     }
 
     // rating_avg, reviews_count and bookings_count per trip
+    // The guide's years of experience as shown on their profile; the two helper columns stay out of the answer
+    private function growGuideYears(object $trip): void
+    {
+        if ($trip->guide_years !== null) {
+            $trip->guide_years = TourGuide::experienceNow($trip->guide_years, $trip->guide_since, $trip->guide_status);
+        }
+        unset($trip->guide_since, $trip->guide_status);
+    }
+
     private function tripStats(string $reviews, string $bookings, string $key, array $ids): \Closure
     {
         $ratings = DB::table($reviews)->whereIn($key, $ids)->groupBy($key)

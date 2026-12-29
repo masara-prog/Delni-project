@@ -96,6 +96,39 @@ class TourGuide extends Model
         'license_expiry_date' => 'date:Y-m-d',
     ];
 
+    public const MAX_EXPERIENCE = 40;
+
+    /**
+     * Years of experience as shown everywhere: the years written at sign-up plus one for each full year since the
+     * guide registered, once the account was accepted. The stored number itself never changes, so no job is needed.
+     */
+    public static function experienceNow($stored, $since, ?string $status): int
+    {
+        $stored = (int) $stored;
+        if (!$since || in_array($status, [null, 'قيد المراجعة', 'مرفوض'], true)) {
+            return $stored;
+        }
+        $from = \Carbon\Carbon::parse(substr((string) $since, 0, 10), 'Africa/Tripoli');
+        $years = max(0, (int) floor($from->diffInYears(now('Africa/Tripoli')->startOfDay())));
+        return max($stored, min(self::MAX_EXPERIENCE, $stored + $years));
+    }
+
+    public function getYearsOfExperienceAttribute($value): int
+    {
+        return self::experienceNow($value, $this->attributes['created_at'] ?? null, $this->attributes['verification_status'] ?? null);
+    }
+
+    /** A form sends back the number it was shown: the years already added are taken off, so they are not counted twice. */
+    public function setYearsOfExperienceAttribute($value): void
+    {
+        $stored = $this->attributes['years_of_experience'] ?? null;
+        $shown = $stored === null ? null : $this->getYearsOfExperienceAttribute($stored);
+        if ($shown !== null && (int) $value === $shown) {
+            return;
+        }
+        $this->attributes['years_of_experience'] = $shown === null ? (int) $value : max(2, (int) $value - ($shown - (int) $stored));
+    }
+
     public function dailyTrips()
     {
         return $this->hasMany(DailyTrip::class, 'guide_license_number', 'license_number');
