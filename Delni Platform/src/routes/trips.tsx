@@ -200,7 +200,7 @@ export type DailyTrip = {
   targetPersons: number;
   availableSeats: number;
   daysOfWeek: string;
-  openDates?: string[]; // bookable run dates of this month
+  openDates?: string[]; // bookable run dates of the next 30 days
   departure: "طرابلس" | "بنغازي";
   entertainment?: string;
   // The trip's current or next promotional offer (applies to run dates inside its period)
@@ -465,7 +465,7 @@ const weeklyTrips: WeeklyTrip[] = [];
 // Private trip templates removed from public catalog per strict separation requirements
 const privateTemplates: PrivateTemplate[] = [];
 
-/** A daily trip with no bookable date left this month (next month's dates open on its first day). */
+/** A daily trip with no bookable date in the next 30 days (days called off, or its guide is away). */
 function tripHasNoDates(t: Trip): boolean {
   return t.type === "daily" && Array.isArray(t.openDates) && t.openDates.length === 0;
 }
@@ -481,7 +481,7 @@ export function getTripFullInfo(t: Trip, isAr: boolean) {
 
   const totalSeats = "targetPersons" in t ? t.targetPersons : 20;
   const availableSeats = "availableSeats" in t ? t.availableSeats : 8;
-  // A daily trip whose run days have all passed this month has nothing to book yet, which is not the same as full
+  // A daily trip with no open date has nothing to book yet, which is not the same as full
   const noDates = tripHasNoDates(t);
   const bookedSeats = noDates ? 0 : Math.max(0, totalSeats - availableSeats);
   const percentBooked = Math.min(100, Math.round((bookedSeats / totalSeats) * 100));
@@ -771,7 +771,7 @@ function TripDetailsView({
     icon: Users,
     label: isAr ? "المقاعد المتبقية" : "Seats left",
     value: info.noDates
-      ? (isAr ? "لا موعد متاح هذا الشهر" : "No dates left this month")
+      ? (isAr ? "لا موعد متاح حالياً" : "No open dates")
       : info.availableSeats <= 0
       ? (isAr ? "مكتملة الحجز" : "Fully booked")
       : (isAr ? `${info.availableSeats} من ${info.totalSeats}` : `${info.availableSeats} of ${info.totalSeats}`),
@@ -955,7 +955,7 @@ function TripDetailsView({
               }`}
             >
               {info.noDates
-                ? (isAr ? "يفتح الحجز الشهر القادم" : "Opens next month")
+                ? (isAr ? "لا مواعيد متاحة" : "No open dates")
                 : info.availableSeats <= 0
                 ? (isAr ? "مكتملة الحجز" : "Fully booked")
                 : trip.type === "private"
@@ -1556,7 +1556,7 @@ function TripDetailsView({
               <dl className="text-sm divide-y divide-[#E8E2D6] border-y border-[#E8E2D6]">
                 <div className="flex items-center justify-between py-2.5">
                   <dt className="text-slate-500">{isAr ? "المقاعد المتبقية" : "Seats left"}</dt>
-                  <dd className="font-bold text-[#0F172A] tabular-nums">{info.noDates ? (isAr ? "لا موعد هذا الشهر" : "No dates this month") : info.availableSeats}</dd>
+                  <dd className="font-bold text-[#0F172A] tabular-nums">{info.noDates ? (isAr ? "لا موعد متاح" : "No open dates") : info.availableSeats}</dd>
                 </div>
                 <div className="flex items-center justify-between py-2.5">
                   <dt className="text-slate-500">{isAr ? "مدينة الانطلاق" : "Departs from"}</dt>
@@ -1576,7 +1576,7 @@ function TripDetailsView({
               >
                 <span>
                   {info.noDates
-                    ? (isAr ? "تُفتح مواعيد الشهر القادم مع بدايته" : "Next month's dates open on the 1st")
+                    ? (isAr ? "لا مواعيد متاحة خلال 30 يوماً" : "No open dates in the next 30 days")
                     : info.availableSeats <= 0
                     ? (isAr ? "عذراً، هذه الرحلة مكتملة" : "Fully Booked")
                     : trip.type === "private"
@@ -3287,7 +3287,7 @@ function TripCard({
                 : "bg-white/25 text-white border-white/20"
             }`}>
               {tripHasNoDates(t)
-                ? (isAr ? "لا موعد هذا الشهر" : "No dates this month")
+                ? (isAr ? "لا موعد متاح" : "No open dates")
                 : seatsAvailable <= 0
                 ? (isAr ? "مكتملة بالكامل" : "Fully Booked")
                 : (isAr ? `متبقي ${seatsAvailable} مقاعد` : `${seatsAvailable} left`)}

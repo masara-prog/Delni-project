@@ -1451,6 +1451,23 @@ class RequirementsAndApiTest extends TestCase
             DB::table('notifications')->where('dedupe_key', 'like', "guide-priv-request-{$trip}-%")->value('body'));
     }
 
+    public function test_a_day_trip_is_bookable_30_days_ahead_across_the_month_end(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-29 21:00', 'Africa/Tripoli'));
+        try {
+            DB::table('daily_trips')->insert(['daily_trip_id' => 'DT-30', 'trip_title' => 'شحات', 'price_per_seat' => 200, 'is_active' => true,
+                'max_capacity' => 50, 'guide_license_number' => 'G-1', 'guide_approval_status' => DailyTrip::GUIDE_APPROVED]);
+            DB::table('daily_trip_days')->insert(['daily_trip_id' => 'DT-30', 'day_of_week' => 'الأحد']);
+            $trip = DailyTrip::find('DT-30');
+            $this->assertSame(['2027-01-03', '2027-01-10', '2027-01-17', '2027-01-24'], array_column($trip->openDates(), 'date'));
+            $this->assertStringContainsString('30 يوماً', (string) $trip->bookingClosedReason('2027-01-31'));
+            $row = collect($this->getJson('/api/trips/daily')->json('data'))->firstWhere('daily_trip_id', 'DT-30');
+            $this->assertSame([50, '2027-01-03'], [(int) $row['available_seats'], $row['next_trip_date']]);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_a_guides_experience_grows_each_year_and_the_birth_date_stays_locked(): void
     {
         $set = fn (array $v) => DB::table('tour_guides')->where('license_number', 'G-1')->update($v);
@@ -1482,7 +1499,7 @@ class RequirementsAndApiTest extends TestCase
         $guide->update(['years_of_experience' => 10]);
         $this->assertSame([7, 10], [$stored(), $shown()]);
         $token = $guide->createToken('t', ['guide'])->plainTextToken;
-        $this->asToken($token)->putJson('/api/dashboard/guide/G-1', ['years_of_experience' => 10, 'birth_date' => '2000-01-01'])->assertOk();
+        $this->asToken($token)->putJson('/api/dashboard/guide/G-1', ['years_of_experience' => 20, 'birth_date' => '2000-01-01'])->assertOk();
         $this->assertSame([7, '1990-01-01'], [$stored(), substr((string) DB::table('tour_guides')->where('license_number', 'G-1')->value('birth_date'), 0, 10)]);
     }
 

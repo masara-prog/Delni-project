@@ -27,7 +27,7 @@ String weekdayName(BuildContext context, String code) {
 }
 
 /// The guide's own profile, with the platform's rules: the licence number, the email and (once verified) the name
-/// are locked; the phone is a Libyan mobile; experience is 2–40 years; at least one landmark; a changed licence
+/// are locked; the phone is a Libyan mobile; age and experience are shown locked; at least one landmark; a changed licence
 /// expiry date must be in the future.
 class GuideProfileEditScreen extends StatefulWidget {
   final Guide guide;
@@ -118,8 +118,6 @@ class _GuideProfileEditScreenState extends State<GuideProfileEditScreen> {
     if (!isValidPhone(_phone.text.trim())) {
       return context.tr('رقم الهاتف يجب أن يبدأ بـ 09 ويتكون من 10 أرقام (مثال: 0912345678)', 'The phone must start with 09 and have 10 digits');
     }
-    final years = int.tryParse(_experience.text.trim()) ?? 0;
-    if (years < 2 || years > 40) return context.tr('سنوات الخبرة يجب أن تكون بين سنتين و40 سنة', 'Experience must be between 2 and 40 years');
     if (_placeIds.isEmpty) return context.tr('يرجى اختيار معلم سياحي واحد على الأقل من أماكن العمل', 'Please choose at least one landmark you work at');
     if (_days.isEmpty) return context.tr('يرجى تحديد أيام العمل المتاحة', 'Please choose your working days');
     final oldExpiry = widget.licenseExpiry.length >= 10 ? widget.licenseExpiry.substring(0, 10) : widget.licenseExpiry;
@@ -143,7 +141,6 @@ class _GuideProfileEditScreenState extends State<GuideProfileEditScreen> {
     final res = await ApiService.updateGuideProfile({
       if (!_verified) 'full_name': _name.text.trim(),
       'phone_number': _phone.text.trim(),
-      'years_of_experience': int.parse(_experience.text.trim()),
       'price_per_day': double.tryParse(_price.text.trim()) ?? 0,
       'bio': _bio.text.trim(),
       'speaks_english': _english,
@@ -351,10 +348,9 @@ class _GuideProfileEditScreenState extends State<GuideProfileEditScreen> {
                   label: context.tr('سنوات الخبرة', 'Experience (years)'),
                   controller: _experience,
                   icon: Icons.workspace_premium_outlined,
-                  hint: '2 - 40',
-                  keyboardType: TextInputType.number,
-                  inputFormatters: const [DigitsInputFormatter(2)],
+                  readOnly: true, // grows by itself every year
                   ltr: true,
+                  suffix: const _LockMark(),
                 ),
               ),
               const SizedBox(width: 12),

@@ -81,12 +81,12 @@ class DashboardController extends Controller
         }
 
         try {
+            // Birth date and years of experience are not taken from the guide: experience grows by itself (TourGuide::experienceNow)
             $validated = $request->validate([
                 'full_name' => 'nullable|string|max:150',
                 'phone_number' => ['nullable', 'string', 'regex:/^09\d{8}$/', Rule::unique('tour_guides', 'phone_number')->ignore($guide->license_number, 'license_number')],
                 'email' => ['nullable', 'email', 'max:100', Rule::unique('tour_guides', 'email')->ignore($guide->license_number, 'license_number')],
                 'password' => 'nullable|string',
-                'years_of_experience' => 'nullable|integer|min:2|max:40',
                 'bio' => 'nullable|string',
                 'price_per_day' => 'nullable|numeric|min:0',
                 'working_days' => 'nullable',
@@ -104,8 +104,6 @@ class DashboardController extends Controller
                 'phone_number.regex' => 'رقم الهاتف يجب أن يبدأ بـ 09 ويتكون من 10 أرقام (مثال: 0912345678)',
                 'email.unique' => 'البريد الإلكتروني مسجل مسبقاً لمرشد آخر',
                 'email.email' => 'صيغة البريد الإلكتروني غير صحيحة',
-                'years_of_experience.min' => 'سنوات الخبرة السياحية للمرشد يجب أن تكون سنتين على الأقل',
-                'years_of_experience.max' => 'سنوات الخبرة لا يمكن أن تتجاوز 40 سنة',
                 'price_per_day.min' => 'سعر اليوم لا يمكن أن يكون سالباً',
                 'availability_status.in' => 'حالة التوافر يجب أن تكون: متاح أو إجازة',
             ]);

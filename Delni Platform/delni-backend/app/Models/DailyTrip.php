@@ -104,9 +104,10 @@ class DailyTrip extends Model
 
     // Weekday names in Carbon's dayOfWeek order (0 = Sunday)
     public const DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-    // Run dates open for booking one calendar month at a time: the current month only (the next month opens on its 1st).
-    // Kept as the most dates any month can list.
-    public const BOOKING_HORIZON_DAYS = 31;
+    // Run dates are open for booking from today to 30 days ahead, across the end of the month
+    public const BOOKING_AHEAD_DAYS = 30;
+    // The most dates that window can list (today included)
+    public const BOOKING_HORIZON_DAYS = self::BOOKING_AHEAD_DAYS + 1;
     // Booking for a date closes at 07:00 Libya time on that date
     private const CLOSING_HOUR = 7;
 
@@ -135,8 +136,8 @@ class DailyTrip extends Model
         if ($day->lt($now->copy()->startOfDay())) {
             return 'لا يمكن الحجز في تاريخ مضى.';
         }
-        if ($day->gt($now->copy()->endOfMonth())) {
-            return 'الحجز متاح لأيام الشهر الحالي فقط، وتُفتح مواعيد الشهر القادم مع بدايته.';
+        if ($day->gt($now->copy()->startOfDay()->addDays(self::BOOKING_AHEAD_DAYS))) {
+            return 'الحجز متاح للمواعيد خلال 30 يوماً القادمة فقط. يُفتح هذا الموعد قبل انطلاقه بـ30 يوماً.';
         }
         if (!$this->runsOn($day)) {
             return 'هذه الرحلة لا تنطلق في يوم ' . self::DAY_NAMES[$day->dayOfWeek] . '. يرجى اختيار أحد أيام انطلاقها.';
@@ -202,12 +203,12 @@ class DailyTrip extends Model
         return false;
     }
 
-    // This month's run dates taken by the guide's private trips, listed so the booking window can show them crossed out
+    // The run dates of the next 30 days taken by the guide's private trips, listed so the booking window can show them crossed out
     public function guideBusyDates(): array
     {
         $dates = [];
         $day = now('Africa/Tripoli')->startOfDay();
-        $last = $day->copy()->endOfMonth();
+        $last = $day->copy()->addDays(self::BOOKING_AHEAD_DAYS);
         for (; $day->lte($last); $day->addDay()) {
             if ($this->runsOn($day) && $this->guideBusyOn($day->toDateString())) {
                 $dates[] = ['date' => $day->toDateString(), 'day' => self::DAY_NAMES[$day->dayOfWeek], 'seats_left' => 0,
@@ -226,13 +227,13 @@ class DailyTrip extends Model
         return max(0, (int) $this->max_capacity - $taken);
     }
 
-    // This month's remaining run dates that can still be booked, with their free seats:
+    // The run dates of the next 30 days that can still be booked, with their free seats:
     // [['date' => 'Y-m-d', 'day' => 'السبت', 'seats_left' => 12], ...] (a full date stays listed with 0 seats)
     public function openDates(int $limit = self::BOOKING_HORIZON_DAYS): array
     {
         $dates = [];
         $day = now('Africa/Tripoli')->startOfDay();
-        $last = $day->copy()->endOfMonth();
+        $last = $day->copy()->addDays(self::BOOKING_AHEAD_DAYS);
         for (; $day->lte($last) && count($dates) < $limit; $day->addDay()) {
             $date = $day->toDateString();
             if ($this->bookingClosedReason($date) === null) {

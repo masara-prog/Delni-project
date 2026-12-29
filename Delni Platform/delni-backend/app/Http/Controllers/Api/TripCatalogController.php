@@ -72,7 +72,7 @@ class TripCatalogController extends Controller
             ->where('cancelled_date', '>=', now('Africa/Tripoli')->toDateString())->orderBy('cancelled_date')->get()
             ->groupBy('daily_trip_id');
         $data = $trips->map(function ($dt) use ($stations, $days, $places, $stats, $models, $offers, $cities, $cancelledDays) {
-            // Seats are per run date: the trip stays bookable while any of this month's dates has a free seat
+            // Seats are per run date: the trip stays bookable while any open date (next 30 days) has a free seat
             // (a full date is closed on its own in the booking window)
             $openDates = $models[$dt->daily_trip_id]->openDates();
             $dt->available_seats = $openDates ? max(array_column($openDates, 'seats_left')) : 0;

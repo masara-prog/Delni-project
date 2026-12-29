@@ -77,8 +77,8 @@ class TripDetailsScreen extends StatelessWidget {
                     DetailSection(
                       title: context.tr('مواعيد الانطلاق', 'Departure dates'),
                       subtitle: context.tr(
-                        'مواعيد الشهر الحالي، ويُغلق الحجز الساعة 7 صباحاً يوم الرحلة',
-                        "This month's dates; booking closes at 7:00 AM on the trip day",
+                        'مواعيد 30 يوماً القادمة، ويُغلق الحجز الساعة 7 صباحاً يوم الرحلة',
+                        'Dates of the next 30 days; booking closes at 7:00 AM on the trip day',
                       ),
                     ),
                     SizedBox(
@@ -1334,8 +1334,8 @@ class _BookingSheetState extends State<_BookingSheet> {
                 InlineMessage(
                   tone: Tone.warning,
                   text: context.tr(
-                    'لا توجد مواعيد متاحة للحجز هذا الشهر. يُغلق الحجز الساعة 7 صباحاً يوم الرحلة، وتُفتح مواعيد الشهر القادم مع بدايته.',
-                    'No dates are open this month. Booking closes at 7:00 AM on the trip day; next month opens on its 1st.',
+                    'لا توجد مواعيد متاحة للحجز خلال 30 يوماً القادمة. يُغلق الحجز الساعة 7 صباحاً يوم الرحلة.',
+                    'No dates are open in the next 30 days. Booking closes at 7:00 AM on the trip day.',
                   ),
                 )
               else

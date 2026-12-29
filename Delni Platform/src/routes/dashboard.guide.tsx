@@ -451,10 +451,6 @@ function GuideDashboard() {
       alert("الرجاء تعبئة كافة الحقول المطلوبة.");
       return;
     }
-    if (guideInfo.years_of_experience < 2 || guideInfo.years_of_experience > 40) {
-      alert("سنوات الخبرة يجب أن تكون بين سنتين و40 سنة.");
-      return;
-    }
 
     if (selectedPlaceIds.length === 0) {
       alert("يرجى اختيار معلم سياحي واحد على الأقل من أماكن العمل.");
@@ -973,10 +969,9 @@ function GuideDashboard() {
               <div className="grid grid-cols-2 gap-3">
                 <Field
                   label="سنوات الخبرة الميدانية"
-                  type="number"
-                  value={String(guideInfo.years_of_experience || 0)}
-                  onChange={(v) => setGuideInfo({ ...guideInfo, years_of_experience: Number(v) })}
-                  badge="تزيد سنة كل عام"
+                  value={guideInfo.years_of_experience ? yearsLabel(guideInfo.years_of_experience) : "—"}
+                  disabled
+                  badge="تزيد تلقائياً كل عام"
                 />
                 <Field
                   label="سعر اليوم الواحد (دينار ليبي)"
