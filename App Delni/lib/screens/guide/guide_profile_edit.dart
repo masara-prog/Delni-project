@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../api_service.dart';
@@ -31,8 +33,9 @@ class GuideProfileEditScreen extends StatefulWidget {
   final Guide guide;
   final String licenseExpiry;
   final String email;
+  final GuideDashboard? dashboard;
 
-  const GuideProfileEditScreen({super.key, required this.guide, required this.licenseExpiry, required this.email});
+  const GuideProfileEditScreen({super.key, required this.guide, required this.licenseExpiry, required this.email, this.dashboard});
 
   @override
   State<GuideProfileEditScreen> createState() => _GuideProfileEditScreenState();
@@ -54,6 +57,10 @@ class _GuideProfileEditScreenState extends State<GuideProfileEditScreen> {
   // A new profile photo, sent with the other fields when saved (the platform shows the same photo)
   Uint8List? _avatarBytes;
   String? _avatarDataUrl;
+
+  // A new licence document; for a verified guide it goes with the new date to the admin for approval
+  String? _docName;
+  String? _docDataUrl;
 
   List<Place>? _places;
   bool _placesFailed = false;
@@ -146,14 +153,58 @@ class _GuideProfileEditScreenState extends State<GuideProfileEditScreen> {
       'place_ids': _placeIds.toList(),
       if (_expiry != null) 'license_expiry_date': isoDate(_expiry!),
       if (_avatarDataUrl != null) 'avatar': _avatarDataUrl,
+      if (_docDataUrl != null) 'digital_certificate_file': _docDataUrl,
     });
     if (!mounted) return;
     setState(() => _saving = false);
     if (res.success) {
-      showAppSnack(context, context.tr('تم حفظ التعديلات وتحديث ملفك بنجاح', 'Your profile was saved'), tone: Tone.success);
+      // The server says whether the licence renewal went to the admin for approval
+      showAppSnack(context, res.message.isNotEmpty ? context.sv(res.message) : context.tr('تم حفظ التعديلات وتحديث ملفك بنجاح', 'Your profile was saved'), tone: Tone.success);
       Navigator.of(context).pop(true);
     } else {
       setState(() => _error = res.message);
+    }
+  }
+
+  static String _mimeFor(String name) => switch (name.split('.').last.toLowerCase()) {
+        'pdf' => 'application/pdf',
+        'png' => 'image/png',
+        'jpg' || 'jpeg' => 'image/jpeg',
+        _ => 'application/octet-stream',
+      };
+
+  void _setDoc(String name, Uint8List bytes) {
+    if (bytes.length > 8 * 1024 * 1024) {
+      setState(() => _error = context.tr('حجم الوثيقة كبير؛ الحد الأقصى 8 ميغابايت', 'The document is too large (8 MB at most)'));
+      return;
+    }
+    setState(() {
+      _docName = name;
+      _docDataUrl = 'data:${_mimeFor(name)};base64,${base64Encode(bytes)}';
+      _error = null;
+    });
+  }
+
+  Future<void> _pickDoc() async {
+    try {
+      final result = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'], withData: true);
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.first;
+      Uint8List? bytes = file.bytes;
+      if (bytes == null && file.path != null) {
+        final f = File(file.path!);
+        if (await f.exists()) bytes = await f.readAsBytes();
+      }
+      if (bytes != null) _setDoc(file.name, bytes);
+    } catch (_) {
+      // The file picker can be restricted on some phones: a photo from the gallery instead
+      try {
+        final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, maxHeight: 1600, imageQuality: 80);
+        if (picked == null) return;
+        _setDoc(picked.name, await picked.readAsBytes());
+      } catch (_) {
+        if (mounted) setState(() => _error = context.tr('تعذر إرفاق الملف: يرجى التحقق من أذونات التخزين', 'Could not attach the file: check storage permissions'));
+      }
     }
   }
 
@@ -268,6 +319,20 @@ class _GuideProfileEditScreenState extends State<GuideProfileEditScreen> {
             readOnly: true,
             onTap: _pickExpiry,
           ),
+          const SizedBox(height: Gap.sm),
+          _DocTile(name: _docName, onPick: _pickDoc, onClear: () => setState(() => _docName = _docDataUrl = null)),
+          if (_verified) ...[
+            const SizedBox(height: 6),
+            Text(
+              context.tr('تغيير تاريخ الانتهاء أو رفع وثيقة جديدة يُرسل للإدارة لاعتماده، ويبقى ترخيصك الحالي ساري المفعول حتى ذلك.',
+                  'A new expiry date or document goes to the admin for approval; your current licence stays valid until then.'),
+              style: AppText.caption,
+            ),
+          ],
+          if (widget.dashboard?.renewalPending == true) ...[
+            const SizedBox(height: Gap.sm),
+            RenewalPendingNote(dashboard: widget.dashboard!),
+          ],
           _section(context, Icons.work_outline_rounded, context.tr('التواصل والعمل', 'Contact & work'), null),
           AppTextField(
             label: context.tr('رقم الهاتف المحمول', 'Mobile phone'),
@@ -401,4 +466,95 @@ class _LockMark extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 12),
         child: Icon(Icons.lock_rounded, size: 18, color: AppColors.mutedText),
       );
+}
+
+/// Picks a new licence document (PDF or photo).
+class _DocTile extends StatelessWidget {
+  final String? name;
+  final VoidCallback onPick;
+  final VoidCallback onClear;
+  const _DocTile({required this.name, required this.onPick, required this.onClear});
+
+  @override
+  Widget build(BuildContext context) {
+    final picked = name != null;
+    return Material(
+      color: picked ? const Color(0xFFECFDF5) : const Color(0xFFF8FAFC),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onPick,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: picked ? const Color(0xFF6EE7B7) : const Color(0xFFCBD5E1)),
+          ),
+          child: Row(
+            children: [
+              Icon(picked ? Icons.task_rounded : Icons.upload_file_rounded, color: picked ? const Color(0xFF047857) : AppColors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(picked ? context.tr('وثيقة الترخيص الجديدة', 'New licence document') : context.tr('رفع وثيقة ترخيص جديدة', 'Upload a new licence document'),
+                        style: AppText.body.copyWith(fontWeight: FontWeight.w800)),
+                    Text(picked ? name! : context.tr('PDF أو صورة · اختياري', 'PDF or photo · optional'), style: AppText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ],
+                ),
+              ),
+              if (picked) IconButton(onPressed: onClear, icon: const Icon(Icons.close_rounded), tooltip: context.tr('إزالة', 'Remove')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// «Licence renewal waiting for the admin» (the profile and the licence card).
+class RenewalPendingNote extends StatelessWidget {
+  final GuideDashboard dashboard;
+  const RenewalPendingNote({super.key, required this.dashboard});
+
+  @override
+  Widget build(BuildContext context) {
+    final d = dashboard;
+    final parts = [
+      if (d.pendingExpiry.isNotEmpty) context.tr('تاريخ انتهاء جديد (${context.date(d.pendingExpiry)})', 'a new expiry date (${context.date(d.pendingExpiry)})'),
+      if (d.pendingHasFile) context.tr('وثيقة ترخيص جديدة', 'a new licence document'),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFFFFFBEB), Colors.white]),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFCD34D), width: 1.5),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.hourglass_top_rounded, color: Color(0xFFB45309), size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(context.tr('تجديد الترخيص بانتظار مراجعة الإدارة', 'Licence renewal awaiting the admin'),
+                    style: AppText.body.copyWith(fontWeight: FontWeight.w800, color: const Color(0xFF78350F))),
+                const SizedBox(height: 2),
+                Text(
+                  context.tr('أرسلت ${parts.join(' و')} يوم ${context.date(d.pendingSentOn)}. يبقى ترخيصك الحالي ساري المفعول حتى الاعتماد، وسيصلك إشعار بالقرار.',
+                      'You sent ${parts.join(' and ')} on ${context.date(d.pendingSentOn)}. Your current licence stays valid until it is approved.'),
+                  style: AppText.caption.copyWith(color: const Color(0xFF92400E)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

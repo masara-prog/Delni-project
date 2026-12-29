@@ -129,7 +129,7 @@ class _GuideHomeState extends State<GuideHome> {
     final d = _data;
     if (d == null) return;
     final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
-      builder: (_) => GuideProfileEditScreen(guide: d.guide, licenseExpiry: d.licenseExpiry, email: AppScope.read(context).session?.email ?? ''),
+      builder: (_) => GuideProfileEditScreen(guide: d.guide, licenseExpiry: d.licenseExpiry, email: AppScope.read(context).session?.email ?? '', dashboard: d),
     ));
     if (saved == true) _load();
   }
@@ -261,7 +261,7 @@ class _GuideHomeState extends State<GuideHome> {
                         child: _GuideTripCard(trip: t, onTap: () => _openTrip(t)),
                       )),
                 const SizedBox(height: Gap.lg),
-                _LicenseCard(guide: g, expiry: d.licenseExpiry, onManage: _editProfile),
+                _LicenseCard(guide: g, expiry: d.licenseExpiry, onManage: _editProfile, dashboard: d),
               ],
             ),
           ),
@@ -636,7 +636,8 @@ class _LicenseCard extends StatelessWidget {
   final Guide guide;
   final String expiry;
   final VoidCallback onManage;
-  const _LicenseCard({required this.guide, required this.expiry, required this.onManage});
+  final GuideDashboard dashboard;
+  const _LicenseCard({required this.guide, required this.expiry, required this.onManage, required this.dashboard});
 
   @override
   Widget build(BuildContext context) {
@@ -668,6 +669,10 @@ class _LicenseCard extends StatelessWidget {
               label: context.tr('ينتهي الترخيص', 'Licence expires'),
               value: context.date(expiry) + (soon ? context.tr(' — يرجى تجديده قريباً', ' — renew soon') : ''),
             ),
+          if (dashboard.renewalPending) ...[
+            const SizedBox(height: 8),
+            RenewalPendingNote(dashboard: dashboard),
+          ],
           const SizedBox(height: 8),
           AppButton(label: context.tr('إدارة الملف والبيانات', 'Manage profile'), icon: Icons.manage_accounts_rounded, variant: ButtonVariant.secondary, height: 44, onPressed: onManage),
         ],

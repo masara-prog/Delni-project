@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { DiscountWelcome } from "@/components/DiscountWelcome";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState, useRef, useEffect } from "react";
@@ -560,7 +561,7 @@ function RestaurantDetailsView({
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed font-medium">
                   {isAr
-                    ? "أبلغ المضيف أو أرسل استفسارك لحجز طاولتك موضحاً أنك من رواد (منصة دلّني) للاستفادة من الخصم."
+                    ? "أبلغ المضيف عند حجز طاولتك موضحاً أنك من رواد (منصة دلّني) للاستفادة من الخصم."
                     : "Mention Delni upon arrival or booking to claim the discount."}
                 </p>
               </div>
@@ -575,17 +576,6 @@ function RestaurantDetailsView({
                   <span>{isAr ? `اتصال مباشر وحجز طاولة (${restaurant.phone})` : `Call Restaurant (${restaurant.phone})`}</span>
                 </a>
 
-                <a
-                  href={`https://wa.me/218${restaurant.phone.replace(/^0+/, "")}?text=${encodeURIComponent(
-                    `مرحباً، أود الاستفسار عن تفاصيل وقائمة الطعام وحجز طاولة لدى ${restaurant.name} عبر منصة دلّني السياحية للاستفادة من خصم الـ 20%.`
-                  )}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm transition flex items-center justify-center gap-2.5 shadow-md active:scale-98 cursor-pointer"
-                >
-                  <span className="text-base"><AppIcon name="chat" /></span>
-                  <span>{isAr ? "مراسلة واستعلام عبر واتساب" : "WhatsApp Table Reservation"}</span>
-                </a>
 
                 <a
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -629,6 +619,7 @@ function RestaurantDetailsView({
         <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-2xl flex flex-col justify-between p-4 sm:p-6 animate-in fade-in duration-300"
           onClick={() => setLightboxOpen(false)}
         >
+          <BackClose onClose={() => setLightboxOpen(false)} />
           {/* Top Bar */}
           <div className="flex items-center justify-between text-white max-w-7xl mx-auto w-full"
             onClick={(e) => e.stopPropagation()}

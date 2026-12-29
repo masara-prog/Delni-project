@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
@@ -136,6 +137,7 @@ function DiscountPassModal({ kind, id, discount, onClose }: { kind: "hotel" | "r
 
   return createPortal(
     <div className="fixed inset-0 z-[200] bg-slate-950/75 backdrop-blur-md grid place-items-center p-4 overflow-y-auto" dir="rtl" onClick={onClose}>
+      <BackClose onClose={onClose} />
       <div className="relative w-full max-w-sm my-6 animate-in zoom-in-95" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="بطاقة خصم دلّني">
         <button type="button" onClick={onClose} aria-label="إغلاق" className="absolute -top-3 -left-3 z-20 w-9 h-9 rounded-full bg-white shadow-lg grid place-items-center cursor-pointer hover:scale-105 transition">
           <X className="w-4 h-4" aria-hidden="true" />

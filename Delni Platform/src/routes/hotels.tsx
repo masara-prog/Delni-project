@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { DiscountWelcome } from "@/components/DiscountWelcome";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpDown, BadgePercent, Loader2, LocateFixed, BedDouble, Building2, Camera, CarFront, Check, ChevronLeft, ChevronRight, ConciergeBell, CreditCard, Crown, Landmark, Map as MapIcon, MapPin, MessageCircle, Phone, Search, SearchX, ShieldCheck, Sparkles, Star, Sun, Tag, Tent, UtensilsCrossed, Waves, Wifi, Wind, X, ZoomIn } from "lucide-react";
@@ -723,7 +724,7 @@ function HotelDetailsView({
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed font-medium">
                   {isAr
-                    ? "أبلغ موظف الاستقبال أو أرسل استفسارك عبر واتساب موضحاً أنك من رواد (منصة دلّني) للاستفادة الفورية من الخصم المعتمد."
+                    ? "أبلغ موظف الاستقبال عند الحجز موضحاً أنك من رواد (منصة دلّني) للاستفادة الفورية من الخصم المعتمد."
                     : "Mention Delni upon reservation to claim your exclusive 20% hospitality perk directly."}
                 </p>
               </div>
@@ -738,17 +739,6 @@ function HotelDetailsView({
                   <span>{isAr ? `اتصال فوري بالاستقبال (${hotel.phone})` : `Call Front Desk (${hotel.phone})`}</span>
                 </a>
 
-                <a
-                  href={`https://wa.me/218${hotel.phone.replace(/^0+/, "")}?text=${encodeURIComponent(
-                    `مرحباً، أود الاستفسار عن إمكانية الحجز وتوافر الغرف لدى ${hotel.name} بعد الاطلاع عليه عبر منصة دلّني السياحية للاستفادة من خصم الـ 20%.`
-                  )}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm transition flex items-center justify-center gap-2.5 shadow-md active:scale-98 cursor-pointer"
-                >
-                  <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                  <span>{isAr ? "مراسلة واستعلام عبر واتساب" : "WhatsApp VIP Inquiry"}</span>
-                </a>
 
                 <a
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -792,6 +782,7 @@ function HotelDetailsView({
         <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-2xl flex flex-col justify-between p-4 sm:p-6 animate-in fade-in duration-300"
           onClick={() => setLightboxOpen(false)}
         >
+          <BackClose onClose={() => setLightboxOpen(false)} />
           {/* Top Bar */}
           <div className="flex items-center justify-between text-white max-w-7xl mx-auto w-full"
             onClick={(e) => e.stopPropagation()}

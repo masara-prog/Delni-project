@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CoverPicker } from "@/components/AdminFormKit";
 import {
@@ -18,6 +19,7 @@ import {
   GripVertical,
   ImagePlus,
   Loader2,
+  Mail,
   MapPin,
   Phone,
   Sandwich,
@@ -46,6 +48,7 @@ type RestaurantRow = {
   city: string;
   address: string;
   phone: string;
+  email?: string;
   description?: string;
   google_maps_url?: string;
   discount_percentage?: number;
@@ -62,6 +65,7 @@ type RestaurantRow = {
 
 const CITIES = ["طرابلس", "بنغازي", "مصراتة", "الزاوية", "سبها", "البيضاء", "طبرق", "درنة", "الخمس", "زليتن", "صبراتة", "زوارة", "غريان", "سرت", "أجدابيا", "غدامس", "أوباري", "شحات"];
 const PHONE = /^(09\d{8}|0[1-8]\d{7,8})$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAPS = /^https?:\/\/((www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/i;
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9\-_/]*$/;
 const LETTERS = /\p{L}{2,}/u;
@@ -148,6 +152,7 @@ export function RestaurantFormModal({
     name: restaurant?.name || "",
     city: restaurant?.city || "",
     phone: restaurant?.phone || "",
+    email: restaurant?.email || "",
     description: restaurant?.description || "",
     google_maps_url: restaurant?.google_maps_url || "",
     discount: restaurant?.discount_percentage ? String(restaurant.discount_percentage) : "",
@@ -220,6 +225,7 @@ export function RestaurantFormModal({
             ? `رقم التعاقد ${id} مسجل لمطعم آخر`
             : "",
     phone: !f.phone ? "اكتب رقم الهاتف" : !PHONE.test(f.phone) ? "رقم غير صحيح. مثال: 0912345678 أو 0213330044" : "",
+    email: f.email.trim() && !EMAIL.test(f.email.trim()) ? "بريد غير صحيح. مثال: info@restaurant.ly" : "",
     description: !f.description.trim() ? "اكتب نبذة قصيرة عن المكان وأطباقه" : !WORDS.test(f.description) ? "اكتب النبذة بكلمات مفهومة" : "",
     city: !f.city ? "اختر المدينة" : "",
     google_maps_url: f.google_maps_url.trim() && !MAPS.test(f.google_maps_url.trim()) ? "الرابط يجب أن يكون من خرائط Google، أو اختر الموقع من الخريطة" : "",
@@ -243,7 +249,7 @@ export function RestaurantFormModal({
     info: ["name", "facility_id", "phone", "description"],
     place: ["city", "google_maps_url", "branches"],
     hours: ["discount"],
-    contract: ["contract_end_date"],
+    contract: ["contract_end_date", "email"],
     photos: ["photos"],
   };
   const ok = (keys: string[]) => keys.every((k) => !errs[k]);
@@ -272,6 +278,7 @@ export function RestaurantFormModal({
       address: restaurant?.address || "",
       phone: f.phone,
       whatsapp: f.phone,
+      email: f.email.trim(),
       discount_percentage: discount,
       features,
       partnership_status: f.partnership_status,
@@ -302,6 +309,7 @@ export function RestaurantFormModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-[#0B1424]/70 backdrop-blur-md grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl">
+      <BackClose onClose={onClose} />
       <form
         ref={formRef}
         onSubmit={submit}
@@ -447,13 +455,19 @@ export function RestaurantFormModal({
               </div>
             </FormSection>
 
-            <FormSection n={4} title="عقد الشراكة" sub="يبدأ العقد من يوم التسجيل، ويتوقف ظهور المطعم تلقائياً عند انتهائه" done={steps[3]} bad={groupBad(groups.contract)}>
+            <FormSection n={4} title="عقد الشراكة" sub="يبدأ العقد من يوم التسجيل، ويتوقف ظهور المطعم تلقائياً قبل انتهائه بأسبوعين إن لم يُجدَّد" done={steps[3]} bad={groupBad(groups.contract)}>
               <div className="grid grid-cols-2 gap-3 max-w-md">
                 <Field label="بداية العقد">
                   <input className={`${input} bg-slate-100 text-slate-500 font-mono`} value={contractStart} readOnly tabIndex={-1} dir="ltr" />
                 </Field>
                 <Field label="نهاية العقد" required error={show("contract_end_date")}>
                   <input type="date" className={`${input} ${ring("contract_end_date")}`} value={f.contract_end_date} onChange={set("contract_end_date")} {...inv("contract_end_date")} min={todayLibya()} />
+                </Field>
+                <Field label="بريد إدارة المطعم لتذكيرات العقد" error={show("email")} hint="اختياري · تصلهم عليه تذكيرات العقد: قبل شهرين، وقبل شهر، والإيقاف قبل أسبوعين. لا يظهر للسياح" className="col-span-2">
+                  <span className="relative block">
+                    <Mail className="w-4 h-4 absolute top-1/2 -translate-y-1/2 left-3 text-slate-400" aria-hidden="true" />
+                    <input type="email" className={`${input} !pl-9 ${ring("email")}`} value={f.email} onChange={set("email")} {...inv("email")} dir="ltr" autoComplete="off" placeholder="info@restaurant.ly" maxLength={100} />
+                  </span>
                 </Field>
               </div>
             </FormSection>

@@ -74,7 +74,7 @@ class AgeRules
             : null;
     }
 
-    /** The time the caution was accepted, for the booking's row (empty until upgrade_2027-01-05.sql has been run). */
+    /** The time the caution was accepted, for the booking's row (empty until upgrade_2027-01-07.sql has been run). */
     public static function seniorAckColumn(string $table, ?string $birthDate): array
     {
         static $has = [];

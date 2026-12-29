@@ -219,6 +219,8 @@ Route::middleware('role:admin')->group(function () {
 
     Route::post('/places', [PlaceController::class, 'save']);
     Route::post('/guides/{licenseNumber}/verify', [GuideController::class, 'verify'])->middleware('expiry.recheck');
+    // A verified guide's licence renewal (new date / document from the profile) is approved or rejected here
+    Route::post('/guides/{licenseNumber}/licence-renewal', [GuideController::class, 'licenceRenewal'])->middleware('expiry.recheck');
     // The guide's licence document itself (lists carry only a marker, since the file is several MB)
     Route::get('/guides/{licenseNumber}/certificate', [GuideController::class, 'certificate']);
     Route::get('/tourists', [TouristController::class, 'index']);

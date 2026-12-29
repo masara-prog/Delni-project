@@ -6,7 +6,7 @@ import { RestaurantBranches } from "@/components/RestaurantBranches";
 import { NearbyPlacesButton } from "@/components/NearbyPlaces";
 import { PlaceDetailsShell, DetailsButton, type DetailFact } from "@/components/PlaceDetailsShell";
 import type { Branch } from "@/lib/branches";
-import { Check, Coins, Link2, MapPin, MessageCircle, Phone, Soup, Star, Store } from "lucide-react";
+import { Check, Coins, Link2, MapPin, Phone, Soup, Star, Store } from "lucide-react";
 
 export type RestaurantData = {
   id: string;
@@ -52,7 +52,6 @@ export function RestaurantDetailsModal({
   const r = restaurant;
   const discountPct = Number(r.discountPct) || 0;
   const phone = String(r.phone || "").trim();
-  const whatsapp = String(r.whatsapp || r.phone || "").replace(/\D/g, "").replace(/^0+/, "").replace(/^218/, "");
   const rating = Number(r.rating) || 0;
   const branches = r.branches ?? [];
 
@@ -112,7 +111,6 @@ export function RestaurantDetailsModal({
       footer={
         <>
           {phone && <DetailsButton href={`tel:${phone}`} icon={Phone} label={phone} />}
-          {whatsapp && <DetailsButton href={`https://wa.me/218${whatsapp}`} icon={MessageCircle} label="واتساب" tone="green" external />}
         </>
       }
     >

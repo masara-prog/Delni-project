@@ -22,7 +22,11 @@ class Hotel extends Model
     protected $keyType = 'string';
     public $timestamps = false;
 
+    // Only for the partner's contract reminders: never in public lists (the admin gets it in FacilityController)
+    protected $hidden = ['email'];
+
     protected $fillable = [
+        'email',
         'hotel_id',
         'hotel_name',
         'city',

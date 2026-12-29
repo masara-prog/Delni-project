@@ -13,9 +13,16 @@ import 'screens/tourist/tourist_shell.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Edge to edge with a see-through navigation bar: Android 15 otherwise paints a grey scrim
+  // over the bottom of every screen; the app's own bars already pad for the system buttons.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
   ));
   runApp(DelniApp());
 }

@@ -497,6 +497,12 @@ trait ManagesTrips
                 $this->notify("route-change-driver-{$tripId}-{$stamp}", 'driver', $driver, 'trip', $title, $body,
                     '/dashboard/driver?tab=live_trip');
             }
+            // The vehicle's transport company is told too
+            $company = DB::table('vehicles')->where('plate_number', $trip->vehicle_plate)->value('contract_number');
+            if ($company) {
+                $this->notify("route-change-company-{$tripId}-{$stamp}", 'company', (string) $company, 'trip', $title,
+                    "{$body} (المركبة {$trip->vehicle_plate})", '/dashboard/transport?tab=trips');
+            }
         }
         $today = now('Africa/Tripoli')->toDateString();
         $tourists = DB::table($bookings)->where($key, $tripId)->where('booking_status', 'not like', 'ملغ%')

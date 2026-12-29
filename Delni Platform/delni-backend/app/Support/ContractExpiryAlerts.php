@@ -8,9 +8,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Expiry alerts in two stages, each sent once per expiry date:
- *  1. "soon": from DAYS_BEFORE (30) days before the expiry date, with the number of days left;
- *  2. "expired": on the expiry date itself (or the first run after it, up to EXPIRED_LOOKBACK days later).
+ * Partner contracts follow the same steps as licences (LicenceRules), each sent once per expiry date:
+ *  1. two months (60 days) before the expiry date: a reminder to renew;
+ *  2. one month (30 days) before: a second reminder;
+ *  3. two weeks (14 days) before: the partner is stopped («موقوف») and leaves the public pages until renewed;
+ *  4. on the expiry date itself (or the first run after it, up to EXPIRED_LOOKBACK days later): «انتهى العقد».
  * Covered:
  *  - hotel, restaurant/cafe, mall and beach/lake contracts: the admin (handicrafts have no contract with Delni)
  *  - promotional ads (events): the advertiser who sent the ad and the admin, ADS_DAYS_BEFORE (3) days before the
@@ -22,7 +24,15 @@ use Illuminate\Support\Facades\Schema;
  */
 class ContractExpiryAlerts
 {
-    private const DAYS_BEFORE = 30;
+    private const DAYS_BEFORE = LicenceRules::FIRST_NOTICE_DAYS;
+    private const SECOND_NOTICE_DAYS = LicenceRules::SECOND_NOTICE_DAYS;
+    public const RESTRICT_DAYS = LicenceRules::RESTRICT_DAYS;
+
+    /** A partner whose contract ends on or before this date (two weeks from today) is stopped and hidden from tourists */
+    public static function stopDate(): string
+    {
+        return now('Africa/Tripoli')->startOfDay()->addDays(self::RESTRICT_DAYS)->toDateString();
+    }
 
     // Ads run for days or weeks, so they are announced closer to their end
     private const ADS_DAYS_BEFORE = 3;
@@ -63,41 +73,69 @@ class ContractExpiryAlerts
         $dateAs = fn (string $column) => $isSqlite ? "{$column} as end_date" : DB::raw("CONVERT(VARCHAR(10), {$column}, 23) as end_date");
         $created = 0;
 
-        // Hotels, restaurants/cafes, malls and beaches whose contract has ended are stopped («موقوف»):
-        // they leave the public pages of the site and the app until the admin renews the contract.
-        self::suspendExpired($today->toDateString());
+        // Hotels, restaurants/cafes, malls and beaches whose contract ends within two weeks (or has ended) are stopped
+        // («موقوف»): they leave the public pages of the site and the app until the admin renews the contract.
+        self::suspendExpired($today->copy()->addDays(self::RESTRICT_DAYS)->toDateString());
 
         // Partnership contracts
         foreach (self::SOURCES as $code => [$label, $table, $idColumn, $nameColumn]) {
             if (!self::hasContract($table)) {
                 continue;
             }
+            $withEmail = self::hasEmail($table);
             $rows = DB::table($table)->whereNotNull('contract_end_date')
                 ->whereBetween('contract_end_date', [$from, $to])
-                ->get([$idColumn . ' as id', $nameColumn . ' as name', $dateAs('contract_end_date')]);
+                ->get([$idColumn . ' as id', $nameColumn . ' as name', $dateAs('contract_end_date'), ...($withEmail ? ['email'] : [])]);
             foreach ($rows as $row) {
-                [$expired, $left] = self::stage($row->end_date, $today);
-                $stage = $expired ? 'expired' : 'soon';
+                [$expired, $left, $daysLeft] = self::stage($row->end_date, $today);
+                // Two months ahead: the first reminder; one month ahead: the second (its key is the one used before,
+                // so a reminder already sent is not sent again)
+                $soonKey = $daysLeft > self::SECOND_NOTICE_DAYS ? 'contract-end60' : 'contract-end';
+                $stopOn = $today->copy()->addDays($daysLeft - self::RESTRICT_DAYS)->toDateString();
                 // Opens the admin's list of that kind and points at this record (?focus=<id>: opened, scrolled to, outlined)
                 $adminLink = '/dashboard/admin?tab=' . self::ADMIN_TABS[$code] . '&focus=' . rawurlencode((string) $row->id);
-                $created += $expired
+                // Two weeks before: stopped (suspendExpired above), the admin is told once
+                if (!$expired && $daysLeft <= self::RESTRICT_DAYS) {
+                    $new = self::send("contract-restricted-{$code}-{$row->id}-{$row->end_date}", 'admin', null,
+                        "أُوقف مؤقتاً: {$row->name} (العقد ينتهي بعد {$left})",
+                        "{$label} · ينتهي العقد في {$row->end_date}، فأُوقف قبل انتهائه بأسبوعين ولم يعد يظهر للسياح. جدّد العقد ليعود للظهور.",
+                        $adminLink);
+                    $created += $new;
+                    if ($new) {
+                        self::mailPartner($row->email ?? null, $row->name, "توقف ظهور {$row->name} مؤقتاً على منصة دلّني",
+                            "ينتهي عقد شراكتكم مع منصة دلّني السياحية بتاريخ {$row->end_date}، أي بعد {$left}، ولم يُجدَّد بعد. لذلك توقف ظهوركم للسياح مؤقتاً في المنصة والتطبيق، "
+                            . 'ويعود فور تجديد العقد. يرجى التواصل مع إدارة المنصة لتجديده.');
+                    }
+                    continue;
+                }
+                $new = $expired
                     ? self::send("contract-expired-{$code}-{$row->id}-{$row->end_date}", 'admin', null,
                         "انتهى عقد الشراكة: {$row->name}",
                         $code === 't'
                             ? "انتهى عقد الشراكة مع {$label} ({$row->name}) بتاريخ {$row->end_date}. يرجى تجديد العقد أو إيقاف التعامل معهم على المنصة."
-                            : "انتهى عقد {$label} ({$row->name}) بتاريخ {$row->end_date}، فأُوقف تلقائياً ولم يعد يظهر للسياح. جدّد العقد ليعود للظهور.",
+                            : "انتهى عقد {$label} ({$row->name}) بتاريخ {$row->end_date}، وهو موقوف ولا يظهر للسياح. جدّد العقد ليعود للظهور.",
                         $adminLink)
-                    : self::send("contract-end-{$code}-{$row->id}-{$row->end_date}", 'admin', null,
+                    : self::send("{$soonKey}-{$code}-{$row->id}-{$row->end_date}", 'admin', null,
                         "تذكير: عقد {$row->name} ينتهي بعد {$left}",
-                        "{$label} · ينتهي العقد في {$row->end_date}. جدّده قبل هذا التاريخ حتى لا يُوقف ويختفي عن السياح.",
+                        "{$label} · ينتهي العقد في {$row->end_date}. جدّده قبل {$stopOn}، فبعدها يُوقف (قبل انتهاء العقد بأسبوعين) ويختفي عن السياح.",
                         $adminLink);
+                $created += $new;
+                if ($new) {
+                    $expired
+                        ? self::mailPartner($row->email ?? null, $row->name, "انتهى عقد {$row->name} مع منصة دلّني",
+                            "انتهى عقد شراكتكم مع منصة دلّني السياحية بتاريخ {$row->end_date}، ولا يظهر {$row->name} للسياح حالياً. "
+                            . 'يسعدنا استمرار الشراكة؛ تواصلوا مع إدارة المنصة لتجديد العقد فيعود ظهوركم مباشرة.')
+                        : self::mailPartner($row->email ?? null, $row->name, "تذكير: عقد {$row->name} مع منصة دلّني ينتهي بعد {$left}",
+                            "ينتهي عقد شراكتكم مع منصة دلّني السياحية بتاريخ {$row->end_date}، أي بعد {$left}. يرجى التواصل مع إدارة المنصة لتجديده قبل {$stopOn}؛ "
+                            . 'فبعد هذا التاريخ (قبل انتهاء العقد بأسبوعين) يتوقف ظهوركم للسياح في المنصة والتطبيق حتى التجديد.');
+                }
                 if ($code === 't') {
                     $created += $expired
                         ? self::send("contract-expired-company-{$row->id}-{$row->end_date}", 'company', $row->id,
                             'انتهى عقد شركتكم مع المنصة',
                             "انتهى عقد شركتكم مع منصة دلّني بتاريخ {$row->end_date}. يرجى التواصل مع إدارة المنصة لتجديده.",
                             '/dashboard/transport?tab=profile')
-                        : self::send("contract-end-company-{$row->id}-{$row->end_date}", 'company', $row->id,
+                        : self::send("{$soonKey}-company-{$row->id}-{$row->end_date}", 'company', $row->id,
                             "عقد شركتكم مع المنصة ينتهي بعد {$left}",
                             "ينتهي عقد شركتكم مع منصة دلّني بتاريخ {$row->end_date}، أي بعد {$left}. يرجى التواصل مع إدارة المنصة لتجديده قبل انتهائه.",
                             '/dashboard/transport?tab=profile');
@@ -161,12 +199,13 @@ class ContractExpiryAlerts
     }
 
     /**
-     * Sets «موقوف» on every hotel, restaurant/cafe, mall and beach whose contract ended on or before today.
+     * Sets «موقوف» on every hotel, restaurant/cafe, mall and beach whose contract ends on or before $today
+     * (run() passes the stop date: two weeks from today).
      * Returns how many were stopped. Transport companies are left to the admin: their vehicles may be on trips.
      */
     public static function suspendExpired(?string $today = null): int
     {
-        $today ??= now('Africa/Tripoli')->toDateString();
+        $today ??= self::stopDate();
         $stopped = 0;
         foreach (self::STATUS_COLUMN as $table => $status) {
             if (!self::hasContract($table)) {
@@ -179,6 +218,32 @@ class ContractExpiryAlerts
         return $stopped;
     }
 
+    // The partner's e-mail column (upgrade_2027-01-05.sql); an older copy of the database has none
+    private static function hasEmail(string $table): bool
+    {
+        static $known = [];
+        return $known[$table] ??= Schema::hasColumn($table, 'email');
+    }
+
+    /**
+     * The partner (who has no account on Delni) gets the same contract step by e-mail, when an address is saved.
+     * A mail that fails is reported and skipped: the admin's notification is there either way.
+     */
+    private static function mailPartner(?string $email, string $name, string $subject, string $body): void
+    {
+        $email = trim((string) $email);
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+        try {
+            \Illuminate\Support\Facades\Mail::html('<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;color:#0B1F2A;line-height:1.8">'
+                . '<p>السادة إدارة ' . e($name) . ' المحترمين،</p><p>' . e($body) . '</p><p>مع التحية،<br>فريق منصة دلّني السياحية</p></div>',
+                fn ($m) => $m->to($email)->subject($subject));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
     // A database without that table or its contract dates yet (an older copy, the test schema) is skipped
     private static function hasContract(string $table): bool
     {
@@ -187,12 +252,12 @@ class ContractExpiryAlerts
     }
 
     /**
-     * [expired?, days left in words]. The expiry date itself counts as expired: that day the person is told it has ended.
+     * [expired?, days left in words, days left]. The expiry date itself counts as expired: that day the person is told it has ended.
      */
     private static function stage(string $endDate, \Carbon\CarbonInterface $today): array
     {
         $days = (int) $today->diffInDays(\Carbon\Carbon::parse($endDate, 'Africa/Tripoli')->startOfDay(), false);
-        return [$days <= 0, self::daysInWords(max($days, 0))];
+        return [$days <= 0, self::daysInWords(max($days, 0)), $days];
     }
 
     // Arabic count of days: يوم واحد، يومين، 3 أيام ... 10 أيام، 11 يوماً ...

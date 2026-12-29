@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import React from "react";
 import { X, Award, Star, ShieldCheck, Languages, CheckCircle2, MapPin, Calendar, User, Check, FileBadge, Landmark, Compass } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -45,6 +46,7 @@ export function GuideCVModal({ open, onClose, guide, onSelectForPrivateTrip }: G
 
   return (
     <div className="fixed inset-0 z-50 bg-[#0F172A]/75 backdrop-blur-md grid place-items-center p-4 animate-in fade-in duration-200" dir="rtl">
+      <BackClose onClose={onClose} />
       <div className="relative w-full max-w-xl bg-white rounded-[32px] shadow-md overflow-hidden border border-[#E8E2D6] my-auto max-h-[92vh] flex flex-col">
         {/* Cover Header Banner */}
         <div className="relative h-32 sm:h-36 bg-[#0F172A] p-6 flex items-start justify-between shrink-0">

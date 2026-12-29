@@ -303,7 +303,7 @@ class TripCatalogController extends Controller
         $message = $sentToGuide ? 'تم حفظ الرحلة اليومية وإرسالها للمرشد؛ تُنشر للسياح بعد موافقته' : 'تم حفظ الرحلة اليومية ومحطاتها بنجاح';
         if ($routeChange) {
             $told = $this->notifyRouteChange('daily', $id, $routeChange[0], $routeChange[1], $routeNote);
-            $message .= $told > 0 ? "، وأُرسل إشعار تغيير المسار إلى {$told} من المرشد والسائق والسياح" : '، ولا يوجد مرشد أو سائق أو حجوزات قادمة لإشعارهم بتغيير المسار';
+            $message .= $told > 0 ? "، وأُرسل إشعار تغيير المسار إلى {$told} من المرشد والسائق وشركة النقل والسياح" : '، ولا يوجد مرشد أو سائق أو شركة نقل أو حجوزات قادمة لإشعارهم بتغيير المسار';
         }
         return response()->json(['success' => true, 'message' => $warning ? "{$message}. {$warning}" : $message, 'warning' => $warning,
             'trip_id' => $id, 'data' => $this->findTrip('daily', $id)], 201);
@@ -387,6 +387,13 @@ class TripCatalogController extends Controller
                     "أُلغي موعد رحلة",
                     "{$title} يوم {$date}{$reasonSuffix}.",
                     '/dashboard/driver?tab=live_trip');
+            }
+            // The transport company is told too, as when the whole trip is cancelled
+            if ($vehicle?->contract_number) {
+                $this->notify("trip-cancel-date-company-{$tripId}-{$date}-{$stamp}", 'company', $vehicle->contract_number, 'trip',
+                    "أُلغي موعد رحلة لأسطولكم",
+                    "{$title} يوم {$date} (المركبة {$trip->vehicle_plate}){$reasonSuffix}.",
+                    '/dashboard/transport?tab=trips');
             }
             foreach ($touristIds as $touristId) {
                 $this->notify("trip-cancel-date-{$tripId}-{$date}-{$touristId}-{$stamp}", 'tourist', $touristId, 'trip',
@@ -652,7 +659,7 @@ class TripCatalogController extends Controller
             : 'تم حفظ تعديلات الرحلة متعددة الأيام بنجاح';
         if ($routeChange) {
             $told = $this->notifyRouteChange('weekly', $id, $routeChange[0], $routeChange[1], $routeNote);
-            $message .= $told > 0 ? "، وأُرسل إشعار تغيير المسار إلى {$told} من المرشد والسائق والسياح" : '، ولا يوجد مرشد أو سائق أو حجوزات قادمة لإشعارهم بتغيير المسار';
+            $message .= $told > 0 ? "، وأُرسل إشعار تغيير المسار إلى {$told} من المرشد والسائق وشركة النقل والسياح" : '، ولا يوجد مرشد أو سائق أو شركة نقل أو حجوزات قادمة لإشعارهم بتغيير المسار';
         }
         return response()->json(['success' => true, 'message' => $warning ? "{$message}. {$warning}" : $message, 'warning' => $warning,
             'trip_id' => $id, 'data' => $this->findTrip('weekly', $id)], 201);

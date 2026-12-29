@@ -1,4 +1,4 @@
-import { sessionGet, sessionSet, sessionRemove } from "./session";
+import { sessionGet, sessionSet, sessionRemove, tokenUsedByAnotherTab } from "./session";
 // Automatic one-time cleanup to ensure fresh start with 0 data across the entire platform
 if (typeof window !== "undefined") {
   const resetDone = localStorage.getItem("dalni_full_wipe_clean_v4");
@@ -780,7 +780,8 @@ export function apiLogout() {
   if (typeof window !== "undefined") {
     // Revoke the token on the server too, so a copied token stops working after sign-out (keepalive: the page navigates away)
     const token = sessionGet(STORAGE_KEYS.TOKEN);
-    if (token) {
+    // ...unless another open tab (a duplicated one) is signed in with the same token: only this tab signs out
+    if (token && !tokenUsedByAnotherTab(token)) {
       fetch(`${LARAVEL_API_URL}/auth/logout`, {
         method: "POST",
         keepalive: true,

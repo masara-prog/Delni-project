@@ -1,6 +1,7 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  AlertCircle, Anchor, Bath, Camera, Check, CloudUpload, Compass, Droplet, Droplets, Eye, EyeOff, Fish, Gem, GraduationCap, ImagePlus, Landmark, Loader2, MapPin, Mountain, Pencil, Plus,
+  AlertCircle, Anchor, Bath, Camera, Check, CloudUpload, Compass, Droplet, Droplets, Eye, EyeOff, Fish, Gem, GraduationCap, ImagePlus, Landmark, Loader2, Mail, MapPin, Mountain, Pencil, Plus,
   CornerDownLeft, Sailboat, Search, ShieldCheck, Sparkles, SquareParking, Sun, Tent, Ticket, Trash2, TreePalm, Umbrella, Users, UtensilsCrossed, Waves, X, type LucideIcon,
 } from "lucide-react";
 import { SectionCard } from "@/components/DashboardShell";
@@ -249,6 +250,7 @@ function ExploreFormModal({ kind, row, onClose, onSaved }: { kind: Kind; row: an
     contract_no: row?.[CONF[kind].idKey] ?? "",
     contract_start_date: String(row?.contract_start_date ?? "").slice(0, 10) || today(),
     contract_end_date: String(row?.contract_end_date ?? "").slice(0, 10),
+    email: row?.email ?? "",
   }));
   const savedEnd = String(row?.contract_end_date ?? "").slice(0, 10);
   const [paid, setPaid] = useState<boolean>(Number(row?.entry_fee) > 0);
@@ -292,6 +294,7 @@ function ExploreFormModal({ kind, row, onClose, onSaved }: { kind: Kind; row: an
         ? "نهاية العقد لا تكون قبل بدايته"
         : f.contract_end_date !== savedEnd && f.contract_end_date <= today() ? "اختر تاريخاً قادماً (بعد اليوم)" : "",
     photos: photos.length === 0 ? "أضف صورة واحدة على الأقل" : "",
+    email: beach && f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()) ? "بريد غير صحيح. مثال: info@beach.ly" : "",
     description: !beach && f.description.trim().length < 20
       ? f.description.trim() ? "الوصف قصير، 20 حرفاً على الأقل" : "اكتب وصفاً للصناعة"
       : f.description.trim() && !WORDS.test(f.description) ? "اكتب الوصف بكلمات مفهومة" : "",
@@ -329,7 +332,7 @@ function ExploreFormModal({ kind, row, onClose, onSaved }: { kind: Kind; row: an
     if (!isNew) body[c.idKey] = row[c.idKey];
     if (beach) {
       if (isNew) Object.assign(body, { is_new: true, [c.idKey]: f.contract_no.trim() });
-      Object.assign(body, { contract_start_date: f.contract_start_date || null, contract_end_date: f.contract_end_date });
+      Object.assign(body, { contract_start_date: f.contract_start_date || null, contract_end_date: f.contract_end_date, email: f.email.trim() });
       Object.assign(body, { city: f.city, beach_type: f.beach_type || null, features, entry_fee: paid ? Number(f.entry_fee) : 0 });
     } else Object.assign(body, { city: f.city, craft_type: f.craft_type, has_courses: courses });
     for (let i = 0; i < 5; i++) body[`${c.img}${i + 1}`] = photos[i] ?? "";
@@ -349,6 +352,7 @@ function ExploreFormModal({ kind, row, onClose, onSaved }: { kind: Kind; row: an
   const liveError = tried && wrong ? (wrong === 1 ? "بقي حقل واحد يحتاج تصحيحاً، وهو محدد باللون الأحمر." : `بقيت ${wrong} حقول تحتاج تصحيحاً، وهي محددة باللون الأحمر.`) : error;
   return (
     <div className="fixed inset-0 z-50 bg-[#0B1424]/70 backdrop-blur-md grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl">
+      <BackClose onClose={onClose} />
       <form ref={formRef} onSubmit={submit} onKeyDown={enterToNextField} noValidate onClick={(e) => e.stopPropagation()} className="w-full max-w-5xl bg-[#F4F6F8] rounded-[28px] overflow-hidden my-6 animate-dialog-in text-right shadow-[0_40px_100px_-30px_rgba(0,0,0,.6)]" aria-label={isNew ? c.add : "تعديل"}>
         {/* Header: the sea (or the clay) with the progress of the form */}
         <div className="relative overflow-hidden text-white" style={{ background: beach ? "linear-gradient(120deg,#0B3B52,#0E7490 55%,#22B8CF)" : "linear-gradient(120deg,#3B1F0B,#B45309 60%,#E59A3C)" }}>
@@ -458,7 +462,7 @@ function ExploreFormModal({ kind, row, onClose, onSaved }: { kind: Kind; row: an
                 <Field label="بداية العقد">
                   <input type="date" className={input} value={f.contract_start_date} onChange={set("contract_start_date")} />
                 </Field>
-                <Field label="نهاية العقد" required error={show("contract_end")} hint={show("contract_end") ? undefined : "نذكّرك قبل انتهائه بشهر"}>
+                <Field label="نهاية العقد" required error={show("contract_end")} hint={show("contract_end") ? undefined : "نذكّرك قبل انتهائه بشهرين وبشهر، ويتوقف ظهوره قبله بأسبوعين"}>
                   <input type="date" className={`${input} ${ring("contract_end")}`} value={f.contract_end_date} min={f.contract_start_date || undefined} onChange={set("contract_end_date")} {...inv("contract_end")} />
                 </Field>
               </div>
@@ -475,6 +479,16 @@ function ExploreFormModal({ kind, row, onClose, onSaved }: { kind: Kind; row: an
                   );
                 })}
               </div>
+              {beach && (
+                <div className="mt-3 max-w-md">
+                  <Field label="بريد إدارة المكان لتذكيرات العقد" error={show("email")} hint="اختياري · تصلهم عليه تذكيرات العقد: قبل شهرين، وقبل شهر، والإيقاف قبل أسبوعين. لا يظهر للسياح">
+                    <span className="relative block">
+                      <Mail className="w-4 h-4 absolute top-1/2 -translate-y-1/2 left-3 text-slate-400" aria-hidden="true" />
+                      <input type="email" className={`${input} !pl-9 ${ring("email")}`} value={f.email} onChange={set("email")} {...inv("email")} dir="ltr" autoComplete="off" placeholder="info@beach.ly" maxLength={100} />
+                    </span>
+                  </Field>
+                </div>
+              )}
             </Section>
             )}
 

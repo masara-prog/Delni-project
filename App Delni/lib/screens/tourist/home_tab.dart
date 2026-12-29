@@ -15,6 +15,7 @@ import '../../widgets/delni_image.dart';
 import '../../widgets/discount_tag.dart';
 import '../../widgets/states.dart';
 import 'events_screens.dart';
+import 'budget_spotlight.dart';
 import 'private_trip_screen.dart';
 import 'tourist_shell.dart';
 import '../../widgets/motion.dart';
@@ -77,6 +78,8 @@ class _HomeTabState extends State<HomeTab> {
               SliverToBoxAdapter(child: Reveal(index: 1, child: _SearchCard(controller: _search, onChanged: (v) => setState(() => _query = v)))),
               if (_query.trim().isEmpty) ...[
                 SliverToBoxAdapter(child: Reveal(index: 2, child: _Categories(onTap: (section) => openExplore(context, section)))),
+                // «هل يكفي مصروفك؟»: a live budget check that opens the full planner
+                const SliverToBoxAdapter(child: Reveal(index: 3, child: BudgetSpotlight())),
                 // Trip offers and events in one section
                 SliverToBoxAdapter(
                   child: Reveal(

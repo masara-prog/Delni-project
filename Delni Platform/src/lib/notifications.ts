@@ -127,7 +127,8 @@ export function getUserNotifications(): NotificationItem[] {
     // If targeted to a specific user
     if (n.recipientId) {
       const roleMatches = n.recipientRole === currentRole || (currentRole === "transport" && n.recipientRole === "company");
-      return roleMatches && currentUserId && String(n.recipientId).trim() === String(currentUserId).trim();
+      // The server sends only this account's notifications; a session without its id must not hide them after a click
+      return roleMatches && (!currentUserId || String(n.recipientId).trim() === String(currentUserId).trim());
     }
     // If targeted to all
     if (!n.recipientRole || n.recipientRole === "all") return true;
@@ -148,6 +149,32 @@ function rememberRead(id: string) {
   setTimeout(() => recentlyRead.delete(id), 120_000);
 }
 
+const fromServer = (item: any): NotificationItem => ({
+  id: String(item.id),
+  type: (item.type as NotificationType) || "system",
+  title: noEmoji(item.title) || "إشعار جديد",
+  body: noEmoji(item.body),
+  time: formatArabicTime(item.created_at || item.time),
+  // Opened here a moment ago: kept read even if the server has not saved it yet
+  read: Boolean(item.read || item.is_read) || recentlyRead.has(String(item.id)),
+  recipientRole: item.recipient_role,
+  recipientId: item.recipient_id,
+  link: item.link,
+  createdAt: item.created_at,
+});
+
+/** Older notifications, 50 a page (page 1 is what the bell shows first). Null when the server did not answer. */
+export async function fetchOlderNotifications(page: number): Promise<{ items: NotificationItem[]; more: boolean } | null> {
+  try {
+    const res = await fetch(`${API_BASE}/notifications?page=${page}&per_page=50`, { headers: notifHeaders(), signal: AbortSignal.timeout(12000) });
+    const json = res.ok ? await res.json() : null;
+    if (!Array.isArray(json?.data)) return null;
+    return { items: json.data.map(fromServer), more: page < Number(json.meta?.last_page ?? page) };
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchUserNotifications(): Promise<NotificationItem[]> {
   const session = getStoredSession();
   const currentRole = session.role || "guest";
@@ -160,19 +187,7 @@ export async function fetchUserNotifications(): Promise<NotificationItem[]> {
     const json = await res.json();
 
     if (json.success && Array.isArray(json.data)) {
-      const serverItems: NotificationItem[] = json.data.map((item: any) => ({
-        id: String(item.id),
-        type: (item.type as NotificationType) || "system",
-        title: noEmoji(item.title) || "إشعار جديد",
-        body: noEmoji(item.body),
-        time: formatArabicTime(item.created_at || item.time),
-        // Opened here a moment ago: kept read even if the server has not saved it yet
-        read: Boolean(item.read || item.is_read) || recentlyRead.has(String(item.id)),
-        recipientRole: item.recipient_role,
-        recipientId: item.recipient_id,
-        link: item.link,
-        createdAt: item.created_at,
-      }));
+      const serverItems: NotificationItem[] = json.data.map(fromServer);
 
       // Cache locally and dispatch event
       saveAllNotifications(serverItems);

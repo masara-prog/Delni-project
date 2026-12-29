@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { sessionGet, sessionSet, sessionRemove } from "@/lib/session";
 import { TimeGreeting } from "@/components/TimeGreeting";
 import { LicenceNotice } from "@/components/LicenceNotice";
@@ -104,6 +105,12 @@ function GuideDashboard() {
   ];
 
   // Real Guide Profile State (populated purely from DelniDB: tour_guides table)
+  // A licence renewal (new date and/or document) sent from the profile, waiting for the admin's approval
+  type PendingRenewal = { date: string; hasFile: boolean; sentOn: string } | null;
+  const pendingFrom = (u: any): PendingRenewal => u?.pending_licence_at
+    ? { date: u.pending_license_expiry_date ? String(u.pending_license_expiry_date).slice(0, 10) : "", hasFile: !!u.pending_certificate_file, sentOn: String(u.pending_licence_at).slice(0, 10) }
+    : null;
+  const [pendingRenewal, setPendingRenewal] = useState<PendingRenewal>(() => pendingFrom(getStoredSession().user));
   const [guideInfo, setGuideInfo] = useState<TourGuide>(() => {
     const session = getStoredSession();
     const u = session.user || {};
@@ -162,6 +169,7 @@ function GuideDashboard() {
       if (data && data.live && blockUnapprovedGuide(data.guide?.verification_status)) return;
       if (data && data.guide) {
         const g = data.guide;
+        setPendingRenewal(pendingFrom(g));
         setSelectedPlaceIds(Array.isArray(g.place_ids) ? g.place_ids : []);
         setGuideInfo({
           license_number: g.license_number || "",
@@ -464,10 +472,19 @@ function GuideDashboard() {
       alert("لم يتم حفظ التعديلات.\n" + res.message);
       return;
     }
-    alert("تم حفظ التعديلات وتحديث ملفك بنجاح ✓");
+    alert(res.message || "تم حفظ التعديلات وتحديث ملفك بنجاح ✓");
     const session = getStoredSession();
     if (session.user) {
       sessionSet("dalni_user", JSON.stringify({ ...session.user, ...res.guide }));
+    }
+    // A renewal waits for the admin: the form goes back to the licence in force, and the request is shown apart
+    setPendingRenewal(pendingFrom(res.guide));
+    if (res.guide?.pending_licence_at) {
+      setGuideInfo((prev) => ({
+        ...prev,
+        license_expiry_date: res.guide.license_expiry_date ? String(res.guide.license_expiry_date).slice(0, 10) : "",
+        digital_certificate_file: res.guide.digital_certificate_file,
+      }));
     }
   };
 
@@ -1063,6 +1080,22 @@ function GuideDashboard() {
               </div>
             </div>
 
+            {pendingRenewal && (
+              <div role="status" className="p-4 rounded-xl border-2 border-amber-300 bg-gradient-to-l from-amber-50 to-white flex items-start gap-3 text-right animate-in fade-in slide-in-from-bottom-2 duration-300">
+                <span className="relative flex w-3 h-3 mt-1 shrink-0"><span className="absolute inline-flex w-full h-full rounded-full bg-amber-500 opacity-70 animate-ping" /><span className="relative inline-flex w-3 h-3 rounded-full bg-amber-600" /></span>
+                <div className="space-y-1">
+                  <div className="text-sm font-black text-amber-950">تجديد الترخيص بانتظار مراجعة الإدارة</div>
+                  <div className="text-xs font-semibold text-amber-900 leading-relaxed">
+                    أرسلت يوم {pendingRenewal.sentOn}
+                    {pendingRenewal.date ? ` تاريخ انتهاء جديد (${pendingRenewal.date})` : ""}
+                    {pendingRenewal.date && pendingRenewal.hasFile ? " و" : pendingRenewal.hasFile ? " " : ""}
+                    {pendingRenewal.hasFile ? "وثيقة ترخيص جديدة" : ""}
+                    . يبقى ترخيصك الحالي{guideInfo.license_expiry_date ? ` (حتى ${guideInfo.license_expiry_date})` : ""} ساري المفعول حتى يعتمد المشرف التجديد، وسيصلك إشعار بالقرار.
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Section 6: Dedicated Certificate Preview & Upload Widget */}
             <div className="p-4 rounded-xl border border-stone-200 bg-stone-50/60 space-y-3 text-right">
               <div className="flex items-center justify-between">
@@ -1192,6 +1225,7 @@ function GuideDashboard() {
       {/* Certificate Lightbox Inspection Modal */}
       {previewCertificateModal && guideInfo.digital_certificate_file && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs grid place-items-center p-4 animate-overlay-in">
+          <BackClose onClose={() => setPreviewCertificateModal(false)} />
           <div className="w-full max-w-2xl bg-white rounded-2xl overflow-hidden shadow-md border border-stone-200 text-right animate-dialog-in">
             <div className="p-3.5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
               <button
@@ -1541,6 +1575,7 @@ function TripDetailsModal({ trip, onClose }: { trip: AssignedTrip; onClose: () =
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs grid place-items-center p-4 animate-overlay-in" onClick={onClose}>
+      <BackClose onClose={onClose} />
       <div
         className="w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white rounded-3xl shadow-md text-right border border-stone-200 animate-dialog-in"
         onClick={(e) => e.stopPropagation()}

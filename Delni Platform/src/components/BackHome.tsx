@@ -6,7 +6,8 @@ export function BackHome({ className = "" }: { className?: string }) {
   return (
     <button
       type="button"
-      onClick={() => router.history.back()}
+      // Opened directly (a shared link, a new tab): there is no page to go back to, so it leads home
+      onClick={() => (router.history.canGoBack() ? router.history.back() : router.navigate({ to: "/" }))}
       title="الرجوع للخلف"
       className={`inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border border-border text-slate-700 hover:border-primary hover:text-primary shadow-sm hover:shadow-md transition ${className}`}
     >

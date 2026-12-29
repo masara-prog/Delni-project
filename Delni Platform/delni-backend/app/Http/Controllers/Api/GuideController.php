@@ -49,7 +49,83 @@ class GuideController extends Controller
         if (!TourGuide::whereKey($licenseNumber)->exists()) {
             return $this->error('المرشد غير موجود', 404);
         }
+        // ?pending=1: the new document of a licence renewal still waiting for the admin
+        if (request()->boolean('pending') && TourGuide::hasPendingLicence()) {
+            $file = DB::table('tour_guides')->where('license_number', $licenseNumber)->value('pending_certificate_file');
+            return response()->json(['success' => true, 'data' => ['file' => $file]]);
+        }
         return response()->json(['success' => true, 'data' => ['file' => TourGuide::certificateFile($licenseNumber)]]);
+    }
+
+    /**
+     * The admin decides on a verified guide's licence renewal (sent from the guide's profile):
+     *  - approve: the new expiry date and/or document replace the current ones, and the guide is told
+     *    (a guide restricted meanwhile for the old date comes back through LicenceRules once the date is past the window);
+     *  - reject: the request is cleared with the reason; the current licence stays and its reminders go on.
+     */
+    public function licenceRenewal(Request $request, string $licenseNumber): JsonResponse
+    {
+        $guide = TourGuide::find($licenseNumber);
+        if (!$guide) {
+            return $this->error('المرشد غير موجود', 404);
+        }
+        $data = $this->validateArabic($request, [
+            'decision' => 'required|string|in:approve,reject',
+            'reason' => 'nullable|string|max:500',
+        ], ['decision' => 'القرار', 'reason' => 'سبب الرفض']);
+        if ($data instanceof JsonResponse) {
+            return $data;
+        }
+        $pending = TourGuide::hasPendingLicence()
+            ? DB::table('tour_guides')->where('license_number', $licenseNumber)
+                ->select('pending_license_expiry_date', 'pending_licence_at')
+                ->selectRaw('CASE WHEN pending_certificate_file IS NULL THEN 0 ELSE 1 END AS has_file')->first()
+            : null;
+        if (!$pending || !$pending->pending_licence_at) {
+            return $this->error('لا يوجد طلب تجديد ترخيص بانتظار المراجعة لهذا المرشد', 409);
+        }
+        $newDate = $pending->pending_license_expiry_date ? substr((string) $pending->pending_license_expiry_date, 0, 10) : null;
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if ($data['decision'] === 'reject' && $reason === '') {
+            return $this->error('يرجى كتابة سبب رفض التجديد ليعرف المرشد ما يجب تصحيحه', 422);
+        }
+        if ($data['decision'] === 'approve' && $newDate && $newDate <= now('Africa/Tripoli')->toDateString()) {
+            return $this->error('تاريخ الانتهاء في الطلب قد مضى؛ ارفض الطلب ليرسل المرشد تاريخاً جديداً', 422);
+        }
+
+        $clear = ['pending_license_expiry_date' => null, 'pending_certificate_file' => null, 'pending_licence_at' => null];
+        $stamp = now('Africa/Tripoli')->format('YmdHis');
+        DB::transaction(function () use ($guide, $data, $newDate, $pending, $clear, $stamp, $reason) {
+            if ($data['decision'] === 'approve') {
+                $values = $clear;
+                if ($newDate) {
+                    $values['license_expiry_date'] = $newDate;
+                }
+                if ($pending->has_file) {
+                    $values['digital_certificate_file'] = DB::raw('pending_certificate_file');
+                }
+                DB::table('tour_guides')->where('license_number', $guide->license_number)->update($values);
+                $date = $newDate ?? $guide->license_expiry_date?->format('Y-m-d');
+                // Same key as LicenceRules::notifyRenewals, so the guide is not told twice about the new date
+                $this->notify($newDate ? "licence-renewed-guide-{$guide->license_number}-{$newDate}-guide" : "guide_renewal_ok_{$guide->license_number}_{$stamp}",
+                    'guide', $guide->license_number, 'system', 'تم اعتماد تجديد ترخيصك',
+                    'اعتمدت الإدارة تجديد ترخيص الإرشاد' . ($date ? "، وتاريخ انتهائه الآن ({$date})" : '') . '. شكراً لتجديده.',
+                    '/dashboard/guide?tab=profile');
+            } else {
+                DB::table('tour_guides')->where('license_number', $guide->license_number)->update($clear);
+                $this->notify("guide_renewal_rejected_{$guide->license_number}_{$stamp}", 'guide', $guide->license_number, 'system',
+                    'لم يُعتمد تجديد ترخيصك',
+                    "رفضت الإدارة طلب تجديد الترخيص. السبب: {$reason}. ترخيصك الحالي" . ($guide->license_expiry_date ? ' (ينتهي ' . $guide->license_expiry_date->format('Y-m-d') . ')' : '')
+                        . ' ما زال كما هو؛ صحّح البيانات وأرسل التجديد من جديد من ملفك.',
+                    '/dashboard/guide?tab=profile');
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => $data['decision'] === 'approve' ? 'تم اعتماد تجديد الترخيص وإشعار المرشد' : 'تم رفض طلب التجديد وإشعار المرشد بالسبب',
+            'data' => $this->withDetails(collect([TourGuide::find($licenseNumber)]))[0],
+        ]);
     }
 
     public function show(string $licenseNumber): JsonResponse

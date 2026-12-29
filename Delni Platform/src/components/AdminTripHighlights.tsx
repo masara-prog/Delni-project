@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowUp, Backpack, Eye, ImagePlus, Loader2, Pencil, Plus, Star, Trash2, X } from "lucide-react";
@@ -92,6 +93,7 @@ export function AdminTripHighlights({ tripType, tripId, tripTitle, onClose }: { 
 
   return createPortal(
     <div className="fixed inset-0 z-[150] grid place-items-center p-3 sm:p-6" dir="rtl" role="dialog" aria-modal="true" aria-label="ماذا يأخذ السائح معه؟">
+      <BackClose onClose={onClose} />
       <button type="button" aria-label="إغلاق" onClick={onClose} className="absolute inset-0 bg-[#0B1424]/60 backdrop-blur-sm cursor-default" />
       <div className="relative w-full max-w-3xl max-h-[calc(100dvh-2rem)] flex flex-col bg-white rounded-[28px] shadow-2xl overflow-hidden" style={{ animation: "dw-pop .3s ease-out both" }}>
         <div className="p-5 text-white flex items-start gap-3" style={{ background: "linear-gradient(120deg,#0B1424,#1E293B 55%,#9A3412)" }}>

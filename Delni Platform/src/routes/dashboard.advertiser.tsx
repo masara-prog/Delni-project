@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, CheckCircle2, Clock3, Megaphone, Plus, XCircle, X, BadgePercent, Building2, Phone, Mail, ShieldAlert, LifeBuoy } from "lucide-react";
@@ -158,6 +159,7 @@ function AdvertiserDashboard() {
 
       {adding && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl">
+          <BackClose onClose={() => setAdding(false)} />
           <div className="w-full max-w-5xl bg-[#F4F6F8] rounded-[28px] overflow-hidden my-4 animate-dialog-in text-right shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="إضافة إعلان ترويجي">
             <div className="p-5 bg-[#0B1424] text-white flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -251,6 +253,7 @@ function SentModal({ message, onClose }: { message: string; onClose: () => void 
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center p-4" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="ad-sent-title">
+      <BackClose onClose={onClose} />
       <button type="button" aria-label="إغلاق" onClick={onClose} className="absolute inset-0 bg-[#0B1424]/55 backdrop-blur-sm cursor-default" />
       <div className="relative w-full max-w-[380px] bg-white rounded-[32px] p-7 text-center shadow-2xl" style={{ animation: "dw-pop .45s cubic-bezier(.2,.9,.3,1.2) both" }}>
         <span className="relative mx-auto block w-20 h-20">

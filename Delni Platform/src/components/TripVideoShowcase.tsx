@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import React, { useState, useEffect, useRef } from "react";
 import {
   Play,
@@ -722,6 +723,7 @@ export function TripVideoTrailerModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in">
+      <BackClose onClose={onClose} />
       <div className="relative w-full max-w-4xl rounded-3xl overflow-hidden shadow-md bg-[#0B132B] border border-white/10">
         <button
           onClick={onClose}

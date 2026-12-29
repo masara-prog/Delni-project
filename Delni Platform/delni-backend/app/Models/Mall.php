@@ -22,7 +22,11 @@ class Mall extends Model
     protected $keyType = 'string';
     public $timestamps = false;
 
+    // Only for the partner's contract reminders: never in public lists (the admin gets it in FacilityController)
+    protected $hidden = ['email'];
+
     protected $fillable = [
+        'email',
         'mall_id', 'mall_name', 'city', 'phone_number', 'description',
         'opening_time', 'closing_time', 'stores_count', 'floors_count',
         'google_maps_url', 'partnership_status', 'contract_start_date', 'contract_end_date',

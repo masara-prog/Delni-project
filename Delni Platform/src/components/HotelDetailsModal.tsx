@@ -4,7 +4,7 @@ import { NearbyPlacesButton } from "@/components/NearbyPlaces";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { DiscountPassCard } from "@/components/DiscountPass";
 import { PlaceDetailsShell, DetailsButton, type DetailFact } from "@/components/PlaceDetailsShell";
-import { BedDouble, Building2, Check, Clock, ConciergeBell, Link2, MapPin, MessageCircle, Phone, ShieldCheck, Star } from "lucide-react";
+import { BedDouble, Building2, Check, Clock, ConciergeBell, Link2, MapPin, Phone, ShieldCheck, Star } from "lucide-react";
 
 export type HotelData = {
   id: string;
@@ -54,7 +54,6 @@ export function HotelDetailsModal({
   const discountPct = Number(hotel.discountPct) || 0;
   const stars = Math.min(5, Math.max(0, Number(hotel.stars) || 0));
   const phone = String(hotel.phone || "").trim();
-  const whatsapp = String(hotel.whatsapp || hotel.phone || "").replace(/\D/g, "").replace(/^0+/, "").replace(/^218/, "");
   const typeAr = TYPE_AR[String(hotel.propertyType || "").toLowerCase()] || hotel.propertyType || "فندق";
   const hours = String(hotel.working_hours || "").trim();
   const hoursHaveCheckIn = /وصول|مغادرة/.test(hours);
@@ -118,15 +117,6 @@ export function HotelDetailsModal({
       footer={
         <>
           {phone && <DetailsButton href={`tel:${phone}`} icon={Phone} label={phone} />}
-          {whatsapp && (
-            <DetailsButton
-              href={`https://wa.me/218${whatsapp}?text=${encodeURIComponent(`مرحباً، أود الاستفسار عن ${hotel.name} بعد الاطلاع عليه عبر منصة دلّني السياحية.`)}`}
-              icon={MessageCircle}
-              label="واتساب"
-              tone="green"
-              external
-            />
-          )}
         </>
       }
     >

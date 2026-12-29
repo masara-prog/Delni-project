@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { AdminFormShell } from "@/components/AdminFormShell";
 import { searchParam } from "@/lib/searchParam";
@@ -878,6 +879,7 @@ function TransportDashboard() {
           className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
           onClick={() => setPreviewInsuranceDoc(null)}
         >
+            <BackClose onClose={() => setPreviewInsuranceDoc(null)} />
           <div
             className="relative max-w-3xl w-full bg-white rounded-3xl overflow-hidden shadow-md border-2 border-slate-200 flex flex-col"
             onClick={(e) => e.stopPropagation()}

@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CoverPicker } from "@/components/AdminFormKit";
 import { platformNotify } from "@/components/PlatformAlert";
@@ -15,6 +16,7 @@ import {
   Loader2,
   MapPin,
   Pencil,
+  Mail,
   Phone,
   Plus,
   Search,
@@ -34,6 +36,7 @@ import { enterToNextField, focusFirstInvalid } from "@/lib/formKeys";
 
 const CITIES = ["طرابلس", "بنغازي", "مصراتة", "الزاوية", "سبها", "البيضاء", "طبرق", "درنة", "الخمس", "زليتن", "صبراتة", "زوارة", "غريان", "سرت", "أجدابيا", "غدامس"];
 const PHONE = /^(09\d{8}|0[1-8]\d{7,8})$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 // Same rules as the server: a Google Maps link, and a name with letters
 const MAPS = /^https?:\/\/((www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/i;
@@ -271,6 +274,7 @@ function MallFormModal({
     mall_name: mall?.name ?? "",
     city: mall?.city ?? "",
     phone_number: mall?.phone ?? "",
+    email: mall?.email ?? "",
     description: mall?.description ?? "",
     opening_time: mall?.openingTime ?? "10:00",
     closing_time: mall?.closingTime ?? "22:00",
@@ -328,6 +332,7 @@ function MallFormModal({
               ? `رقم التعاقد ${id} مسجل لمول آخر. لكل مول رقم واحد لا يتكرر`
               : "",
     phone_number: f.phone_number && !PHONE.test(f.phone_number) ? "رقم غير صحيح. مثال: 0912345678 أو 0213330044" : "",
+    email: f.email.trim() && !EMAIL.test(f.email.trim()) ? "بريد غير صحيح. مثال: info@mall.ly" : "",
     description: f.description.trim() && !WORDS.test(f.description) ? "اكتب النبذة بكلمات مفهومة" : "",
     city: !f.city ? "اختر المدينة" : "",
     google_maps_url: f.google_maps_url.trim() && !MAPS.test(f.google_maps_url.trim()) ? "الرابط يجب أن يكون من خرائط Google، أو اختر الموقع من الخريطة" : "",
@@ -348,7 +353,7 @@ function MallFormModal({
     info: ["mall_name", "mall_id", "phone_number", "description"],
     place: ["city", "google_maps_url"],
     hours: ["opening_time", "closing_time"],
-    size: ["stores_count", "floors_count", "contract_end_date"],
+    size: ["stores_count", "floors_count", "contract_end_date", "email"],
     photos: ["photos"],
   };
   const ok = (keys: string[]) => keys.every((k) => !errs[k]);
@@ -376,6 +381,7 @@ function MallFormModal({
       stores_count: f.stores_count ? stores : null,
       floors_count: f.floors_count ? floors : null,
       contract_end_date: f.contract_end_date || null,
+      email: f.email.trim(),
       services,
     };
     // Every slot is sent: a kept photo is its stored path (kept as it is), a removed one is sent empty and cleared
@@ -404,6 +410,7 @@ function MallFormModal({
   const liveError = tried && wrong ? (wrong === 1 ? "بقي حقل واحد يحتاج تصحيحاً، وهو محدد باللون الأحمر." : `بقيت ${wrong} حقول تحتاج تصحيحاً، وهي محددة باللون الأحمر.`) : error;
   return (
     <div className="fixed inset-0 z-50 bg-[#0B1424]/70 backdrop-blur-md grid place-items-center p-3 sm:p-4 overflow-y-auto animate-overlay-in" dir="rtl">
+      <BackClose onClose={onClose} />
       <form
         ref={formRef}
         onSubmit={submit}
@@ -538,6 +545,12 @@ function MallFormModal({
                 </Field>
                 <Field label="نهاية عقد الترويج" error={show("contract_end_date")} className="col-span-2 sm:col-span-1">
                   <input type="date" className={`${input} ${ring("contract_end_date")}`} value={f.contract_end_date} onChange={set("contract_end_date")} {...inv("contract_end_date")} min={isNew ? todayLibya() : undefined} />
+                </Field>
+                <Field label="بريد إدارة المول لتذكيرات العقد" error={show("email")} hint="اختياري · تصلهم عليه تذكيرات العقد: قبل شهرين، وقبل شهر، والإيقاف قبل أسبوعين. لا يظهر للسياح" className="col-span-2 sm:col-span-3">
+                  <span className="relative block">
+                    <Mail className="w-4 h-4 absolute top-1/2 -translate-y-1/2 left-3 text-slate-400" aria-hidden="true" />
+                    <input type="email" className={`${input} !pl-9 ${ring("email")}`} value={f.email} onChange={set("email")} {...inv("email")} dir="ltr" autoComplete="off" placeholder="info@mall.ly" maxLength={100} />
+                  </span>
                 </Field>
               </div>
             </FormSection>

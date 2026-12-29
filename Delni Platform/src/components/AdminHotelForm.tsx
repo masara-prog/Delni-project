@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { BadgePercent, BedDouble, Building2, Car, Check, Clock3, ConciergeBell, Dumbbell, Eye, ImagePlus, Landmark, MapPin, Phone, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
+import { BadgePercent, BedDouble, Building2, Car, Check, Clock3, ConciergeBell, Dumbbell, Eye, ImagePlus, Landmark, Mail, MapPin, Phone, Star, Tent, Umbrella, UtensilsCrossed, Waves, Wifi } from "lucide-react";
 import { focusFirstInvalid } from "@/lib/formKeys";
 import { FieldError, FormDialog, FormField, FormStep, PhotoBoard, VisibilitySwitch, formInput as input } from "@/components/AdminFormKit";
 
@@ -12,6 +12,7 @@ type HotelRow = {
   city: string;
   address?: string;
   phone: string;
+  email?: string;
   stars?: number;
   partnership_status?: string;
   property_type?: string;
@@ -31,6 +32,7 @@ type HotelRow = {
 
 const CITIES = ["طرابلس", "بنغازي", "مصراتة", "الزاوية", "سبها", "البيضاء", "طبرق", "درنة", "الخمس", "زليتن", "صبراتة", "زوارة", "غريان", "سرت", "أجدابيا", "غدامس", "أوباري", "شحات"];
 const PHONE = /^(09\d{8}|0[1-8]\d{7,8})$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAPS = /^https?:\/\/((www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/i;
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9\-_/]*$/;
 const LETTERS = /\p{L}{2,}/u;
@@ -76,6 +78,7 @@ export function HotelFormModal({
     name: hotel?.name || "",
     city: hotel?.city || "",
     phone: hotel?.phone || "",
+    email: hotel?.email || "",
     description: hotel?.description || "",
     google_maps_url: hotel?.google_maps_url || "",
     working_hours: hotel?.working_hours || "",
@@ -122,6 +125,7 @@ export function HotelFormModal({
             : "",
     stars: !stars ? "اختر التصنيف بالنجوم" : "",
     phone: !f.phone ? "اكتب رقم الهاتف" : !PHONE.test(f.phone) ? "رقم غير صحيح. مثال: 0912345678 أو 0213330044" : "",
+    email: f.email.trim() && !EMAIL.test(f.email.trim()) ? "بريد غير صحيح. مثال: info@hotel.ly" : "",
     description: !f.description.trim() ? "اكتب نبذة عن مكان الإقامة" : !WORDS.test(f.description) ? "اكتب النبذة بكلمات مفهومة" : "",
     city: !f.city ? "اختر المدينة" : "",
     google_maps_url: f.google_maps_url.trim() && !MAPS.test(f.google_maps_url.trim()) ? "الرابط يجب أن يكون من خرائط Google، أو اختر الموقع من الخريطة" : "",
@@ -145,7 +149,7 @@ export function HotelFormModal({
     info: ["name", "hotel_id", "stars", "phone", "description"],
     place: ["city", "google_maps_url"],
     hours: ["working_hours", "discount"],
-    contract: ["contract_end_date"],
+    contract: ["contract_end_date", "email"],
     photos: ["photos"],
   };
   const ok = (keys: string[]) => keys.every((k) => !errs[k]);
@@ -171,6 +175,7 @@ export function HotelFormModal({
       address: hotel?.address || "",
       phone: f.phone,
       whatsapp: f.phone,
+      email: f.email.trim(),
       stars,
       partnership_status: f.partnership_status,
       contract_start_date: contractStart,
@@ -362,13 +367,19 @@ export function HotelFormModal({
           </div>
         </FormStep>
 
-        <FormStep n={4} title="عقد الشراكة" sub="يبدأ العقد من يوم التسجيل، ويتوقف ظهور المكان تلقائياً عند انتهائه" done={steps[3]} bad={groupBad(groups.contract)}>
+        <FormStep n={4} title="عقد الشراكة" sub="يبدأ العقد من يوم التسجيل، ويتوقف ظهور المكان تلقائياً قبل انتهائه بأسبوعين إن لم يُجدَّد" done={steps[3]} bad={groupBad(groups.contract)}>
           <div className="grid grid-cols-2 gap-3 max-w-md">
             <FormField label="بداية العقد">
               <input className={`${input} bg-slate-100 text-slate-500 font-mono`} value={contractStart} readOnly tabIndex={-1} dir="ltr" />
             </FormField>
             <FormField label="نهاية العقد" required error={show("contract_end_date")}>
               <input type="date" className={`${input} ${ring("contract_end_date")}`} value={f.contract_end_date} onChange={set("contract_end_date")} {...inv("contract_end_date")} min={todayLibya()} />
+            </FormField>
+            <FormField label="بريد إدارة الفندق لتذكيرات العقد" error={show("email")} hint="اختياري · تصلهم عليه تذكيرات العقد: قبل شهرين، وقبل شهر، والإيقاف قبل أسبوعين. لا يظهر للسياح" className="col-span-2">
+              <span className="relative block">
+                <Mail className="w-4 h-4 absolute top-1/2 -translate-y-1/2 left-3 text-slate-400" aria-hidden="true" />
+                <input type="email" className={`${input} !pl-9 ${ring("email")}`} value={f.email} onChange={set("email")} {...inv("email")} dir="ltr" autoComplete="off" placeholder="info@hotel.ly" maxLength={100} />
+              </span>
             </FormField>
           </div>
         </FormStep>

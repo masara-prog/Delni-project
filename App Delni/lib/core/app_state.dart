@@ -195,8 +195,8 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> refreshUnread() async {
-    // Advertisers follow their ads' review on their own screen (no notifications on the server)
-    if (session == null || session!.isGuest || session!.role == 'advertiser') return;
+    // Every signed-in account has notifications, the advertiser too (ad reviewed, ad ending, account restricted)
+    if (session == null || session!.isGuest) return;
     final count = await ApiService.fetchUnreadCount();
     if (count != unreadNotifications) {
       unreadNotifications = count;

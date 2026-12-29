@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { TripRouteMap, type TripRoute } from "@/components/TripRouteMap";
 import { readRouteCities } from "@/components/RouteCities";
@@ -2392,9 +2393,16 @@ function TripsPage() {
   };
 
   // If a trip is selected for full details, render the Dedicated Full View
+  const closeTripDetails = () => {
+    setActiveTripDetails(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   if (activeTripDetails) {
+    const openedFromList = !/[?&](tripId|trip|id)=/.test(window.location.search);
     return (
       <div className="min-h-screen bg-[#FAF7F2] text-[#0F172A]" dir={dir}>
+        {/* Opened from the list: Back returns to the list. Opened by a link (?trip=): Back returns to the page it came from */}
+        <BackClose enabled={openedFromList} onClose={closeTripDetails} />
         <TripDetailsView
           trip={activeTripDetails}
           onBack={() => {

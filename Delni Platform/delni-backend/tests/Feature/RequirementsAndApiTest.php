@@ -648,6 +648,7 @@ class RequirementsAndApiTest extends TestCase
         DB::table('daily_trips')->insert([
             'daily_trip_id' => 'DT-DAY', 'trip_title' => 'رحلة لبدة', 'price_per_seat' => 100, 'is_active' => true,
             'max_capacity' => 20, 'guide_license_number' => 'G-1', 'guide_approval_status' => DailyTrip::GUIDE_APPROVED,
+            'vehicle_plate' => 'PLT-100',
         ]);
         DB::table('daily_trip_days')->insert(['daily_trip_id' => 'DT-DAY', 'day_of_week' => $names[$runDay->dayOfWeek]]);
         DB::table('bookings_daily')->insert([
@@ -667,6 +668,9 @@ class RequirementsAndApiTest extends TestCase
             ->assertStatus(200);
         $this->assertSame(BookingController::CANCELLED_BY_ADMIN, DB::table('bookings_daily')->where('booking_daily_id', 'BD-DAY')->value('booking_status'));
         $this->assertSame(1, DB::table('notifications')->where('tourist_id', 'T-1')->where('dedupe_key', 'like', 'trip-cancel-date-DT-DAY-%')->count());
+        // The vehicle's driver and transport company are told as well
+        $this->assertSame(1, DB::table('notifications')->where('driver_license_number', 'DRV-1')->where('dedupe_key', 'like', 'trip-cancel-date-driver-DT-DAY-%')->count());
+        $this->assertSame(1, DB::table('notifications')->where('company_contract_number', 'COMP-1')->where('dedupe_key', 'like', 'trip-cancel-date-company-DT-DAY-%')->count());
         // The trip itself stays active for its other days
         $this->assertTrue((bool) DB::table('daily_trips')->where('daily_trip_id', 'DT-DAY')->value('is_active'));
 
@@ -1210,6 +1214,163 @@ class RequirementsAndApiTest extends TestCase
         $this->assertSame('نشط', DB::table('hotels')->where('hotel_id', 'HT-1')->value('partnership_status'));
         $this->app['auth']->forgetGuards();
         $this->assertCount(1, $this->getJson('/api/hotels')->json('data'));
+    }
+
+    public function test_a_partner_contract_gets_reminders_two_months_and_one_month_before_and_stops_two_weeks_before(): void
+    {
+        $end = now('Africa/Tripoli')->addDays(45)->toDateString();
+        DB::table('hotels')->where('hotel_id', 'HT-1')->update(['contract_end_date' => $end]);
+
+        // 45 days before: the two-month reminder, once
+        \App\Support\ContractExpiryAlerts::run();
+        \App\Support\ContractExpiryAlerts::run();
+        $this->assertSame(1, DB::table('notifications')->where('dedupe_key', "contract-end60-h-HT-1-{$end}")->count());
+        $this->assertSame(0, DB::table('notifications')->where('dedupe_key', "contract-end-h-HT-1-{$end}")->count());
+
+        // 20 days before: the one-month reminder, once, and the hotel is still shown
+        \Illuminate\Support\Carbon::setTestNow(now()->addDays(25));
+        try {
+            \App\Support\ContractExpiryAlerts::run();
+            \App\Support\ContractExpiryAlerts::run();
+        } finally {
+            \Illuminate\Support\Carbon::setTestNow();
+        }
+        $this->assertSame(1, DB::table('notifications')->where('dedupe_key', "contract-end-h-HT-1-{$end}")->count());
+        $this->assertSame(1, DB::table('notifications')->where('dedupe_key', "contract-end60-h-HT-1-{$end}")->count());
+        $this->assertSame('نشط', DB::table('hotels')->where('hotel_id', 'HT-1')->value('partnership_status'));
+
+        // 10 days before (within two weeks): stopped, hidden from tourists, the admin told once
+        \Illuminate\Support\Carbon::setTestNow(now()->addDays(35));
+        try {
+            \App\Support\ContractExpiryAlerts::run();
+            \App\Support\ContractExpiryAlerts::run();
+            $this->assertSame('موقوف', DB::table('hotels')->where('hotel_id', 'HT-1')->value('partnership_status'));
+            $this->assertSame(1, DB::table('notifications')->where('dedupe_key', "contract-restricted-h-HT-1-{$end}")->count());
+            $this->app['auth']->forgetGuards();
+            $this->assertSame([], $this->getJson('/api/hotels')->json('data'));
+
+            // Renewed: back to active and listed again (a fresh sign-in: the earlier token has expired by this date)
+            $this->app['auth']->forgetGuards();
+            $admin = $this->loginAs('admin', 'admin@delni.ly', 'AdminPass123!');
+            $this->asToken($admin)->postJson('/api/hotels', [
+                'hotel_id' => 'HT-1', 'partnership_status' => 'موقوف',
+                'contract_end_date' => now('Africa/Tripoli')->addYear()->toDateString(),
+            ])->assertStatus(201);
+            $this->assertSame('نشط', DB::table('hotels')->where('hotel_id', 'HT-1')->value('partnership_status'));
+            $this->app['auth']->forgetGuards();
+            $this->assertCount(1, $this->getJson('/api/hotels')->json('data'));
+        } finally {
+            \Illuminate\Support\Carbon::setTestNow();
+        }
+    }
+
+    public function test_a_driver_licence_reminds_the_driver_company_and_admin_then_restricts_two_weeks_before(): void
+    {
+        $end = now('Africa/Tripoli')->addDays(45)->toDateString();
+        DB::table('drivers')->where('driver_license_number', 'DRV-1')->update(['license_date_valid' => $end]);
+        $keys = fn (string $stage) => DB::table('notifications')->where('dedupe_key', 'like', "licence-{$stage}-driver-DRV-1-{$end}-%")
+            ->orderBy('dedupe_key')->pluck('dedupe_key')->map(fn ($k) => substr($k, strrpos($k, '-') + 1))->all();
+
+        // Two months before: the driver, the company and the admin, once each
+        \App\Support\LicenceRules::run();
+        \App\Support\LicenceRules::run();
+        $this->assertSame(['admin', 'company', 'driver'], $keys('60'));
+
+        // Ten days before: restricted, and all three told
+        \Illuminate\Support\Carbon::setTestNow(now()->addDays(35));
+        try {
+            \App\Support\LicenceRules::run();
+        } finally {
+            \Illuminate\Support\Carbon::setTestNow();
+        }
+        $this->assertSame('موقوف', DB::table('drivers')->where('driver_license_number', 'DRV-1')->value('account_status'));
+        $this->assertSame(['admin', 'company', 'driver'], $keys('restricted'));
+        $this->assertSame(1, DB::table('notifications')->where('dedupe_key', "licence-restricted-driver-DRV-1-{$end}-driver")->where('driver_license_number', 'DRV-1')->count());
+    }
+
+    public function test_a_guide_licence_renewal_waits_for_the_admin_who_approves_or_rejects_it(): void
+    {
+        $old = now('Africa/Tripoli')->addDays(45)->toDateString();
+        $new = now('Africa/Tripoli')->addYear()->toDateString();
+        DB::table('tour_guides')->where('license_number', 'G-1')->update(['license_expiry_date' => $old, 'digital_certificate_file' => 'data:image/png;base64,OLD']);
+        \App\Support\LicenceRules::run();
+        $this->assertSame(2, DB::table('notifications')->where('dedupe_key', 'like', "licence-60-guide-G-1-{$old}-%")->count());
+        $row = fn () => DB::table('tour_guides')->where('license_number', 'G-1')->first();
+
+        // The guide sends a new date and document from the profile: nothing changes until the admin decides
+        $res = $this->asToken($this->guide1Token)->putJson('/api/dashboard/guide/G-1', [
+            'license_expiry_date' => $new, 'digital_certificate_file' => 'data:image/png;base64,NEW', 'bio' => 'نبذة محدثة',
+        ])->assertStatus(200);
+        $this->assertTrue($res->json('renewal_pending'));
+        $this->assertSame($old, substr((string) $row()->license_expiry_date, 0, 10));
+        $this->assertSame('data:image/png;base64,OLD', $row()->digital_certificate_file);
+        $this->assertSame($new, substr((string) $row()->pending_license_expiry_date, 0, 10));
+        $this->assertSame('نبذة محدثة', $row()->bio); // the rest of the profile is saved as usual
+        $this->assertSame(1, DB::table('notifications')->where('dedupe_key', 'like', 'guide_renewal_G-1_%')->where('recipient_role', 'admin')->count());
+        \App\Support\LicenceRules::run();
+        $this->assertSame(0, DB::table('notifications')->where('dedupe_key', 'like', 'licence-renewed-guide-G-1-%')->count());
+        // The guide never reads the document itself, only a marker; the admin opens it
+        $this->assertSame(\App\Models\TourGuide::STORED_FILE, $res->json('guide.pending_certificate_file'));
+        $this->asToken($this->adminToken)->getJson('/api/guides/G-1/certificate?pending=1')->assertJsonPath('data.file', 'data:image/png;base64,NEW');
+
+        // Rejected without a reason: refused; with a reason: cleared, the guide told, the old licence kept
+        $this->asToken($this->adminToken)->postJson('/api/guides/G-1/licence-renewal', ['decision' => 'reject'])->assertStatus(422);
+        $this->asToken($this->adminToken)->postJson('/api/guides/G-1/licence-renewal', ['decision' => 'reject', 'reason' => 'الوثيقة غير واضحة'])->assertStatus(200);
+        $this->assertNull($row()->pending_licence_at);
+        $this->assertSame($old, substr((string) $row()->license_expiry_date, 0, 10));
+        $this->assertSame(1, DB::table('notifications')->where('dedupe_key', 'like', 'guide_renewal_rejected_G-1_%')->where('recipient_role', 'guide')->count());
+        $this->asToken($this->adminToken)->postJson('/api/guides/G-1/licence-renewal', ['decision' => 'approve'])->assertStatus(409);
+
+        // Sent again and approved: the new date and document apply, the guide is told once, no second «renewed» notice
+        $this->asToken($this->guide1Token)->putJson('/api/dashboard/guide/G-1', ['license_expiry_date' => $new, 'digital_certificate_file' => 'data:image/png;base64,NEW2'])->assertStatus(200);
+        $this->asToken($this->adminToken)->postJson('/api/guides/G-1/licence-renewal', ['decision' => 'approve'])->assertStatus(200);
+        $this->assertSame($new, substr((string) $row()->license_expiry_date, 0, 10));
+        $this->assertSame('data:image/png;base64,NEW2', $row()->digital_certificate_file);
+        $this->assertNull($row()->pending_license_expiry_date);
+        \App\Support\LicenceRules::run();
+        $renewed = DB::table('notifications')->where('dedupe_key', 'like', "licence-renewed-guide-G-1-{$new}-%")->pluck('recipient_role')->all();
+        $this->assertSame(['guide'], $renewed);
+        $this->assertSame('موثق', $row()->verification_status);
+    }
+
+    public function test_a_route_change_tells_the_guide_the_driver_and_the_transport_company(): void
+    {
+        DB::table('daily_trips')->insert([
+            'daily_trip_id' => 'DT-RC', 'trip_title' => 'رحلة المسار', 'price_per_seat' => 100, 'is_active' => true,
+            'max_capacity' => 20, 'guide_license_number' => 'G-1', 'guide_approval_status' => DailyTrip::GUIDE_APPROVED,
+            'vehicle_plate' => 'PLT-100',
+        ]);
+        $notify = new \ReflectionMethod(\App\Http\Controllers\Api\TripCatalogController::class, 'notifyRouteChange');
+        $notify->setAccessible(true);
+        $told = $notify->invoke(app(\App\Http\Controllers\Api\TripCatalogController::class), 'daily', 'DT-RC', ['طرابلس', 'لبدة'], ['طرابلس', 'صبراتة'], 'إغلاق الطريق');
+        $this->assertSame(3, $told);
+        $this->assertSame(1, DB::table('notifications')->where('company_contract_number', 'COMP-1')->where('dedupe_key', 'like', 'route-change-company-DT-RC-%')->count());
+        $this->assertSame(1, DB::table('notifications')->where('driver_license_number', 'DRV-1')->where('dedupe_key', 'like', 'route-change-driver-DT-RC-%')->count());
+        $this->assertSame(1, DB::table('notifications')->where('guide_license_number', 'G-1')->where('dedupe_key', 'like', 'route-change-guide-DT-RC-%')->count());
+    }
+
+    public function test_a_partner_with_an_email_gets_the_contract_reminder_by_email_once_and_the_email_stays_private(): void
+    {
+        // The admin saves the hotel's e-mail; the public list does not show it, the admin's list does
+        $this->asToken($this->adminToken)->postJson('/api/hotels', ['hotel_id' => 'HT-1', 'email' => 'contracts@hotel.ly'])->assertStatus(201);
+        $this->assertSame('contracts@hotel.ly', DB::table('hotels')->where('hotel_id', 'HT-1')->value('email'));
+        $this->flushHeaders();
+        $this->app['auth']->forgetGuards();
+        $this->assertArrayNotHasKey('email', $this->getJson('/api/hotels')->json('data.0'));
+        $this->assertSame('contracts@hotel.ly', $this->asToken($this->adminToken)->getJson('/api/hotels?all=1')->json('data.0.email'));
+        $this->asToken($this->adminToken)->postJson('/api/hotels', ['hotel_id' => 'HT-1', 'email' => 'not-an-email'])->assertStatus(422);
+
+        // Two months before: the reminder by e-mail, once
+        DB::table('hotels')->where('hotel_id', 'HT-1')->update(['contract_end_date' => now('Africa/Tripoli')->addDays(45)->toDateString()]);
+        $transport = app('mailer')->getSymfonyTransport();
+        $before = count($transport->messages());
+        \App\Support\ContractExpiryAlerts::run();
+        \App\Support\ContractExpiryAlerts::run();
+        $sent = array_slice(iterator_to_array($transport->messages()), $before);
+        $this->assertCount(1, $sent);
+        $mail = $sent[0]->getOriginalMessage();
+        $this->assertSame('contracts@hotel.ly', $mail->getTo()[0]->getAddress());
+        $this->assertStringContainsString('ينتهي بعد', $mail->getSubject());
     }
 
     public function test_malls_are_saved_by_the_admin_with_services_and_listed_publicly(): void

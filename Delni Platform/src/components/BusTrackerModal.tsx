@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useMemo, useState } from "react";
 import { Bus, Check, Clock3, ExternalLink, Gauge, Loader2, MapPin, Phone, RefreshCw, X } from "lucide-react";
 import { buildRoute, driveMinutes, formatDuration } from "@/components/TripRouteMap";
@@ -72,6 +73,7 @@ export function BusTrackerModal({ kind, tripId, onClose }: { kind: string; tripI
 
   return (
     <div className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center sm:p-4 bg-[#0B1424]/70 backdrop-blur-sm animate-in fade-in duration-200" dir="rtl" onClick={onClose} role="dialog" aria-modal="true" aria-label="تتبّع الحافلة">
+      <BackClose onClose={onClose} />
       <div className="w-full sm:max-w-3xl max-h-[94vh] overflow-y-auto overflow-x-hidden bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl animate-in slide-in-from-bottom-6 duration-300" onClick={(e) => e.stopPropagation()}>
         <div className="px-5 py-4 bg-[#0B1424] text-white flex items-center gap-3">
           <span className="w-11 h-11 rounded-2xl bg-white/10 grid place-items-center shrink-0"><Bus className="w-5 h-5" aria-hidden="true" /></span>

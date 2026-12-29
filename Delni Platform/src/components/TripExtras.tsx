@@ -1,3 +1,4 @@
+import { BackClose } from "@/components/BackClose";
 import { useEffect, useMemo, useState } from "react";
 import { Calculator, Coffee, Gift, Hotel, Info, Loader2, Minus, Plus, ShoppingBag, Users, UtensilsCrossed, Wallet, X, CalendarDays, Car, ArrowLeft } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -38,6 +39,7 @@ function SouvenirsModal({ tripType, tripId, onClose }: { tripType: "daily" | "we
 
   return (
     <div className="fixed inset-0 z-[150] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto" dir="rtl" onClick={onClose}>
+      <BackClose onClose={onClose} />
       <div className="w-full max-w-3xl my-auto bg-white rounded-3xl overflow-hidden shadow-2xl animate-in zoom-in-95" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="ماذا تأخذ معك">
         <div className="relative p-5 sm:p-6 bg-gradient-to-l from-[#D96B27] to-[#B45309] text-white overflow-hidden">
           <Gift className="absolute -left-4 -bottom-6 w-32 h-32 text-white/10" aria-hidden="true" />
@@ -71,6 +73,7 @@ function SouvenirsModal({ tripType, tripId, onClose }: { tripType: "daily" | "we
       </div>
       {zoom && (
         <div className="fixed inset-0 z-[160] bg-black/90 flex flex-col items-center justify-center p-4" onClick={(e) => { e.stopPropagation(); setZoom(null); }}>
+          <BackClose onClose={() => setZoom(null)} />
           <img loading="lazy" decoding="async" src={zoom.photo_url} alt={zoom.souvenir_name} className="max-w-[92vw] max-h-[78vh] object-contain rounded-2xl" />
           <p className="mt-4 text-white text-lg font-black">{zoom.souvenir_name} <span className="text-white/60 text-sm font-bold">· {zoom.place_name}</span></p>
         </div>
@@ -208,6 +211,7 @@ function BudgetCalculator({ seatPrice, days: tripDays, places, onClose }: { seat
 
   return (
     <div className="fixed inset-0 z-[150] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto" dir="rtl" onClick={onClose}>
+      <BackClose onClose={onClose} />
       <div className="w-full max-w-lg my-auto bg-white rounded-3xl overflow-hidden shadow-2xl animate-in zoom-in-95" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="حاسبة المصاريف">
         <div className="relative p-5 bg-gradient-to-l from-[#00736F] to-[#0B4F57] text-white">
           <button type="button" onClick={onClose} aria-label="إغلاق" className="absolute top-4 left-4 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 grid place-items-center cursor-pointer"><X className="w-4 h-4" /></button>
