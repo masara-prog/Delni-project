@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Api\Concerns\JsonApiResponses;
 use App\Http\Controllers\Controller;
+use App\Support\Actor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,14 @@ class ReviewController extends Controller
         }
         $types = $type ? [$type] : array_keys(self::TYPES);
         $itemId = $request->input('trip_id') ?? $request->input('id');
+        // The tourist id is a passport or national number: only the admin gets it, with the full name.
+        // Everyone else gets the first name, and "mine" on the reviews of the signed-in tourist.
+        $admin = Actor::adminOf('reviews');
+        $me = Actor::role() === 'tourist' ? Actor::id() : null;
+        $of = $request->input('tourist_id');
+        if ($of !== null && $of !== '' && !$admin && (!is_string($of) || $of !== $me)) {
+            return $this->error('لا يمكن عرض تقييمات حساب آخر', 403);
+        }
 
         $isSqlite = DB::getDriverName() === 'sqlite';
         $rows = collect();
@@ -56,7 +65,14 @@ class ReviewController extends Controller
             }
             $rows = $rows->concat($query->get());
         }
-        $data = $rows->sortByDesc('created_at')->values()->all();
+        $data = $rows->sortByDesc('created_at')->values()->map(function ($r) use ($admin, $me) {
+            $r->mine = $me !== null && (string) $r->tourist_id === $me;
+            if (!$admin) {
+                $r->tourist_name = ExperienceController::firstName($r->tourist_name);
+                unset($r->tourist_id);
+            }
+            return $r;
+        })->all();
         return response()->json(['success' => true, 'data' => $this->typed($data)]);
     }
 
@@ -85,7 +101,7 @@ class ReviewController extends Controller
         if (!DB::table($itemTable)->where($itemColumn, $data['item_id'])->exists()) {
             return $this->error("{$label} غير موجود", 404);
         }
-        if ($error = $this->tripReviewError($type, $data['tourist_id'], $data['item_id'])) {
+        if ($error = self::tripReviewError($type, $data['tourist_id'], $data['item_id'])) {
             return $this->error($error, 403);
         }
 
@@ -99,7 +115,7 @@ class ReviewController extends Controller
     }
 
     // Only tourists who booked the trip (booking not cancelled), once it is over; weekly trips only after their end date
-    private function tripReviewError(string $type, string $touristId, string $tripId): ?string
+    public static function tripReviewError(string $type, string $touristId, string $tripId): ?string
     {
         if (!in_array($type, ['daily', 'weekly'], true)) {
             return null;
@@ -132,9 +148,9 @@ class ReviewController extends Controller
         return null;
     }
 
-    private function normalizeType(?string $type, Request $request): ?string
+    private function normalizeType($type, Request $request): ?string
     {
-        $type = strtolower(trim((string) $type));
+        $type = is_string($type) ? strtolower(trim($type)) : '';
         return array_key_exists($type, self::TYPES) ? $type : null;
     }
 }

@@ -241,6 +241,11 @@ class _GuideSignupScreenState extends State<GuideSignupScreen> {
         if (years == null || years < 2 || years > 40) {
           return context.tr('سنوات الخبرة يجب أن تكون بين 2 و 40 سنة', 'Experience must be between 2 and 40 years');
         }
+        // Work starts at 18 (the server checks the same rule)
+        final most = ageOn(_birth!) - 18;
+        if (years > most) {
+          return context.tr('سنوات الخبرة لا تناسب عمرك؛ أقصاها $most سنة', 'The experience does not fit your age ($most years at most)');
+        }
         final price = double.tryParse(normalizeDigits(_price.text));
         if (price == null || price < 50) return context.tr('التكلفة اليومية للمرشد يجب أن تكون 50 د.ل على الأقل', 'The daily rate must be at least 50 LYD');
         if (_bio.text.trim().length < 15) {

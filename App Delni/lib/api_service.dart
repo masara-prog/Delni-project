@@ -11,7 +11,10 @@ class ApiResult {
   final String message;
   final String code;
 
-  ApiResult(this.success, this.message, {this.code = ''});
+  /// The server's name for a refusal the app answers with a question (e.g. already_booked).
+  final String errorCode;
+
+  ApiResult(this.success, this.message, {this.code = '', this.errorCode = ''});
 }
 
 class ApiService {
@@ -156,9 +159,18 @@ class ApiService {
           return ApiResult(true, await _tr(data is Map ? jStr(data['message']) : ''), code: code != null ? code(data) : '');
         }
       }
-      return ApiResult(false, await _tr(_errorMessage(res)));
+      return ApiResult(false, await _tr(_errorMessage(res)), errorCode: _errorCode(res));
     } catch (_) {
       return ApiResult(false, _offlineMessage);
+    }
+  }
+
+  static String _errorCode(http.Response res) {
+    try {
+      final dynamic data = json.decode(res.body);
+      return data is Map ? jStr(data['code']) : '';
+    } catch (_) {
+      return '';
     }
   }
 
@@ -234,6 +246,7 @@ class ApiService {
     required int seats,
     String? tripDate,
     bool seniorAck = false, // a tourist of 70 or more accepted the caution (required by the server)
+    bool addSeats = false, // already booked on this trip and date, and more seats are really wanted
   }) async {
     if (!_isTourist) {
       return ApiResult(false, _m('يجب تسجيل الدخول بحساب سائح لإتمام الحجز', 'Sign in with a tourist account to book'));
@@ -250,6 +263,7 @@ class ApiService {
         if (!isWeekly) 'trip_date': tripDate,
         'number_of_seats': seats,
         if (seniorAck) 'senior_ack': true,
+        if (addSeats) 'add_seats': true,
       },
       okCodes: [201],
       code: (d) => d is Map ? jStr(d['booking_id']) : '',
@@ -273,7 +287,7 @@ class ApiService {
   /// The stars and comment this tourist gave, by trip id. Null when the server cannot be reached.
   static Future<Map<String, (int, String)>?> fetchMyTripReviews() async {
     if (!_isTourist || currentSession!.identifier == null) return null;
-    final data = await _getJson('/reviews?tourist_id=${Uri.encodeComponent(currentSession!.identifier!)}');
+    final data = await _getJson('/reviews?tourist_id=${Uri.encodeComponent(currentSession!.identifier!)}', auth: true);
     if (data is! Map) return null;
     return {
       for (final r in jMaps(data['data']))
@@ -416,8 +430,8 @@ class ApiService {
       'phone_number': phone.trim(),
       if (birthDate != null && birthDate.isNotEmpty) 'birth_date': birthDate,
       if (newPassword != null && newPassword.isNotEmpty) 'password': newPassword,
-      // the server asks for the current password before it changes it
-      if (newPassword != null && newPassword.isNotEmpty) 'current_password': currentPassword ?? '',
+      // the server asks for the current password before it changes the password or the sign-in email
+      if (currentPassword != null && currentPassword.isNotEmpty) 'current_password': currentPassword,
     });
     if (result.success) {
       currentSession = currentSession!.copyWith(name: fullName.trim(), email: email.trim().toLowerCase(), phone: phone.trim(), birthDate: birthDate);

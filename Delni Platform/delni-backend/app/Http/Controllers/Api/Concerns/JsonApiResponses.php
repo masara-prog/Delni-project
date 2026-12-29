@@ -125,7 +125,7 @@ trait JsonApiResponses
         if (!$request->filled('page')) {
             return null;
         }
-        return [max(1, (int) $request->input('page')), min(100, max(1, (int) $request->input('per_page', 20)))];
+        return [min(1000000, max(1, (int) $request->input('page'))), min(100, max(1, (int) $request->input('per_page', 20)))];
     }
 
     private function pageMeta(int $total, int $page, int $perPage): array
@@ -154,7 +154,7 @@ trait JsonApiResponses
             return;
         }
         Notification::create($recipient + [
-            'id' => 'notif-' . (int) (microtime(true) * 1000) . '-' . random_int(1000, 9999),
+            'id' => 'notif-' . (int) (microtime(true) * 1000) . '-' . random_int(100000, 999999),
             'type' => $type,
             'title' => $title,
             'body' => $body,

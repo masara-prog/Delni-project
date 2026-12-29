@@ -34,7 +34,7 @@ class NotificationController extends Controller
         // ?page=&per_page= pages through all of them; otherwise the latest 50 as before
         $meta = [];
         if ($request->filled('page')) {
-            $page = max(1, (int) $request->input('page'));
+            $page = min(1000000, max(1, (int) $request->input('page')));
             $perPage = min(100, max(1, (int) $request->input('per_page', 20)));
             $total = (clone $query)->count();
             $meta = ['meta' => ['page' => $page, 'per_page' => $perPage, 'total' => $total, 'last_page' => max(1, (int) ceil($total / $perPage))]];
@@ -92,10 +92,14 @@ class NotificationController extends Controller
      */
     public function store(Request $request)
     {
+        // Visitors have no notifications to send: the admin's inbox accepts them from signed-in accounts only
+        if (Actor::role() === null) {
+            return response()->json(['status' => 'error', 'message' => 'يرجى تسجيل الدخول أولاً'], 401);
+        }
         $validated = $request->validate([
             'type' => 'nullable|string|max:50',
             'title' => 'required|string|max:255',
-            'body' => 'required|string',
+            'body' => 'required|string|max:1000',
             'recipient_role' => 'nullable|string|max:50',
             'recipient_id' => 'nullable|string|max:100',
             'link' => 'nullable|string|max:255',
@@ -125,7 +129,7 @@ class NotificationController extends Controller
             }
         }
 
-        $id = 'notif-' . (int) (microtime(true) * 1000) . '-' . random_int(1000, 9999);
+        $id = 'notif-' . (int) (microtime(true) * 1000) . '-' . random_int(100000, 999999);
 
         // The recipient account is stored in its own foreign key column (tourist, guide, driver or company)
         $recipient = Notification::recipientColumns($validated['recipient_role'] ?? 'all', $validated['recipient_id'] ?? null);
@@ -222,6 +226,16 @@ class NotificationController extends Controller
         $normRole = $role === 'transport' ? 'company' : $role;
         $accountCol = Notification::ACCOUNT_COLUMNS[$normRole][0] ?? null;
         $isSqlite = \Illuminate\Support\Facades\DB::getDriverName() === 'sqlite';
+        // An admin with chosen sections reads only the notices that open one of them (they name tourists and bookings)
+        $own = $role === 'admin' ? \App\Support\AdminSections::own(Actor::user()) : null;
+        if ($own !== null) {
+            $query->where(function ($q) use ($own) {
+                $q->whereNull('link')->orWhere('link', 'not like', '%tab=%');
+                foreach ($own as $section) {
+                    $q->orWhere('link', 'like', "%tab={$section}")->orWhere('link', 'like', "%tab={$section}&%");
+                }
+            });
+        }
         $query->where(function ($q) use ($roles, $userId, $accountCol, $isSqlite) {
             if ($userId) {
                 $q->where(function ($own) use ($roles, $userId, $accountCol, $isSqlite) {

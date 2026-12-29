@@ -58,4 +58,10 @@ class Actor
     {
         return self::role() === 'admin';
     }
+
+    /** An admin whose account opens at least one of these dashboard sections (see AdminSections). */
+    public static function adminOf(string ...$sections): bool
+    {
+        return self::isAdmin() && AdminSections::allows(self::user(), ...$sections);
+    }
 }

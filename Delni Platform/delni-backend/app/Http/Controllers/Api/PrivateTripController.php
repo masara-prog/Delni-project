@@ -101,7 +101,7 @@ class PrivateTripController extends Controller
     {
         $data = $this->validateArabic($request, [
             'tourist_id' => 'required|string|max:50',
-            'preferred_start_date' => 'required|date',
+            'preferred_start_date' => 'required|date_format:Y-m-d',
             'duration_days' => 'required|integer|between:1,30',
             'number_of_companions' => 'required|integer|between:1,50',
             'place_ids' => 'required|array|min:1',
@@ -135,6 +135,15 @@ class PrivateTripController extends Controller
         $minDate = now('Africa/Tripoli')->startOfDay()->addDays(self::MIN_DAYS_AHEAD)->toDateString();
         if (substr($data['preferred_start_date'], 0, 10) < $minDate) {
             return $this->error('يجب اختيار تاريخ بدء الرحلة بحيث يكون بعد 10 أيام على الأقل من اليوم لإتاحة الوقت لدراسة المسار واعتماده وتجهيز الحافلة والمرشد.', 422);
+        }
+        $maxDate = now('Africa/Tripoli')->startOfDay()->addYear()->toDateString();
+        if (substr($data['preferred_start_date'], 0, 10) > $maxDate) {
+            return $this->error('يمكن طلب رحلة خاصة خلال سنة من اليوم على الأكثر', 422);
+        }
+        // The same dates are asked for once; the open request is changed or cancelled first
+        if (DB::table('private_trips')->where('tourist_id', $tourist->tourist_id)
+            ->where('preferred_start_date', substr($data['preferred_start_date'], 0, 10))->whereNotIn('status_order', self::CLOSED)->exists()) {
+            return $this->error('لديك طلب رحلة خاصة قائم في التاريخ نفسه. راجعه في «رحلاتي الخاصة» أو ألغه قبل إرسال طلب جديد.', 409);
         }
         $placeIds = DB::table('places_tourist')->whereIn('place_id', $data['place_ids'])->pluck('place_id')->all();
         $placeIds = array_values(array_filter($data['place_ids'], fn ($p) => in_array($p, $placeIds, true)));
@@ -308,6 +317,10 @@ class PrivateTripController extends Controller
         ]);
         if ($data instanceof JsonResponse) {
             return $data;
+        }
+        // Turning a request down needs no guide or vehicle: a busy one filled in the form must not block the refusal
+        if ($data['status_order'] === self::REJECTED) {
+            unset($data['guide_license_number'], $data['vehicle_plate']);
         }
         $guide = $data['guide_license_number'] ?? null;
         if ($guide && DB::table('tour_guides')->where('license_number', $guide)->value('verification_status') !== 'موثق') {
@@ -492,9 +505,13 @@ class PrivateTripController extends Controller
             }
         }
         $round = preg_replace('/\D+/', '', (string) ($trip->guide_requested_at ?? '')) ?: now('Africa/Tripoli')->format('YmdHis');
-        DB::transaction(function () use ($tripId, $trip, $accepted, $data, $round) {
-            DB::table('private_trips')->where('private_trip_id', $tripId)
-                ->update(['status_order' => $accepted ? self::QUOTED : self::GUIDE_DECLINED]);
+        $answered = DB::transaction(function () use ($tripId, $trip, $accepted, $data, $round) {
+            // Of two answers sent together, the first one counts
+            if (!DB::table('private_trips')->where('private_trip_id', $tripId)->where('status_order', self::GUIDE_PENDING)
+                ->where('guide_license_number', $trip->guide_license_number)
+                ->update(['status_order' => $accepted ? self::QUOTED : self::GUIDE_DECLINED])) {
+                return false;
+            }
             $guideName = $trip->guide_name ?: $trip->guide_license_number;
             if ($accepted) {
                 $price = $trip->quoted_price;
@@ -513,7 +530,11 @@ class PrivateTripController extends Controller
                     "{$guideName} اعتذر" . ($reason !== '' ? ": {$reason}" : '') . ". عيّن مرشداً آخر.",
                     '/dashboard/admin?tab=private_trips');
             }
+            return true;
         });
+        if (!$answered) {
+            return $this->error('تم الرد على هذه الرحلة مسبقاً', 409);
+        }
 
         return response()->json(['success' => true,
             'message' => $accepted ? 'تم قبول الرحلة وإرسال العرض للسائح' : 'تم تسجيل اعتذارك وإبلاغ الإدارة',
@@ -556,8 +577,13 @@ class PrivateTripController extends Controller
             return $this->error('لا يمكن إلغاء رحلة مؤكدة قبل موعدها بأقل من ' . self::MIN_CANCEL_DAYS . ' أيام. يرجى التواصل مع الإدارة.', 409);
         }
 
-        DB::transaction(function () use ($tripId, $trip, $decision) {
-            DB::table('private_trips')->where('private_trip_id', $tripId)->update(['status_order' => $decision]);
+        $decided = DB::transaction(function () use ($tripId, $trip, $decision) {
+            // Only the status the tourist answered is changed: a second answer, or a quote the admin changed meanwhile, is refused
+            if (!DB::table('private_trips')->where('private_trip_id', $tripId)->where('status_order', $trip->status_order)
+                ->when($trip->quoted_price !== null, fn ($q) => $q->where('quoted_price', $trip->quoted_price))
+                ->update(['status_order' => $decision])) {
+                return false;
+            }
             $name = $trip->full_name ?: 'سائح دلني';
             if ($decision === self::CONFIRMED) {
                 $this->notify("priv-confirmed-t-{$tripId}", 'tourist', $trip->tourist_id, 'private_trip',
@@ -588,7 +614,11 @@ class PrivateTripController extends Controller
                         '/dashboard/guide?tab=assigned_trips');
                 }
             }
+            return true;
         });
+        if (!$decided) {
+            return $this->error('تغيّرت حالة هذا الطلب للتو. حدّث الصفحة وراجعه من جديد.', 409);
+        }
 
         return response()->json(['success' => true,
             'message' => $decision === self::CONFIRMED ? 'تم تأكيد رحلتك الخاصة بنجاح' : 'تم إلغاء طلب الرحلة الخاصة',

@@ -47,6 +47,16 @@ class AgeRules
         return null;
     }
 
+    /** Arabic reason the years of experience do not fit the guide's age (work starts at 18), or null. */
+    public static function experienceProblem($birthDate, int $years): ?string
+    {
+        if (!$birthDate) {
+            return null;
+        }
+        $most = max(0, self::ageOn((string) $birthDate) - 18);
+        return $years > $most ? "سنوات الخبرة ({$years}) لا تناسب العمر؛ أقصاها {$most} سنة لهذا العمر" : null;
+    }
+
     public static function guideProblem(string $birthDate): ?string
     {
         $age = self::ageOn($birthDate);

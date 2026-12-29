@@ -930,7 +930,7 @@ export async function apiUpdateTouristProfile(params: {
   phone_number: string;
   birth_date?: string;
   password?: string;
-  current_password?: string; // required by the server when a new password is set
+  current_password?: string; // required by the server when the password or the sign-in e-mail changes
 }): Promise<ApiResponse> {
   // The session is only updated after DelniDB confirms the change
   const saved = await laravelRequest("POST", "/auth/tourist/update-profile", params);
@@ -976,7 +976,14 @@ async function bookTrip(kind: "daily" | "weekly", params: Record<string, any>): 
     number_of_seats: params.number_of_seats,
     ...(kind === "daily" ? { trip_date: params.trip_date } : {}),
     ...(params.senior_ack ? { senior_ack: true } : {}),
+    ...(params.add_seats ? { add_seats: true } : {}),
   });
+  // Already booked on this trip and date: more seats are added only when the tourist confirms it
+  if (!res.ok && (res.body as any)?.code === "already_booked" && !params.add_seats) {
+    const question = `${String((res.body as any).error).split(". ")[0]}.\nهل تريد حجز مقاعد إضافية (${params.number_of_seats}) في الرحلة نفسها؟`;
+    if (!window.confirm(question)) return { status: "error", message: "لم يُسجَّل حجز جديد، وحجزك السابق كما هو." };
+    return bookTrip(kind, { ...params, add_seats: true });
+  }
   if (!res.ok) return { status: "error", message: res.error };
   notifySeatsChanged();
   return { status: "success", message: res.body?.message || "تم تسجيل الحجز بنجاح", booking_id: res.body?.booking_id, booking: res.data };

@@ -64,11 +64,12 @@ class AdminAccountController extends Controller
         }
         $data = $this->validateArabic($request, [
             'full_name' => ['required', 'string', 'min:3', 'max:150', ...self::NAME],
-            'phone_number' => ['required', 'string', 'regex:/^09\d{8}$/'],
+            'phone_number' => ['required', 'string', 'regex:/^09\d{8}$/', Rule::unique('tourists', 'phone_number')->ignore($t->tourist_id, 'tourist_id')],
             'birth_date' => 'nullable|date_format:Y-m-d|before:today',
         ], ['full_name' => 'الاسم الكامل', 'phone_number' => 'رقم الهاتف', 'birth_date' => 'تاريخ الميلاد'], [
             'full_name.regex' => 'الاسم حروف فقط',
             'phone_number.regex' => 'رقم الهاتف يجب أن يبدأ بـ 09 ويتكون من 10 أرقام',
+            'phone_number.unique' => 'رقم الهاتف مسجل لسائح آخر',
         ]);
         if ($data instanceof JsonResponse) {
             return $data;
@@ -121,6 +122,15 @@ class AdminAccountController extends Controller
             if ($age < 18 || $age > 100) {
                 return $this->error('تاريخ الميلاد غير منطقي؛ راجع السنة', 422);
             }
+            // A new birth date must fit the guides' ages (25 to 55); an unchanged one is not judged again here
+            if ($data['birth_date'] !== substr((string) $g->birth_date, 0, 10) && ($problem = AgeRules::guideProblem($data['birth_date']))) {
+                return $this->error($problem, 422);
+            }
+        }
+        $years = $data['years_of_experience'] ?? null;
+        if ($years !== null && (int) $years !== (int) $g->years_of_experience
+            && ($problem = AgeRules::experienceProblem($data['birth_date'] ?? $g->birth_date, (int) $years))) {
+            return $this->error($problem, 422);
         }
         $values = array_filter($data, fn ($v) => $v !== null && $v !== '');
         foreach (['speaks_english', 'speaks_french', 'speaks_italian'] as $k) {
@@ -144,14 +154,18 @@ class AdminAccountController extends Controller
         }
         $data = $this->validateArabic($request, [
             'full_name' => ['required', 'string', 'min:3', 'max:150', ...self::NAME],
-            'phone_number' => ['required', 'string', 'regex:/^09\d{8}$/'],
+            'phone_number' => ['required', 'string', 'regex:/^09\d{8}$/', Rule::unique('drivers', 'phone_number')->ignore($d->driver_license_number, 'driver_license_number')],
             'license_date_valid' => 'required|date_format:Y-m-d',
         ], ['full_name' => 'اسم السائق', 'phone_number' => 'رقم الهاتف', 'license_date_valid' => 'صلاحية الرخصة'], [
             'full_name.regex' => 'الاسم حروف فقط',
             'phone_number.regex' => 'رقم الهاتف يجب أن يبدأ بـ 09 ويتكون من 10 أرقام',
+            'phone_number.unique' => 'رقم الهاتف مسجل لسائق آخر',
         ]);
         if ($data instanceof JsonResponse) {
             return $data;
+        }
+        if ($problem = $this->pastDateError($data['license_date_valid'], $d->license_date_valid?->format('Y-m-d'), 'تاريخ صلاحية الرخصة')) {
+            return $this->error($problem, 422);
         }
         $d->update(['full_name' => trim($data['full_name']), 'phone_number' => $data['phone_number'], 'license_date_valid' => $data['license_date_valid']]);
         return $this->saved('تم تعديل بيانات السائق بنجاح', $d->fresh());

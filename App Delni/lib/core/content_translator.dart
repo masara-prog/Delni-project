@@ -24,16 +24,40 @@ class ContentTranslator {
 
   static bool hasArabic(String s) => _arabicWord.hasMatch(s);
 
+  /// How long a screen waits for new translations. After that it opens with the Arabic texts, and the answers that
+  /// arrive later are kept for the next time.
+  static const Duration _patience = Duration(milliseconds: 2500);
+  static final Set<String> _asked = {};
+
   static Future<void> _fetch(Set<String> texts, String baseUrl) async {
-    final missing = texts.where((t) => !_cache.containsKey(t) && t.length <= 1500).toList();
+    final missing = texts.where((t) => !_cache.containsKey(t) && !_asked.contains(t) && t.length <= 1500).toList();
+    if (missing.isEmpty) return;
+    _asked.addAll(missing);
+    final work = _load(missing, baseUrl).whenComplete(() => _asked.removeAll(missing));
+    await Future.any([work, Future<void>.delayed(_patience)]);
+  }
+
+  /// The assistant's server (port 8001) translates, so the main one never waits for Google; the main one is asked only
+  /// when the other cannot be reached.
+  static Future<http.Response> _ask(List<String> chunk, String baseUrl) async {
+    Future<http.Response> post(String base) => http
+        .post(Uri.parse('$base/translate'),
+            headers: {'Content-Type': 'application/json', 'Accept': 'application/json'}, body: json.encode({'texts': chunk}))
+        .timeout(const Duration(seconds: 20));
+    final ai = baseUrl.replaceFirst(':8000/', ':8001/');
+    if (ai == baseUrl) return post(baseUrl);
+    try {
+      return await post(ai);
+    } on http.ClientException {
+      return post(baseUrl);
+    }
+  }
+
+  static Future<void> _load(List<String> missing, String baseUrl) async {
     for (var i = 0; i < missing.length; i += 60) {
       final chunk = missing.sublist(i, i + 60 > missing.length ? missing.length : i + 60);
       try {
-        final res = await http
-            .post(Uri.parse('$baseUrl/translate'),
-                headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-                body: json.encode({'texts': chunk}))
-            .timeout(const Duration(seconds: 8));
+        final res = await _ask(chunk, baseUrl);
         if (res.statusCode != 200) continue;
         final data = json.decode(utf8.decode(res.bodyBytes));
         final got = data is Map ? data['translations'] : null;

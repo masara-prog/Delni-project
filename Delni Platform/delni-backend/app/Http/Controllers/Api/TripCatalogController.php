@@ -188,6 +188,10 @@ class TripCatalogController extends Controller
             ?? $this->scheduleConflict($guide, $tripPlate, null, null, $runDays ?: self::WEEK_DAYS, ['daily', $existing?->daily_trip_id])) {
             return $this->error($error, 422);
         }
+        if ($existing && ($error = $this->strandedDailyBookings($existing->daily_trip_id, $days, $capacity,
+            $existing->is_active && ($data['is_active'] ?? null) !== null && !$data['is_active']))) {
+            return $this->error($error, 409);
+        }
         // A new guide, or new days for the same guide, must suit the guide (leave, licence, working days)
         $stations = $this->stationRows($request);
         $routeCities = $this->routeCities($request);
@@ -347,6 +351,15 @@ class TripCatalogController extends Controller
         }
         if (DB::table('daily_trip_cancelled_dates')->where('daily_trip_id', $tripId)->where('cancelled_date', $date)->exists()) {
             return $this->error("تم إلغاء يوم ({$date}) لهذه الرحلة مسبقاً", 409);
+        }
+
+        if ($date === $today && $this->vehicleOnTheRoad($trip->vehicle_plate)) {
+            return $this->error('الحافلة انطلقت في رحلة اليوم، فلا يمكن إلغاء هذا الموعد. تواصل مع السائق أو انتظر انتهاء الرحلة.', 409);
+        }
+
+        // Travellers already checked in for today's run have travelled: their day is not called off afterwards
+        if (DB::table('bookings_daily')->where('daily_trip_id', $tripId)->where('trip_date', $date)->where('attended', true)->exists()) {
+            return $this->error('سُجّل حضور ركاب في هذا الموعد، فلا يمكن إلغاؤه.', 409);
         }
 
         $reason = trim((string) ($data['reason'] ?? ''));
@@ -535,6 +548,22 @@ class TripCatalogController extends Controller
             ?? $this->scheduleConflict($guide, $tripPlate, substr($start, 0, 10), substr($end, 0, 10), null, ['weekly', $existing?->weekly_trip_id])) {
             return $this->error($error, 422);
         }
+        // Tourists booked these dates and these seats: they are not changed under them
+        if ($existing) {
+            $sold = (int) DB::table('bookings_multi_day')->where('weekly_trip_id', $existing->weekly_trip_id)
+                ->where('booking_status', 'not like', 'ملغ%')->sum('number_of_seats');
+            if ($sold > 0 && substr((string) $existing->end_date, 0, 10) >= now('Africa/Tripoli')->toDateString()) {
+                if (substr($start, 0, 10) !== substr((string) $existing->start_date, 0, 10) || substr($end, 0, 10) !== substr((string) $existing->end_date, 0, 10)) {
+                    return $this->error("لا يمكن تغيير موعد الرحلة لأن فيها {$sold} مقعداً محجوزاً على الموعد الحالي. ألغِ الرحلة ليصل إشعار للسياح، ثم أنشئ رحلة بالموعد الجديد.", 409);
+                }
+                if ($capacity < $sold) {
+                    return $this->error("لا يمكن جعل سعة الرحلة {$capacity}: بيع منها {$sold} مقعداً.", 409);
+                }
+                if ($existing->is_active && ($data['is_active'] ?? null) !== null && !$data['is_active']) {
+                    return $this->error('على هذه الرحلة حجوزات قائمة. أوقفها من زر «إلغاء الرحلة» ليصل إشعار للسياح.', 409);
+                }
+            }
+        }
         // A new guide, or new dates for the same guide, must suit the guide (leave, licence, working days)
         $warning = null;
         $datesChanged = isset($data['start_date']) || isset($data['end_date']);
@@ -706,9 +735,13 @@ class TripCatalogController extends Controller
 
         $accepted = $data['decision'] === 'accept';
         $round = preg_replace('/\D+/', '', (string) ($trip->guide_requested_at ?? '')) ?: now('Africa/Tripoli')->format('YmdHis');
-        DB::transaction(function () use ($table, $key, $label, $kind, $tripId, $trip, $accepted, $data, $round) {
-            DB::table($table)->where($key, $tripId)
-                ->update(['guide_approval_status' => $accepted ? WeeklyTrip::GUIDE_APPROVED : WeeklyTrip::GUIDE_DECLINED]);
+        $answered = DB::transaction(function () use ($table, $key, $label, $kind, $tripId, $trip, $accepted, $data, $round) {
+            // Only a request still waiting for this guide is answered: of two answers sent together, the first one counts
+            if (!DB::table($table)->where($key, $tripId)->where('guide_approval_status', WeeklyTrip::GUIDE_PENDING)
+                ->where('guide_license_number', $trip->guide_license_number)
+                ->update(['guide_approval_status' => $accepted ? WeeklyTrip::GUIDE_APPROVED : WeeklyTrip::GUIDE_DECLINED])) {
+                return false;
+            }
             $guideName = $trip->guide_name ?: $trip->guide_license_number;
             if ($accepted) {
                 $this->notify("admin-{$kind}-guide-ok-{$tripId}-{$trip->guide_license_number}-{$round}", 'admin', null, 'trip',
@@ -724,7 +757,11 @@ class TripCatalogController extends Controller
                     "{$guideName} اعتذر عن {$trip->trip_title}" . ($reason !== '' ? ": {$reason}" : '') . ". عيّن مرشداً آخر.",
                     '/dashboard/admin?tab=trips');
             }
+            return true;
         });
+        if (!$answered) {
+            return $this->error('تم الرد على هذه الرحلة مسبقاً', 409);
+        }
 
         return response()->json(['success' => true,
             'message' => $accepted ? 'تم قبول الرحلة، وأصبحت منشورة للسياح' : 'تم تسجيل اعتذارك وإبلاغ الإدارة',
@@ -747,10 +784,19 @@ class TripCatalogController extends Controller
         if (!$trip->is_active) {
             return $this->error("{$label} ملغاة مسبقاً", 409);
         }
+        $today = now('Africa/Tripoli')->toDateString();
+        $runsToday = $table === 'daily_trips'
+            ? ($daily = \App\Models\DailyTrip::find($tripId)) && $daily->runsOn(now('Africa/Tripoli')) && !$daily->dateCancelledOn($today)
+            : substr((string) $trip->start_date, 0, 10) <= $today && substr((string) $trip->end_date, 0, 10) >= $today;
+        if ($runsToday && $this->vehicleOnTheRoad($trip->vehicle_plate)) {
+            return $this->error('الحافلة في الطريق الآن في هذه الرحلة، فلا يمكن إلغاؤها قبل أن يُنهيها السائق.', 409);
+        }
         DB::transaction(function () use ($table, $key, $tripId, $trip, $bookingsTable) {
             DB::table($table)->where($key, $tripId)->update(['is_active' => false]);
             // The bookings still ahead are cancelled too (a paid one is refunded at the office: the admin sees it as paid + cancelled)
-            $ahead = DB::table($bookingsTable)->where($key, $tripId)->where('booking_status', 'not like', 'ملغ%');
+            // Travellers already checked in have travelled: their bookings stay as they are
+            $ahead = DB::table($bookingsTable)->where($key, $tripId)->where('booking_status', 'not like', 'ملغ%')
+                ->where(fn ($q) => $q->whereNull('attended')->orWhere('attended', false));
             if ($bookingsTable === 'bookings_daily') {
                 $today = now('Africa/Tripoli')->toDateString();
                 $ahead->where(fn ($q) => $q->whereNull('trip_date')->orWhere('trip_date', '>=', $today));

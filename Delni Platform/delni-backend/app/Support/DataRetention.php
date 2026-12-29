@@ -25,6 +25,10 @@ class DataRetention
     public const DEACTIVATED = 'معطّل';
     public const ANONYMISED = 'محذوف';
     private const ANON_NAME = 'مستخدم محذوف';
+    private const ANON_ID = 'DEL-';
+    // What stays, without a name, after an account is deleted
+    private const KEPT_TABLES = ['bookings_daily', 'bookings_multi_day', 'private_trips', 'event_ticket_orders',
+        'reviews_daily_trips', 'reviews_multi_day_trips', 'tourist_experiences'];
 
     /** The columns added by the 2026_12_13 migration exist (until it runs, the cleanup and the sign-in stamps stay off). */
     public static function ready(): bool
@@ -97,9 +101,12 @@ class DataRetention
      */
     public static function anonymiseTourist(string $touristId): void
     {
-        $tag = substr(hash('sha256', $touristId), 0, 16);
+        // Random, not derived from the passport number: a hash of so short a number can be guessed back
+        $tag = strtolower(Str::random(16));
         DB::transaction(function () use ($touristId, $tag) {
             $values = [
+                'tourist_id' => self::ANON_ID . $tag,
+                'birth_date' => null,
                 'full_name' => self::ANON_NAME,
                 'email' => "deleted-{$tag}@deleted.invalid",
                 'phone_number' => 'DEL-' . $tag,
@@ -109,7 +116,13 @@ class DataRetention
             if (self::ready()) {
                 $values += ['deactivated_at' => self::now(), 'inactivity_warned_at' => null];
             }
-            DB::table('tourists')->where('tourist_id', $touristId)->update($values);
+            // The account's key is the passport / national number itself: the row is copied under a new id, everything
+            // that is kept (bookings, reviews, experiences...) moves to it, and the row with the number is deleted
+            $row = (array) DB::table('tourists')->where('tourist_id', $touristId)->first();
+            if (!$row) {
+                return;
+            }
+            DB::table('tourists')->insert($values + $row);
             DB::table('personal_access_tokens')->where('tourist_id', $touristId)->delete();
             DB::table('personal_access_tokens')->where('tokenable_type', 'like', '%Tourist')->where('tokenable_id', $touristId)->delete();
             foreach (['favorite_daily_trips', 'favorite_multi_day_trips', 'favorite_hotels', 'favorite_restaurants', 'favorite_vehicles', 'favorite_places'] as $table) {
@@ -123,6 +136,13 @@ class DataRetention
                 DB::table('support_messages')->whereIn('session_id', $sessions)->delete();
                 DB::table('support_conversations')->whereIn('session_id', $sessions)->delete();
             }
+            DB::table('password_reset_codes')->where('role', 'tourist')->where('email', $row['email'])->delete();
+            foreach (self::KEPT_TABLES as $table) {
+                if (Schema::hasTable($table)) {
+                    DB::table($table)->where('tourist_id', $touristId)->update(['tourist_id' => self::ANON_ID . $tag]);
+                }
+            }
+            DB::table('tourists')->where('tourist_id', $touristId)->delete();
         });
     }
 

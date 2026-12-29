@@ -87,10 +87,6 @@ export type CityDestinationItem = {
   photos: string[];
   videoUrl?: string;
   mapQuery: string;
-  rating: number;
-  reviewsCount: number;
-  ratingLabel: string;
-  ratingLabelEn: string;
   hasDailyTrip: boolean;
   hasWeeklyTrip: boolean;
   hasPrivateTrip: boolean;

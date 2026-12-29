@@ -57,7 +57,6 @@ import {
   CheckCircle2,
   Award,
   Sparkles,
-  Star,
   Eye,
   Landmark,
   Compass,
@@ -110,7 +109,6 @@ function AttractionsPage() {
   // Category of the landmarks registered in DelniDB (places_tourist.category)
   const [placeCategory, setPlaceCategory] = useState<string>("all");
   const [tripSystemFilter, setTripSystemFilter] = useState<"all" | "daily" | "private" | "unesco">("all");
-  const [sortBy, setSortBy] = useState<"rating" | "reviews" | "name">("rating");
 
   // a search sent from the home page search box (?q=...)
   useEffect(() => {
@@ -317,20 +315,8 @@ function AttractionsPage() {
       return true;
     });
 
-    // Sorting
-    list = [...list].sort((a, b) => {
-      if (sortBy === "rating") return b.rating - a.rating;
-      if (sortBy === "reviews") return b.reviewsCount - a.reviewsCount;
-      if (sortBy === "name") {
-        const nameA = isAr ? a.name : a.nameEn;
-        const nameB = isAr ? b.name : b.nameEn;
-        return nameA.localeCompare(nameB);
-      }
-      return 0;
-    });
-
     return list;
-  }, [selectedCategory, selectedCity, tripSystemFilter, searchQuery, sortBy, isAr]);
+  }, [selectedCategory, selectedCity, tripSystemFilter, searchQuery, isAr]);
 
   function handleOpenDetails(att: AttractionItem) {
     modals.openDetails({
@@ -364,7 +350,6 @@ function AttractionsPage() {
         { label: isAr ? "المنطقة والإقليم" : "Region", value: city.region },
         { label: isAr ? "نظام الرحلات المتوفرة" : "Available Trip System", value: tripSystemSummary },
         { label: isAr ? "عدد المعالم السياحية" : "Documented Landmarks", value: isAr ? `${city.landmarksCount} معالم موثقة بالكامل` : `${city.landmarksCount} Documented Sites` },
-        { label: isAr ? "تقييم السياح والزوار" : "Guest Rating", value: city.reviewsCount > 0 ? `${city.rating} / 5 (${city.reviewsCount} تقييم)` : (isAr ? "لا توجد تقييمات بعد" : "No reviews yet") },
       ],
       features: city.highlights,
     });
@@ -744,20 +729,12 @@ function AttractionsPage() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/30" />
 
-                  {/* Top Overlay: Rating Badge & Wishlist Favorite Button */}
+                  {/* Top Overlay: Landmark Badge & Wishlist Favorite Button */}
                   <div className="absolute top-5 right-5 left-5 flex items-center justify-between text-white z-10 pointer-events-none">
-                    {city.reviewsCount > 0 ? (
-                      <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-black/55 backdrop-blur-md border border-white/20 text-white font-black text-xs shadow-md">
-                        <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                        <span>{city.rating.toFixed(1)}</span>
-                        <span className="text-[11px] text-white/75 font-semibold">({city.reviewsCount} {isAr ? "تقييم" : "reviews"})</span>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-black/55 backdrop-blur-md border border-white/20 text-white font-bold text-xs shadow-md">
-                        <Landmark className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>{isAr ? "معلم معتمد" : "Landmark"}</span>
-                      </div>
-                    )}
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-black/55 backdrop-blur-md border border-white/20 text-white font-bold text-xs shadow-md">
+                      <Landmark className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>{isAr ? "معلم معتمد" : "Landmark"}</span>
+                    </div>
 
                     <div className="pointer-events-auto">
                       <FavoriteButton
@@ -811,20 +788,12 @@ function AttractionsPage() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/30" />
 
-                  {/* Top Overlay: Rating Badge & Wishlist Favorite Button */}
+                  {/* Top Overlay: Landmark Badge & Wishlist Favorite Button */}
                   <div className="absolute top-5 right-5 left-5 flex items-center justify-between text-white z-10 pointer-events-none">
-                    {city.reviewsCount > 0 ? (
-                      <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-black/55 backdrop-blur-md border border-white/20 text-white font-black text-xs shadow-md">
-                        <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                        <span>{city.rating.toFixed(1)}</span>
-                        <span className="text-[11px] text-white/75 font-semibold">({city.reviewsCount} {isAr ? "تقييم" : "reviews"})</span>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-black/55 backdrop-blur-md border border-white/20 text-white font-bold text-xs shadow-md">
-                        <Landmark className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>{isAr ? "معلم معتمد" : "Landmark"}</span>
-                      </div>
-                    )}
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-black/55 backdrop-blur-md border border-white/20 text-white font-bold text-xs shadow-md">
+                      <Landmark className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>{isAr ? "معلم معتمد" : "Landmark"}</span>
+                    </div>
 
                     <div className="pointer-events-auto">
                       <FavoriteButton

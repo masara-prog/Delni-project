@@ -53,6 +53,8 @@ class BookingController extends Controller
             'trip_date' => $kind === 'daily' ? 'required|date_format:Y-m-d' : 'prohibited',
             // A tourist of 70 or more accepted the caution about the trip (AgeRules)
             'senior_ack' => 'nullable|boolean',
+            // The tourist already has a booking on this trip and date, and really wants more seats
+            'add_seats' => 'nullable|boolean',
         ], ['tourist_id' => 'حساب السائح', $tripKey => "الرحلة {$label}", 'number_of_seats' => 'عدد المقاعد', 'trip_date' => 'تاريخ الرحلة', 'senior_ack' => 'تأكيد تنبيه السلامة']);
         if ($data instanceof JsonResponse) {
             return $data;
@@ -87,9 +89,24 @@ class BookingController extends Controller
         $total = round((float) $trip->{$priceColumn} * $seats * (1 - $discount / 100), 2);
         $id = $prefix . '-' . now('Africa/Tripoli')->format('ymdHis') . '-' . random_int(1000, 9999);
 
-        $result = DB::transaction(function () use ($table, $key, $tripTable, $tripKey, $trip, $seats, $total, $id, $tourist, $label, $tripDate) {
+        $addSeats = (bool) ($data['add_seats'] ?? false);
+        $result = DB::transaction(function () use ($table, $key, $tripTable, $tripKey, $trip, $seats, $total, $id, $tourist, $label, $tripDate, $addSeats) {
             // Lock the trip row so two bookings can't take the same seats, then count what is left
             $locked = DB::table($tripTable)->where($tripKey, $trip->{$tripKey})->lockForUpdate()->first();
+            // A second click, or the same request sent again: the first booking is the only one. More seats on the same
+            // trip and date are booked only when the tourist says so (add_seats), and never within the same minute.
+            $mine = DB::table($table)->where('tourist_id', $tourist->tourist_id)->where($tripKey, $trip->{$tripKey})
+                ->when($tripDate, fn ($q) => $q->where('trip_date', $tripDate))
+                ->where('booking_status', 'not like', 'ملغ%')->get(['number_of_seats', 'booking_date']);
+            if ($mine->isNotEmpty()) {
+                $booked = (int) $mine->sum('number_of_seats');
+                $justNow = substr((string) $mine->max('booking_date'), 0, 19) > now('Africa/Tripoli')->subMinute()->format('Y-m-d H:i:s');
+                if ($justNow || !$addSeats) {
+                    $has = "لديك حجز مسبق في هذه الرحلة" . ($tripDate ? " يوم {$tripDate}" : '') . ' (' . ($booked === 1 ? 'مقعد واحد' : "{$booked} مقاعد") . ')';
+                    return response()->json(['success' => false, 'code' => $justNow ? 'just_booked' : 'already_booked', 'booked_seats' => $booked,
+                        'error' => $justNow ? "{$has} سُجّل قبل لحظات، ولم يُكرَّر. راجع «حجوزاتي»." : "{$has}. أكّد أنك تريد حجز مقاعد إضافية."], 409);
+                }
+            }
             // available_seats of a multi-day trip is computed from its bookings (capacity - seats not cancelled)
             $free = $tripDate ? $trip->seatsLeft($tripDate) : (int) $locked->available_seats;
             if ($free < $seats) {
@@ -211,6 +228,11 @@ class BookingController extends Controller
         if ($data instanceof JsonResponse) {
             return $data;
         }
+        // Money is not received for a cancelled booking (a paid one that was cancelled can still be marked refunded)
+        $booking = $this->bookingRow($kind, $bookingId);
+        if ($booking && $data['payment_status'] === self::PAID && ($problem = $this->cancelledProblem($booking, 'تسجيل الدفع له'))) {
+            return $this->error($problem, 409);
+        }
         return $this->updateBooking($kind, $bookingId, ['payment_status' => $data['payment_status']], 'تم تحديث حالة الدفع');
     }
 
@@ -220,6 +242,10 @@ class BookingController extends Controller
         $data = $this->validateArabic($request, ['attended' => 'required|boolean'], ['attended' => 'الحضور']);
         if ($data instanceof JsonResponse) {
             return $data;
+        }
+        $booking = $this->bookingRow($kind, $bookingId);
+        if ($booking && $data['attended'] && ($problem = $this->cancelledProblem($booking, 'تسجيل الحضور له') ?? $this->notStartedProblem($booking))) {
+            return $this->error($problem, 409);
         }
         return $this->updateBooking($kind, $bookingId, ['attended' => (bool) $data['attended']], 'تم تحديث حالة الحضور');
     }
@@ -272,12 +298,27 @@ class BookingController extends Controller
     public function checkIn(string $kind, string $bookingId): JsonResponse
     {
         $booking = $this->bookingRow($kind, $bookingId);
-        if ($booking && str_starts_with((string) $booking['booking_status'], 'ملغ')) {
-            return $this->error("هذا الحجز ملغى ({$booking['booking_status']}) ولا يمكن تأكيد حضوره", 409);
+        if ($booking && ($problem = $this->cancelledProblem($booking, 'تأكيد حضوره'))) {
+            return $this->error($problem, 409);
         }
         $today = now('Africa/Tripoli')->toDateString();
         if ($booking && !empty($booking['trip_date']) && substr($booking['trip_date'], 0, 10) !== $today) {
             return $this->error('هذه التذكرة لرحلة بتاريخ (' . substr($booking['trip_date'], 0, 10) . ') وليست لرحلة اليوم', 409);
+        }
+        if ($booking && ($problem = $this->notStartedProblem($booking))) {
+            return $this->error($problem, 409);
+        }
+        if ($booking && !empty($booking['trip_end_date']) && substr($booking['trip_end_date'], 0, 10) < $today) {
+            return $this->error('انتهت هذه الرحلة في (' . substr($booking['trip_end_date'], 0, 10) . ')، ولا يمكن تأكيد الحضور بهذه التذكرة', 409);
+        }
+        // One ticket enters once: only the scan that changes the row counts, even when two arrive together
+        if ($booking) {
+            [$table, $key] = self::KINDS[$kind];
+            $first = DB::table($table)->where($key, $bookingId)->where('booking_status', 'not like', 'ملغ%')
+                ->where(fn ($q) => $q->whereNull('attended')->orWhere('attended', false))->update(['attended' => true]);
+            if (!$first) {
+                return $this->error('سُجّل حضور هذه التذكرة من قبل، ولا تُستعمل مرتين', 409);
+            }
         }
         $response = $this->updateBooking($kind, $bookingId,
             ['payment_status' => self::PAID, 'attended' => true, 'booking_status' => self::CONFIRMED], 'تم تأكيد الحضور واستلام المبلغ');
@@ -304,6 +345,20 @@ class BookingController extends Controller
         return $this->error('رمز التذكرة غير موجود', 404);
     }
 
+    private function cancelledProblem(array $booking, string $action): ?string
+    {
+        return str_starts_with((string) $booking['booking_status'], 'ملغ')
+            ? "هذا الحجز ملغى ({$booking['booking_status']}) ولا يمكن {$action}" : null;
+    }
+
+    // Attendance is recorded from the day the trip runs, never before it
+    private function notStartedProblem(array $booking): ?string
+    {
+        $start = substr((string) ($booking['trip_date'] ?? $booking['trip_start_date'] ?? ''), 0, 10);
+        return $start !== '' && $start > now('Africa/Tripoli')->toDateString()
+            ? "موعد هذه الرحلة ({$start}) لم يحن بعد، ولا يُسجَّل الحضور قبله" : null;
+    }
+
     private function updateBooking(string $kind, string $bookingId, array $values, string $message): JsonResponse
     {
         [$table, $key] = self::KINDS[$kind];
@@ -317,12 +372,13 @@ class BookingController extends Controller
     private function bookingRow(string $kind, string $bookingId): ?array
     {
         [$table, $key, $tripTable, $tripKey] = self::KINDS[$kind];
+        $dates = $kind === 'weekly' ? ['tr.start_date as trip_start_date', 'tr.end_date as trip_end_date'] : [];
         $row = DB::table("{$table} as b")
             ->leftJoin('tourists as t', 'b.tourist_id', '=', 't.tourist_id')
             ->leftJoin("{$tripTable} as tr", "b.{$tripKey}", '=', "tr.{$tripKey}")
             ->leftJoin('tour_guides as g', 'tr.guide_license_number', '=', 'g.license_number')
             ->where("b.{$key}", $bookingId)
-            ->first(['b.*', 't.full_name as tourist_name', 't.phone_number as tourist_phone', 'tr.trip_title', 'g.full_name as guide_name']);
+            ->first(['b.*', 't.full_name as tourist_name', 't.phone_number as tourist_phone', 'tr.trip_title', 'g.full_name as guide_name', ...$dates]);
         return $row ? $this->typed((array) $row) : null;
     }
 }

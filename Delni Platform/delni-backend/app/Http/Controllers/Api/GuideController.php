@@ -30,11 +30,12 @@ class GuideController extends Controller
         $query = TourGuide::query()->orderBy('created_at')->orderBy('license_number');
         // Visitors never see the licence document, so it is not read either: it is stored in the row as a data URL
         // (several MB per guide), and reading it made every public guides list slow
-        if (!Actor::isAdmin()) {
+        $admin = Actor::adminOf('guides', 'trips', 'private_trips');
+        if (!$admin) {
             $columns = array_values(array_diff(Schema::getColumnListing('tour_guides'), ['digital_certificate_file']));
             $query->select($columns);
         }
-        $status = Actor::isAdmin() ? $request->input('status') : 'موثق';
+        $status = $admin ? $request->input('status') : 'موثق';
         if ($status) {
             $query->where('verification_status', $status);
         }
@@ -131,7 +132,7 @@ class GuideController extends Controller
     public function show(string $licenseNumber): JsonResponse
     {
         $guide = TourGuide::find($licenseNumber);
-        if (!$guide || (!Actor::isAdmin() && $guide->verification_status !== 'موثق')) {
+        if (!$guide || (!Actor::adminOf('guides', 'trips', 'private_trips') && $guide->verification_status !== 'موثق')) {
             return $this->error('المرشد غير موجود', 404);
         }
         return response()->json(['success' => true, 'data' => $this->withDetails(collect([$guide]))[0]]);
@@ -151,6 +152,9 @@ class GuideController extends Controller
         }
 
         $status = $data['verification_status'];
+        if ($status === 'موثق' && $guide->birth_date && \App\Support\AgeRules::ageOn((string) $guide->birth_date) > \App\Support\AgeRules::GUIDE_MAX) {
+            return $this->error('لا يمكن تفعيل حساب المرشد لأن عمره تجاوز ' . \App\Support\AgeRules::GUIDE_MAX . ' سنة', 422);
+        }
         // A guide leaving the verified list must not keep upcoming trips nobody would lead
         if ($status !== 'موثق' && $guide->verification_status === 'موثق' && ($blocking = self::upcomingTripItems($guide->license_number))) {
             $action = $status === 'موقوف' ? 'التقييد' : 'الرفض';
@@ -308,12 +312,12 @@ class GuideController extends Controller
             'done'
         )->groupBy('guide_license_number')->selectRaw('guide_license_number, COUNT(*) as total')->pluck('total', 'guide_license_number');
         $scheduled = $this->scheduledTripCounts($licenses);
-        $isAdmin = Actor::isAdmin();
+        $isAdmin = Actor::adminOf('guides');
         return $guides->map(function (TourGuide $g) use ($places, $days, $ratings, $isAdmin, $completed, $scheduled) {
             $lic = $g->license_number;
             $myPlaces = ($places[$lic] ?? collect())->map(fn ($p) => (array) $p)->values();
             $rating = $ratings[$lic] ?? null;
-            $fields = $isAdmin ? $g->toArray() : collect($g->toArray())->except(['digital_certificate_file', 'email'])->all();
+            $fields = $isAdmin ? $g->toArray() : collect($g->toArray())->except(['digital_certificate_file', 'email', 'birth_date'])->all();
             return $fields + [
                 'places' => $myPlaces->all(),
                 'place_ids' => $myPlaces->pluck('place_id')->all(),

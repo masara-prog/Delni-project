@@ -1150,12 +1150,14 @@ class RequirementsAndApiTest extends TestCase
         // Deactivated for 7 months: anonymised, the booking kept
         DB::table('tourists')->where('tourist_id', 'T-2')->update(['account_status' => 'معطّل', 'deactivated_at' => $at('-7 months')]);
         $this->assertSame(1, $retention->run()['tourists_anonymised']);
-        $row = DB::table('tourists')->where('tourist_id', 'T-2')->first();
+        $this->assertFalse(DB::table('tourists')->where('tourist_id', 'T-2')->exists()); // the passport number is gone too
+        $row = DB::table('tourists')->where('tourist_id', 'like', 'DEL-%')->first();
+        $this->assertNull($row->birth_date);
         $this->assertSame('مستخدم محذوف', $row->full_name);
         $this->assertSame('محذوف', $row->account_status);
         $this->assertStringEndsWith('@deleted.invalid', $row->email);
         $this->assertLessThanOrEqual(20, strlen($row->phone_number));
-        $this->assertTrue(DB::table('bookings_multi_day')->where('booking_weekly_id', 'BW-OLD')->where('tourist_id', 'T-2')->exists());
+        $this->assertTrue(DB::table('bookings_multi_day')->where('booking_weekly_id', 'BW-OLD')->where('tourist_id', $row->tourist_id)->exists());
         $this->postJson('/api/auth/login', ['role' => 'tourist', 'login' => 'omar@delni.ly', 'password' => 'Pass1234!'])->assertStatus(401);
     }
 
@@ -1179,8 +1181,10 @@ class RequirementsAndApiTest extends TestCase
         // Once that booking is cancelled the account is deleted: personal data gone, booking kept, token no longer works
         DB::table('bookings_multi_day')->where('booking_weekly_id', 'BW-NEXT')->update(['booking_status' => 'ملغاة من السائح']);
         $this->asToken($this->tourist1Token)->postJson('/api/auth/delete-account', ['password' => 'Pass1234!'])->assertStatus(200);
-        $this->assertSame('مستخدم محذوف', DB::table('tourists')->where('tourist_id', 'T-1')->value('full_name'));
-        $this->assertTrue(DB::table('bookings_multi_day')->where('booking_weekly_id', 'BW-NEXT')->exists());
+        $this->assertSame('مستخدم محذوف', DB::table('tourists')->where('tourist_id', 'like', 'DEL-%')->value('full_name'));
+        $this->assertFalse(DB::table('tourists')->where('tourist_id', 'T-1')->exists());
+        $this->assertTrue(DB::table('bookings_multi_day')->where('booking_weekly_id', 'BW-NEXT')->where('tourist_id', 'like', 'DEL-%')->exists());
+        $this->assertFalse(DB::table('notifications')->where('title', 'حذف سائح حسابه')->where('body', 'like', '%T-1%')->exists());
         $this->asToken($this->tourist1Token)->getJson('/api/auth/me')->assertStatus(401);
     }
 
@@ -1290,6 +1294,9 @@ class RequirementsAndApiTest extends TestCase
 
     public function test_a_guide_licence_renewal_waits_for_the_admin_who_approves_or_rejects_it(): void
     {
+        // Real pictures: the document is judged by its bytes
+        $file = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+        $file2 = 'data:image/jpeg;base64,' . substr($file, strpos($file, ',') + 1);
         $old = now('Africa/Tripoli')->addDays(45)->toDateString();
         $new = now('Africa/Tripoli')->addYear()->toDateString();
         DB::table('tour_guides')->where('license_number', 'G-1')->update(['license_expiry_date' => $old, 'digital_certificate_file' => 'data:image/png;base64,OLD']);
@@ -1299,7 +1306,7 @@ class RequirementsAndApiTest extends TestCase
 
         // The guide sends a new date and document from the profile: nothing changes until the admin decides
         $res = $this->asToken($this->guide1Token)->putJson('/api/dashboard/guide/G-1', [
-            'license_expiry_date' => $new, 'digital_certificate_file' => 'data:image/png;base64,NEW', 'bio' => 'نبذة محدثة',
+            'license_expiry_date' => $new, 'digital_certificate_file' => $file, 'bio' => 'نبذة محدثة',
         ])->assertStatus(200);
         $this->assertTrue($res->json('renewal_pending'));
         $this->assertSame($old, substr((string) $row()->license_expiry_date, 0, 10));
@@ -1311,7 +1318,7 @@ class RequirementsAndApiTest extends TestCase
         $this->assertSame(0, DB::table('notifications')->where('dedupe_key', 'like', 'licence-renewed-guide-G-1-%')->count());
         // The guide never reads the document itself, only a marker; the admin opens it
         $this->assertSame(\App\Models\TourGuide::STORED_FILE, $res->json('guide.pending_certificate_file'));
-        $this->asToken($this->adminToken)->getJson('/api/guides/G-1/certificate?pending=1')->assertJsonPath('data.file', 'data:image/png;base64,NEW');
+        $this->asToken($this->adminToken)->getJson('/api/guides/G-1/certificate?pending=1')->assertJsonPath('data.file', $file);
 
         // Rejected without a reason: refused; with a reason: cleared, the guide told, the old licence kept
         $this->asToken($this->adminToken)->postJson('/api/guides/G-1/licence-renewal', ['decision' => 'reject'])->assertStatus(422);
@@ -1322,10 +1329,10 @@ class RequirementsAndApiTest extends TestCase
         $this->asToken($this->adminToken)->postJson('/api/guides/G-1/licence-renewal', ['decision' => 'approve'])->assertStatus(409);
 
         // Sent again and approved: the new date and document apply, the guide is told once, no second «renewed» notice
-        $this->asToken($this->guide1Token)->putJson('/api/dashboard/guide/G-1', ['license_expiry_date' => $new, 'digital_certificate_file' => 'data:image/png;base64,NEW2'])->assertStatus(200);
+        $this->asToken($this->guide1Token)->putJson('/api/dashboard/guide/G-1', ['license_expiry_date' => $new, 'digital_certificate_file' => $file2])->assertStatus(200);
         $this->asToken($this->adminToken)->postJson('/api/guides/G-1/licence-renewal', ['decision' => 'approve'])->assertStatus(200);
         $this->assertSame($new, substr((string) $row()->license_expiry_date, 0, 10));
-        $this->assertSame('data:image/png;base64,NEW2', $row()->digital_certificate_file);
+        $this->assertSame($file2, $row()->digital_certificate_file);
         $this->assertNull($row()->pending_license_expiry_date);
         \App\Support\LicenceRules::run();
         $renewed = DB::table('notifications')->where('dedupe_key', 'like', "licence-renewed-guide-G-1-{$new}-%")->pluck('recipient_role')->all();
@@ -1434,9 +1441,10 @@ class RequirementsAndApiTest extends TestCase
 
         // 70 today: refused without the caution, accepted with it, the time is stored and the guide is told
         DB::table('tourists')->where('tourist_id', 'T-1')->update(['birth_date' => $birth(70)]);
+        DB::table('bookings_multi_day')->update(['booking_date' => now('Africa/Tripoli')->subHour()->format('Y-m-d H:i:s')]);
         $book()->assertStatus(422);
         $book(['senior_ack' => false])->assertStatus(422);
-        $id = $book(['senior_ack' => true])->assertStatus(201)->json('booking_id');
+        $id = $book(['senior_ack' => true, 'add_seats' => true])->assertStatus(201)->json('booking_id');
         $this->assertNotNull(DB::table('bookings_multi_day')->where('booking_weekly_id', $id)->value('senior_ack_at'));
         $this->assertStringContainsString('عمر السائح 70 سنة', DB::table('notifications')->where('dedupe_key', "guide-booking-{$id}")->value('body'));
 
@@ -2012,5 +2020,153 @@ class RequirementsAndApiTest extends TestCase
         $main = $this->postJson('/api/auth/login', ['role' => 'admin', 'login' => 'admin@delni.ly', 'password' => 'AdminPass123!']);
         $this->assertSame(0, DB::table('admin_permissions')->where('user_id', DB::table('users')->where('email', 'admin@delni.ly')->value('id'))->count());
         $this->assertNull($main->json('user.permissions'));
+    }
+
+    /* ===================== Constraints added after the deep test (2026-12-30) ===================== */
+
+    private function weeklyTrip(string $id, string $start, string $end, array $more = []): void
+    {
+        DB::table('multi_day_trips')->insert($more + [
+            'weekly_trip_id' => $id, 'trip_title' => 'رحلة اختبار', 'max_capacity' => 10, 'seat_per_price' => 100,
+            'start_date' => now('Africa/Tripoli')->modify($start)->toDateString(), 'end_date' => now('Africa/Tripoli')->modify($end)->toDateString(),
+            'guide_license_number' => 'G-1', 'is_active' => true, 'vehicle_plate' => 'PLT-100', 'guide_approval_status' => WeeklyTrip::GUIDE_APPROVED,
+        ]);
+    }
+
+    private function weeklyBooking(string $id, string $trip, array $more = []): void
+    {
+        DB::table('bookings_multi_day')->insert($more + [
+            'booking_weekly_id' => $id, 'tourist_id' => 'T-1', 'weekly_trip_id' => $trip, 'booking_date' => now('Africa/Tripoli')->subDay()->format('Y-m-d H:i:s'),
+            'number_of_seats' => 4, 'booking_status' => 'مؤكدة', 'total_price' => 400, 'payment_status' => 'unpaid', 'attended' => false,
+        ]);
+    }
+
+    public function test_the_same_booking_sent_twice_is_kept_once_and_more_seats_need_a_confirmation(): void
+    {
+        $this->weeklyTrip('WT-DUP', '+5 days', '+7 days');
+        $book = fn (array $more = []) => $this->asToken($this->tourist1Token)->postJson('/api/bookings/weekly',
+            ['tourist_id' => 'T-1', 'weekly_trip_id' => 'WT-DUP', 'number_of_seats' => 1] + $more);
+        $book()->assertStatus(201);
+        $book()->assertStatus(409)->assertJsonPath('code', 'just_booked');
+        $book(['add_seats' => true])->assertStatus(409)->assertJsonPath('code', 'just_booked');
+        $this->assertSame(1, DB::table('bookings_multi_day')->where('weekly_trip_id', 'WT-DUP')->count());
+
+        DB::table('bookings_multi_day')->update(['booking_date' => now('Africa/Tripoli')->subHour()->format('Y-m-d H:i:s')]);
+        $book()->assertStatus(409)->assertJsonPath('code', 'already_booked');
+        $book(['add_seats' => true])->assertStatus(201);
+    }
+
+    public function test_payment_and_attendance_follow_the_booking_and_a_ticket_enters_once(): void
+    {
+        $this->weeklyTrip('WT-NOW', '-1 day', '+1 day');
+        $this->weeklyTrip('WT-FAR', '+20 days', '+22 days');
+        $this->weeklyBooking('BW-X', 'WT-NOW', ['booking_status' => 'ملغاة من السائح']);
+        $this->weeklyBooking('BW-F', 'WT-FAR');
+        $this->weeklyBooking('BW-N', 'WT-NOW');
+        $post = fn (string $path, array $body = []) => $this->asToken($this->adminToken)->postJson("/api/bookings/weekly/{$path}", $body);
+
+        $post('BW-X/payment', ['payment_status' => 'paid'])->assertStatus(409);
+        $post('BW-X/attendance', ['attended' => true])->assertStatus(409);
+        $post('BW-F/attendance', ['attended' => true])->assertStatus(409);
+        $post('BW-F/check-in')->assertStatus(409);
+        $post('BW-F/payment', ['payment_status' => 'paid'])->assertStatus(200); // paying ahead at the office is fine
+        $post('BW-N/check-in')->assertStatus(200);
+        $post('BW-N/check-in')->assertStatus(409);
+    }
+
+    public function test_reviews_and_guides_do_not_give_away_identity_numbers(): void
+    {
+        $this->weeklyTrip('WT-REV', '-5 days', '-3 days');
+        $this->weeklyBooking('BW-R', 'WT-REV');
+        $this->asToken($this->tourist1Token)->postJson('/api/reviews', ['tourist_id' => 'T-1', 'type' => 'weekly', 'trip_id' => 'WT-REV', 'stars_rating' => 5])->assertStatus(201);
+        $mine = $this->asToken($this->tourist1Token)->getJson('/api/reviews?tourist_id=T-1')->assertStatus(200)->json('data');
+        $this->assertTrue($mine[0]['mine']);
+        $this->asToken($this->tourist1Token)->getJson('/api/reviews?tourist_id=T-2')->assertStatus(403);
+        $this->assertSame('T-1', $this->asToken($this->adminToken)->getJson('/api/reviews')->json('data.0.tourist_id'));
+
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
+        $public = $this->getJson('/api/reviews')->assertStatus(200)->json('data.0');
+        $this->assertArrayNotHasKey('tourist_id', $public);
+        $this->assertStringNotContainsString(' ', $public['tourist_name']);
+        $this->assertArrayNotHasKey('birth_date', $this->getJson('/api/guides')->json('data.0'));
+        // ... and a visitor cannot write to the admin's inbox
+        $this->postJson('/api/notifications', ['title' => 'x', 'body' => 'y', 'recipient_role' => 'admin'])->assertStatus(401);
+    }
+
+    public function test_an_admin_with_chosen_sections_is_held_to_them_by_the_server(): void
+    {
+        $admin = \App\Models\User::create(['name' => 'مشرف التقييمات', 'email' => 'rev@delni.ly', 'password' => 'Reviews123!', 'permissions' => ['reviews']]);
+        $token = $this->loginAs('admin', 'rev@delni.ly', 'Reviews123!');
+        foreach (['tourists', 'bookings/daily', 'private-trips', 'support/sessions', 'admin/stats', 'admin/advertisers', 'tourists/T-1'] as $path) {
+            $this->asToken($token)->getJson("/api/{$path}")->assertStatus(403);
+        }
+        $this->asToken($token)->putJson('/api/admin/accounts/tourist/T-1', ['full_name' => 'اسم آخر', 'phone_number' => '0912345678'])->assertStatus(403);
+        $this->asToken($token)->postJson('/api/guides/G-1/verify', ['verification_status' => 'مرفوض'])->assertStatus(403);
+        $this->asToken($token)->postJson('/api/hotels', [])->assertStatus(403);
+        $this->asToken($token)->postJson('/api/trips/daily', [])->assertStatus(403);
+        $this->assertArrayHasKey('tourist_id', $this->asToken($token)->getJson('/api/reviews')->assertStatus(200)->json('data.0') ?? ['tourist_id' => 1]);
+
+        DB::table('admin_permissions')->insert(['user_id' => $admin->id, 'permission' => 'tourists']);
+        $this->asToken($token)->getJson('/api/tourists')->assertStatus(200);
+        $this->asToken($token)->getJson('/api/bookings/daily')->assertStatus(403);
+    }
+
+    public function test_a_booked_trip_is_not_changed_under_its_tourists(): void
+    {
+        $this->weeklyTrip('WT-CHG', '+10 days', '+12 days');
+        $this->weeklyBooking('BW-C', 'WT-CHG');
+        $save = fn (array $v) => $this->asToken($this->adminToken)->postJson('/api/trips/weekly', ['weekly_trip_id' => 'WT-CHG', 'isNew' => false] + $v);
+        $save(['start_date' => now('Africa/Tripoli')->addDays(11)->toDateString()])->assertStatus(409);
+        $save(['max_capacity' => 3])->assertStatus(409);
+        $save(['is_active' => false])->assertStatus(409);
+        $save(['trip_title' => 'عنوان أوضح'])->assertStatus(201);
+    }
+
+    public function test_an_email_change_needs_the_password_and_an_admin_email_is_refused(): void
+    {
+        $t = DB::table('tourists')->where('tourist_id', 'T-1')->first();
+        $save = fn (array $v) => $this->asToken($this->tourist1Token)->postJson('/api/auth/tourist/update-profile',
+            $v + ['tourist_id' => 'T-1', 'full_name' => 'سالم علي', 'email' => $t->email, 'phone_number' => $t->phone_number]);
+        $save([])->assertStatus(200);
+        $save(['email' => 'new@delni.ly'])->assertStatus(422);
+        $save(['email' => 'new@delni.ly', 'current_password' => 'wrong-one'])->assertStatus(422);
+        $save(['email' => 'admin@delni.ly', 'current_password' => 'Pass1234!'])->assertStatus(422);
+        $save(['full_name' => '<b>علي</b>'])->assertStatus(422);
+        $save(['email' => 'new@delni.ly', 'current_password' => 'Pass1234!'])->assertStatus(200);
+    }
+
+    public function test_the_open_event_form_cannot_speak_for_a_registered_advertiser(): void
+    {
+        DB::table('event_organizers')->insert(['organizer_name' => 'شركة المدى', 'organizer_type' => 'شركة خاصة', 'contact_person' => 'علي سالم',
+            'contact_phone' => '0911111111', 'contact_email' => 'old@mada.ly', 'created_at' => now()]);
+        $register = fn (string $email) => $this->postJson('/api/auth/register/advertiser', ['organizer_name' => 'شركة المدى', 'organizer_type' => 'شركة خاصة',
+            'contact_person' => 'شخص آخر', 'contact_phone' => '0911111111', 'email' => $email, 'password' => 'Pass1234!']);
+        $register('thief@x.ly')->assertStatus(409);
+        $register('old@mada.ly')->assertStatus(201);
+
+        $this->postJson('/api/events/requests', [
+            'title' => 'معرض الزيتون', 'event_type' => 'معرض', 'description' => 'معرض سنوي لمنتجات الزيتون الليبية', 'city' => 'طرابلس', 'venue_name' => 'أرض المعارض',
+            'start_date' => now()->addDays(5)->toDateString(), 'end_date' => now()->addDays(6)->toDateString(), 'cover_image' => '/assets/x.jpg',
+            'organizer_name' => 'شركة المدى', 'organizer_type' => 'فرد', 'contact_person' => 'منتحل', 'contact_phone' => '0911111111', 'sells_tickets' => false,
+        ])->assertStatus(409);
+        $this->assertSame('شخص آخر', DB::table('event_organizers')->where('organizer_name', 'شركة المدى')->value('contact_person'));
+    }
+
+    public function test_guide_registration_needs_a_real_document_and_experience_that_fits_the_age(): void
+    {
+        $this->assertNotNull(\App\Support\LicenceDocument::problem(null));
+        $this->assertNotNull(\App\Support\LicenceDocument::problem('data:image/png;base64,' . base64_encode('<html><script>1</script></html>')));
+        $this->assertNull(\App\Support\LicenceDocument::problem('data:application/pdf;base64,' . base64_encode("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n")));
+        $birth = now('Africa/Tripoli')->subYears(26)->toDateString();
+        $this->assertNotNull(\App\Support\AgeRules::experienceProblem($birth, 40));
+        $this->assertNull(\App\Support\AgeRules::experienceProblem($birth, 8));
+    }
+
+    public function test_a_malformed_request_is_answered_as_bad_input(): void
+    {
+        $this->postJson('/api/auth/login', ['role' => 'tourist', 'login' => "a\0b", 'password' => 'x'])->assertStatus(422);
+        $this->getJson('/api/reviews?type[]=daily')->assertStatus(200);
+        $this->getJson('/api/hotels?page=99999999999999999999')->assertStatus(200);
     }
 }
