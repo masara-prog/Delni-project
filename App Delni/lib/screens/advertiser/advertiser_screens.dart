@@ -313,6 +313,8 @@ class _AdvertiserHomeState extends State<AdvertiserHome> {
                         ),
                       ]),
                     ),
+                    const NotificationBell(light: true),
+                    const SizedBox(width: 6),
                     IconButton(
                       tooltip: context.tr('الحساب', 'Account'),
                       onPressed: _account,

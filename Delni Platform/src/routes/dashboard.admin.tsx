@@ -238,6 +238,10 @@ type Guide = {
   total_tours_completed?: number;
   city?: string | null;
   license_expiry_date?: string | null;
+  // A licence renewal sent from the guide's profile, waiting for the admin (new date and/or document)
+  pending_license_expiry_date?: string | null;
+  pending_certificate_file?: string | null;
+  pending_licence_at?: string | null;
   availability_status?: string | null;
 };
 
@@ -413,6 +417,7 @@ function mapHotelRow(h: any): Hotel {
     address: "",
     phone: h.phone_number || "",
     whatsapp: h.phone_number || "",
+    email: h.email || "",
     stars: Number(h.star_rating) || 4,
     bookings_count: 0,
     rating_avg: Number(h.rating_avg) || 0,
@@ -444,6 +449,7 @@ function mapRestaurantRow(r: any): Restaurant {
     address: "",
     phone: r.phone_number || "",
     whatsapp: r.phone_number || "",
+    email: r.email || "",
     rating_avg: Number(r.rating_avg) || 0,
     partnership_status: r.partnership_status || "نشط",
     discount_percentage: Number(r.discount_percentage) || 0,
@@ -487,6 +493,9 @@ function mapGuideRow(g: any): Guide {
     place_ids: g.place_ids || [],
     total_tours_completed: Number(g.total_tours_completed) || 0,
     license_expiry_date: g.license_expiry_date ? String(g.license_expiry_date).slice(0, 10) : null,
+    pending_license_expiry_date: g.pending_license_expiry_date ? String(g.pending_license_expiry_date).slice(0, 10) : null,
+    pending_certificate_file: g.pending_certificate_file || null,
+    pending_licence_at: g.pending_licence_at ? String(g.pending_licence_at) : null,
     availability_status: g.availability_status || "متاح",
     gender: g.gender || "",
     birth_date: g.birth_date ? String(g.birth_date).slice(0, 10) : "",
@@ -677,6 +686,7 @@ function toHotelPayload(h: any) {
     hotel_name: h.name,
     city: h.city,
     phone_number: h.phone,
+    email: h.email ?? "",
     star_rating: Number(h.stars),
     partnership_status: h.partnership_status || "نشط",
     property_type: h.property_type || "hotel",
@@ -702,6 +712,7 @@ function toRestaurantPayload(r: any) {
     facility_type: r.type,
     city: r.city,
     phone_number: r.phone,
+    email: r.email ?? "",
     description: r.description,
     features: Array.isArray(r.features) ? r.features : [],
     google_maps_url: r.google_maps_url,
@@ -717,8 +728,8 @@ function toRestaurantPayload(r: any) {
   };
 }
 
-type Hotel = { id: string; created_at?: string; hotel_id?: string; name: string; city: string; address: string; phone: string; stars: number; bookings_count: number; rating_avg: number; partnership_status: "نشط" | "معلق" | "موقوف" | string; hotel_photo_1: string; hotel_photo_2: string; hotel_photo_3: string; hotel_photo_4: string; hotel_photo_5: string; description?: string; google_maps_url?: string; working_hours?: string; property_type?: "hotel" | "resort" | "apartment" | "heritage" | string; discount_percentage?: number; whatsapp?: string; amenities?: string[]; contract_start_date?: string; contract_end_date?: string };
-type Restaurant = { id: string; created_at?: string; facility_id?: string; name: string; type: string; category?: string; city: string; address: string; phone: string; rating_avg: number; facility_image_1: string; facility_image_2: string; facility_image_3: string; facility_image_4: string; facility_image_5: string; description?: string; google_maps_url?: string; discount_percentage?: number; whatsapp?: string; partnership_status?: "نشط" | "معلق" | "موقوف" | string; contract_start_date?: string; contract_end_date?: string; features?: string | string[]; branch_count?: number };
+type Hotel = { id: string; created_at?: string; hotel_id?: string; name: string; city: string; address: string; phone: string; stars: number; bookings_count: number; rating_avg: number; partnership_status: "نشط" | "معلق" | "موقوف" | string; hotel_photo_1: string; hotel_photo_2: string; hotel_photo_3: string; hotel_photo_4: string; hotel_photo_5: string; description?: string; google_maps_url?: string; working_hours?: string; property_type?: "hotel" | "resort" | "apartment" | "heritage" | string; discount_percentage?: number; whatsapp?: string; email?: string; amenities?: string[]; contract_start_date?: string; contract_end_date?: string };
+type Restaurant = { id: string; created_at?: string; facility_id?: string; name: string; type: string; category?: string; city: string; address: string; phone: string; rating_avg: number; facility_image_1: string; facility_image_2: string; facility_image_3: string; facility_image_4: string; facility_image_5: string; description?: string; google_maps_url?: string; discount_percentage?: number; whatsapp?: string; email?: string; partnership_status?: "نشط" | "معلق" | "موقوف" | string; contract_start_date?: string; contract_end_date?: string; features?: string | string[]; branch_count?: number };
 // Names joined by the Laravel bookings list (tourist and trip)
 type BookingNames = { tourist_name?: string; tourist_phone?: string; trip_title?: string };
 
@@ -2570,7 +2581,7 @@ function AdminDashboard() {
                         </span>
                       </td>
 
-                      {/* Licence validity (red once expired, amber within 30 days) */}
+                      {/* Licence validity (red once expired, amber within 60 days) */}
                       <td className="py-3 px-3"><LicenceBadge date={g.license_expiry_date} /></td>
 
                       {/* Normalized Landmarks & Days */}
@@ -2628,6 +2639,11 @@ function AdminDashboard() {
                         <Badge tone={g.verification_status === "موثق" ? "green" : g.verification_status === "مرفوض" ? "red" : "sun"}>
                           {g.verification_status || "بانتظار التوثيق"}
                         </Badge>
+                        {g.pending_licence_at && (
+                          <button type="button" onClick={() => setViewingGuide(g)} className="mt-1 flex items-center gap-1 text-[10px] font-black text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full cursor-pointer hover:bg-amber-200 transition" title="مراجعة طلب تجديد الترخيص">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-600 animate-pulse" /> تجديد ترخيص بانتظارك
+                          </button>
+                        )}
                       </td>
 
                       {/* Actions */}
@@ -4574,6 +4590,11 @@ function AdminDashboard() {
           guide={viewingGuide}
           onClose={() => setViewingGuide(null)}
           onVerify={(lic, st) => handleVerifyGuide(lic, st, true)}
+          onRenewalDone={(row) => {
+            const g = mapGuideRow(row);
+            setGuides((prev) => prev.map((x) => (x.license_number === g.license_number ? { ...x, ...g } : x)));
+            setViewingGuide(null);
+          }}
           onOpenBlockingTrip={handleOpenBlockingGuideTrip}
           onShowBlockingTrips={(trips) => showBlockingTrips({
             kind: "guide",
@@ -6207,12 +6228,14 @@ function GuideVerificationModal({
   guide,
   onClose,
   onVerify,
+  onRenewalDone,
   onOpenBlockingTrip,
   onShowBlockingTrips,
 }: {
   guide: Guide;
   onClose: () => void;
   onVerify: (lic: string, status: "موثق" | "مرفوض" | "موقوف") => Promise<{ message: string; blockingTrips?: BlockingGuideTrip[] } | null>;
+  onRenewalDone: (row: any) => void;
   onOpenBlockingTrip: (trip: BlockingGuideTrip) => void;
   onShowBlockingTrips: (trips: BlockingGuideTrip[]) => void;
 }) {
@@ -6405,6 +6428,8 @@ function GuideVerificationModal({
           </div>
         )}
 
+        {guide.pending_licence_at && <LicenceRenewalReview guide={guide} onDone={onRenewalDone} />}
+
         {problem && (
           <div role="alert" className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-900 text-xs space-y-2.5">
             <div className="font-bold leading-relaxed flex items-start gap-2">
@@ -6472,6 +6497,143 @@ function GuideVerificationModal({
         </div>
       </div>
     </ModalShell>
+  );
+}
+
+/** Opens a licence document (data URL or link) full size in a new tab. */
+function openDocument(file: string) {
+  try {
+    if (file.startsWith("data:")) {
+      const [head, body] = file.split(",");
+      const mime = head.match(/:(.*?);/)?.[1] || "application/octet-stream";
+      const bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+      window.open(URL.createObjectURL(new Blob([bytes], { type: mime })), "_blank");
+    } else {
+      window.open(file, "_blank");
+    }
+  } catch {
+    window.open(file, "_blank");
+  }
+}
+
+/**
+ * A verified guide's licence renewal sent from the profile: the current licence next to the new date and document,
+ * and the admin approves it (they replace the current ones) or rejects it with a reason. Either way the guide is told.
+ */
+function LicenceRenewalReview({ guide, onDone }: { guide: Guide; onDone: (row: any) => void }) {
+  const [file, setFile] = useState<string | null>(null);
+  const [loading, setLoading] = useState(!!guide.pending_certificate_file);
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!guide.pending_certificate_file) return;
+    let alive = true;
+    laravelRequest<{ file: string | null }>("GET", `/guides/${encodeURIComponent(guide.license_number)}/certificate?pending=1`, undefined, 30000)
+      .then((r) => { if (alive) setFile(r.ok ? r.data?.file || null : null); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [guide.license_number, guide.pending_certificate_file]);
+
+  const decide = async (decision: "approve" | "reject") => {
+    if (busy) return;
+    if (decision === "reject" && !reason.trim()) {
+      setError("اكتب سبب الرفض ليعرف المرشد ما يجب تصحيحه.");
+      return;
+    }
+    setBusy(decision);
+    setError("");
+    const r = await laravelRequest<any>("POST", `/guides/${encodeURIComponent(guide.license_number)}/licence-renewal`, { decision, reason: reason.trim() || undefined });
+    setBusy(null);
+    if (!r.ok) {
+      setError(r.body?.message || r.error || "تعذّر حفظ القرار، حاول مرة أخرى.");
+      return;
+    }
+    alert(r.body?.message || (decision === "approve" ? "تم اعتماد تجديد الترخيص وإشعار المرشد" : "تم رفض طلب التجديد وإشعار المرشد بالسبب"));
+    onDone(r.data);
+  };
+
+  const isImage = !!file && (file.startsWith("data:image/") || /\.(jpg|jpeg|png|webp|gif)$/i.test(file));
+  const isPdf = !!file && (file.startsWith("data:application/pdf") || /\.pdf$/i.test(file));
+  const sentOn = guide.pending_licence_at ? String(guide.pending_licence_at).slice(0, 10) : "";
+
+  return (
+    <div className="rounded-2xl border-2 border-amber-300 bg-gradient-to-l from-amber-50 to-white overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
+      <div className="px-4 py-3 bg-amber-100/70 border-b border-amber-200 flex items-center gap-2.5">
+        <span className="relative flex w-2.5 h-2.5"><span className="absolute inline-flex w-full h-full rounded-full bg-amber-500 opacity-70 animate-ping" /><span className="relative inline-flex w-2.5 h-2.5 rounded-full bg-amber-600" /></span>
+        <div className="flex-1 min-w-0">
+          <div className="font-black text-sm text-amber-950">طلب تجديد الترخيص بانتظار قرارك</div>
+          <div className="text-[11px] font-bold text-amber-800">{sentOn ? `أرسله المرشد يوم ${sentOn} · ` : ""}الترخيص الحالي ساري حتى تعتمد التجديد</div>
+        </div>
+      </div>
+      <div className="p-4 space-y-3 text-xs">
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="p-3 rounded-xl bg-white border border-slate-200">
+            <div className="text-[11px] font-bold text-muted-foreground">تاريخ الانتهاء الحالي</div>
+            <div className="text-sm font-black text-slate-700 mt-0.5">{guide.license_expiry_date || "غير مسجل"}</div>
+          </div>
+          <div className={`p-3 rounded-xl border ${guide.pending_license_expiry_date ? "bg-emerald-50 border-emerald-200" : "bg-white border-slate-200"}`}>
+            <div className="text-[11px] font-bold text-muted-foreground">التاريخ الجديد المطلوب</div>
+            <div className={`text-sm font-black mt-0.5 ${guide.pending_license_expiry_date ? "text-emerald-800" : "text-slate-500"}`}>{guide.pending_license_expiry_date || "بدون تغيير"}</div>
+          </div>
+        </div>
+        {guide.pending_certificate_file ? (
+          loading ? (
+            <div className="p-3 rounded-xl border border-border bg-white flex items-center gap-3 font-bold text-muted-foreground">
+              <span className="w-12 h-12 rounded-xl bg-muted animate-pulse" /> جارٍ تحميل الوثيقة الجديدة
+            </div>
+          ) : file ? (
+            <div className="p-3 rounded-xl border border-emerald-200 bg-white flex items-center gap-3">
+              {isImage ? (
+                <img src={file} alt="" className="w-12 h-12 rounded-xl object-cover border border-slate-200" />
+              ) : (
+                <span className="w-12 h-12 rounded-xl bg-red-50 border border-red-100 text-red-600 flex items-center justify-center text-[11px] font-black">{isPdf ? "PDF" : <AppIcon name="clip" />}</span>
+              )}
+              <div className="flex-1 min-w-0">
+                <div className="font-black text-sm text-[#0F172A]">وثيقة الترخيص الجديدة</div>
+                <div className="text-[11px] text-muted-foreground font-semibold">تحل محل الوثيقة الحالية عند الاعتماد</div>
+              </div>
+              <button type="button" onClick={() => openDocument(file)} className="px-3.5 py-2 rounded-xl bg-[#00736F] hover:bg-teal-900 text-white font-black text-xs transition cursor-pointer flex items-center gap-1.5">
+                <AppIcon name="search" /> تكبير وعرض
+              </button>
+            </div>
+          ) : (
+            <div className="p-3 rounded-xl border border-red-200 bg-red-50 text-red-800 font-bold">تعذّر تحميل الوثيقة الجديدة.</div>
+          )
+        ) : (
+          <div className="p-3 rounded-xl border border-dashed border-amber-300 bg-white text-amber-900 font-bold">
+            لم يرفع المرشد وثيقة جديدة مع هذا الطلب؛ قارن التاريخ الجديد بالوثيقة الحالية أعلاه قبل الاعتماد.
+          </div>
+        )}
+        {rejecting && (
+          <div className="space-y-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
+            <label className="text-[11px] font-black text-red-800" htmlFor="renewal-reason">سبب الرفض (يصل للمرشد)</label>
+            <textarea id="renewal-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} maxLength={500} autoFocus
+              placeholder="مثال: صورة الوثيقة غير واضحة، أو التاريخ لا يطابق الوثيقة"
+              className="w-full rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-200" />
+          </div>
+        )}
+        {error && <div role="alert" className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-800 font-bold">{error}</div>}
+        <div className="flex flex-wrap gap-2 justify-end">
+          {rejecting ? (
+            <>
+              <button type="button" onClick={() => { setRejecting(false); setError(""); }} className="px-4 h-9 rounded-xl border border-border bg-white text-muted-foreground font-bold transition cursor-pointer hover:bg-muted">تراجع</button>
+              <button type="button" disabled={!!busy} onClick={() => decide("reject")} className="px-5 h-9 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black transition cursor-pointer disabled:opacity-60 disabled:cursor-wait">
+                {busy === "reject" ? "جارٍ الإرسال..." : "تأكيد الرفض وإشعار المرشد"}
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" disabled={!!busy} onClick={() => setRejecting(true)} className="px-4 h-9 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 font-black transition cursor-pointer">رفض التجديد</button>
+              <button type="button" disabled={!!busy || loading} onClick={() => decide("approve")} className="px-5 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-wait hover:-translate-y-0.5">
+                {busy === "approve" ? "جارٍ الاعتماد..." : "اعتماد التجديد ✓"}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 

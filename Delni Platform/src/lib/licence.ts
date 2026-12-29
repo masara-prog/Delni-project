@@ -1,6 +1,6 @@
 /**
  * Status of a licence or contract end date, by the same rule as the server's expiry alerts
- * (ContractExpiryAlerts.php): from 30 days before it is "soon", and on the date itself it counts as expired.
+ * (ContractExpiryAlerts.php, LicenceRules.php): from 60 days (two months) before it is "soon", and on the date itself it counts as expired.
  */
 export type LicenceState = {
   kind: "expired" | "soon" | "ok" | "none";
@@ -13,7 +13,7 @@ export type LicenceState = {
   labelEn: string;
 };
 
-export const LICENCE_WARN_DAYS = 30;
+export const LICENCE_WARN_DAYS = 60;
 
 function daysWordAr(n: number): string {
   if (n === 1) return "يوم واحد";

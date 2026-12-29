@@ -95,6 +95,9 @@ class InMemorySchema
             $t->timestamp('created_at')->nullable();
             $t->dateTime('rejected_at')->nullable();
             $t->dateTime('licence_suspended_at')->nullable();
+            $t->date('pending_license_expiry_date')->nullable();
+            $t->text('pending_certificate_file')->nullable();
+            $t->dateTime('pending_licence_at')->nullable();
         });
 
         Schema::create('guide_working_days', function (Blueprint $t) {
@@ -187,6 +190,7 @@ class InMemorySchema
             $t->integer('discount_percentage')->nullable();
             $t->date('contract_start_date')->nullable();
             $t->date('contract_end_date')->nullable();
+            $t->string('email', 100)->nullable(); // the partner's e-mail for contract reminders (upgrade_2027-01-05.sql)
         });
 
         Schema::create('hotel_amenities', function (Blueprint $t) {
@@ -207,6 +211,7 @@ class InMemorySchema
             $t->integer('discount_percentage')->nullable();
             $t->date('contract_start_date')->nullable();
             $t->date('contract_end_date')->nullable();
+            $t->string('email', 100)->nullable(); // the partner's e-mail for contract reminders (upgrade_2027-01-05.sql)
             $t->string('partnership_status', 50)->nullable();
         });
 
@@ -253,6 +258,7 @@ class InMemorySchema
             $t->string('partnership_status', 50)->default('نشط');
             $t->date('contract_start_date')->nullable();
             $t->date('contract_end_date')->nullable();
+            $t->string('email', 100)->nullable(); // the partner's e-mail for contract reminders (upgrade_2027-01-05.sql)
             $t->timestamp('created_at')->nullable();
         });
 

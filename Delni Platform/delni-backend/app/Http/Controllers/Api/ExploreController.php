@@ -34,6 +34,14 @@ class ExploreController extends Controller
         $rows = DB::table('beaches')->when(!$all, fn ($q) => $this->publicOnly($q))->orderBy('created_at')->orderBy('beach_id')->get();
         $photos = PhotoSlots::load('beach', $rows->pluck('beach_id'));
         $features = DB::table('beach_features')->whereIn('beach_id', $rows->pluck('beach_id'))->get()->groupBy('beach_id');
+        // The partner's e-mail is only for the contract reminders: the admin sees it, the public pages do not
+        $admin = Actor::isAdmin();
+        $rows = $rows->map(function ($b) use ($admin) {
+            if (!$admin) {
+                unset($b->email);
+            }
+            return $b;
+        });
         return $this->listResponse($rows->map(fn ($b) => $this->withPhotos((array) $b, 'beach', $photos[$b->beach_id] ?? []) + [
             'features' => ($features[$b->beach_id] ?? collect())->pluck('feature')->values()->all(),
         ]));
@@ -55,13 +63,14 @@ class ExploreController extends Controller
             'google_maps_url' => ['nullable', 'string', 'max:500', 'regex:' . EventController::MAPS_URL],
             'status' => 'nullable|string|in:' . self::STATUSES,
             'entry_fee' => 'nullable|numeric|min:0|max:1000',
+            'email' => 'nullable|email|max:100',
             'features' => 'nullable|array|max:15',
             'features.*' => 'string|min:2|max:100',
             'beach_image_1' => "{$required}|string",
         ] + $this->contractRules($request, $existing, $required) + $this->photoRules('beach_image_'), [
             'beach_name' => 'اسم الشاطئ أو البحيرة', 'city' => 'المدينة', 'beach_type' => 'النوع', 'description' => 'الوصف',
             'google_maps_url' => 'رابط خرائط Google', 'status' => 'الحالة',
-            'features' => 'المميزات', 'beach_image_1' => 'صورة الغلاف', 'entry_fee' => 'رسوم الدخول',
+            'features' => 'المميزات', 'beach_image_1' => 'صورة الغلاف', 'entry_fee' => 'رسوم الدخول', 'email' => 'البريد الإلكتروني',
             'contract_start_date' => 'تاريخ بداية العقد', 'contract_end_date' => 'تاريخ نهاية العقد',
         ], [
             'beach_name.regex' => 'اكتب الاسم بالحروف',
@@ -79,6 +88,10 @@ class ExploreController extends Controller
         $id = $id !== '' ? $id : 'BCH-' . now('Africa/Tripoli')->format('ymdHis') . '-' . random_int(100, 999);
         $values = $this->pick($data, ['beach_name', 'city', 'beach_type', 'description', 'google_maps_url', 'status', 'contract_start_date', 'contract_end_date']);
         $this->reactivateOnRenewal($values, $existing, $request);
+        // The partner's e-mail for the contract reminders (sent empty: cleared)
+        if ($request->has('email')) {
+            $values['email'] = trim((string) ($data['email'] ?? '')) ?: null;
+        }
         // 0 means free entry; a missing value keeps the beach free
         if (array_key_exists('entry_fee', $data) || !$existing) {
             $values['entry_fee'] = round((float) ($data['entry_fee'] ?? 0), 2);
@@ -209,9 +222,10 @@ class ExploreController extends Controller
     // The public pages list a beach that is active and whose contract has not ended
     private function publicOnly($query, string $prefix = '')
     {
-        $today = now('Africa/Tripoli')->toDateString();
+        // Stopped two weeks before the contract ends (ContractExpiryAlerts)
+        $stop = \App\Support\ContractExpiryAlerts::stopDate();
         return $query->where("{$prefix}status", 'نشط')
-            ->where(fn ($q) => $q->whereNull("{$prefix}contract_end_date")->orWhere("{$prefix}contract_end_date", '>', $today));
+            ->where(fn ($q) => $q->whereNull("{$prefix}contract_end_date")->orWhere("{$prefix}contract_end_date", '>', $stop));
     }
 
     // Stopped because the contract ended: back to «نشط» when the admin sets a new end date after today (and no other status)
@@ -220,9 +234,9 @@ class ExploreController extends Controller
         if (!$existing || ($existing->status ?? '') !== 'موقوف' || empty($values['contract_end_date']) || $request->filled('status') && $request->input('status') !== 'موقوف') {
             return;
         }
-        $today = now('Africa/Tripoli')->toDateString();
+        $stop = \App\Support\ContractExpiryAlerts::stopDate();
         $oldEnd = $existing->contract_end_date ? substr((string) $existing->contract_end_date, 0, 10) : null;
-        if ($oldEnd !== null && $oldEnd <= $today && $values['contract_end_date'] > $today) {
+        if ($oldEnd !== null && $oldEnd <= $stop && $values['contract_end_date'] > $stop) {
             $values['status'] = 'نشط';
         }
     }

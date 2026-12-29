@@ -31,6 +31,8 @@ export type Mall = {
   name: string;
   city: string;
   phone: string;
+  /** The mall management's e-mail for contract reminders (admin only; the server leaves it out of public lists) */
+  email: string;
   description: string;
   openingTime: string; // HH:MM
   closingTime: string; // HH:MM, may be after midnight
@@ -55,6 +57,7 @@ export function mapMall(r: any): Mall {
     name: String(r.mall_name || ""),
     city: String(r.city || ""),
     phone: String(r.phone_number || ""),
+    email: String(r.email || ""),
     description: String(r.description || ""),
     openingTime: String(r.opening_time || "10:00").slice(0, 5),
     closingTime: String(r.closing_time || "22:00").slice(0, 5),

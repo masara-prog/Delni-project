@@ -151,10 +151,25 @@ function shopDetail(a: BudgetAnswers): string {
   return picked.length && a.gifts !== "none" ? picked.map((k) => SHOP_LABELS[k]).join("، ") : "";
 }
 
+/** Rooms for the stay: two adults a room, and no more than three people in a room with the children */
+export function roomsFor(adults: number, children: number): number {
+  return Math.max(1, Math.ceil(adults / 2), Math.ceil((adults + children) / 3));
+}
+
+/** Taxis (4 seats) or rented cars (5 seats) the group needs at the same time */
+export function vehiclesFor(transport: LocalTransport, people: number): number {
+  if (transport === "none") return 0;
+  return Math.max(1, Math.ceil(people / (transport === "car" ? 5 : 4)));
+}
+
 export function estimate(a: BudgetAnswers) {
   const people = a.adults + a.children;
   const eaters = a.adults + a.children * CHILD_SHARE;
-  const rooms = Math.max(1, Math.ceil(a.adults / 2));
+  // A room takes two adults, and at most three people with the children (two adults and a child)
+  const rooms = roomsFor(a.adults, a.children);
+  // Getting around: a taxi takes 4 people and a rented car 5, so a bigger group needs more of them
+  const vehicles = vehiclesFor(a.transport, people);
+  const forPeople = people > 1 ? ` لـ ${people} أشخاص` : "";
   const nights = a.hotel === "yes" ? a.nights : 0;
   const ticketStations = a.tickets === "all" ? a.stations : a.tickets === "some" ? Math.ceil(a.stations / 2) : 0;
   const ticketPrice = a.foreign ? PRICES.ticket.foreign : PRICES.ticket.local;
@@ -163,12 +178,15 @@ export function estimate(a: BudgetAnswers) {
 
   const raw: Record<BudgetLineKey, { value: number; detail: string }> = {
     trip: { value: a.tripPaid ? 0 : a.seatPrice * people, detail: a.tripId ? `${people} مقعد × ${a.seatPrice.toLocaleString("en")} د.ل` : "" },
-    hotel: { value: PRICES.room[a.room] * rooms * nights, detail: nights ? `${nights} ليلة × ${rooms} غرفة × ${PRICES.room[a.room]} د.ل` : "" },
-    food: { value: perMeal * eaters * a.days, detail: mealsCount ? `${mealsCount} ${mealsCount === 1 ? "وجبة" : "وجبات"} يومياً × ${a.days} ${a.days === 1 ? "يوم" : "أيام"}` : "" },
+    hotel: { value: PRICES.room[a.room] * rooms * nights, detail: nights ? `${nights} ليلة × ${rooms} ${rooms === 1 ? "غرفة" : "غرف"} × ${PRICES.room[a.room]} د.ل${forPeople}` : "" },
+    food: { value: perMeal * eaters * a.days, detail: mealsCount ? `${mealsCount} ${mealsCount === 1 ? "وجبة" : "وجبات"} يومياً × ${a.days} ${a.days === 1 ? "يوم" : "أيام"}${forPeople}` : "" },
     tickets: { value: ticketPrice * ticketStations * (a.adults + a.children * 0.5), detail: ticketStations ? `${ticketStations} محطة × ${ticketPrice} د.ل للشخص` : "" },
     cafe: { value: PRICES.cafe[a.cafe] * people * a.days, detail: "" },
     activities: { value: PRICES.activities[a.activities] * (a.adults + a.children * CHILD_SHARE) * a.days, detail: "" },
-    transport: { value: PRICES.transport[a.transport] * a.days, detail: a.transport === "car" ? "إيجار سيارة مع الوقود" : a.transport === "taxi" ? "سيارات أجرة" : "" },
+    transport: {
+      value: PRICES.transport[a.transport] * vehicles * a.days,
+      detail: a.transport === "car" ? `إيجار ${vehicles === 1 ? "سيارة" : `${vehicles} سيارات`} مع الوقود${forPeople}` : a.transport === "taxi" ? `سيارات أجرة${vehicles > 1 ? ` (${vehicles} سيارات معاً)` : ""}${forPeople}` : "",
+    },
     arrival: { value: PRICES.arrival[a.arrival ?? "here"] * (a.adults + a.children * CHILD_SHARE), detail: a.arrival === "air" ? "طيران داخلي ذهاباً وعودة" : a.arrival === "road" ? "حافلة أو سيارة بين المدن" : "" },
     guide: { value: PRICES.guide * Math.min(a.guideDays ?? 0, a.days), detail: a.guideDays ? `${Math.min(a.guideDays, a.days)} يوم × ${PRICES.guide} د.ل للمجموعة` : "" },
     gifts: { value: shopValue(a), detail: shopDetail(a) },

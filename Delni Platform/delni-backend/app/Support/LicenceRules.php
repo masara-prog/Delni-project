@@ -12,8 +12,9 @@ use Illuminate\Support\Facades\DB;
  *  3. two weeks (14 days) before: the account is restricted and cannot be used for anything until it is renewed.
  * Who is told:
  *  - guide: the guide and the admin;
- *  - driver: the admin and the driver's transport company;
+ *  - driver: the driver, the admin and the driver's transport company;
  *  - transport company: the company and the admin.
+ * Renewed before that (a later date after a reminder): the account and the admin are told (notifyRenewals).
  * A restricted account is stamped (licence_suspended_at). Once the date is renewed past the two-week window the
  * account is restored and told. An account stopped by hand (by the admin or the company, no stamp) is never restored here.
  * Runs inside ContractExpiryAlerts::run(): hourly, at most hourly when notifications load, and right after a save
@@ -81,7 +82,71 @@ class LicenceRules
                 $sent += self::notifyReminder($kind, $row, $days, $stage);
             }
         }
+        $sent += self::notifyRenewals($today);
         return [$sent, $restricted, $restored];
+    }
+
+    /**
+     * A licence or contract that was reminded about (60 / 30 days, or restricted) and now has a later end date was
+     * renewed: the account and the admin are told once per new date (the driver's company too). An account that
+     * was restricted and came back already got «أُعيد تفعيل حسابك» (notifyRestored), so it is not told twice.
+     */
+    private static function notifyRenewals(\Carbon\CarbonInterface $today): int
+    {
+        $sent = 0;
+        $oldDates = [];
+        $keys = Notification::where('dedupe_key', 'like', 'licence-%')
+            ->where('created_at', '>=', $today->copy()->subDays(self::FIRST_NOTICE_DAYS + 60))
+            ->pluck('dedupe_key');
+        foreach ($keys as $key) {
+            if (preg_match('/^licence-(?:60|30|restricted)-(guide|driver|company)-(.+)-(\d{4}-\d{2}-\d{2})-(?:guide|driver|company|admin)$/', $key, $m)) {
+                $oldDates[$m[1]][$m[2]] = max($oldDates[$m[1]][$m[2]] ?? '', $m[3]);
+            }
+        }
+        foreach ($oldDates as $kind => $accounts) {
+            [$table, $key, $nameCol, $dateCol] = self::KINDS[$kind];
+            $isSqlite = DB::getDriverName() === 'sqlite';
+            $date = $isSqlite ? "{$dateCol} as end_date" : DB::raw("CONVERT(VARCHAR(10), {$dateCol}, 23) as end_date");
+            $extra = $kind === 'driver' ? ['contract_number'] : [];
+            $rows = DB::table($table)->whereIn($key, array_keys($accounts))
+                ->get([$key . ' as id', $nameCol . ' as name', 'licence_suspended_at', $date, ...$extra]);
+            foreach ($rows as $row) {
+                $old = $accounts[$row->id] ?? null;
+                if (!$row->end_date || !$old || $row->end_date <= $old || $row->licence_suspended_at) {
+                    continue;
+                }
+                // Already told: restored after a restriction, or a guide's renewal the admin approved (GuideController::licenceRenewal)
+                if (Notification::where('dedupe_key', 'like', "licence-restored-{$kind}-{$row->id}-{$row->end_date}-%")
+                    ->orWhere('dedupe_key', 'like', "licence-renewed-{$kind}-{$row->id}-{$row->end_date}-%")->exists()) {
+                    continue;
+                }
+                $k = "licence-renewed-{$kind}-{$row->id}-{$row->end_date}";
+                $sent += match ($kind) {
+                    'guide' => self::send("{$k}-guide", 'guide', $row->id, 'تم تجديد ترخيص الإرشاد',
+                            "سُجِّل تاريخ انتهاء ترخيصك الجديد ({$row->end_date}) بدلاً من ({$old}). شكراً لتجديده، وحسابك مستمر دون تقييد.",
+                            '/dashboard/guide?tab=profile')
+                        + self::send("{$k}-admin", 'admin', null, "جدّد المرشد ({$row->name}) ترخيصه",
+                            "حدّث المرشد ({$row->name}) برقم ({$row->id}) تاريخ انتهاء ترخيص الإرشاد من ({$old}) إلى ({$row->end_date}). راجع وثيقة الترخيص في ملفه للتأكد.",
+                            "/dashboard/admin?tab=guides&focus={$row->id}"),
+                    'driver' => self::send("{$k}-driver", 'driver', $row->id, 'تم تجديد رخصة القيادة',
+                            "سُجِّل تاريخ انتهاء رخصتك الجديد ({$row->end_date}) بدلاً من ({$old}). حسابك مستمر دون تقييد.",
+                            '/dashboard/driver')
+                        + ($row->contract_number ? self::send("{$k}-company", 'company', $row->contract_number, "تم تجديد رخصة السائق {$row->name}",
+                            "سُجِّل تاريخ انتهاء رخصة السائق ({$row->name}) الجديد ({$row->end_date}) بدلاً من ({$old}).",
+                            "/dashboard/transport?tab=drivers&driver={$row->id}") : 0)
+                        + self::send("{$k}-admin", 'admin', null, "تم تجديد رخصة السائق {$row->name}",
+                            "حُدِّث تاريخ انتهاء رخصة السائق ({$row->name}) من ({$old}) إلى ({$row->end_date}).",
+                            "/dashboard/admin?tab=drivers&driver={$row->id}"),
+                    default => self::send("{$k}-company", 'company', $row->id, 'تم تجديد عقد شركتكم مع المنصة',
+                            "جُدِّد عقد شركتكم مع منصة دلّني حتى ({$row->end_date}) بدلاً من ({$old}). شكراً لاستمرار الشراكة.",
+                            '/dashboard/transport?tab=profile')
+                        + self::send("{$k}-admin", 'admin', null, "تم تجديد عقد شركة النقل ({$row->name})",
+                            "حُدِّث تاريخ انتهاء عقد شركة النقل ({$row->name}) من ({$old}) إلى ({$row->end_date}).",
+                            "/dashboard/admin?tab=companies&focus=" . rawurlencode((string) $row->id)),
+                };
+            }
+        }
+        return $sent;
     }
 
     /** The message shown when a restricted account tries to sign in or use the platform. */
@@ -108,7 +173,10 @@ class LicenceRules
                 + self::send("{$k}-admin", 'admin', null, "ترخيص المرشد ({$row->name}) ينتهي بعد {$left}",
                     "ينتهي ترخيص الإرشاد للمرشد ({$row->name}) برقم ({$row->id}) بتاريخ {$row->end_date}، أي بعد {$left}. {$warn}",
                     "/dashboard/admin?tab=guides&focus={$row->id}"),
-            'driver' => ($row->contract_number ? self::send("{$k}-company", 'company', $row->contract_number, "رخصة السائق {$row->name} تنتهي بعد {$left}",
+            'driver' => self::send("{$k}-driver", 'driver', $row->id, "رخصة القيادة تنتهي بعد {$left}، جدّدها الآن",
+                    "تنتهي رخصة قيادتك بتاريخ {$row->end_date}، أي بعد {$left}. جدّدها وسلّم نسخة منها لشركة النقل لتحدّث تاريخها في بياناتك. {$warn}",
+                    '/dashboard/driver')
+                + ($row->contract_number ? self::send("{$k}-company", 'company', $row->contract_number, "رخصة السائق {$row->name} تنتهي بعد {$left}",
                     "تنتهي رخصة قيادة السائق ({$row->name}) بتاريخ {$row->end_date}، أي بعد {$left}. تابع تجديدها وحدّث تاريخ الرخصة في بياناته. {$warn}",
                     "/dashboard/transport?tab=drivers&driver={$row->id}") : 0)
                 + self::send("{$k}-admin", 'admin', null, "رخصة السائق {$row->name} تنتهي بعد {$left}",
@@ -134,7 +202,10 @@ class LicenceRules
                 + self::send("{$k}-admin", 'admin', null, "تم تقييد حساب المرشد ({$row->name})",
                     "قُيِّد حساب المرشد ({$row->name}) برقم ({$row->id}) تلقائياً، لأن ترخيص الإرشاد {$when}. يعود الحساب بعد تجديد الترخيص.",
                     "/dashboard/admin?tab=guides&focus={$row->id}"),
-            'driver' => ($row->contract_number ? self::send("{$k}-company", 'company', $row->contract_number, "تم تقييد حساب السائق {$row->name}",
+            'driver' => self::send("{$k}-driver", 'driver', $row->id, 'تم تقييد حسابك: رخصة القيادة قاربت على الانتهاء',
+                    "رخصة قيادتك {$when}، فتم تقييد حسابك ولا يمكن استخدامه حتى تجددها. سلّم نسخة الرخصة الجديدة لشركة النقل لتحدّث بياناتك، فيعود حسابك تلقائياً.",
+                    '/auth/login')
+                + ($row->contract_number ? self::send("{$k}-company", 'company', $row->contract_number, "تم تقييد حساب السائق {$row->name}",
                     "قُيِّد حساب السائق ({$row->name}) تلقائياً ولا يمكنه استخدام المنصة، لأن رخصة قيادته {$when}. حدّث تاريخ الرخصة في بياناته بعد تجديدها فيعود الحساب تلقائياً، ولا تُسند إليه رحلات قبل ذلك.",
                     "/dashboard/transport?tab=drivers&driver={$row->id}") : 0)
                 + self::send("{$k}-admin", 'admin', null, "تم تقييد حساب السائق {$row->name}",
@@ -155,7 +226,8 @@ class LicenceRules
         return match ($kind) {
             'guide' => self::send("{$k}-guide", 'guide', $row->id, 'أُعيد تفعيل حسابك', 'تم تحديث ترخيص الإرشاد الخاص بك، وأُعيد تفعيل حسابك. مرحباً بعودتك.', '/dashboard/guide')
                 + self::send("{$k}-admin", 'admin', null, "أُعيد تفعيل حساب المرشد ({$row->name})", "جُدِّد ترخيص المرشد ({$row->name}) حتى {$row->end_date}، فأُعيد تفعيل حسابه.", "/dashboard/admin?tab=guides&focus={$row->id}"),
-            'driver' => ($row->contract_number ? self::send("{$k}-company", 'company', $row->contract_number, "أُعيد تفعيل حساب السائق {$row->name}", "جُدِّدت رخصة السائق ({$row->name}) حتى {$row->end_date}، فأُعيد تفعيل حسابه.", "/dashboard/transport?tab=drivers&driver={$row->id}") : 0)
+            'driver' => self::send("{$k}-driver", 'driver', $row->id, 'أُعيد تفعيل حسابك', "جُدِّدت رخصة قيادتك حتى {$row->end_date}، وأُعيد تفعيل حسابك. مرحباً بعودتك.", '/dashboard/driver')
+                + ($row->contract_number ? self::send("{$k}-company", 'company', $row->contract_number, "أُعيد تفعيل حساب السائق {$row->name}", "جُدِّدت رخصة السائق ({$row->name}) حتى {$row->end_date}، فأُعيد تفعيل حسابه.", "/dashboard/transport?tab=drivers&driver={$row->id}") : 0)
                 + self::send("{$k}-admin", 'admin', null, "أُعيد تفعيل حساب السائق {$row->name}", "جُدِّدت رخصة السائق ({$row->name}) حتى {$row->end_date}، فأُعيد تفعيل حسابه.", "/dashboard/admin?tab=drivers&driver={$row->id}"),
             default => self::send("{$k}-company", 'company', $row->id, 'أُعيد تفعيل حساب شركتكم', "جُدِّد عقد شركتكم مع المنصة حتى {$row->end_date}، وأُعيد تفعيل الحساب.", '/dashboard/transport?tab=profile')
                 + self::send("{$k}-admin", 'admin', null, "أُعيد تفعيل حساب شركة النقل ({$row->name})", "جُدِّد عقد شركة النقل ({$row->name}) حتى {$row->end_date}، فأُعيد تفعيل حسابها.", "/dashboard/admin?tab=companies&focus=" . rawurlencode((string) $row->id)),

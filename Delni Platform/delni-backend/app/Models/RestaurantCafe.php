@@ -22,7 +22,11 @@ class RestaurantCafe extends Model
     protected $keyType = 'string';
     public $timestamps = false;
 
+    // Only for the partner's contract reminders: never in public lists (the admin gets it in FacilityController)
+    protected $hidden = ['email'];
+
     protected $fillable = [
+        'email',
         'facility_id',
         'facility_name',
         'facility_type',

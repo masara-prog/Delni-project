@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { apiGetDailyTrips, apiGetWeeklyTrips } from "@/lib/api";
 import {
-  DEFAULT_ANSWERS, PRICES, SHOP_LABELS, STYLE_PRESETS, dailyPlan, estimate, planAdvice, savingTips, upgradeIdeas,
+  DEFAULT_ANSWERS, PRICES, SHOP_LABELS, STYLE_PRESETS, dailyPlan, estimate, planAdvice, roomsFor, vehiclesFor, savingTips, upgradeIdeas,
   type Arrival, type BudgetAnswers, type LocalTransport, type MealLevel, type Payment, type Priority, type RoomType, type ShopKey, type Spend, type TravelStyle,
 } from "@/lib/budget";
 
@@ -461,7 +461,7 @@ function MoveStep({ a, set }: StepProps) {
           {ARRIVALS.map((x) => <Pick key={x.id} on={a.arrival === x.id} onClick={() => set({ arrival: x.id })} icon={x.icon} title={x.title} sub={x.sub} />)}
         </div>
       </Q>
-      <Q label="كيف ستتنقل داخل المدن؟">
+      <Q label="كيف ستتنقل داخل المدن؟" hint={a.transport !== "none" && vehiclesFor(a.transport, a.adults + a.children) > 1 ? `مجموعتك تحتاج ${vehiclesFor(a.transport, a.adults + a.children)} سيارات معاً` : undefined}>
         <div className="grid sm:grid-cols-3 gap-2.5">
           {MOVES.map((x) => <Pick key={x.id} on={a.transport === x.id} onClick={() => set({ transport: x.id })} icon={x.icon} title={x.title} sub={x.sub} />)}
         </div>
@@ -485,7 +485,7 @@ const ROOMS: { id: RoomType; title: string; icon: LucideIcon; gold?: boolean }[]
 
 function StayStep({ a, set, chosen }: StepProps & { chosen: TripOption | null }) {
   return (
-    <Ask title="أين ستنام؟" sub="غرفة لكل شخصين بالغين، والأطفال مع أهلهم. المخيم الصحراوي مناسب لرحلات الجنوب.">
+    <Ask title="أين ستنام؟" sub={`نحسب لـ ${a.adults + a.children} ${a.adults + a.children === 1 ? "شخص" : "أشخاص"} ${roomsFor(a.adults, a.children)} ${roomsFor(a.adults, a.children) === 1 ? "غرفة" : "غرف"}: غرفة لكل بالغَين، وثلاثة على الأكثر في الغرفة مع الأطفال. المخيم الصحراوي مناسب لرحلات الجنوب.`}>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         <Pick on={a.hotel === "no"} onClick={() => set({ hotel: "no", nights: 0 })} icon={Car} title="لا أحتاج" sub="أعود في يومي" />
         {chosen?.hotelIncluded && <Pick on={a.hotel === "included"} onClick={() => set({ hotel: "included" })} icon={ShieldCheck} title="مع الرحلة" sub="الإقامة مشمولة" />}

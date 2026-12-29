@@ -41,3 +41,4 @@ echo.
 echo  Done: the Delni app is open on the phone.
 echo  (The server must be running: start it with Start_Delni.bat)
 timeout /t 6 > nul
+ ال

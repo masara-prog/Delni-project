@@ -109,7 +109,7 @@ class DiscountPassController extends Controller
             if ($row->status !== EventController::PUBLISHED || substr((string) $row->end_date, 0, 10) < $today) {
                 return null;
             }
-        } elseif (($row->partnership_status ?? '') === 'موقوف' || ($row->contract_end_date && substr((string) $row->contract_end_date, 0, 10) <= $today)) {
+        } elseif (($row->partnership_status ?? '') === 'موقوف' || ($row->contract_end_date && substr((string) $row->contract_end_date, 0, 10) <= \App\Support\ContractExpiryAlerts::stopDate())) {
             return null;
         }
         return ['name' => $row->{$nameCol}, 'label' => $label, 'city' => $row->city ?? '', 'discount' => (int) ($row->discount_percentage ?? 0)];

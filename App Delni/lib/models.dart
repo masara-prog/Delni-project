@@ -1256,7 +1256,14 @@ class GuideDashboard {
   final String licenseExpiry;
   final List<GuideTrip> trips;
 
-  GuideDashboard({required this.guide, required this.licenseExpiry, required this.trips});
+  /// A licence renewal sent from the profile, waiting for the admin: the new date ('' when unchanged),
+  /// whether a new document came with it, and the day it was sent ('' when there is none).
+  final String pendingExpiry;
+  final bool pendingHasFile;
+  final String pendingSentOn;
+  bool get renewalPending => pendingSentOn.isNotEmpty;
+
+  GuideDashboard({required this.guide, required this.licenseExpiry, required this.trips, this.pendingExpiry = '', this.pendingHasFile = false, this.pendingSentOn = ''});
 
   int get pendingCount => trips.where((t) => t.awaitsGuide).length;
   int get passengersCount =>
@@ -1267,6 +1274,9 @@ class GuideDashboard {
     return GuideDashboard(
       guide: Guide.fromJson(g),
       licenseExpiry: jDate(g['license_expiry_date']),
+      pendingExpiry: jDate(g['pending_license_expiry_date']),
+      pendingHasFile: (g['pending_certificate_file'] ?? '').toString().isNotEmpty,
+      pendingSentOn: jDate(g['pending_licence_at']),
       trips: [
         ...jMaps(j['daily_trips']).map((t) => GuideTrip.fromJson(t, 'daily')),
         ...jMaps(j['weekly_trips']).map((t) => GuideTrip.fromJson(t, 'weekly')),

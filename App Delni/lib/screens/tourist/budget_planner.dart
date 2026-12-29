@@ -16,6 +16,8 @@ Future<void> openBudgetPlanner(
   int days = 1,
   int stations = 3,
   bool hotelIncluded = false,
+  int? budget,
+  int? adults,
 }) {
   return Navigator.of(context).push(MaterialPageRoute(
     builder: (_) => BudgetPlannerScreen(
@@ -24,8 +26,40 @@ Future<void> openBudgetPlanner(
       days: days,
       stations: stations,
       hotelIncluded: hotelIncluded,
+      budget: budget,
+      adults: adults,
     ),
   ));
+}
+
+/// The home page's quick check (same prices and rules as the planner): what a trip of [days] days for
+/// [people] adults usually costs at a [level] ('economy' / 'balanced' / 'comfort'), with the 10% reserve.
+int quickTripCost({required int people, required int days, String level = 'balanced'}) {
+  final a = _A(tripTitle: '', seatPrice: 0, days: days < 1 ? 1 : days, stations: (days < 1 ? 1 : days) * 2, hotelIncluded: false)
+    ..adults = people < 1 ? 1 : people
+    ..meals = {'breakfast', 'lunch', 'dinner'}
+    ..transport = days > 1 ? 'taxi' : 'none'
+    ..activities = 'low'
+    ..cafe = 'mid';
+  switch (level) {
+    case 'economy':
+      a
+        ..room = 'economy'
+        ..mealLevel = 'popular'
+        ..cafe = 'low'
+        ..activities = 'none'
+        ..gifts = 'low';
+    case 'comfort':
+      a
+        ..room = 'vip'
+        ..mealLevel = 'fine'
+        ..cafe = 'high'
+        ..activities = 'mid'
+        ..gifts = 'mid'
+        ..transport = 'car';
+  }
+  final e = _estimate(a);
+  return e.total + e.reserve;
 }
 
 /* ------------------------------------------------------------------ prices ------------------------------------------------------------------ */
@@ -79,6 +113,19 @@ const _shopLabels = {
 };
 
 int _r10(num n) => (n / 10).round() * 10;
+
+/// Rooms for the stay: two adults a room, and no more than three people in a room with the children.
+int roomsFor(int adults, int children) {
+  final byAdults = (adults / 2).ceil(), byAll = ((adults + children) / 3).ceil();
+  return [1, byAdults, byAll].reduce((x, y) => x > y ? x : y);
+}
+
+/// Taxis (4 seats) or rented cars (5 seats) the group needs at the same time.
+int vehiclesFor(String transport, int people) {
+  if (transport == 'none') return 0;
+  final n = (people / (transport == 'car' ? 5 : 4)).ceil();
+  return n < 1 ? 1 : n;
+}
 String _fmt(num n) {
   final s = n.round().abs().toString();
   final b = StringBuffer();
@@ -172,7 +219,9 @@ class _Est {
 _Est _estimate(_A a) {
   final people = a.adults + a.children;
   final eaters = a.adults + a.children * _P.childShare;
-  final rooms = (a.adults / 2).ceil().clamp(1, 99);
+  final rooms = roomsFor(a.adults, a.children);
+  final vehicles = vehiclesFor(a.transport, people);
+  final forPeople = people > 1 ? ' لـ $people أشخاص' : '';
   final nights = a.hotel == 'yes' ? a.nights : 0;
   final ticketStations = a.tickets == 'all' ? a.stations : a.tickets == 'some' ? (a.stations / 2).ceil() : 0;
   final ticketPrice = a.foreign ? _P.ticketForeign : _P.ticketLocal;
@@ -186,13 +235,13 @@ _Est _estimate(_A a) {
   final raw = <String, (num, String)>{
     'trip': (a.tripPaid ? 0 : a.seatPrice * people, a.tripTitle.isNotEmpty ? '$people مقعد × ${_fmt(a.seatPrice)} د.ل' : ''),
     'arrival': (_P.arrival[a.arrival]! * eaters, a.arrival == 'air' ? 'طيران داخلي ذهاباً وعودة' : a.arrival == 'road' ? 'حافلة أو سيارة بين المدن' : ''),
-    'hotel': (_P.room[a.room]! * rooms * nights, nights > 0 ? '$nights ليلة × $rooms غرفة × ${_P.room[a.room]} د.ل' : ''),
-    'food': (perMeal * eaters * a.days, picked.isNotEmpty ? '${picked.length} ${picked.length == 1 ? 'وجبة' : 'وجبات'} يومياً × ${a.days} ${a.days == 1 ? 'يوم' : 'أيام'}' : ''),
+    'hotel': (_P.room[a.room]! * rooms * nights, nights > 0 ? '$nights ليلة × $rooms ${rooms == 1 ? 'غرفة' : 'غرف'} × ${_P.room[a.room]} د.ل$forPeople' : ''),
+    'food': (perMeal * eaters * a.days, picked.isNotEmpty ? '${picked.length} ${picked.length == 1 ? 'وجبة' : 'وجبات'} يومياً × ${a.days} ${a.days == 1 ? 'يوم' : 'أيام'}$forPeople' : ''),
     'tickets': (ticketPrice * ticketStations * (a.adults + a.children * 0.5), ticketStations > 0 ? '$ticketStations محطة × $ticketPrice د.ل للشخص' : ''),
     'cafe': (_P.cafe[a.cafe]! * people * a.days, ''),
     'activities': (_P.activities[a.activities]! * eaters * a.days, ''),
     'guide': (_P.guide * guideDays, guideDays > 0 ? '$guideDays يوم × ${_P.guide} د.ل للمجموعة' : ''),
-    'transport': (_P.transport[a.transport]! * a.days, a.transport == 'car' ? 'إيجار سيارة مع الوقود' : a.transport == 'taxi' ? 'سيارات أجرة' : ''),
+    'transport': (_P.transport[a.transport]! * vehicles * a.days, a.transport == 'car' ? 'إيجار ${vehicles == 1 ? 'سيارة' : '$vehicles سيارات'} مع الوقود$forPeople' : a.transport == 'taxi' ? 'سيارات أجرة${vehicles > 1 ? ' ($vehicles سيارات معاً)' : ''}$forPeople' : ''),
     'gifts': (shopValue, shopPicked.isNotEmpty && a.gifts != 'none' ? shopPicked.map((k) => _shopLabels[k]!.$1).join('، ') : ''),
     'sim': (a.sim ? _P.sim * a.adults : 0, ''),
   };
@@ -282,7 +331,10 @@ class BudgetPlannerScreen extends StatefulWidget {
   final int days;
   final int stations;
   final bool hotelIncluded;
-  const BudgetPlannerScreen({super.key, this.tripTitle = '', this.seatPrice = 0, this.days = 1, this.stations = 3, this.hotelIncluded = false});
+  /// From the home page's quick check: the amount and number of adults already chosen there
+  final int? budget;
+  final int? adults;
+  const BudgetPlannerScreen({super.key, this.tripTitle = '', this.seatPrice = 0, this.days = 1, this.stations = 3, this.hotelIncluded = false, this.budget, this.adults});
 
   @override
   State<BudgetPlannerScreen> createState() => _BudgetPlannerScreenState();
@@ -312,7 +364,9 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
         days: widget.days < 1 ? 1 : widget.days,
         stations: widget.stations < 0 ? 0 : widget.stations,
         hotelIncluded: widget.hotelIncluded,
-      );
+      )
+        ..budget = widget.budget ?? 1000
+        ..adults = (widget.adults ?? 2).clamp(1, 20);
 
   @override
   void dispose() {
@@ -645,7 +699,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
               _Pick(on: a.arrival == 'air', icon: Icons.flight_rounded, title: 'جواً', sub: 'نحو ${_P.arrival['air']} د.ل', onTap: () => _set(() => a.arrival = 'air')),
             ]),
           ]),
-          _Q(label: 'كيف ستتنقل داخل المدن؟', children: [
+          _Q(label: 'كيف ستتنقل داخل المدن؟', hint: vehiclesFor(a.transport, a.adults + a.children) > 1 ? 'مجموعتك تحتاج ${vehiclesFor(a.transport, a.adults + a.children)} سيارات معاً' : null, children: [
             _PickRow(children: [
               _Pick(on: a.transport == 'none', icon: Icons.verified_user_rounded, title: 'لا أحتاج', sub: 'حافلة الرحلة تكفي', onTap: () => _set(() => a.transport = 'none')),
               _Pick(on: a.transport == 'taxi', icon: Icons.local_taxi_rounded, title: 'سيارة أجرة', sub: 'نحو ${_P.transport['taxi']} د.ل يومياً', onTap: () => _set(() => a.transport = 'taxi')),
@@ -670,7 +724,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
     ];
     return _Ask(
       title: 'أين ستنام؟',
-      sub: 'غرفة لكل شخصين بالغين، والأطفال مع أهلهم. المخيم الصحراوي مناسب لرحلات الجنوب.',
+      sub: 'نحسب لـ ${a.adults + a.children} ${a.adults + a.children == 1 ? 'شخص' : 'أشخاص'} ${roomsFor(a.adults, a.children)} ${roomsFor(a.adults, a.children) == 1 ? 'غرفة' : 'غرف'}: غرفة لكل بالغَين، وثلاثة على الأكثر في الغرفة مع الأطفال. المخيم الصحراوي مناسب لرحلات الجنوب.',
       children: [
         _PickRow(children: [
           _Pick(on: a.hotel == 'no', icon: Icons.home_rounded, title: 'لا أحتاج', sub: 'أعود في يومي', onTap: () => _set(() {

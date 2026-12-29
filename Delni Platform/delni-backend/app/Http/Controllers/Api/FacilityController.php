@@ -59,6 +59,7 @@ class FacilityController extends Controller
             'working_hours' => "{$required}|string|max:150",
             'discount_percentage' => "{$required}|integer|between:0,100",
             'contract_start_date' => 'nullable|date',
+            'email' => 'nullable|email|max:100',
             'contract_end_date' => "{$required}|date|after_or_equal:" . $this->startDateFor($request, $existing),
             'amenities' => 'nullable',
         ] + $this->photoRules('hotel_photo_') + ['hotel_photo_1' => "{$required}|string"], $this->attributes('مكان الإقامة'), self::FORM_MESSAGES);
@@ -75,6 +76,10 @@ class FacilityController extends Controller
             'property_type', 'google_maps_url', 'description', 'working_hours', 'discount_percentage', 'contract_end_date',
         ]);
         $this->reactivateOnRenewal($values, $existing, $request);
+        // The partner's e-mail for the contract reminders (sent empty: cleared)
+        if ($request->has('email')) {
+            $values['email'] = trim((string) ($data['email'] ?? '')) ?: null;
+        }
         $values += $this->changedPhotos($data, 'hotel_photo_', "hotel-{$id}", 'hotels');
         if (!$existing) {
             $values += [
@@ -137,6 +142,7 @@ class FacilityController extends Controller
             'description' => ['nullable', 'string', 'max:3000', 'regex:/\p{L}{3,}/u'],
             'discount_percentage' => 'nullable|integer|between:0,100',
             'contract_start_date' => 'nullable|date',
+            'email' => 'nullable|email|max:100',
             'contract_end_date' => "{$required}|date|after_or_equal:" . $this->startDateFor($request, $existing),
             'features' => 'nullable',
         ] + ['facility_image_1' => "{$required}|string"] + $this->photoRules('facility_image_'), $this->attributes('المطعم/المقهى') + [
@@ -158,6 +164,10 @@ class FacilityController extends Controller
             'google_maps_url', 'description', 'discount_percentage', 'contract_end_date',
         ]);
         $this->reactivateOnRenewal($values, $existing, $request);
+        // The partner's e-mail for the contract reminders (sent empty: cleared)
+        if ($request->has('email')) {
+            $values['email'] = trim((string) ($data['email'] ?? '')) ?: null;
+        }
         $values += $this->changedPhotos($data, 'facility_image_', "restaurant-{$id}", 'restaurants');
         // A gallery slot sent empty was removed by the admin (the main photo, slot 1, is required)
         foreach ([2, 3, 4, 5] as $i) {
@@ -231,6 +241,7 @@ class FacilityController extends Controller
             'google_maps_url' => ['nullable', 'string', 'max:500', 'regex:' . EventController::MAPS_URL],
             'partnership_status' => 'nullable|string|in:نشط,موقوف',
             'contract_start_date' => 'nullable|date',
+            'email' => 'nullable|email|max:100',
             'contract_end_date' => 'nullable|date|after_or_equal:' . $this->startDateFor($request, $existing),
             'services' => 'nullable',
         ] + ['mall_image_1' => "{$required}|string"] + $this->photoRules('mall_image_'), $this->attributes('المول') + [
@@ -264,6 +275,10 @@ class FacilityController extends Controller
             'partnership_status', 'contract_end_date',
         ]);
         $this->reactivateOnRenewal($values, $existing, $request);
+        // The partner's e-mail for the contract reminders (sent empty: cleared)
+        if ($request->has('email')) {
+            $values['email'] = trim((string) ($data['email'] ?? '')) ?: null;
+        }
         $values += $this->changedPhotos($data, 'mall_image_', "mall-{$id}", 'malls');
         // A gallery slot sent empty was removed by the admin (the main photo, slot 1, is required)
         foreach ([2, 3, 4, 5] as $i) {
@@ -296,6 +311,10 @@ class FacilityController extends Controller
     private function withList($model, string $relation, string $column): array
     {
         $row = $model->toArray();
+        // The partner's e-mail is only for the contract reminders: hidden in the model, shown to the admin here
+        if (Actor::isAdmin()) {
+            $row['email'] = $model->email;
+        }
         $row[$relation] = $model->{$relation}->pluck($column)->values()->all();
         return $row;
     }
@@ -326,10 +345,11 @@ class FacilityController extends Controller
         if ($request->boolean('all') && Actor::isAdmin()) {
             return $query;
         }
-        $today = now('Africa/Tripoli')->toDateString();
+        // Stopped two weeks before the contract ends (ContractExpiryAlerts)
+        $stop = \App\Support\ContractExpiryAlerts::stopDate();
         return $query
             ->where(fn ($q) => $q->whereNull('partnership_status')->orWhere('partnership_status', '!=', 'موقوف'))
-            ->where(fn ($q) => $q->whereNull('contract_end_date')->orWhere('contract_end_date', '>', $today));
+            ->where(fn ($q) => $q->whereNull('contract_end_date')->orWhere('contract_end_date', '>', $stop));
     }
 
     /**
@@ -341,10 +361,10 @@ class FacilityController extends Controller
         if (!$existing || ($existing->partnership_status ?? '') !== 'موقوف' || empty($values['contract_end_date'])) {
             return;
         }
-        $today = now('Africa/Tripoli')->toDateString();
+        $stop = \App\Support\ContractExpiryAlerts::stopDate();
         $oldEnd = $existing->contract_end_date ? substr((string) $existing->contract_end_date, 0, 10) : null;
         $sent = $request->input('partnership_status');
-        if ($oldEnd !== null && $oldEnd <= $today && $values['contract_end_date'] > $today && ($sent === null || $sent === 'موقوف')) {
+        if ($oldEnd !== null && $oldEnd <= $stop && $values['contract_end_date'] > $stop && ($sent === null || $sent === 'موقوف')) {
             $values['partnership_status'] = 'نشط';
         }
     }
@@ -377,7 +397,7 @@ class FacilityController extends Controller
         return [
             'hotel_id' => 'رقم التعاقد', 'facility_id' => 'رقم التعاقد',
             'hotel_name' => "اسم {$label}", 'facility_name' => "اسم {$label}", 'facility_type' => 'نوع المنشأة',
-            'city' => 'المدينة', 'phone_number' => 'رقم الهاتف',
+            'city' => 'المدينة', 'phone_number' => 'رقم الهاتف', 'email' => 'البريد الإلكتروني',
             'star_rating' => 'تصنيف النجوم', 'partnership_status' => 'حالة الشراكة', 'property_type' => 'نوع مكان الإقامة',
             'google_maps_url' => 'رابط خرائط جوجل', 'description' => 'الوصف', 'working_hours' => 'أوقات العمل',
             'discount_percentage' => 'نسبة الخصم', 'contract_start_date' => 'تاريخ بداية العقد', 'contract_end_date' => 'تاريخ نهاية العقد',

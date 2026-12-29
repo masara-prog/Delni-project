@@ -35,7 +35,7 @@ export function ExperiencesButton({ type, id, title, className = "" }: { type: E
       >
         <span className="flex -space-x-3 rtl:space-x-reverse shrink-0">
           {photos.length ? (
-            photos.map((p, i) => <img key={p + i} src={p} alt="" className="w-11 h-11 rounded-xl object-cover ring-2 ring-white" />)
+            photos.map((p, i) => <img loading="lazy" decoding="async" key={p + i} src={p} alt="" className="w-11 h-11 rounded-xl object-cover ring-2 ring-white" />)
           ) : (
             <span className="w-11 h-11 rounded-xl bg-[#00736F]/10 text-[#00736F] grid place-items-center"><Camera className="w-5 h-5" aria-hidden="true" /></span>
           )}
@@ -87,9 +87,10 @@ function ExperiencesModal({ type, id, title, items, onClose, onAdded }: {
           )}
 
           {allPhotos.length > 0 && (
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 rounded-2xl overflow-hidden">
+            // Same-size tiles side by side: as many columns as photos (up to 4), then further rows
+            <div className={`grid gap-1.5 rounded-2xl overflow-hidden ${["grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-3 sm:grid-cols-4"][Math.min(allPhotos.length, 4) - 1]}`}>
               {allPhotos.slice(0, 8).map((p, i) => (
-                <button key={p + i} type="button" onClick={() => setViewer({ photos: allPhotos, i })} className={`relative bg-slate-200 cursor-pointer overflow-hidden ${i === 0 ? "col-span-2 row-span-2 aspect-square" : "aspect-square"}`}>
+                <button key={p + i} type="button" onClick={() => setViewer({ photos: allPhotos, i })} className={`relative bg-slate-200 cursor-pointer overflow-hidden ${allPhotos.length === 1 ? "aspect-[16/9]" : "aspect-square"}`}>
                   <img src={p} alt="" className="w-full h-full object-cover hover:scale-105 transition duration-500" loading="lazy" />
                   {i === 7 && allPhotos.length > 8 && <span className="absolute inset-0 bg-black/55 text-white font-black grid place-items-center">+{allPhotos.length - 8}</span>}
                 </button>
@@ -134,7 +135,7 @@ function ExperiencesModal({ type, id, title, items, onClose, onAdded }: {
 
       {viewer && (
         <div className="fixed inset-0 z-[160] bg-black/95 flex items-center justify-center" onClick={(ev) => { ev.stopPropagation(); setViewer(null); }}>
-          <img src={viewer.photos[viewer.i]} alt="" className="max-w-[92vw] max-h-[85vh] object-contain rounded-xl" onClick={(ev) => ev.stopPropagation()} />
+          <img loading="lazy" decoding="async" src={viewer.photos[viewer.i]} alt="" className="max-w-[92vw] max-h-[85vh] object-contain rounded-xl" onClick={(ev) => ev.stopPropagation()} />
           <button type="button" onClick={(ev) => { ev.stopPropagation(); setViewer(null); }} aria-label="إغلاق" className="absolute top-4 left-4 w-10 h-10 rounded-full bg-white/15 text-white grid place-items-center cursor-pointer"><X className="w-5 h-5" /></button>
           {viewer.photos.length > 1 && (
             <>
@@ -194,7 +195,7 @@ function ShareForm({ type, id, onCancel, onDone }: { type: ExperienceItemType; i
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
         {photos.map((p, i) => (
           <div key={i} className="relative aspect-square rounded-xl overflow-hidden bg-slate-100">
-            <img src={p} alt="" className="w-full h-full object-cover" />
+            <img loading="lazy" decoding="async" src={p} alt="" className="w-full h-full object-cover" />
             <button type="button" onClick={() => setPhotos((x) => x.filter((_, j) => j !== i))} aria-label="حذف الصورة" className="absolute top-1 left-1 w-7 h-7 rounded-lg bg-white/95 text-rose-600 grid place-items-center cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
           </div>
         ))}

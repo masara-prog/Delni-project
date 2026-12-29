@@ -137,10 +137,16 @@ export function NotificationBell() {
   // Snoozed reminders are hidden until their time; once it passes they count again as unread
   const remindedIds = new Set(Object.entries(snoozes).filter(([, until]) => until <= now).map(([id]) => id));
   const visible = notifications.filter((n) => !(snoozes[n.id] > now));
-  const ordered = [
-    ...visible.filter((n) => isContract(n) && (!n.read || remindedIds.has(n.id))),
-    ...visible.filter((n) => !(isContract(n) && (!n.read || remindedIds.has(n.id)))),
-  ];
+  // Unread contract and ad alerts come first. The pinned set is taken when the list opens, so a notification
+  // that is clicked (and turns read) keeps its place instead of dropping out of sight
+  const isPinnedNow = (n: NotificationItem) => isContract(n) && (!n.read || remindedIds.has(n.id));
+  const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (isOpen) setPinnedIds(new Set(visible.filter(isPinnedNow).map((n) => n.id)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+  const pinned = (n: NotificationItem) => pinnedIds.has(n.id) || isPinnedNow(n);
+  const ordered = [...visible.filter(pinned), ...visible.filter((n) => !pinned(n))];
   const unreadCount = visible.filter((n) => !n.read || remindedIds.has(n.id)).length;
 
   const snooze = (e: React.MouseEvent, notif: NotificationItem) => {
@@ -272,7 +278,7 @@ export function NotificationBell() {
                 </p>
               </div>
             ) : (
-              ordered.slice(0, 10).map((item) =>
+              ordered.map((item) =>
                 isContract(item) && (!item.read || remindedIds.has(item.id)) ? (
                   (() => {
                     const left = contractLeft(item);

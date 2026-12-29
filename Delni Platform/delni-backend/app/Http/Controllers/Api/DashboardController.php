@@ -26,6 +26,8 @@ use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
 {
+    use Concerns\JsonApiResponses;
+
     /**
      * Data for Tour Guide Dashboard (Live database connection)
      */
@@ -164,6 +166,23 @@ class DashboardController extends Controller
             }
         }
 
+        // A verified guide's licence renewal (a new expiry date and/or a new licence document) is not applied here:
+        // it waits for the admin, who approves or rejects it (GuideController::licenceRenewal). Until then the current
+        // date and document stay in force, and the rest of the profile is saved as usual.
+        $renewal = null;
+        if ($guide->verification_status === 'موثق' && TourGuide::hasPendingLicence()) {
+            $newFile = $validated['digital_certificate_file'] ?? null;
+            $fileChanged = $newFile && $newFile !== TourGuide::STORED_FILE && $newFile !== TourGuide::certificateFile($guide->license_number);
+            $dateChanged = $expiry && $expiry !== $oldExpiry;
+            unset($validated['digital_certificate_file'], $validated['license_expiry_date']);
+            if ($fileChanged || $dateChanged) {
+                $renewal = array_filter([
+                    'pending_license_expiry_date' => $dateChanged ? $expiry : null,
+                    'pending_certificate_file' => $fileChanged ? $newFile : null,
+                ]);
+            }
+        }
+
         // A verified guide's identity (name, gender, email) is locked
         if ($guide->verification_status === 'موثق') {
             unset($validated['full_name'], $validated['gender'], $validated['email']);
@@ -189,8 +208,22 @@ class DashboardController extends Controller
         ];
         unset($validated['working_days'], $validated['place_ids']);
 
-        DB::transaction(function () use ($guide, $validated, $children) {
+        DB::transaction(function () use ($guide, $validated, $children, $renewal) {
             $guide->update(array_filter($validated, fn($v) => !is_null($v) && $v !== ''));
+            if ($renewal) {
+                // A second request before the admin decides adds to the first (a new date, a new document, or both)
+                DB::table('tour_guides')->where('license_number', $guide->license_number)
+                    ->update($renewal + ['pending_licence_at' => now('Africa/Tripoli')]);
+                $what = isset($renewal['pending_license_expiry_date'], $renewal['pending_certificate_file'])
+                    ? "وثيقة ترخيص جديدة وتاريخ انتهاء جديد ({$renewal['pending_license_expiry_date']})"
+                    : (isset($renewal['pending_license_expiry_date'])
+                        ? "تاريخ انتهاء جديد للترخيص ({$renewal['pending_license_expiry_date']})"
+                        : 'وثيقة ترخيص جديدة');
+                $this->notify("guide_renewal_{$guide->license_number}_" . now('Africa/Tripoli')->format('YmdHis'), 'admin', null, 'system',
+                    "طلب تجديد ترخيص من المرشد ({$guide->full_name})",
+                    "أرسل المرشد ({$guide->full_name}) برقم ({$guide->license_number}) {$what}. راجع الوثيقة واعتمد التجديد أو ارفضه؛ إلى حين ذلك يبقى ترخيصه الحالي ساري المفعول.",
+                    "/dashboard/admin?tab=guides&focus={$guide->license_number}&review=1");
+            }
             if (!is_null($children['working_days'])) {
                 $guide->replaceWorkingDays($children['working_days']);
             }
@@ -201,8 +234,12 @@ class DashboardController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم حفظ وتحديث ملف المرشد بنجاح',
-            'guide' => $guide->fresh(),
+            'message' => $renewal
+                ? 'تم حفظ ملفك، وأُرسل تجديد الترخيص إلى الإدارة للمراجعة. يبقى ترخيصك الحالي ساري المفعول حتى اعتماد التجديد، وسيصلك إشعار بالقرار.'
+                : 'تم حفظ وتحديث ملف المرشد بنجاح',
+            'renewal_pending' => (bool) $renewal,
+            // Read through the model's scope, so the licence documents (several MB) come back as a short marker
+            'guide' => TourGuide::find($guide->license_number),
         ]);
     }
 

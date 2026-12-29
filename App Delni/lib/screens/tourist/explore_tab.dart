@@ -737,7 +737,7 @@ class _CatalogListState<T> extends State<_CatalogList<T>> with AutomaticKeepAliv
                         child: SwitchListTile.adaptive(
                           value: _onlyDiscount,
                           onChanged: (v) => change(() => _onlyDiscount = v),
-                          activeThumbColor: AppColors.brandOrange,
+                          activeColor: AppColors.brandOrange, // activeThumbColor needs Flutter 3.31+; this machine has 3.29
                           secondary: const Icon(Icons.local_offer_rounded, color: AppColors.brandOrange),
                           title: Text(context.tr('بخصم لرواد دلّني فقط', 'Delni discount only'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
