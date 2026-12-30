@@ -1284,14 +1284,32 @@ class _BookingSheetState extends State<_BookingSheet> {
     return left.clamp(0, 50);
   }
 
-  Future<void> _confirm() async {
+  Future<void> _confirm({bool addSeats = false}) async {
+    if (_sending) return;
     setState(() {
       _sending = true;
       _error = null;
     });
-    final res = await ApiService.createBooking(tripId: _trip.id, tripType: _trip.type, seats: _seats, tripDate: _date, seniorAck: _cautionAccepted);
+    final res = await ApiService.createBooking(
+        tripId: _trip.id, tripType: _trip.type, seats: _seats, tripDate: _date, seniorAck: _cautionAccepted, addSeats: addSeats);
     if (!mounted) return;
     setState(() => _sending = false);
+    // Already booked on this trip and date: more seats are added only when the tourist confirms it
+    if (res.errorCode == 'already_booked' && !addSeats) {
+      final more = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(context.tr('لديك حجز في هذه الرحلة', 'You already booked this trip')),
+          content: Text(res.message),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(context.tr('إلغاء', 'Cancel'))),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: Text(context.tr('أضف المقاعد', 'Add the seats'))),
+          ],
+        ),
+      );
+      if (more == true && mounted) return _confirm(addSeats: true);
+      return;
+    }
     if (res.success) {
       Navigator.pop(context, res.code.isEmpty ? '—' : res.code);
     } else {

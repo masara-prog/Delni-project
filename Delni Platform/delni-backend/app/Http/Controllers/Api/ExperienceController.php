@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * «تجارب السياح»: a signed-in tourist shares an experience of a trip, hotel, restaurant/cafe, mall or promotional ad,
  * with photos (up to 6) and an optional comment. Published at once, like visitors' photos on Google; the admin may
- * hide one (status مخفي) and show it again. Nothing is deleted.
+ * hide one (status مخفي) and show it again. Nothing is deleted. A trip is shared only by a tourist who was on it, an
+ * event with tickets by one who holds a ticket, once per item a day; a restricted account shares nothing.
  * Also «ماذا تأخذ معك»: souvenirs of the landmarks (place_souvenirs) shown on the trips that visit them.
  */
 class ExperienceController extends Controller
@@ -38,7 +39,7 @@ class ExperienceController extends Controller
     /** ?type=&id= : the published experiences of one item. The admin with ?all=1 gets every experience, hidden ones too. */
     public function index(Request $request): JsonResponse
     {
-        $all = $request->boolean('all') && Actor::isAdmin();
+        $all = $request->boolean('all') && Actor::adminOf('experiences');
         $type = (string) $request->input('type');
         $id = (string) $request->input('id');
         if (!$all && (!isset(self::ITEMS[$type]) || $id === '')) {
@@ -112,6 +113,16 @@ class ExperienceController extends Controller
         if (!DB::table($table)->where($key, $data['item_id'])->exists()) {
             return $this->error("{$label} غير موجود", 404);
         }
+        if (Actor::user()->account_status === 'مقيّد') {
+            return $this->error('حسابك مقيّد من قبل إدارة المنصة ولا يمكنه نشر تجارب جديدة. يرجى التواصل مع الإدارة.', 403);
+        }
+        if ($problem = $this->notThereProblem($data['type'], $data['item_id'])) {
+            return $this->error($problem, 403);
+        }
+        if (DB::table('tourist_experiences')->where('tourist_id', Actor::id())->where($key, $data['item_id'])
+            ->where('created_at', '>=', now('Africa/Tripoli')->startOfDay()->format('Y-m-d H:i:s'))->exists()) {
+            return $this->error("شاركت تجربتك عن {$label} اليوم؛ يمكنك إضافة تجربة أخرى غداً", 409);
+        }
         $id = 'EXP-' . now('Africa/Tripoli')->format('ymdHis') . '-' . random_int(1000, 9999);
         $stored = [];
         foreach ($photos as $i => $photo) {
@@ -134,6 +145,22 @@ class ExperienceController extends Controller
             }
         });
         return response()->json(['success' => true, 'message' => 'شكراً لمشاركتك! نُشرت تجربتك ويراها الزوار الآن.', 'data' => ['experience_id' => $id]], 201);
+    }
+
+    // Why the signed-in tourist cannot have lived this experience yet, or null. Hotels, restaurants, malls and events
+    // with free entry keep no booking on Delni, so there is nothing to check them against.
+    private function notThereProblem(string $type, string $id): ?string
+    {
+        if (in_array($type, ['daily', 'weekly'], true)) {
+            return ReviewController::tripReviewError($type, Actor::id(), $id) === null ? null
+                : 'مشاركة تجربة عن رحلة متاحة لمن حجزها، وبعد انتهائها.';
+        }
+        if ($type === 'event' && DB::table('events')->where('event_id', $id)->value('sells_tickets')) {
+            $held = DB::table('event_ticket_orders')->where('tourist_id', Actor::id())->where('event_id', $id)
+                ->where('order_status', 'not like', 'ملغ%')->where('visit_date', '<=', now('Africa/Tripoli')->toDateString())->exists();
+            return $held ? null : 'مشاركة تجربة عن هذه الفعالية متاحة لمن لديه تذكرة، ومن يوم زيارته.';
+        }
+        return null;
     }
 
     /** Admin: hide an experience or show it again. */
@@ -203,7 +230,7 @@ class ExperienceController extends Controller
             'data' => ['souvenir_id' => $id]], 201);
     }
 
-    private static function firstName(?string $name): string
+    public static function firstName(?string $name): string
     {
         $first = trim(explode(' ', trim((string) $name))[0] ?? '');
         return $first !== '' ? $first : 'سائح';

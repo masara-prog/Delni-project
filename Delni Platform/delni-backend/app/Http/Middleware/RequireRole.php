@@ -28,11 +28,13 @@ class RequireRole
         if (!in_array($role, $roles, true)) {
             return $this->forbidden();
         }
+        $user = Actor::user();
         if ($role === 'admin') {
-            return $next($request);
+            return \App\Support\AdminSections::mayCall($user, $request, $roles === ['admin'])
+                ? $next($request)
+                : $this->forbidden('هذا القسم غير مفعّل ضمن صلاحيات حسابك. تواصل مع مدير النظام الرئيسي لتفعيله.');
         }
 
-        $user = Actor::user();
         // A guide whose approval was withdrawn keeps no access, even with an older token
         if ($role === 'guide' && $user->verification_status !== 'موثق') {
             return $this->forbidden('حسابك كمرشد غير معتمد من إدارة المنصة');
@@ -60,7 +62,7 @@ class RequireRole
         // signed-in account instead, e.g. a booking the user did not mean to make)
         $field = Actor::ID_FIELDS[$role];
         $named = $request->input($field);
-        if ($named !== null && $named !== '' && (string) $named !== $id) {
+        if ($named !== null && $named !== '' && (!is_scalar($named) || (string) $named !== $id)) {
             return $this->forbidden();
         }
         $request->merge([$field => $id]);

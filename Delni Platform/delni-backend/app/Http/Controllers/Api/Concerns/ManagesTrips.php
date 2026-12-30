@@ -397,6 +397,50 @@ trait ManagesTrips
     }
 
     // Joins the guide and vehicle warnings shown to the admin after saving
+    // Seats sold for each date still ahead of a daily trip: ['2027-01-03' => 12, ...]
+    private function seatsSoldAhead(string $dailyTripId): array
+    {
+        return DB::table('bookings_daily')->where('daily_trip_id', $dailyTripId)->where('booking_status', 'not like', 'ملغ%')
+            ->where('trip_date', '>=', now('Africa/Tripoli')->toDateString())->groupBy('trip_date')->orderBy('trip_date')
+            ->selectRaw('trip_date, SUM(number_of_seats) as seats')->get()
+            ->mapWithKeys(fn ($r) => [substr((string) $r->trip_date, 0, 10) => (int) $r->seats])->all();
+    }
+
+    /**
+     * Why a saved change would strand tourists who already booked, or null: a weekday they booked is removed, the
+     * capacity falls below the seats sold, or the trip is stopped without the cancellation that tells them.
+     */
+    private function strandedDailyBookings(string $dailyTripId, ?array $days, int $capacity, bool $stopping): ?string
+    {
+        $sold = $this->seatsSoldAhead($dailyTripId);
+        if (!$sold) {
+            return null;
+        }
+        if ($stopping) {
+            return 'على هذه الرحلة حجوزات قادمة (' . implode('، ', array_keys($sold)) . '). أوقفها من زر «إلغاء الرحلة» ليصل إشعار للسياح.';
+        }
+        if ($days !== null) {
+            $norm = fn ($d) => str_replace(['إ', 'أ', 'آ'], 'ا', trim((string) $d));
+            $kept = array_map($norm, $days);
+            $lost = array_filter(array_keys($sold),
+                fn ($date) => !in_array($norm(\App\Models\DailyTrip::DAY_NAMES[\Carbon\Carbon::parse($date)->dayOfWeek]), $kept, true));
+            if ($lost) {
+                return 'لا يمكن تغيير أيام الرحلة: يوجد سياح حجزوا في ' . implode('، ', $lost) . '. ألغِ هذه المواعيد أولاً من «إلغاء يوم» ليصلهم إشعار، ثم غيّر الأيام.';
+            }
+        }
+        $max = max($sold);
+        return $capacity < $max
+            ? "لا يمكن جعل سعة الرحلة {$capacity}: بيع {$max} مقعداً في موعد " . array_search($max, $sold, true) . '.'
+            : null;
+    }
+
+    /** Whether the driver of this vehicle is on the road now (started a trip and has not completed it). */
+    private function vehicleOnTheRoad(?string $plate): bool
+    {
+        return $plate !== null && $plate !== '' && DB::table('drivers')->where('assigned_vehicle_plate', $plate)
+            ->whereIn('current_trip_stage', \App\Models\Driver::ON_TRIP_STAGES)->exists();
+    }
+
     private function joinWarnings(?string ...$warnings): ?string
     {
         return trim(implode(' ', array_filter($warnings))) ?: null;

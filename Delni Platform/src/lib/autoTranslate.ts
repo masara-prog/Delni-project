@@ -5,7 +5,7 @@
  * every text that was replaced. Data typed by people (trip titles, descriptions, names) stays as it was written.
  */
 import dictionary from "./enDictionary.json";
-import { LARAVEL_API_URL } from "./api";
+import { LARAVEL_AI_API_URL, LARAVEL_API_URL } from "./api";
 
 type Dict = { exact: Record<string, string>; patterns: [string, string][] };
 const DICT = dictionary as unknown as Dict;
@@ -98,10 +98,17 @@ async function flush() {
   if (pending.size) flushTimer = window.setTimeout(flush, 250);
   if (!batch.length) return;
   try {
-    const res = await fetch(`${LARAVEL_API_URL}/translate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ texts: batch }),
+    // The assistant's server translates: Google can take seconds, and the main server would keep every visitor waiting
+    const ask = (base: string) =>
+      fetch(`${base}/translate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ texts: batch }),
+        signal: AbortSignal.timeout(20000),
+      });
+    const res = await ask(LARAVEL_AI_API_URL).catch((e) => {
+      if (LARAVEL_AI_API_URL === LARAVEL_API_URL || e?.name === "TimeoutError") throw e;
+      return ask(LARAVEL_API_URL);
     });
     const data = res.ok ? ((await res.json()) as { translations?: Record<string, string> }) : null;
     const got = data?.translations ?? {};

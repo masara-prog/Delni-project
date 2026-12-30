@@ -326,6 +326,10 @@ function TouristDashboard() {
     { id: "profile", label: isAr ? "الملف الشخصي والحساب" : "My Profile & Account", icon: <AppIcon name="user" /> },
   ];
 
+  // The sign-in e-mail changes only with the current password, like the password itself
+  const savedEmail = String(getStoredSession().user?.email || "").trim().toLowerCase();
+  const emailChanged = savedEmail !== "" && touristInfo.email.trim().toLowerCase() !== savedEmail;
+
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!touristInfo.phone_number.match(/^09\d{8}$/)) {
@@ -348,6 +352,10 @@ function TouristDashboard() {
       alert("يرجى إدخال كلمة المرور الحالية لتغيير كلمة المرور");
       return;
     }
+    if (emailChanged && !touristInfo.current_password) {
+      alert("يرجى إدخال كلمة المرور الحالية لتغيير البريد الإلكتروني");
+      return;
+    }
     const res = await apiUpdateTouristProfile({
       tourist_id: touristInfo.tourist_id,
       full_name: touristInfo.full_name,
@@ -355,7 +363,7 @@ function TouristDashboard() {
       phone_number: touristInfo.phone_number,
       birth_date: touristInfo.birth_date || undefined,
       password: newPassword || undefined,
-      current_password: newPassword ? touristInfo.current_password : undefined,
+      current_password: newPassword || emailChanged ? touristInfo.current_password : undefined,
     });
     if (res.status !== "success") {
       alert("لم يتم حفظ التعديلات.\n" + res.message);
@@ -1178,13 +1186,13 @@ function TouristDashboard() {
               placeholder="اتركها فارغة إذا لم ترغب بتغييرها"
             />
 
-            {touristInfo.password && (
+            {(touristInfo.password || emailChanged) && (
               <Field
                 label="كلمة المرور الحالية"
                 type="password"
                 value={touristInfo.current_password}
                 onChange={(v) => setTouristInfo({ ...touristInfo, current_password: v })}
-                placeholder="مطلوبة لتأكيد تغيير كلمة المرور"
+                placeholder={emailChanged ? "مطلوبة لتأكيد تغيير البريد الإلكتروني" : "مطلوبة لتأكيد تغيير كلمة المرور"}
               />
             )}
 

@@ -251,7 +251,10 @@ class TransportController extends Controller
         $norm = fn ($d) => str_replace(['إ', 'أ', 'آ'], 'ا', trim((string) $d));
         $approved = fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', 'وافق المرشد');
 
-        $daily = DB::table('daily_trips')->where('vehicle_plate', $plate)->where('is_active', true)->where($approved)->pluck('daily_trip_id');
+        // A date the admin called off is not a trip day
+        $calledOff = DB::table('daily_trip_cancelled_dates')->where('cancelled_date', $date)->pluck('daily_trip_id')->all();
+        $daily = DB::table('daily_trips')->where('vehicle_plate', $plate)->where('is_active', true)->where($approved)
+            ->whereNotIn('daily_trip_id', $calledOff)->pluck('daily_trip_id');
         foreach ($daily as $id) {
             $days = DB::table('daily_trip_days')->where('daily_trip_id', $id)->pluck('day_of_week')->map($norm)->all();
             if (!$days || in_array($names[$today->dayOfWeek], $days, true)) {
@@ -265,6 +268,18 @@ class TransportController extends Controller
         return DB::table('private_trips')->where('vehicle_plate', $plate)->where('status_order', 'مؤكدة')
             ->where('preferred_start_date', '<=', $date)
             ->whereRaw('DATEADD(day, duration_days - 1, preferred_start_date) >= ?', [$date])->exists();
+    }
+
+    // The most seats any active trip still ahead of this vehicle offers (0 when there is none)
+    private function largestUpcomingTrip(string $plate): int
+    {
+        $today = now('Africa/Tripoli')->toDateString();
+        return max(
+            (int) DB::table('daily_trips')->where('vehicle_plate', $plate)->where('is_active', true)->max('max_capacity'),
+            (int) DB::table('multi_day_trips')->where('vehicle_plate', $plate)->where('is_active', true)->where('end_date', '>=', $today)->max('max_capacity'),
+            (int) DB::table('private_trips')->where('vehicle_plate', $plate)->where('status_order', 'مؤكدة')
+                ->where('preferred_start_date', '>=', $today)->max('number_of_companions'),
+        );
     }
 
     /* ===================== Vehicles ===================== */
@@ -341,6 +356,11 @@ class TransportController extends Controller
             && ($trips = $this->upcomingVehicleTrips([$plate]))) {
             return $this->error("لا يمكن تحويل المركبة ({$plate}) إلى «{$data['vehicle_status']}» لأنها مسندة لرحلات قادمة: " . implode('، ', $trips)
                 . '. يرجى التواصل مع الإدارة لإسناد هذه الرحلات لمركبة أخرى أولاً.', 409);
+        }
+
+        // Fewer seats than an upcoming trip already offers would leave passengers without a place
+        if ($existing && ($need = $this->largestUpcomingTrip($plate)) > (int) $data['seating_capacity']) {
+            return $this->error("لا يمكن جعل مقاعد المركبة ({$plate}) {$data['seating_capacity']} لأنها مسندة لرحلة قادمة سعتها {$need}. أسند الرحلة لمركبة أخرى أو قلّل سعتها أولاً.", 409);
         }
 
         $values = [
@@ -592,6 +612,11 @@ class TransportController extends Controller
     {
         $license = trim((string) ($d['driver_license_number'] ?? ''));
         $name = trim((string) ($d['full_name'] ?? ''));
+        // Letters only for a new or changed name (names saved earlier stay as they are)
+        if ($name !== '' && !preg_match('/^[\p{L}\p{M}\s.\-\'’]+$/u', $name)
+            && !Driver::where('driver_license_number', (string) ($d['driver_license_number'] ?? ''))->where('full_name', $name)->exists()) {
+            return 'اسم السائق يجب أن يتكون من حروف فقط، بلا أرقام أو رموز';
+        }
         $phone = trim((string) ($d['phone_number'] ?? ''));
         $email = trim((string) ($d['email'] ?? ''));
         $nid = trim((string) ($d['national_id_or_passport'] ?? ''));
@@ -707,7 +732,7 @@ class TransportController extends Controller
 
     private function seesPrivate(?string $contractNumber): bool
     {
-        return Actor::isAdmin() || (Actor::role() === 'transport' && Actor::id() === $contractNumber);
+        return Actor::adminOf('companies', 'vehicles', 'drivers') || (Actor::role() === 'transport' && Actor::id() === $contractNumber);
     }
 
     private function taken(string $model, string $column, string $value, string $keyColumn, string $key): bool

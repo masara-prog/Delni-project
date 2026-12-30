@@ -1,6 +1,6 @@
 import { BackClose } from "@/components/BackClose";
 import { sessionGet, sessionSet, sessionRemove } from "@/lib/session";
-import { useEffect, useState, useMemo, type ReactNode } from "react";
+import { useEffect, useState, useMemo, type ReactNode, useRef } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { MapPin, Check, Search, CalendarDays, X, Loader2, Lock, Bus, User, AlertTriangle, Clock, CheckCircle2, Landmark, Compass, ArrowLeft, ArrowRight, Camera, Car, UtensilsCrossed, ExternalLink, Phone, Star, ChevronUp, ChevronDown, PenLine, Bell, Tag, ShieldAlert, Ticket, Minus, Plus, Sun, Sparkles, Flag } from "lucide-react";
 import heroImg from "@/assets/hero-leptis.jpg";
@@ -97,7 +97,7 @@ export function Modal({ open, onClose, children, size = "md" }: { open: boolean;
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4" dir={dir}>
       <BackClose onClose={onClose} />
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in" onClick={(e) => { if (e.detail < 2) onClose(); }} />
       <div className={`relative bg-white rounded-3xl shadow-card overflow-hidden w-full ${sizeClass} max-h-[92vh] overflow-y-auto`}>
         <button onClick={onClose} aria-label="Close" className="absolute top-3 left-3 z-10 w-9 h-9 rounded-full bg-white shadow-soft grid place-items-center hover:bg-muted cursor-pointer"><X className="w-4 h-4" /></button>
         {children}
@@ -140,6 +140,9 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
   const [bookingError, setBookingError] = useState<string | null>(null);
   // A tourist aged 70 to 80 reads what is demanding in the trip and confirms before booking
   const [seniorOk, setSeniorOk] = useState(false);
+  const sending = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [bookingId, setBookingId] = useState("");
 
   const session = getStoredSession();
   const isTourist = Boolean(session?.token && (session?.role === "tourist" || session?.user?.role === "tourist"));
@@ -191,10 +194,9 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
 
   if (!item) return null;
 
-  // Determine bus capacity: strictly 25 or 50 passengers as requested
+  // The trip's own capacity (15, 25 or 50); an item that does not say gets the usual size of its kind
   const busCapacity = item.busCapacity
-    ? (item.busCapacity >= 35 ? 50 : 25)
-    : (item.totalSeats && item.totalSeats >= 35 ? 50 : (item.subtitle && (item.subtitle.includes("متعددة الأيام") || item.subtitle.includes("سفاري")) ? 50 : 25));
+    || (item.totalSeats || (item.subtitle && (item.subtitle.includes("متعددة الأيام") || item.subtitle.includes("سفاري")) ? 50 : 25));
 
   // Determine available seats
   const maxAvailable = typeof item.availableSeats === "number" && item.availableSeats > 0
@@ -272,6 +274,10 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
               }
               if (!phone.match(/^09\d{8}$/)) return;
               setBookingError(null);
+              // One request at a time: a second click on the button does nothing until the answer arrives
+              if (sending.current) return;
+              sending.current = true;
+              setBusy(true);
 
               // Connect to real DelniDB
               try {
@@ -302,10 +308,14 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
                   setBookingError(res.message || (isAr ? "تعذر إتمام الحجز" : "Booking failed"));
                   return;
                 }
+                setBookingId(res?.booking_id || "");
               } catch (err: any) {
                 console.error("Booking API error:", err);
                 setBookingError(err?.message || (isAr ? "حدث خطأ أثناء الاتصال بالخادم" : "Database error"));
                 return;
+              } finally {
+                sending.current = false;
+                setBusy(false);
               }
 
               setStep("success");
@@ -517,10 +527,12 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
             })()}
 
             <button
-              disabled={hasSeatError || isWithin24h || (senior !== null && !seniorOk)}
+              disabled={busy || hasSeatError || isWithin24h || (senior !== null && !seniorOk)}
               className="w-full h-12 rounded-xl bg-[#D96B27] hover:bg-[#C25B1E] disabled:opacity-40 disabled:cursor-not-allowed text-white font-black shadow-soft hover:-translate-y-0.5 transition cursor-pointer"
             >
-              {hasSeatError
+              {busy
+                ? (isAr ? "جارٍ تسجيل الحجز..." : "Booking...")
+                : hasSeatError
                 ? (isAr ? "حدد عدد مقاعد متاح للاستمرار" : "Select valid seats to continue")
                 : isWithin24h
                 ? (isAr ? "اختر موعداً يبعد 24 ساعة على الأقل" : "Select a date at least 24h away")
@@ -534,8 +546,8 @@ export function BookingModal({ open, onClose, item }: { open: boolean; onClose: 
           <h3 className="mt-4 text-2xl font-black text-[#0B132B]">{isAr ? "تم تسجيل حجزك المبدئي!" : "Booking Registered!"}</h3>
           <p className="mt-2 text-[#526078] text-sm">
             {isAr
-              ? `رقم الحجز #BK-${Math.floor(Math.random() * 90000 + 10000)}. تم حجز (${numSeats}) مقاعد على الحافلة سعة (${busCapacity} راكب). يرجى التوجه إلى مقر وموقع الشركة لإتمام الدفع الفيزيائي نقداً وتأكيد تذكرتك النهائية قبل موعد الانطلاق.`
-              : `Booking ID #BK-${Math.floor(Math.random() * 90000 + 10000)}. (${numSeats}) seats booked on ${busCapacity}-passenger coach. Linked to your account.`}
+              ? `رقم الحجز ${bookingId}. تم حجز (${numSeats}) مقاعد على الحافلة سعة (${busCapacity} راكب). يرجى التوجه إلى مقر وموقع الشركة لإتمام الدفع الفيزيائي نقداً وتأكيد تذكرتك النهائية قبل موعد الانطلاق.`
+              : `Booking ID ${bookingId}. (${numSeats}) seats booked on ${busCapacity}-passenger coach. Linked to your account.`}
           </p>
           <button onClick={onClose} className="mt-6 px-6 h-12 rounded-xl bg-[#D96B27] text-white font-black shadow-soft">
             {isAr ? "إغلاق" : "Close"}
@@ -1293,6 +1305,8 @@ export function TripScheduleModal({
   const [totalSeatsAfterBooking, setTotalSeatsAfterBooking] = useState<number>(0);
   const [isAccountRestricted, setIsAccountRestricted] = useState(false);
   const [seniorOk, setSeniorOk] = useState(false);
+  const sending = useRef(false);
+  const [busy, setBusy] = useState(false);
   const senior = open ? seniorAge() : null;
 
   useEffect(() => {
@@ -1689,6 +1703,11 @@ export function TripScheduleModal({
                 return;
               }
 
+              // One request at a time: a second click on the button does nothing until the answer arrives
+              if (sending.current) return;
+              sending.current = true;
+              setBusy(true);
+
               // Connect to real DelniDB
               try {
                 const session = getStoredSession();
@@ -1709,6 +1728,9 @@ export function TripScheduleModal({
               } catch (err: any) {
                 alert("تعذر الاتصال بخادم المنصة لإتمام الحجز.\n" + (err?.message || ""));
                 return;
+              } finally {
+                sending.current = false;
+                setBusy(false);
               }
 
               setStep("done");
@@ -1734,7 +1756,7 @@ export function TripScheduleModal({
             {/* Bus Capacity and Schedule Info */}
             {(() => {
               const avail = selectedTrip ? (selectedTrip.seats - selectedTrip.taken) : 0;
-              const busCap = selectedTrip && selectedTrip.seats >= 35 ? 50 : 25;
+              const busCap = selectedTrip?.seats || 25;
               const n = parseInt(seats, 10);
               const isExceeded = !isNaN(n) && n > avail;
               const isLow = isNaN(n) || n < 1;
@@ -1754,7 +1776,7 @@ export function TripScheduleModal({
                     </div>
                     <div className="text-[11px] text-slate-600 font-medium">
                       {isAr
-                        ? `المرشد المرافق: ${selectedTrip.guide} · حافلة ${busCap === 50 ? "سياحية كبرى 50 راكب" : "ميني باص 25 راكب"}.`
+                        ? `المرشد المرافق: ${selectedTrip.guide} · ${busCap >= 35 ? "حافلة سياحية كبرى" : "ميني باص"} ${busCap} راكب.`
                         : `Guide: ${selectedTrip.guide} · ${busCap}-passenger certified coach.`}
                     </div>
                   </div>
@@ -1863,7 +1885,7 @@ export function TripScheduleModal({
                     const isBtnDisabled = hasErr || !isTourist || isAccountRestricted || (senior !== null && !seniorOk);
                     return (
                       <button
-                        disabled={isBtnDisabled}
+                        disabled={busy || isBtnDisabled}
                         className="w-full h-12 rounded-xl bg-[#D96B27] hover:bg-[#C25B1E] disabled:opacity-40 disabled:cursor-not-allowed text-white font-black shadow-soft hover:-translate-y-0.5 transition cursor-pointer"
                       >
                         <span className="inline-flex items-center justify-center gap-1.5">
@@ -1880,7 +1902,7 @@ export function TripScheduleModal({
                           ) : hasErr ? (
                             <span>{isAr ? "يرجى تحديد مقاعد متاحة" : "Select valid seats"}</span>
                           ) : (
-                            <span>{isAr ? "تأكيد الحجز (الدفع بموقع الشركة)" : "Confirm Booking (Pay at Company Office)"}</span>
+                            <span>{busy ? (isAr ? "جارٍ تسجيل الحجز..." : "Booking...") : isAr ? "تأكيد الحجز (الدفع بموقع الشركة)" : "Confirm Booking (Pay at Company Office)"}</span>
                           )}
                         </span>
                       </button>

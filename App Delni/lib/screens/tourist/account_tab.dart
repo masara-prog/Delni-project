@@ -392,6 +392,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       error = context.tr('تأكيد كلمة المرور غير مطابق', 'Passwords do not match');
     } else if (_password.text.isNotEmpty && _current.text.isEmpty) {
       error = context.tr('يرجى إدخال كلمة المرور الحالية لتغيير كلمة المرور', 'Enter your current password to change it');
+    } else if (_email.text.trim().toLowerCase() != _session.email.trim().toLowerCase() && _current.text.isEmpty) {
+      error = context.tr('يرجى إدخال كلمة المرور الحالية لتغيير البريد الإلكتروني', 'Enter your current password to change the email');
     } else if (_birth != null && touristAgeProblem(_birth) != null) {
       final p = touristAgeProblem(_birth)!;
       error = context.tr(p.$1, p.$2);
@@ -506,7 +508,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   controller: _current,
                   icon: Icons.key_rounded,
                   password: true,
-                  helper: context.tr('مطلوبة عند تغيير كلمة المرور فقط', 'Needed only when you change the password'),
+                  helper: context.tr('مطلوبة عند تغيير كلمة المرور أو البريد الإلكتروني', 'Needed when you change the password or the email'),
                 ),
               ],
             ),

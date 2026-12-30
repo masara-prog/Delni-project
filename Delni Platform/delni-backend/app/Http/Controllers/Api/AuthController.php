@@ -27,6 +27,8 @@ class AuthController extends Controller
     private const PHONE_RULE = '/^09\d{8}$/';
     private const PASSPORT_RULE = '/^[A-Za-z0-9]{6,10}$/';
     public const MIN_PASSWORD = 8;
+    // People's names: letters, spaces, dots, hyphens and apostrophes (no digits, no HTML)
+    private const NAME_RULE = '/^[\p{L}\p{M}\s.\-\'’]+$/u';
 
     /**
      * Unified Login for all 5 roles: tourist, guide, transport, driver, admin
@@ -59,7 +61,7 @@ class AuthController extends Controller
             return $this->error($reason, 409);
         }
         \App\Support\DataRetention::anonymiseTourist($tourist->tourist_id);
-        $this->notify('tourist-deleted-' . $tourist->tourist_id, 'admin', null, 'system', 'حذف سائح حسابه', "حذف السائح ({$tourist->tourist_id}) حسابه، وبقيت حجوزاته السابقة دون اسم.", '/dashboard/admin?tab=tourists');
+        $this->notify('tourist-deleted-' . now('Africa/Tripoli')->format('YmdHis') . '-' . random_int(1000, 9999), 'admin', null, 'system', 'حذف سائح حسابه', 'حذف سائح حسابه، وبقيت حجوزاته السابقة دون اسم.', '/dashboard/admin?tab=tourists');
         return response()->json(['success' => true, 'message' => 'تم حذف حسابك وبياناتك الشخصية نهائياً. شكراً لاستخدامك منصة «دلّني».']);
     }
 
@@ -276,7 +278,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             // The same rules as the platform's and the app's sign-up forms, so a direct request cannot bypass them
             'tourist_id' => ['required', 'string', 'regex:' . self::PASSPORT_RULE, 'unique:tourists,tourist_id'],
-            'full_name' => 'required|string|min:3|max:150',
+            'full_name' => ['required', 'string', 'min:3', 'max:150', 'regex:' . self::NAME_RULE],
             'email' => 'required|email|max:100|unique:tourists,email',
             'phone_number' => ['required', 'string', 'regex:' . self::PHONE_RULE, 'unique:tourists,phone_number'],
             'password' => 'required|string|min:' . self::MIN_PASSWORD,
@@ -290,6 +292,7 @@ class AuthController extends Controller
             'tourist_id.unique' => 'رقم جواز السفر / الرقم الوطني مسجل مسبقاً',
             'full_name.required' => 'الاسم الكامل مطلوب',
             'full_name.min' => 'يرجى إدخال الاسم بالكامل (3 أحرف على الأقل)',
+            'full_name.regex' => 'الاسم حروف فقط، دون أرقام أو رموز',
             'email.required' => 'البريد الإلكتروني مطلوب',
             'email.email' => 'صيغة البريد الإلكتروني غير صحيحة',
             'email.unique' => 'البريد الإلكتروني مسجل مسبقاً',
@@ -303,6 +306,10 @@ class AuthController extends Controller
         // From 16 to 80 years (App\Support\AgeRules); a younger or older visitor is told why
         if ($problem = \App\Support\AgeRules::touristProblem($validated['birth_date'])) {
             return response()->json(['status' => 'error', 'message' => $problem, 'errors' => ['birth_date' => [$problem]]], 422);
+        }
+
+        if ($reserved = $this->adminEmailResponse($validated['email'])) {
+            return $reserved;
         }
 
         $tourist = Tourist::create([
@@ -325,6 +332,16 @@ class AuthController extends Controller
         ], 201);
     }
 
+    // Signing in with an administrator's e-mail always opens the admin account, so no other account may use it
+    private function adminEmailResponse(string $email): ?\Illuminate\Http\JsonResponse
+    {
+        if (!User::where('email', strtolower(trim($email)))->exists()) {
+            return null;
+        }
+        $message = 'لا يمكن استخدام هذا البريد الإلكتروني؛ اكتب بريداً آخر';
+        return response()->json(['status' => 'error', 'message' => $message, 'errors' => ['email' => [$message]]], 422);
+    }
+
     /**
      * Update Tourist Profile in DelniDB
      */
@@ -333,7 +350,7 @@ class AuthController extends Controller
         $touristId = (string) $request->input('tourist_id');
         $validated = $request->validate([
             'tourist_id' => 'required|string|exists:tourists,tourist_id',
-            'full_name' => 'required|string|min:3|max:150',
+            'full_name' => ['required', 'string', 'min:3', 'max:150', 'regex:' . self::NAME_RULE],
             'email' => ['required', 'email', 'max:100', Rule::unique('tourists', 'email')->ignore($touristId, 'tourist_id')],
             'phone_number' => ['required', 'string', 'regex:' . self::PHONE_RULE, Rule::unique('tourists', 'phone_number')->ignore($touristId, 'tourist_id')],
             'password' => 'nullable|string|min:' . self::MIN_PASSWORD,
@@ -347,6 +364,7 @@ class AuthController extends Controller
             'full_name.min' => 'يرجى إدخال الاسم بالكامل (3 أحرف على الأقل)',
             'email.required' => 'البريد الإلكتروني مطلوب',
             'email.email' => 'صيغة البريد الإلكتروني غير صحيحة',
+            'full_name.regex' => 'الاسم حروف فقط، دون أرقام أو رموز',
             'email.unique' => 'البريد الإلكتروني مسجل مسبقاً لحساب آخر',
             'phone_number.required' => 'رقم الهاتف مطلوب',
             'phone_number.regex' => 'رقم الهاتف يجب أن يبدأ بـ 09 ويتكون من 10 أرقام (مثال: 0912345678)',
@@ -357,8 +375,17 @@ class AuthController extends Controller
 
         $tourist = Tourist::where('tourist_id', $validated['tourist_id'])->firstOrFail();
 
-        // A new password needs the current one, so an open session on a lost phone cannot take over the account
-        if (!empty($validated['password']) && !Passwords::matches((string) $validated['current_password'], $tourist->password)) {
+        // A new password or sign-in e-mail needs the current password, so an open session on a lost phone cannot take
+        // over the account (the e-mail receives the password recovery code)
+        $emailChanged = strtolower(trim($validated['email'])) !== strtolower(trim((string) $tourist->email));
+        if ($emailChanged && empty($validated['current_password'])) {
+            $message = 'اكتب كلمة المرور الحالية لتغيير البريد الإلكتروني';
+            return response()->json(['status' => 'error', 'message' => $message, 'errors' => ['current_password' => [$message]]], 422);
+        }
+        if ($emailChanged && ($reserved = $this->adminEmailResponse($validated['email']))) {
+            return $reserved;
+        }
+        if ((!empty($validated['password']) || $emailChanged) && !Passwords::matches((string) $validated['current_password'], $tourist->password)) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'كلمة المرور الحالية غير صحيحة',
@@ -404,11 +431,11 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'license_number' => 'required|string|max:50|unique:tour_guides,license_number',
-            'full_name' => 'required|string|max:150',
+            'full_name' => ['required', 'string', 'min:3', 'max:150', 'regex:' . self::NAME_RULE],
             'phone_number' => ['required', 'string', 'regex:' . self::PHONE_RULE, 'unique:tour_guides,phone_number'],
             'years_of_experience' => 'required|integer|min:2|max:40',
-            'digital_certificate_file' => 'nullable|string',
-            'bio' => 'nullable|string',
+            'digital_certificate_file' => 'required|string',
+            'bio' => 'nullable|string|max:2000',
             'speaks_english' => 'boolean',
             'speaks_french' => 'boolean',
             'speaks_italian' => 'boolean',
@@ -429,6 +456,9 @@ class AuthController extends Controller
             'place_ids.required' => 'يرجى اختيار مكان عمل واحد على الأقل من المعالم السياحية المسجلة في المنصة',
             'place_ids.min' => 'يرجى اختيار مكان عمل واحد على الأقل من المعالم السياحية المسجلة في المنصة',
             'place_ids.*.exists' => 'أحد أماكن العمل المختارة غير مسجل ضمن معالم المنصة',
+            'digital_certificate_file.required' => 'أرفق وثيقة الترخيص (صورة أو ملف PDF)؛ لا يمكن مراجعة الطلب بدونها',
+            'full_name.min' => 'يرجى إدخال الاسم بالكامل (3 أحرف على الأقل)',
+            'full_name.regex' => 'الاسم حروف فقط، دون أرقام أو رموز',
             'license_number.required' => 'رقم ترخيص المرشد مطلوب',
             'license_number.unique' => 'رقم ترخيص المرشد مسجل مسبقاً في المنصة',
             'full_name.required' => 'الاسم الكامل مطلوب',
@@ -451,6 +481,16 @@ class AuthController extends Controller
         // A guide registers from 25 to 55 years (App\Support\AgeRules)
         if ($problem = \App\Support\AgeRules::guideProblem($validated['birth_date'])) {
             return response()->json(['status' => 'error', 'message' => $problem, 'errors' => ['birth_date' => [$problem]]], 422);
+        }
+
+        if ($problem = \App\Support\AgeRules::experienceProblem($validated['birth_date'], (int) $validated['years_of_experience'])) {
+            return response()->json(['status' => 'error', 'message' => $problem, 'errors' => ['years_of_experience' => [$problem]]], 422);
+        }
+        if ($problem = \App\Support\LicenceDocument::problem($validated['digital_certificate_file'])) {
+            return response()->json(['status' => 'error', 'message' => $problem, 'errors' => ['digital_certificate_file' => [$problem]]], 422);
+        }
+        if ($reserved = $this->adminEmailResponse($validated['email'])) {
+            return $reserved;
         }
 
         // A guide is only assigned trips that fall on their working days, so at least one day is required (the site checks it too)
@@ -504,7 +544,8 @@ class AuthController extends Controller
      * Register an advertiser: an organiser (company, government body, association or person) that only sends
      * promotional ads. The data are those of the "الجهة المنظِّمة" part of the ad form, plus the sign-in email and a
      * password; the ads it sends still wait for the admin's review. An organiser that already sent the open form
-     * (same name and phone, no account yet) gets the account on its existing row.
+     * (same name and phone, no account yet) gets the account on its existing row, when it signs up with the e-mail it
+     * gave then: a name and a phone are public, so they alone do not prove who is asking.
      */
     public function registerAdvertiser(Request $request)
     {
@@ -539,6 +580,12 @@ class AuthController extends Controller
         if (EventOrganizer::where('organizer_name', trim($data['organizer_name']))
             ->where('contact_phone', $data['contact_phone'])->whereNotNull('password')->exists()) {
             return $this->error('هذه الجهة مسجلة من قبل بنفس الاسم ورقم الهاتف. سجّل الدخول بحسابها، أو استخدم «نسيت كلمة المرور».', 422);
+        }
+
+        $known = EventOrganizer::where('organizer_name', trim($data['organizer_name']))
+            ->where('contact_phone', $data['contact_phone'])->whereNull('password')->first();
+        if ($known && strtolower(trim((string) $known->contact_email)) !== $email) {
+            return $this->error('سبق أن أرسلت هذه الجهة إعلاناً بالاسم ورقم الهاتف نفسيهما. سجّل بالبريد الإلكتروني الذي كُتب في ذلك الطلب، أو تواصل مع إدارة دلّني لربط الحساب.', 409);
         }
 
         $values = [
@@ -611,6 +658,10 @@ class AuthController extends Controller
             return $this->error('تاريخ انتهاء الترخيص الجديد يجب أن يكون بعد أكثر من أسبوعين من اليوم', 422);
         }
 
+        if ($problem = \App\Support\LicenceDocument::problem($data['digital_certificate_file'])) {
+            return $this->error($problem, 422);
+        }
+
         DB::transaction(function () use ($guide, $data) {
             $guide->update([
                 'digital_certificate_file' => $data['digital_certificate_file'],
@@ -638,6 +689,7 @@ class AuthController extends Controller
         'guide' => [TourGuide::class, 'license_number', 'guide', '/dashboard/guide?tab=profile'],
         'transport' => [TransportationCompany::class, 'contract_number', 'company', '/dashboard/transport?tab=profile'],
         'driver' => [Driver::class, 'driver_license_number', 'driver', '/dashboard/driver?tab=profile'],
+        'advertiser' => [EventOrganizer::class, 'organizer_id', 'advertiser', '/dashboard/advertiser'],
     ];
     private const CODE_MINUTES = 10;
     private const CODE_ATTEMPTS = 5;
@@ -649,13 +701,17 @@ class AuthController extends Controller
     public function forgotPassword(Request $request)
     {
         $data = $this->validateArabic($request, [
-            'role' => 'required|string|in:tourist,guide,transport,driver',
-            'email' => 'required|email|max:100',
+            'role' => 'required|string|in:' . implode(',', array_keys(self::RECOVERABLE)),
+            'email' => 'required|email|max:150',
         ], ['role' => 'نوع الحساب', 'email' => 'البريد الإلكتروني']);
         if ($data instanceof \Illuminate\Http\JsonResponse) {
             return $data;
         }
         $email = trim($data['email']);
+        // Until a mail server is set (.env MAIL_*), a code would only be written to the log: say so instead of a promise
+        if (config('mail.default') === 'log') {
+            return $this->error('استعادة كلمة المرور بالبريد غير متاحة حالياً. تواصل مع إدارة دلّني لمساعدتك.', 503);
+        }
         [$model] = self::RECOVERABLE[$data['role']];
         $account = $model::where('email', $email)->first();
         if ($account) {
@@ -666,7 +722,7 @@ class AuthController extends Controller
                 'expires_at' => now('Africa/Tripoli')->addMinutes(self::CODE_MINUTES)->format('Y-m-d H:i:s'),
                 'created_at' => now('Africa/Tripoli')->format('Y-m-d H:i:s'),
             ]);
-            $name = e($account->full_name ?? $account->company_name ?? '');
+            $name = e($account->full_name ?? $account->company_name ?? $account->organizer_name ?? '');
             $html = '<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;color:#0B1F2A;line-height:1.8">'
                 . "<p>مرحباً {$name}،</p><p>طلبتَ استعادة كلمة مرور حسابك في منصة «دلّني». رمز التحقق هو:</p>"
                 . "<p style=\"font-size:32px;font-weight:bold;letter-spacing:8px;color:#00736F\">{$code}</p>"
@@ -690,8 +746,8 @@ class AuthController extends Controller
     public function resetPassword(Request $request)
     {
         $data = $this->validateArabic($request, [
-            'role' => 'required|string|in:tourist,guide,transport,driver',
-            'email' => 'required|email|max:100',
+            'role' => 'required|string|in:' . implode(',', array_keys(self::RECOVERABLE)),
+            'email' => 'required|email|max:150',
             'code' => 'required|digits:6',
             'password' => 'required|string|min:' . self::MIN_PASSWORD . '|confirmed',
         ], ['role' => 'نوع الحساب', 'email' => 'البريد الإلكتروني', 'code' => 'رمز التحقق', 'password' => 'كلمة المرور الجديدة']);

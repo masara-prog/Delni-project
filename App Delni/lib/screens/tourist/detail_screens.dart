@@ -583,7 +583,8 @@ class GuideDetailsScreen extends StatelessWidget {
 
 /// World Heritage sites are visited only on the scheduled trips, so no private trip is offered for them
 /// (same rule as the platform's landmark window).
-bool isUnescoSite(String name) => ['لبدة', 'صبراتة', 'غدامس', 'شحات', 'أكاكوس'].any(name.contains);
+/// Landmarks carry the city's name as the admin entered it: Leptis Magna is «الخمس», Sabratha is also written «صبراته».
+bool isUnescoSite(String name) => ['لبدة', 'الخمس', 'صبراتة', 'صبراته', 'غدامس', 'شحات', 'أكاكوس'].any(name.contains);
 
 class PlaceDetailsScreen extends StatelessWidget {
   final Place place;

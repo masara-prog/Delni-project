@@ -171,6 +171,9 @@ class DashboardController extends Controller
         if ($guide->verification_status === 'موثق' && TourGuide::hasPendingLicence()) {
             $newFile = $validated['digital_certificate_file'] ?? null;
             $fileChanged = $newFile && $newFile !== TourGuide::STORED_FILE && $newFile !== TourGuide::certificateFile($guide->license_number);
+            if ($fileChanged && ($problem = \App\Support\LicenceDocument::problem($newFile))) {
+                return response()->json(['status' => 'error', 'message' => $problem], 422);
+            }
             $dateChanged = $expiry && $expiry !== $oldExpiry;
             unset($validated['digital_certificate_file'], $validated['license_expiry_date']);
             if ($fileChanged || $dateChanged) {
@@ -382,7 +385,9 @@ class DashboardController extends Controller
      */
     public function adminDashboard()
     {
-        return response()->json([
+        // An admin with chosen sections gets only the lists those sections show; the others are left out
+        $sees = fn (string ...$sections) => \App\Support\Actor::adminOf(...$sections);
+        return response()->json(array_filter([
             'stats' => [
                 'total_companies' => TransportationCompany::count(),
                 'total_drivers' => Driver::count(),
@@ -391,21 +396,21 @@ class DashboardController extends Controller
                 'total_weekly_trips' => WeeklyTrip::count(),
                 'total_bookings' => BookingDaily::count() + BookingWeekly::count(),
             ],
-            'companies' => TransportationCompany::all(),
-            'drivers' => Driver::with('assignedVehicle')->get(),
-            'vehicles' => Vehicle::with('company')->get(),
-            'guides' => TourGuide::all(),
+            'companies' => $sees('companies', 'vehicles') ? TransportationCompany::all() : null,
+            'drivers' => $sees('drivers', 'companies') ? Driver::with('assignedVehicle')->get() : null,
+            'vehicles' => $sees('vehicles', 'companies') ? Vehicle::with('company')->get() : null,
+            'guides' => $sees('guides') ? TourGuide::all() : null,
             'daily_trips' => DailyTrip::with('guide')->get(),
             'weekly_trips' => WeeklyTrip::with('guide')->get(),
-            'private_trips' => PrivateTrip::all(),
-            'daily_bookings' => BookingDaily::with(['tourist', 'dailyTrip'])->get(),
-            'weekly_bookings' => BookingWeekly::with(['tourist', 'weeklyTrip'])->get(),
+            'private_trips' => $sees('private_trips') ? PrivateTrip::all() : null,
+            'daily_bookings' => $sees('bookings') ? BookingDaily::with(['tourist', 'dailyTrip'])->get() : null,
+            'weekly_bookings' => $sees('bookings') ? BookingWeekly::with(['tourist', 'weeklyTrip'])->get() : null,
             'daily_offers' => OfferDailyTrip::all(),
             'weekly_offers' => OfferWeeklyTrip::all(),
-            'hotels' => Hotel::all(),
-            'restaurants' => RestaurantCafe::all(),
+            'hotels' => $sees('hotels') ? Hotel::all() : null,
+            'restaurants' => $sees('restaurants') ? RestaurantCafe::all() : null,
             'places' => PlaceTourist::all(),
-        ]);
+        ], fn ($v) => $v !== null));
     }
 
     // Private trip review moved to PrivateTripController::review; guide verification to GuideController::verify.

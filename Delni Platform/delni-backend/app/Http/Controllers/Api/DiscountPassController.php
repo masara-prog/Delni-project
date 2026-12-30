@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * "بطاقة رواد دلّني": a signed QR pass that proves to a hotel, restaurant/cafe or promoted event that the tourist uses
  * Delni, so they get its Delni discount. Nothing is stored: the pass is the tourist id, the place and an expiry,
- * signed with the app key (HMAC). The staff scan it and the platform's /discount/verify page asks GET /discount-pass/{code}.
+ * encrypted and signed with the app key (AES-256-GCM), so whoever scans or photographs the QR cannot read the id. The staff scan it and the platform's /discount/verify page asks GET /discount-pass/{code}.
  */
 class DiscountPassController extends Controller
 {
@@ -47,7 +47,7 @@ class DiscountPassController extends Controller
         $tourist = Actor::user();
         $expires = now('Africa/Tripoli')->addHours(self::VALID_HOURS);
         $payload = implode('|', [$tourist->tourist_id, $data['kind'], $data['id'], $expires->timestamp]);
-        $code = $this->b64($payload) . '.' . $this->sign($payload);
+        $code = $this->seal($payload);
 
         return response()->json(['success' => true, 'data' => [
             'code' => $code,
@@ -65,9 +65,8 @@ class DiscountPassController extends Controller
     /** GET /discount-pass/{code} — public check for the staff: is this pass genuine, current, and for which discount? */
     public function verify(string $code): JsonResponse
     {
-        [$b64, $sig] = array_pad(explode('.', $code, 2), 2, '');
-        $payload = $this->unb64($b64);
-        if ($payload === null || !hash_equals($this->sign($payload), $sig)) {
+        $payload = $this->open($code);
+        if ($payload === null) {
             return response()->json(['success' => true, 'valid' => false, 'reason' => 'الرمز غير صحيح أو معدَّل؛ ليس بطاقة صادرة من دلّني.']);
         }
         [$touristId, $kind, $id, $exp] = array_pad(explode('|', $payload), 4, '');
@@ -121,9 +120,27 @@ class DiscountPassController extends Controller
         return 'DLN-' . strtoupper(substr(hash_hmac('sha256', $touristId, (string) config('app.key')), 0, 6));
     }
 
-    private function sign(string $payload): string
+    private function seal(string $payload): string
     {
-        return substr($this->b64(hash_hmac('sha256', 'discount-pass|' . $payload, (string) config('app.key'), true)), 0, 22);
+        $iv = random_bytes(12);
+        $data = openssl_encrypt($payload, 'aes-256-gcm', $this->key(), OPENSSL_RAW_DATA, $iv, $tag);
+        return $this->b64($iv . $tag . $data);
+    }
+
+    // The pass's text, or null when it was not made here or a character of it was changed
+    private function open(string $code): ?string
+    {
+        $raw = $this->unb64($code);
+        if ($raw === null || strlen($raw) <= 28) {
+            return null;
+        }
+        $out = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', $this->key(), OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+        return $out === false ? null : $out;
+    }
+
+    private function key(): string
+    {
+        return hash_hmac('sha256', 'discount-pass', (string) config('app.key'), true);
     }
 
     private function b64(string $s): string

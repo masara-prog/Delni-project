@@ -259,6 +259,12 @@ function SignupPage() {
       setErrorMsg(guideAge);
       return false;
     }
+    // Work starts at 18: the years of experience must fit the age (the server checks the same rule)
+    const mostYears = (ageFrom(guide.birthDate) ?? 0) - 18;
+    if (exp > mostYears) {
+      setErrorMsg(`سنوات الخبرة لا تناسب عمرك؛ أقصاها ${mostYears} سنة.`);
+      return false;
+    }
     if (!guide.bio.trim() || guide.bio.trim().length < 15) {
       setErrorMsg("يرجى كتابة نبذة تعريفية وافية عن خبرتك السياحية (15 حرف على الأقل).");
       return false;
@@ -275,7 +281,7 @@ function SignupPage() {
       setErrorMsg("يرجى تحديد يوم عمل واحد على الأقل في أسبوع المرشد.");
       return false;
     }
-    if (guide.certs.length === 0) {
+    if (guide.certs.length === 0 || !guide.certDataUrls[0]) {
       setErrorMsg("يرجى إرفاق صورة أو مستند الترخيص الرسمي / الشهادة.");
       return false;
     }

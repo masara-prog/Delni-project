@@ -2,7 +2,8 @@ import { LARAVEL_API_URL } from "./api";
 
 export interface TripReview {
   review_id: string;
-  tourist_id: string;
+  tourist_id?: string; // only in the admin's list: it is a passport / national number
+  mine?: boolean; // written by the signed-in tourist
   tourist_name?: string;
   tourist_phone?: string;
   trip_id: string;

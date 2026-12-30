@@ -57,6 +57,10 @@ class TranslateController extends Controller
         if ($key === '') {
             return [];
         }
+        // The service just failed: for a short while the page keeps the Arabic at once instead of waiting for it again
+        if (Cache::store('file')->get('tr_en:down')) {
+            return [];
+        }
         $prompt = "Translate each Arabic text below into natural English for a Libyan tourism platform (trips, landmarks, hotels, restaurants, guides, transport).\n"
             . "Rules: keep numbers, dates, times, codes, emoji, URLs and Latin text exactly as they are; write people's and companies' names in Latin letters (e.g. مصطفى احمد → Mustafa Ahmed, شركة المدى لنقل الركاب → Al-Mada Passenger Transport Company); use the usual English names of Libyan places (طرابلس → Tripoli, غدامس → Ghadames, لبدة → Leptis Magna, شحات → Shahat (Cyrene)); keep the meaning and tone; never add notes.\n"
             . "Answer with a JSON array of strings, one translation per text, in the same order.\n\n"
@@ -71,9 +75,9 @@ class TranslateController extends Controller
                 'thinkingConfig' => ['thinkingLevel' => 'minimal'],
             ],
         ];
-        $deadline = microtime(true) + 20;
+        $deadline = microtime(true) + 12;
         foreach (self::MODELS as $model) {
-            if (microtime(true) > $deadline - 5) {
+            if (microtime(true) > $deadline - 3) {
                 break;
             }
             try {
@@ -108,12 +112,13 @@ class TranslateController extends Controller
             }
             return $out;
         }
+        Cache::store('file')->put('tr_en:down', true, now()->addMinute());
         return [];
     }
 
     private function send(string $key, string $model, array $body)
     {
-        return Http::timeout(12)
+        return Http::timeout(6)
             // PHP on Windows often has no CA bundle configured: verify Google's certificate with the system store
             ->withOptions(defined('CURLSSLOPT_NATIVE_CA') ? ['curl' => [CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA]] : [])
             ->withHeaders(['x-goog-api-key' => $key])

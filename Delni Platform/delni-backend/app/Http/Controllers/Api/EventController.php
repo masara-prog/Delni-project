@@ -52,7 +52,7 @@ class EventController extends Controller
     public function index(Request $request): JsonResponse
     {
         $today = $this->today();
-        $admin = Actor::role() === 'admin' && $request->boolean('all');
+        $admin = Actor::adminOf('events') && $request->boolean('all');
         $query = $this->events()->orderBy('e.start_date');
         if (!$admin) {
             $query->where('e.status', self::PUBLISHED)->where('e.end_date', '>=', $today);
@@ -82,7 +82,7 @@ class EventController extends Controller
     public function show(string $eventId): JsonResponse
     {
         $event = $this->events()->where('e.event_id', $eventId)->first();
-        $admin = Actor::role() === 'admin';
+        $admin = Actor::adminOf('events');
         if (!$event || (!$admin && ($event->status !== self::PUBLISHED || substr((string) $event->end_date, 0, 10) < $this->today()
             || in_array($event->organizer_status, \App\Models\EventOrganizer::HIDDEN, true)))) {
             return $this->error('العرض غير متاح', 404);
@@ -168,8 +168,8 @@ class EventController extends Controller
         }
         $time = fn (string $other) => ['nullable', 'string', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/', "required_with:{$other}"];
         $letters = 'regex:/\p{L}{2,}/u';
-        // An image as a data URL (at most about 8 MB) or a stored path
-        $image = 'string|max:11000000';
+        // An image as a data URL (at most about 8 MB) or one of the site's own files; never a link to another site
+        $image = 'string|max:11000000|starts_with:data:image/,/uploads/,/assets/';
         $data = $this->validateArabic($request, [
             'title' => ['required', 'string', 'min:3', 'max:200', $letters],
             'event_type' => 'required|string|in:' . implode(',', self::TYPES),
@@ -226,6 +226,7 @@ class EventController extends Controller
             'ticket_types.*.name.distinct' => 'اسم كل نوع تذكرة يجب أن يختلف عن الآخر',
             'ticket_types.*.name.regex' => 'اكتب اسم نوع التذكرة بالحروف، مثل: بالغ',
             'ticket_types.*.price.regex' => 'سعر التذكرة رقم بخانتين عشريتين على الأكثر',
+            'starts_with' => 'أرفق صورة من جهازك (JPG أو PNG أو WEBP)',
             'cover_image.max' => 'حجم الصورة كبير؛ اختر صورة أصغر من 8 ميغابايت',
         ]);
         if ($data instanceof JsonResponse) {
@@ -246,6 +247,13 @@ class EventController extends Controller
             return $this->error('مدة العرض لا تتجاوز سنة واحدة؛ يمكن تقديم طلب جديد بعدها', 422);
         }
 
+        $known = $ownOrganizerId ? null : DB::table('event_organizers')->where('organizer_name', trim($data['organizer_name']))
+            ->where('contact_phone', $data['contact_phone'])->first(['organizer_id', 'password']);
+        // The open form speaks for nobody who has an account: a registered organiser sends its ads after signing in
+        if (!$byAdmin && $known?->password) {
+            return $this->error('هذه الجهة لها حساب معلن في دلّني. سجّل الدخول بحسابها وأرسل الإعلان من لوحة التحكم.', 409);
+        }
+
         $id = 'EV-' . now('Africa/Tripoli')->format('ymdHis') . '-' . random_int(1000, 9999);
         $images = [];
         foreach (['cover_image', 'image_2', 'image_3', 'image_4'] as $i => $field) {
@@ -254,11 +262,10 @@ class EventController extends Controller
             }
         }
 
-        DB::transaction(function () use ($data, $id, $images, $request, $byAdmin, $discount, $ownOrganizerId) {
+        DB::transaction(function () use ($data, $id, $images, $request, $byAdmin, $discount, $ownOrganizerId, $known) {
             // The organiser is its own row: a second request from the same organiser (same name and phone) reuses it.
             // An advertiser's ad always belongs to their own account row, whose data is not rewritten here.
-            $organizer = $ownOrganizerId ?? DB::table('event_organizers')->where('organizer_name', trim($data['organizer_name']))
-                ->where('contact_phone', $data['contact_phone'])->value('organizer_id');
+            $organizer = $ownOrganizerId ?? $known?->organizer_id;
             $contact = [
                 'organizer_type' => $data['organizer_type'],
                 'contact_person' => trim($data['contact_person']),
@@ -268,7 +275,14 @@ class EventController extends Controller
             if ($ownOrganizerId) {
                 // nothing to update: the advertiser edits their data in their account
             } elseif ($organizer) {
-                DB::table('event_organizers')->where('organizer_id', $organizer)->update($contact);
+                // Known without an account: only the admin changes its data; the open form fills in what is still empty
+                $stored = (array) DB::table('event_organizers')->where('organizer_id', $organizer)->first();
+                $contact = $byAdmin
+                    ? ($known->password ? [] : array_filter($contact, fn ($v) => $v !== null))
+                    : array_filter($contact, fn ($v, $k) => $v !== null && trim((string) ($stored[$k] ?? '')) === '', ARRAY_FILTER_USE_BOTH);
+                if ($contact) {
+                    DB::table('event_organizers')->where('organizer_id', $organizer)->update($contact);
+                }
             } else {
                 $organizer = DB::table('event_organizers')->insertGetId($contact + [
                     'organizer_name' => trim($data['organizer_name']),
@@ -400,6 +414,9 @@ class EventController extends Controller
         }
         DB::table('events')->where('event_id', $eventId)->update($values);
         $this->notifyAdvertiser($event, $data['action'], $data['rejection_reason'] ?? null);
+        if (in_array($data['action'], ['suspend', 'resume'], true) && ($told = $this->notifyTicketHolders($event, $data['action'] === 'suspend'))) {
+            $message .= " أُرسل إشعار إلى {$told} من حاملي التذاكر.";
+        }
 
         $types = DB::table('event_ticket_types')->where('event_id', $eventId)->orderBy('price')->get();
         return response()->json(['success' => true, 'message' => $message,
@@ -596,8 +613,13 @@ class EventController extends Controller
         if ($visit !== $this->today()) {
             return $this->error("هذه التذكرة ليوم {$visit} وليست لليوم", 409);
         }
-        DB::table('event_ticket_orders')->where('order_id', $order['order_id'])
+        // The condition is part of the update: of two scans at the same moment only one lets its holder in
+        $entered = DB::table('event_ticket_orders')->where('order_id', $order['order_id'])
+            ->where('order_status', self::CONFIRMED)->whereNull('checked_in_at')
             ->update(['payment_status' => 'paid', 'checked_in_at' => now('Africa/Tripoli')]);
+        if (!$entered) {
+            return $this->error('سُجّل دخول هذه التذكرة أو أُلغيت قبل لحظات. حدّث الصفحة وتحقق منها.', 409);
+        }
         $this->notify("event-checkin-{$order['order_id']}", 'tourist', $order['tourist_id'], 'booking',
             'تم تأكيد دخولك',
             "استلمنا المبلغ وسجّلنا دخولك إلى {$order['event_title']}. وقتاً ممتعاً.",
@@ -634,7 +656,7 @@ class EventController extends Controller
 
     private function mayCheckIn(Request $request, string $eventId): bool
     {
-        if (Actor::role() === 'admin') {
+        if (Actor::adminOf('events', 'scanner')) {
             return true;
         }
         $key = trim((string) ($request->input('key') ?? $request->query('key', '')));
@@ -735,6 +757,22 @@ class EventController extends Controller
     }
 
     /** Tells the advertiser who sent the ad what the administration decided; the link opens that ad in their dashboard. */
+    // Tourists with a ticket still ahead are told when the event is suspended or comes back. Returns how many were told.
+    private function notifyTicketHolders(object $event, bool $suspended): int
+    {
+        $orders = DB::table('event_ticket_orders')->where('event_id', $event->event_id)->where('order_status', self::CONFIRMED)
+            ->where('visit_date', '>=', $this->today())->distinct()->pluck('tourist_id');
+        $title = Str::limit((string) $event->title, 60);
+        foreach ($orders as $touristId) {
+            $this->notify('event-' . ($suspended ? 'suspend' : 'resume') . "-{$event->event_id}-{$touristId}-" . now('Africa/Tripoli')->format('YmdHis'),
+                'tourist', (string) $touristId, 'booking',
+                $suspended ? 'أُوقفت فعالية حجزت تذكرتها' : 'عادت فعالية حجزت تذكرتها',
+                $suspended ? "«{$title}» متوقفة مؤقتاً. تواصل مع دلّني قبل الذهاب، أو ألغِ تذكرتك من «تذاكري»." : "«{$title}» متاحة من جديد، وتذكرتك صالحة.",
+                '/dashboard/tourist?tab=event_tickets');
+        }
+        return $orders->count();
+    }
+
     private function notifyAdvertiser(object $event, string $action, ?string $reason): void
     {
         $organizer = DB::table('event_organizers')->where('organizer_id', $event->organizer_id)->whereNotNull('email')->value('organizer_id');
