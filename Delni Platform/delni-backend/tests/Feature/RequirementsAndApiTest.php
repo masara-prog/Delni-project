@@ -1986,6 +1986,56 @@ class RequirementsAndApiTest extends TestCase
         $this->assertSame(1, DB::table('trip_highlights')->where('daily_trip_id', 'DT-HL')->count());
     }
 
+    public function test_the_tourist_bag_keeps_what_was_put_aside_and_what_was_checked(): void
+    {
+        $soon = now('Africa/Tripoli')->addDays(3)->toDateString();
+        DB::table('daily_trips')->insert([
+            'daily_trip_id' => 'DT-BAG', 'trip_title' => 'جولة غدامس', 'price_per_seat' => 80, 'is_active' => true,
+            'max_capacity' => 10, 'guide_license_number' => 'G-1', 'guide_approval_status' => DailyTrip::GUIDE_PENDING,
+        ]);
+        DB::table('places_trip_daily')->insert(['place_id' => 'PL-1', 'daily_trip_id' => 'DT-BAG']);
+        $hat = DB::table('trip_highlights')->insertGetId(['daily_trip_id' => 'DT-BAG', 'category' => 'لباس', 'title' => 'قبعة للشمس'], 'highlight_id');
+        DB::table('place_souvenirs')->insert([
+            ['souvenir_id' => 'SV-1', 'place_id' => 'PL-1', 'souvenir_name' => 'سلة سعف', 'photo_url' => '/uploads/s.jpg'],
+            ['souvenir_id' => 'SV-2', 'place_id' => 'PL-OTHER', 'souvenir_name' => 'خنجر', 'photo_url' => '/uploads/k.jpg'],
+        ]);
+        DB::table('bookings_daily')->insert([
+            'booking_daily_id' => 'BD-BAG', 'tourist_id' => 'T-1', 'daily_trip_id' => 'DT-BAG', 'booking_date' => now('Africa/Tripoli')->format('Y-m-d H:i:s'),
+            'number_of_seats' => 1, 'booking_status' => 'مؤكدة', 'total_price' => 80, 'payment_status' => 'غير مدفوع', 'trip_date' => $soon,
+        ]);
+        $put = fn (string $item, array $state = []) => $this->asToken($this->tourist1Token)
+            ->postJson('/api/my/bag', ['trip_type' => 'daily', 'trip_id' => 'DT-BAG', 'item_id' => $item] + $state);
+
+        $put("h{$hat}")->assertStatus(200)->assertJsonPath('data.is_packed', false);
+        $put('sSV-1')->assertStatus(200);
+        $put('sSV-2')->assertStatus(404); // a souvenir of a landmark that is not on this trip
+        $put('h999')->assertStatus(404);
+        $put('x1')->assertStatus(422);
+
+        // Checked, and sent twice: one row, still checked
+        $put("h{$hat}", ['is_packed' => true])->assertStatus(200);
+        $put("h{$hat}", ['is_packed' => true])->assertStatus(200)->assertJsonPath('data.is_packed', true);
+        $this->assertSame(2, DB::table('tourist_bag_items')->count());
+
+        $bag = $this->asToken($this->tourist1Token)->getJson('/api/my/bag')->assertStatus(200)->json('data');
+        $this->assertCount(1, $bag);
+        $this->assertSame([$soon, true, false], [$bag[0]['departure_date'], $bag[0]['is_booked'], $bag[0]['is_past']]);
+        $this->assertSame(['قبعة للشمس' => true, 'سلة سعف' => false], array_column($bag[0]['items'], 'is_packed', 'title'));
+
+        // Taken out: the row stays, unchecked, and the bag no longer lists it
+        $put("h{$hat}", ['in_bag' => false])->assertStatus(200);
+        $this->assertSame(2, DB::table('tourist_bag_items')->count());
+        $this->assertSame(['sSV-1'], array_column($this->asToken($this->tourist1Token)->getJson('/api/my/bag')->json('data.0.items'), 'item_id'));
+        $put("h{$hat}", ['in_bag' => true])->assertStatus(200)->assertJsonPath('data.is_packed', false);
+
+        // Everyone sees only their own bag, and only tourists have one
+        $this->app['auth']->forgetGuards();
+        $this->asToken($this->adminToken)->getJson('/api/my/bag')->assertStatus(403);
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken();
+        $this->getJson('/api/my/bag')->assertStatus(401);
+    }
+
     public function test_admin_permissions_are_one_row_per_section(): void
     {
         DB::table('users')->where('email', 'admin@delni.ly')->update(['is_super_admin' => true]);

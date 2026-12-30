@@ -2,6 +2,8 @@ import { BackClose } from "@/components/BackClose";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Backpack, Camera, Check, ChevronLeft, ChevronRight, Gift, Landmark, MapPin, Shirt, ShoppingBag, Sparkles, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { bagOwner, readLocalBag, saveBagItem, useBag, writeLocalBag, type BagTripType } from "@/lib/bag";
 import { apiGetTripHighlights, apiGetTripSouvenirs, type TripHighlightCategory } from "@/lib/api";
 
 /* -------------------------------------------------------------------------------------------------------------
@@ -22,25 +24,16 @@ export const HIGHLIGHT_CATEGORIES: Record<TripHighlightCategory, { label: string
 export const HIGHLIGHT_CATEGORY_KEYS = Object.keys(HIGHLIGHT_CATEGORIES) as TripHighlightCategory[];
 
 /** The three moments of a trip the items belong to */
-const PHASES = [
+export const PHASES = [
   { id: "pack", label: "قبل أن تخرج", sub: "احمله معك", icon: Backpack, cats: ["غرض", "لباس"] },
   { id: "way", label: "في الطريق", sub: "جرّب وشاهد", icon: Sparkles, cats: ["أكلة", "أثر", "تجربة", "منظر"] },
   { id: "back", label: "عند العودة", sub: "خذه معك", icon: ShoppingBag, cats: ["هدية"] },
 ] as const;
-const phaseOf = (c: TripHighlightCategory) => PHASES.find((p) => (p.cats as readonly string[]).includes(c))?.id ?? "way";
+export const phaseOf = (c: TripHighlightCategory) => PHASES.find((p) => (p.cats as readonly string[]).includes(c))?.id ?? "way";
 
 export type TakeItem = { id: string; category: TripHighlightCategory; title: string; description?: string | null; location?: string | null; photo?: string | null };
 
-const BAG_KEY = (type: string, id: string) => `delni_bag_${type}_${id}`;
 type Bag = { saved: string[]; done: string[] };
-const readBag = (type: string, id: string): Bag => {
-  try {
-    const v = JSON.parse(localStorage.getItem(BAG_KEY(type, id)) || "{}");
-    return { saved: Array.isArray(v.saved) ? v.saved.map(String) : [], done: Array.isArray(v.done) ? v.done.map(String) : [] };
-  } catch {
-    return { saved: [], done: [] };
-  }
-};
 
 /** The trip's items: the admin's suggestions first, then the souvenirs of its landmarks. */
 function useTakeItems(tripType: "daily" | "weekly", tripId: string) {
@@ -102,11 +95,20 @@ export function TripHighlightsButton({ tripType, tripId, className = "" }: { tri
   );
 }
 
-function TakeAlongDeck({ tripType, tripId, items, onClose }: { tripType: string; tripId: string; items: TakeItem[]; onClose: () => void }) {
+function TakeAlongDeck({ tripType, tripId, items, onClose }: { tripType: BagTripType; tripId: string; items: TakeItem[]; onClose: () => void }) {
   const [phase, setPhase] = useState<"all" | (typeof PHASES)[number]["id"]>("all");
   const list = useMemo(() => (phase === "all" ? items : items.filter((h) => phaseOf(h.category) === phase)), [items, phase]);
   const [index, setIndex] = useState(0);
-  const [bag, setBag] = useState<Bag>(() => readBag(tripType, tripId));
+  // Signed in: the bag of the account (also in the dashboard and the app). A visitor: a bag kept in this browser
+  const [signedIn] = useState(() => bagOwner() !== null);
+  const { trips } = useBag();
+  const [local, setLocal] = useState<Bag>(() => readLocalBag(tripType, tripId));
+  const [pending, setPending] = useState<string[]>([]);
+  const bag = useMemo<Bag>(() => {
+    if (!signedIn) return local;
+    const mine = trips?.find((t) => t.trip_type === tripType && t.trip_id === tripId)?.items ?? [];
+    return { saved: [...new Set([...mine.map((i) => i.item_id), ...pending])], done: mine.filter((i) => i.is_packed).map((i) => i.item_id) };
+  }, [signedIn, local, trips, pending, tripType, tripId]);
   const [bagOpen, setBagOpen] = useState(false);
   const [bump, setBump] = useState(0);
   const [drag, setDrag] = useState(0);
@@ -132,19 +134,31 @@ function TakeAlongDeck({ tripType, tripId, items, onClose }: { tripType: string;
   }, [go, onClose, bagOpen]);
 
   const store = (next: Bag) => {
-    setBag(next);
-    try {
-      localStorage.setItem(BAG_KEY(tripType, tripId), JSON.stringify(next));
-    } catch {
-      /* private mode: the bag lives only while the window is open */
-    }
+    setLocal(next);
+    writeLocalBag(tripType, tripId, next);
+  };
+  const save = async (id: string, wanted: { in_bag?: boolean; is_packed?: boolean }) => {
+    const error = await saveBagItem(tripType, tripId, id, wanted);
+    if (error) alert(error);
   };
   const toggleSaved = (id: string) => {
+    if (pending.includes(id)) return; // still being saved
     const has = bag.saved.includes(id);
-    store({ saved: has ? bag.saved.filter((x) => x !== id) : [...bag.saved, id], done: has ? bag.done.filter((x) => x !== id) : bag.done });
     if (!has) setBump((b) => b + 1);
+    if (!signedIn) {
+      store({ saved: has ? bag.saved.filter((x) => x !== id) : [...bag.saved, id], done: has ? bag.done.filter((x) => x !== id) : bag.done });
+    } else if (has) {
+      void save(id, { in_bag: false });
+    } else {
+      setPending((p) => [...p, id]);
+      void save(id, { in_bag: true }).finally(() => setPending((p) => p.filter((x) => x !== id)));
+    }
   };
-  const toggleDone = (id: string) => store({ ...bag, done: bag.done.includes(id) ? bag.done.filter((x) => x !== id) : [...bag.done, id] });
+  const toggleDone = (id: string) => {
+    const done = bag.done.includes(id);
+    if (signedIn) void save(id, { is_packed: !done });
+    else store({ ...bag, done: done ? bag.done.filter((x) => x !== id) : [...bag.done, id] });
+  };
 
   const onDown = (e: ReactPointerEvent) => {
     start.current = { x: e.clientX };
@@ -364,6 +378,17 @@ function TakeAlongDeck({ tripType, tripId, items, onClose }: { tripType: string;
             </div>
             {inBag.length > 0 && ready === inBag.length && (
               <div className="p-4 border-t bg-emerald-50 text-emerald-800 text-sm font-black text-center">حقيبتك جاهزة، رحلة سعيدة!</div>
+            )}
+            {inBag.length > 0 && (
+              <div className="p-4 border-t text-center">
+                {signedIn ? (
+                  <Link to="/dashboard/tourist" search={{ tab: "bag" } as never} className="w-full h-11 rounded-2xl bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-black inline-flex items-center justify-center gap-2 transition">
+                    <Backpack className="w-4 h-4" aria-hidden="true" /> افتح حقيبتي في حسابي
+                  </Link>
+                ) : (
+                  <p className="text-xs text-slate-500 leading-relaxed">حقيبتك محفوظة في هذا المتصفح فقط. سجّل الدخول كسائح لتجدها في حسابك وفي التطبيق.</p>
+                )}
+              </div>
             )}
           </aside>
         </div>

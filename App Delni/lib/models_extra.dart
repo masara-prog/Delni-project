@@ -123,6 +123,54 @@ class TripHighlight {
       );
 }
 
+/// One thing in «حقيبتي»: something of «ماذا تأخذ معك؟» the tourist will take, and whether it was checked.
+class BagItem {
+  final String id; // h<highlight_id> or s<souvenir_id>
+  final String category;
+  final String title;
+  final String description;
+  final String place;
+  final String photo;
+  final bool packed;
+  BagItem({required this.id, required this.category, required this.title, this.description = '', this.place = '', this.photo = '', this.packed = false});
+  factory BagItem.fromJson(Map<String, dynamic> j) => BagItem(
+        id: jStr(j['item_id']),
+        category: jStr(j['category']),
+        title: jStr(j['title']),
+        description: jStr(j['description']),
+        place: jStr(j['place_name']),
+        photo: jStr(j['photo_url']),
+        packed: j['is_packed'] == true,
+      );
+  BagItem withPacked(bool v) => BagItem(id: id, category: category, title: title, description: description, place: place, photo: photo, packed: v);
+}
+
+/// The bag of one trip. [date] is the booked day (empty when a daily trip is not booked yet).
+class BagTrip {
+  final String type; // daily / weekly
+  final String tripId;
+  final String title;
+  final String city;
+  final String photo;
+  final String date;
+  final bool past;
+  final List<BagItem> items;
+  BagTrip({required this.type, required this.tripId, required this.title, this.city = '', this.photo = '', this.date = '', this.past = false, required this.items});
+  factory BagTrip.fromJson(Map<String, dynamic> j) => BagTrip(
+        type: jStr(j['trip_type']),
+        tripId: jStr(j['trip_id']),
+        title: jStr(j['trip_title']),
+        city: jStr(j['departure_city']),
+        photo: jStr(j['photo']),
+        date: jStr(j['departure_date']),
+        past: j['is_past'] == true,
+        items: jMaps(j['items']).map(BagItem.fromJson).toList(),
+      );
+  BagTrip withItems(List<BagItem> list) => BagTrip(type: type, tripId: tripId, title: title, city: city, photo: photo, date: date, past: past, items: list);
+  int get packed => items.where((i) => i.packed).length;
+  bool get ready => packed == items.length;
+}
+
 /// Delni discount pass (QR) of a hotel, restaurant or promotional ad.
 class DiscountPass {
   final String code;

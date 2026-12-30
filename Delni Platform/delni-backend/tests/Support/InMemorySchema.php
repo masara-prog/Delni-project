@@ -242,6 +242,28 @@ class InMemorySchema
             $t->dateTime('created_at')->nullable();
         });
 
+        Schema::create('place_souvenirs', function (Blueprint $t) {
+            $t->string('souvenir_id', 50)->primary();
+            $t->string('place_id', 50);
+            $t->string('souvenir_name', 150);
+            $t->string('photo_url', 500);
+            $t->string('status', 20)->default('نشط');
+            $t->dateTime('created_at')->nullable();
+        });
+
+        Schema::create('tourist_bag_items', function (Blueprint $t) {
+            $t->increments('bag_item_id');
+            $t->string('tourist_id', 50);
+            $t->string('daily_trip_id', 50)->nullable();
+            $t->string('weekly_trip_id', 50)->nullable();
+            $t->unsignedInteger('highlight_id')->nullable();
+            $t->string('souvenir_id', 50)->nullable();
+            $t->boolean('in_bag')->default(true);
+            $t->boolean('is_packed')->default(false);
+            $t->dateTime('created_at')->nullable();
+            $t->dateTime('updated_at')->nullable();
+        });
+
         Schema::create('restaurant_features', function (Blueprint $t) {
             $t->string('facility_id', 50);
             $t->string('feature', 100);

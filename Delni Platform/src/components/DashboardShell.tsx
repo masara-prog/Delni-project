@@ -10,7 +10,7 @@ import { openSupport } from "@/lib/floating";
 import { platformConfirm } from "@/components/PlatformAlert";
 import { NotificationBell } from "@/components/NotificationBell";
 import {
-  BadgeCheck, BedDouble, Bell, Building2, Bus, CalendarDays, Car, ChartColumn, ClipboardCheck, Compass, Crown, Heart, House,
+  Backpack, BadgeCheck, BedDouble, Bell, Building2, Bus, CalendarDays, Car, ChartColumn, ClipboardCheck, Compass, Crown, Heart, House,
   IdCard, Landmark, LayoutDashboard, LogOut, MapPin, Megaphone, MessageCircle, ScanLine, Shield, Star, Ticket, UserRound, Users, UtensilsCrossed, WalletCards, X,
   type LucideIcon,
 } from "lucide-react";
@@ -23,7 +23,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   hotels: BedDouble, restaurants: UtensilsCrossed, landmarks: Landmark,
   reviews: Star, analytics: ChartColumn, inquiries_chat: MessageCircle, notifications: Bell, live_trip: MapPin,
   vehicle: Car, vehicles: Bus, profile: UserRound, calendar: CalendarDays, active_tourists: ClipboardCheck,
-  favorites: Heart, company_payment: WalletCards, admins: Shield,
+  favorites: Heart, bag: Backpack, company_payment: WalletCards, admins: Shield,
 };
 
 export type NavItem = { id: string; label: string; icon: ReactNode; badge?: string | number; group?: string };

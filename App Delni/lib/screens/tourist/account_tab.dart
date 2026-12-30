@@ -15,6 +15,7 @@ import '../auth/auth_widgets.dart';
 import '../auth/login_screen.dart';
 import '../auth/tourist_signup_screen.dart';
 import '../shared/notifications_screen.dart';
+import 'bag_screen.dart';
 import 'favorites_screen.dart';
 import 'private_trip_screen.dart';
 
@@ -89,6 +90,20 @@ class AccountTab extends StatelessWidget {
                       : context.tr('${state.favorites.keys.length} عنصر محفوظ', '${state.favorites.keys.length} saved'),
                   tone: Tone.danger,
                   onTap: () => _push(context, const FavoritesScreen()),
+                ),
+                ListenableBuilder(
+                  listenable: state.bag,
+                  builder: (context, _) => MenuTile(
+                    icon: Icons.backpack_outlined,
+                    title: context.tr('حقيبتي', 'My bag'),
+                    subtitle: (state.bag.trips ?? const []).isEmpty
+                        ? context.tr('ما ستأخذه معك في رحلاتك', 'What you will take on your trips')
+                        : state.bag.remaining > 0
+                            ? context.tr('المتبقي للتأكيد قبل رحلتك: ${state.bag.remaining}', '${state.bag.remaining} left to check before your trip')
+                            : context.tr('كل شيء مؤكد', 'Everything is checked'),
+                    tone: Tone.orange,
+                    onTap: () => _push(context, const BagScreen()),
+                  ),
                 ),
               ],
             ),

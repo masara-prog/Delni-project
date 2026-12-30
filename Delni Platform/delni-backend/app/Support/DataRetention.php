@@ -112,7 +112,7 @@ class DataRetention
             DB::table('tourists')->where('tourist_id', $touristId)->update($values);
             DB::table('personal_access_tokens')->where('tourist_id', $touristId)->delete();
             DB::table('personal_access_tokens')->where('tokenable_type', 'like', '%Tourist')->where('tokenable_id', $touristId)->delete();
-            foreach (['favorite_daily_trips', 'favorite_multi_day_trips', 'favorite_hotels', 'favorite_restaurants', 'favorite_vehicles', 'favorite_places'] as $table) {
+            foreach (['favorite_daily_trips', 'favorite_multi_day_trips', 'favorite_hotels', 'favorite_restaurants', 'favorite_vehicles', 'favorite_places', 'tourist_bag_items'] as $table) {
                 if (Schema::hasTable($table)) {
                     DB::table($table)->where('tourist_id', $touristId)->delete();
                 }
