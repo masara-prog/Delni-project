@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Api\Concerns\JsonApiResponses;
 use App\Http\Controllers\Controller;
 use App\Support\Actor;
+use App\Support\SiteAddress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +46,9 @@ class DiscountPassController extends Controller
             return $this->error('لا يقدّم هذا المكان خصماً لرواد دلّني حالياً', 422);
         }
         $tourist = Actor::user();
+        if ($tourist->account_status === 'مقيّد') {
+            return $this->error('حسابك مقيّد من قبل إدارة المنصة، ولا يمكنه إصدار بطاقة خصم. يرجى التواصل مع الإدارة.', 403);
+        }
         $expires = now('Africa/Tripoli')->addHours(self::VALID_HOURS);
         $payload = implode('|', [$tourist->tourist_id, $data['kind'], $data['id'], $expires->timestamp]);
         $code = $this->seal($payload);
@@ -52,6 +56,8 @@ class DiscountPassController extends Controller
         return response()->json(['success' => true, 'data' => [
             'code' => $code,
             'verify_path' => '/discount/verify?c=' . rawurlencode($code),
+            // The full link for the QR: the staff's own phone opens it, so it must never be a localhost address
+            'verify_url' => ($site = SiteAddress::forOtherDevices()) ? $site . '/discount/verify?c=' . rawurlencode($code) : null,
             'tourist_name' => $tourist->full_name,
             'tourist_ref' => $this->ref($tourist->tourist_id),
             'place_name' => $place['name'],
@@ -74,7 +80,7 @@ class DiscountPassController extends Controller
             return response()->json(['success' => true, 'valid' => false, 'reason' => 'انتهت صلاحية البطاقة. يمكن للسائح إصدار بطاقة جديدة من صفحة المكان في دلّني.']);
         }
         $tourist = DB::table('tourists')->where('tourist_id', $touristId)->first(['full_name', 'account_status']);
-        if (!$tourist || in_array($tourist->account_status, ['موقوف', 'محذوف'], true)) {
+        if (!$tourist || in_array($tourist->account_status, ['مقيّد', 'موقوف', 'محذوف'], true)) {
             return response()->json(['success' => true, 'valid' => false, 'reason' => 'حساب السائح غير نشط في دلّني.']);
         }
         $place = $this->place($kind, $id);

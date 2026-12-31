@@ -110,7 +110,9 @@ function DiscountPassModal({ kind, id, discount, onClose }: { kind: "hotel" | "r
         return;
       }
       setPass(r.data);
-      const url = `${window.location.origin}${r.data.verify_path}`;
+      // On localhost the server gives the computer's network address: the staff's phone cannot open "localhost"
+      const local = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+      const url = (local && r.data.verify_url) || `${window.location.origin}${r.data.verify_path}`;
       setQr(await QRCode.toDataURL(url, { width: 360, margin: 1, errorCorrectionLevel: "M", color: { dark: "#0B1424", light: "#FFFFFF" } }));
     });
     return () => {

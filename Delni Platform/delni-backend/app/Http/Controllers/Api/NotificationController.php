@@ -21,6 +21,7 @@ class NotificationController extends Controller
         \App\Support\AgeRules::runHourly();
         // Trips a guide has not answered within 24 hours go back to the admin
         \App\Support\GuideReplyTimeout::runOften();
+        \App\Support\TripStaffing::runOften();
         // The data retention cleanup, once a day after this response (also scheduled daily at 03:00)
         \App\Support\DataRetention::runDaily();
 

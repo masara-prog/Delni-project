@@ -55,6 +55,8 @@ class BookingController extends Controller
             'senior_ack' => 'nullable|boolean',
             // The tourist already has a booking on this trip and date, and really wants more seats
             'add_seats' => 'nullable|boolean',
+            // The tourist has another trip on the same days and wants this one too
+            'same_day_ok' => 'nullable|boolean',
         ], ['tourist_id' => 'حساب السائح', $tripKey => "الرحلة {$label}", 'number_of_seats' => 'عدد المقاعد', 'trip_date' => 'تاريخ الرحلة', 'senior_ack' => 'تأكيد تنبيه السلامة']);
         if ($data instanceof JsonResponse) {
             return $data;
@@ -90,7 +92,13 @@ class BookingController extends Controller
         $id = $prefix . '-' . now('Africa/Tripoli')->format('ymdHis') . '-' . random_int(1000, 9999);
 
         $addSeats = (bool) ($data['add_seats'] ?? false);
-        $result = DB::transaction(function () use ($table, $key, $tripTable, $tripKey, $trip, $seats, $total, $id, $tourist, $label, $tripDate, $addSeats) {
+        $sameDayOk = (bool) ($data['same_day_ok'] ?? false);
+        // Another trip on the same days. Read before the transaction: it is only a question to the tourist, and reading other
+        // bookings while holding the trip's lock could deadlock with someone booking another trip at that moment
+        $first = $tripDate ?: substr((string) $trip->start_date, 0, 10);
+        $last = $tripDate ?: (substr((string) $trip->end_date, 0, 10) ?: $first);
+        $other = !$sameDayOk && $first ? $this->otherTripOn($tourist->tourist_id, $first, $last) : null;
+        $result = DB::transaction(function () use ($table, $key, $tripTable, $tripKey, $trip, $seats, $total, $id, $tourist, $label, $tripDate, $addSeats, $other) {
             // Lock the trip row so two bookings can't take the same seats, then count what is left
             $locked = DB::table($tripTable)->where($tripKey, $trip->{$tripKey})->lockForUpdate()->first();
             // A second click, or the same request sent again: the first booking is the only one. More seats on the same
@@ -106,6 +114,11 @@ class BookingController extends Controller
                     return response()->json(['success' => false, 'code' => $justNow ? 'just_booked' : 'already_booked', 'booked_seats' => $booked,
                         'error' => $justNow ? "{$has} سُجّل قبل لحظات، ولم يُكرَّر. راجع «حجوزاتي»." : "{$has}. أكّد أنك تريد حجز مقاعد إضافية."], 409);
                 }
+            }
+            // Another trip on the same days: booked only when the tourist confirms they want both
+            if ($mine->isEmpty() && $other) {
+                return response()->json(['success' => false, 'code' => 'same_day_trip',
+                    'error' => "لديك رحلة أخرى في الموعد نفسه: {$other}. أكّد أنك تريد حجز الرحلتين معاً."], 409);
             }
             // available_seats of a multi-day trip is computed from its bookings (capacity - seats not cancelled)
             $free = $tripDate ? $trip->seatsLeft($tripDate) : (int) $locked->available_seats;
@@ -153,6 +166,32 @@ class BookingController extends Controller
             'booking_id' => $id,
             'data' => $this->typed((array) DB::table($table)->where($key, $id)->first()),
         ], 201);
+    }
+
+    // The tourist's first other trip that touches these days («title» and its date), or null
+    private function otherTripOn(string $touristId, string $first, string $last): ?string
+    {
+        $daily = DB::table('bookings_daily as b')->join('daily_trips as t', 'b.daily_trip_id', '=', 't.daily_trip_id')
+            ->where('b.tourist_id', $touristId)->where('b.booking_status', 'not like', 'ملغ%')
+            ->whereBetween('b.trip_date', [$first, $last])->first(['t.trip_title', 'b.trip_date']);
+        if ($daily) {
+            return "«{$daily->trip_title}» يوم " . substr((string) $daily->trip_date, 0, 10);
+        }
+        $weekly = DB::table('bookings_multi_day as b')->join('multi_day_trips as t', 'b.weekly_trip_id', '=', 't.weekly_trip_id')
+            ->where('b.tourist_id', $touristId)->where('b.booking_status', 'not like', 'ملغ%')->where('t.is_active', true)
+            ->where('t.start_date', '<=', $last)->where('t.end_date', '>=', $first)->first(['t.trip_title', 't.start_date', 't.end_date']);
+        if ($weekly) {
+            return "«{$weekly->trip_title}» من " . substr((string) $weekly->start_date, 0, 10) . ' إلى ' . substr((string) $weekly->end_date, 0, 10);
+        }
+        foreach (DB::table('private_trips')->where('tourist_id', $touristId)->where('status_order', 'مؤكدة')
+            ->where('preferred_start_date', '<=', $last)->get(['private_trip_id', 'preferred_start_date', 'duration_days']) as $t) {
+            $start = substr((string) $t->preferred_start_date, 0, 10);
+            $end = date('Y-m-d', strtotime($start . ' +' . max(0, (int) $t->duration_days - 1) . ' days'));
+            if ($end >= $first) {
+                return "رحلتك الخاصة #{$t->private_trip_id} من {$start} إلى {$end}";
+            }
+        }
+        return null;
     }
 
     // Admin list (?tourist_id=... for one tourist), flat rows with the tourist and trip names

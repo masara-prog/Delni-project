@@ -328,11 +328,13 @@ class AiController extends Controller
             ->map(fn ($p) => $p->category ? "{$p->city} ({$p->category})" : $p->city)->implode('، ');
         $weekly = \DB::table('multi_day_trips')->where('is_active', true)->where('end_date', '>=', $today->toDateString())
             ->where(fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', 'وافق المرشد'))
-            ->limit(15)->get(['trip_title', 'start_date', 'seat_per_price', 'departure_city'])
+            ->limit(15)->get(['trip_title', 'start_date', 'seat_per_price', 'departure_city', 'guide_license_number', 'vehicle_plate'])
+            ->filter(fn ($t) => \App\Support\TripStaffing::blockedReason($t->guide_license_number, $t->vehicle_plate) === null)
             ->map(fn ($t) => "رحلة متعددة الأيام «{$t->trip_title}» من {$t->departure_city} تبدأ " . substr((string) $t->start_date, 0, 10) . " بسعر {$t->seat_per_price} د.ل للمقعد");
         $daily = \DB::table('daily_trips')->where('is_active', true)
             ->where(fn ($q) => $q->whereNull('guide_approval_status')->orWhere('guide_approval_status', 'وافق المرشد'))
-            ->limit(15)->get(['trip_title', 'price_per_seat', 'departure_city'])
+            ->limit(15)->get(['trip_title', 'price_per_seat', 'departure_city', 'guide_license_number', 'vehicle_plate'])
+            ->filter(fn ($t) => \App\Support\TripStaffing::blockedReason($t->guide_license_number, $t->vehicle_plate) === null)
             ->map(fn ($t) => "رحلة يومية «{$t->trip_title}» من {$t->departure_city} بسعر {$t->price_per_seat} د.ل للمقعد");
         $trips = $weekly->concat($daily)->implode("\n");
 

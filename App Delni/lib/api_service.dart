@@ -246,6 +246,7 @@ class ApiService {
     required int seats,
     String? tripDate,
     bool seniorAck = false, // a tourist of 70 or more accepted the caution (required by the server)
+    bool sameDayOk = false, // another trip on the same days, and both are really wanted
     bool addSeats = false, // already booked on this trip and date, and more seats are really wanted
   }) async {
     if (!_isTourist) {
@@ -264,6 +265,7 @@ class ApiService {
         'number_of_seats': seats,
         if (seniorAck) 'senior_ack': true,
         if (addSeats) 'add_seats': true,
+        if (sameDayOk) 'same_day_ok': true,
       },
       okCodes: [201],
       code: (d) => d is Map ? jStr(d['booking_id']) : '',

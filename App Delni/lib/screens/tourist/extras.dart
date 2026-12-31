@@ -484,6 +484,7 @@ class _PassSheetState extends State<_PassSheet> {
   }
 
   String get _verifyUrl {
+    if (_pass!.verifyUrl.isNotEmpty) return _pass!.verifyUrl;
     final web = Uri.parse(ApiService.serverOrigin).replace(port: MediaSource.webPort, path: '').toString().replaceAll(RegExp(r'/$'), '');
     return '$web${_pass!.verifyPath}';
   }

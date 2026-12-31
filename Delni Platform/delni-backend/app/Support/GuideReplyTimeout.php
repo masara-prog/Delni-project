@@ -19,11 +19,11 @@ class GuideReplyTimeout
     private const PENDING = 'بانتظار رد المرشد';
     private const DECLINED = 'اعتذر المرشد';
 
-    // table => [id column, status column, label, admin tab]
+    // table => [id column, status column, label, trip kind]
     private const TRIPS = [
-        'daily_trips' => ['daily_trip_id', 'guide_approval_status', 'الرحلة اليومية', 'trips'],
-        'multi_day_trips' => ['weekly_trip_id', 'guide_approval_status', 'الرحلة متعددة الأيام', 'trips'],
-        'private_trips' => ['private_trip_id', 'status_order', 'الرحلة الخاصة', 'private_trips'],
+        'daily_trips' => ['daily_trip_id', 'guide_approval_status', 'الرحلة اليومية', 'daily'],
+        'multi_day_trips' => ['weekly_trip_id', 'guide_approval_status', 'الرحلة متعددة الأيام', 'weekly'],
+        'private_trips' => ['private_trip_id', 'status_order', 'الرحلة الخاصة', 'private'],
     ];
 
     // Time stamp written whenever a trip is sent to a guide
@@ -46,7 +46,7 @@ class GuideReplyTimeout
         $isSqlite = DB::getDriverName() === 'sqlite';
         $deadline = now('Africa/Tripoli')->subHours(self::HOURS)->format('Y-m-d H:i:s');
         $count = 0;
-        foreach (self::TRIPS as $table => [$key, $status, $label, $tab]) {
+        foreach (self::TRIPS as $table => [$key, $status, $label, $kind]) {
             $title = $table === 'private_trips'
                 ? ($isSqlite ? DB::raw("('#' || t.private_trip_id) as title") : DB::raw("CONCAT(N'#', t.private_trip_id) as title"))
                 : 't.trip_title as title';
@@ -65,10 +65,11 @@ class GuideReplyTimeout
                 }
                 $count++;
                 $guideName = $row->guide_name ?: $row->guide;
-                self::send("guide-timeout-admin-{$table}-{$row->id}-{$row->guide}-{$row->sent_at}", 'admin', null,
+                // Opens the trip itself; TripStaffing repeats it daily (same key) until the trip has another guide
+                self::send(TripStaffing::guideKey($kind, (string) $row->id, $row->guide, (string) $row->sent_at), 'admin', null,
                     "لم يرد المرشد خلال " . self::HOURS . " ساعة",
-                    "{$guideName} لم يرد على {$row->title}، فسُحبت منه. عيّن مرشداً آخر.",
-                    "/dashboard/admin?tab={$tab}");
+                    "{$guideName} لم يرد على {$row->title}، فسُحبت منه. اضغط هنا لتعيين مرشد آخر.",
+                    TripStaffing::link($kind, (string) $row->id));
                 if ($row->guide) {
                     self::send("guide-timeout-guide-{$table}-{$row->id}-{$row->guide}-{$row->sent_at}", 'guide', $row->guide,
                         "انتهت مهلة الرد",

@@ -173,9 +173,9 @@ Route::middleware('role:guide,admin')->group(function () {
     Route::put('/dashboard/guide/{licenseNumber}', [DashboardController::class, 'updateGuideProfile'])->middleware('expiry.recheck');
 });
 Route::middleware('role:guide')->group(function () {
-    Route::post('/trips/weekly/{tripId}/guide-response', [TripCatalogController::class, 'weeklyGuideResponse']);
-    Route::post('/trips/daily/{tripId}/guide-response', [TripCatalogController::class, 'dailyGuideResponse']);
-    Route::post('/private-trips/{tripId}/guide-response', [PrivateTripController::class, 'guideResponse']);
+    Route::post('/trips/weekly/{tripId}/guide-response', [TripCatalogController::class, 'weeklyGuideResponse'])->middleware('one.assignment');
+    Route::post('/trips/daily/{tripId}/guide-response', [TripCatalogController::class, 'dailyGuideResponse'])->middleware('one.assignment');
+    Route::post('/private-trips/{tripId}/guide-response', [PrivateTripController::class, 'guideResponse'])->middleware('one.assignment');
 });
 
 // --- Live bus tracking: the trip's travellers (today), its guide, the vehicle's company and driver, the admin ---
@@ -206,19 +206,19 @@ Route::post('/transport/companies/{contractNumber}/password', [TransportControll
 Route::middleware('role:admin')->group(function () {
     Route::get('/dashboard/admin', [DashboardController::class, 'adminDashboard']);
 
-    Route::post('/trips/daily', [TripCatalogController::class, 'saveDaily']);
+    Route::post('/trips/daily', [TripCatalogController::class, 'saveDaily'])->middleware('one.assignment');
     Route::post('/trips/daily/{tripId}/cancel', [TripCatalogController::class, 'cancelDaily']);
     Route::post('/trips/daily/{tripId}/cancel-date', [TripCatalogController::class, 'cancelDailyDate']);
-    Route::post('/trips/weekly', [TripCatalogController::class, 'saveWeekly']);
+    Route::post('/trips/weekly', [TripCatalogController::class, 'saveWeekly'])->middleware('one.assignment');
     Route::post('/trips/weekly/{tripId}/cancel', [TripCatalogController::class, 'cancelWeekly']);
     Route::post('/offers/{kind}', [TripOfferController::class, 'save'])->whereIn('kind', ['daily', 'weekly']);
     Route::post('/offers/{kind}/{offerId}/end', [TripOfferController::class, 'end'])->whereIn('kind', ['daily', 'weekly']);
-    Route::post('/private-trips/{tripId}/review', [PrivateTripController::class, 'review']);
+    Route::post('/private-trips/{tripId}/review', [PrivateTripController::class, 'review'])->middleware('one.assignment');
     Route::get('/private-trips/{tripId}/guide-options', [PrivateTripController::class, 'guideOptions']);
     Route::get('/private-trips/{tripId}/vehicle-options', [PrivateTripController::class, 'vehicleOptions']);
 
     Route::post('/places', [PlaceController::class, 'save']);
-    Route::post('/guides/{licenseNumber}/verify', [GuideController::class, 'verify'])->middleware('expiry.recheck');
+    Route::post('/guides/{licenseNumber}/verify', [GuideController::class, 'verify'])->middleware(['one.assignment', 'expiry.recheck']);
     // A verified guide's licence renewal (new date / document from the profile) is approved or rejected here
     Route::post('/guides/{licenseNumber}/licence-renewal', [GuideController::class, 'licenceRenewal'])->middleware('expiry.recheck');
     // The guide's licence document itself (lists carry only a marker, since the file is several MB)

@@ -106,10 +106,17 @@ class WeeklyTrip extends Model
     }
 
     // Booking closes 24 hours before departure (start of the start_date day, Libya time)
+    private ?array $staffBlock = null;
+
     public function bookingClosedReason(): ?string
     {
         if ($this->guide_approval_status !== null && $this->guide_approval_status !== self::GUIDE_APPROVED) {
             return 'هذه الرحلة متعددة الأيام غير متاحة للحجز بعد، فهي بانتظار موافقة المرشد السياحي.';
+        }
+        // Its guide, driver or transport company was restricted: no new bookings until the admin assigns another
+        $this->staffBlock ??= [\App\Support\TripStaffing::blockedReason($this->guide_license_number, $this->vehicle_plate)];
+        if ($this->staffBlock[0]) {
+            return $this->staffBlock[0];
         }
         if (empty($this->start_date)) {
             return null;

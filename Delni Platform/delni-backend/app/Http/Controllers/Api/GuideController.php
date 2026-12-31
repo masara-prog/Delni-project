@@ -146,12 +146,18 @@ class GuideController extends Controller
         }
         $data = $this->validateArabic($request, [
             'verification_status' => 'required|string|in:' . implode(',', self::STATUSES),
-        ], ['verification_status' => 'حالة التوثيق']);
+            // The applicant must know what to correct
+            'rejection_reason' => 'nullable|string|max:500',
+        ], ['verification_status' => 'حالة التوثيق', 'rejection_reason' => 'سبب الرفض']);
         if ($data instanceof JsonResponse) {
             return $data;
         }
 
         $status = $data['verification_status'];
+        $reason = trim((string) ($data['rejection_reason'] ?? ''));
+        if ($status === 'مرفوض' && mb_strlen($reason) < 5) {
+            return $this->error('اكتب سبب الرفض (5 أحرف على الأقل)، ليعرف المرشد ما عليه تصحيحه.', 422);
+        }
         if ($status === 'موثق' && $guide->birth_date && \App\Support\AgeRules::ageOn((string) $guide->birth_date) > \App\Support\AgeRules::GUIDE_MAX) {
             return $this->error('لا يمكن تفعيل حساب المرشد لأن عمره تجاوز ' . \App\Support\AgeRules::GUIDE_MAX . ' سنة', 422);
         }
@@ -166,7 +172,7 @@ class GuideController extends Controller
                 'blocking_trips' => $blocking,
             ], 409);
         }
-        DB::transaction(function () use ($guide, $status) {
+        DB::transaction(function () use ($guide, $status, $reason) {
             $guide->update(['verification_status' => $status]);
             // When the application was rejected: its licence file is deleted some time after (data retention policy)
             if (\App\Support\DataRetention::ready()) {
@@ -187,7 +193,7 @@ class GuideController extends Controller
             } elseif ($status === 'مرفوض') {
                 $this->notify("guide_rejected_{$guide->license_number}_{$stamp}", 'guide', $guide->license_number, 'system',
                     'لم يُعتمد طلبك',
-                    "راجع وثيقة الترخيص وأعد التقديم من صفحة الدخول.",
+                    "سبب الرفض: {$reason}",
                     '/auth/login');
             }
         });

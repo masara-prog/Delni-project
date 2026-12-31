@@ -126,10 +126,17 @@ class DailyTrip extends Model
     private ?array $runDays = null;
 
     // Why the trip can't be booked for this date (Y-m-d), or null when it can
+    private ?array $staffBlock = null;
+
     public function bookingClosedReason(string $date): ?string
     {
         if ($this->guide_approval_status !== null && $this->guide_approval_status !== self::GUIDE_APPROVED) {
             return 'هذه الرحلة اليومية غير متاحة للحجز بعد، فهي بانتظار موافقة المرشد السياحي.';
+        }
+        // Its guide, driver or transport company was restricted: no new bookings until the admin assigns another
+        $this->staffBlock ??= [\App\Support\TripStaffing::blockedReason($this->guide_license_number, $this->vehicle_plate)];
+        if ($this->staffBlock[0]) {
+            return $this->staffBlock[0];
         }
         $now = now('Africa/Tripoli');
         $day = \Carbon\Carbon::parse($date, 'Africa/Tripoli')->startOfDay();

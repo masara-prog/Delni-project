@@ -1542,16 +1542,19 @@ class RequirementsAndApiTest extends TestCase
         try {
             $this->assertSame([0, 1], \App\Support\AgeRules::checkGuides());
             $this->assertStringContainsString('جولة صبراتة', $body('guide-age-suspended-admin-G-1'));
-            $reminders = fn () => DB::table('notifications')->where('dedupe_key', 'like', 'guide-age-trips-G-1-%')->count();
-            $this->assertSame(0, $reminders());
+            $reminders = fn () => DB::table('notifications')->where('dedupe_key', 'like', 'trip-no-guide-daily-DT-AGE-%')->count();
+            $this->assertSame(1, $reminders()); // at once, with a link to the trip itself
             \Carbon\Carbon::setTestNow($limit->copy()->addDay()->addHours(9));
             \App\Support\AgeRules::checkGuides();
             \App\Support\AgeRules::checkGuides();
-            $this->assertSame(1, $reminders());
+            $this->assertSame(2, $reminders());
+            $open = fn () => DB::table('notifications')->where('dedupe_key', 'like', 'trip-no-guide-daily-DT-AGE-%')->where('is_read', false)->count();
+            $this->assertSame(1, $open()); // today's replaces yesterday's
             DB::table('daily_trips')->where('daily_trip_id', 'DT-AGE')->update(['guide_license_number' => 'G-2']);
             \Carbon\Carbon::setTestNow($limit->copy()->addDays(2)->addHours(9));
             \App\Support\AgeRules::checkGuides();
-            $this->assertSame(1, $reminders());
+            $this->assertSame(2, $reminders());
+            $this->assertSame(0, $open()); // solved: nothing left unread
         } finally {
             \Carbon\Carbon::setTestNow();
         }
@@ -2168,5 +2171,111 @@ class RequirementsAndApiTest extends TestCase
         $this->postJson('/api/auth/login', ['role' => 'tourist', 'login' => "a\0b", 'password' => 'x'])->assertStatus(422);
         $this->getJson('/api/reviews?type[]=daily')->assertStatus(200);
         $this->getJson('/api/hotels?page=99999999999999999999')->assertStatus(200);
+    }
+
+    public function test_the_discount_qr_opens_on_another_phone_and_shows_the_place_and_discount(): void
+    {
+        DB::table('hotels')->where('hotel_id', 'HT-1')->update(['discount_percentage' => 15, 'contract_end_date' => null, 'partnership_status' => 'نشط']);
+        config(['app.site_url' => 'https://delni.example/']);
+        $pass = $this->asToken($this->tourist1Token)->postJson('/api/discount-pass', ['kind' => 'hotel', 'id' => 'HT-1'])->assertStatus(200)->json('data');
+        $this->assertSame('https://delni.example' . $pass['verify_path'], $pass['verify_url']);
+
+        $this->getJson('/api/discount-pass/' . $pass['code'])->assertStatus(200)
+            ->assertJsonPath('valid', true)->assertJsonPath('data.discount', 15)->assertJsonPath('data.place_name', $pass['place_name']);
+        $this->getJson('/api/discount-pass/' . $pass['code'] . 'x')->assertJsonPath('valid', false);
+
+        // A restricted tourist keeps no valid pass and gets no new one
+        DB::table('tourists')->where('tourist_id', 'T-1')->update(['account_status' => 'مقيّد']);
+        $this->getJson('/api/discount-pass/' . $pass['code'])->assertJsonPath('valid', false);
+        DB::table('tourists')->where('tourist_id', 'T-1')->update(['account_status' => 'نشط']);
+
+        // Without a public address: this computer's network address, never localhost
+        config(['app.site_url' => '']);
+        $url = (string) \App\Support\SiteAddress::forOtherDevices();
+        $this->assertStringNotContainsString('localhost', $url);
+        $this->assertStringNotContainsString('127.0.0.1', $url);
+    }
+
+    public function test_a_trip_without_a_working_guide_or_driver_closes_and_the_admin_gets_a_link_to_it(): void
+    {
+        $this->weeklyTrip('WT-STAFF', '+5 days', '+7 days');
+        DB::table('multi_day_trips')->where('weekly_trip_id', 'WT-STAFF')->update(['guide_license_number' => 'G-1', 'guide_approval_status' => 'وافق المرشد', 'vehicle_plate' => 'PLT-100']);
+        $listed = fn () => collect($this->getJson('/api/trips/weekly')->json('data'))->contains('weekly_trip_id', 'WT-STAFF');
+        $book = fn () => $this->asToken($this->tourist1Token)->postJson('/api/bookings/weekly', ['tourist_id' => 'T-1', 'weekly_trip_id' => 'WT-STAFF', 'number_of_seats' => 1]);
+        $notice = fn (string $what) => DB::table('notifications')->where('dedupe_key', 'like', "trip-no-{$what}-weekly-WT-STAFF-%")->where('is_read', false)->get();
+        \App\Support\TripStaffing::run();
+        $this->assertTrue($listed());
+        $this->assertCount(0, $notice('guide'));
+
+        DB::table('tour_guides')->where('license_number', 'G-1')->update(['verification_status' => 'موقوف']);
+        $this->assertFalse($listed());
+        $this->assertStringContainsString('مرشداً آخر', $book()->assertStatus(422)->json('error'));
+        \App\Support\TripStaffing::run();
+        \App\Support\TripStaffing::run();
+        $this->assertCount(1, $notice('guide'));
+        $this->assertSame('/dashboard/admin?tab=trips&trip=WT-STAFF&kind=weekly&need=guide', $notice('guide')[0]->link);
+
+        DB::table('tour_guides')->where('license_number', 'G-1')->update(['verification_status' => 'موثق']);
+        DB::table('drivers')->where('assigned_vehicle_plate', 'PLT-100')->update(['account_status' => 'موقوف']);
+        \App\Support\TripStaffing::run();
+        $this->assertCount(0, $notice('guide'));
+        $this->assertCount(1, $notice('transport'));
+        $this->assertFalse($listed());
+        $book()->assertStatus(422);
+
+        DB::table('drivers')->where('assigned_vehicle_plate', 'PLT-100')->update(['account_status' => 'نشط']);
+        $this->assertTrue($listed());
+        $book()->assertStatus(201);
+    }
+
+    public function test_a_confirmed_private_trip_can_change_guide_only_when_its_guide_is_restricted(): void
+    {
+        DB::table('private_trips')->insert(['private_trip_id' => 'PT-LOST', 'tourist_id' => 'T-1', 'preferred_start_date' => now('Africa/Tripoli')->addDays(20)->toDateString(),
+            'duration_days' => 1, 'number_of_companions' => 1, 'guide_license_number' => 'G-1', 'status_order' => 'مؤكدة', 'quoted_price' => 500]);
+        $review = fn () => $this->asToken($this->adminToken)->postJson('/api/private-trips/PT-LOST/review',
+            ['status_order' => 'بانتظار تأكيد السائح', 'guide_license_number' => 'G-2', 'quoted_price' => 500]);
+        $review()->assertStatus(409);
+        DB::table('tour_guides')->where('license_number', 'G-1')->update(['verification_status' => 'موقوف']);
+        \App\Support\TripStaffing::run();
+        $this->assertSame('/dashboard/admin?tab=private_trips&trip=PT-LOST&kind=private&need=guide',
+            DB::table('notifications')->where('dedupe_key', 'like', 'trip-no-guide-private-PT-LOST-%')->value('link'));
+        $review()->assertStatus(200);
+        $this->assertSame('بانتظار رد المرشد', DB::table('private_trips')->where('private_trip_id', 'PT-LOST')->value('status_order'));
+        $this->assertSame(1, DB::table('notifications')->where('dedupe_key', 'like', 'priv-guide-replaced-PT-LOST-%')->count());
+    }
+
+    public function test_assignments_wait_their_turn_and_a_second_trip_on_the_same_day_is_confirmed(): void
+    {
+        // Another save holds the lock: this one is asked to try again, and works once it is free
+        $lock = \Illuminate\Support\Facades\Cache::lock('trip-assignment', 60);
+        $this->assertTrue($lock->get());
+        \Illuminate\Support\Sleep::fake();
+        \Carbon\Carbon::setTestNow(now()); // the wait is measured on this clock
+        \Illuminate\Support\Sleep::whenFakingSleep(fn ($d) => \Carbon\Carbon::setTestNow(now()->add($d)));
+        $this->asToken($this->adminToken)->postJson('/api/trips/daily', [])->assertStatus(409);
+        $lock->release();
+        $this->asToken($this->adminToken)->postJson('/api/trips/daily', [])->assertStatus(422);
+        \Carbon\Carbon::setTestNow();
+        \Illuminate\Support\Sleep::fake(false);
+
+        $this->weeklyTrip('WT-A', '+5 days', '+7 days');
+        $this->weeklyTrip('WT-B', '+7 days', '+9 days');
+        $this->weeklyTrip('WT-C', '+10 days', '+12 days');
+        $book = fn (string $id, array $more = []) => $this->asToken($this->tourist1Token)->postJson('/api/bookings/weekly',
+            ['tourist_id' => 'T-1', 'weekly_trip_id' => $id, 'number_of_seats' => 1] + $more);
+        $book('WT-A')->assertStatus(201);
+        $book('WT-C')->assertStatus(201);
+        $book('WT-B')->assertStatus(409)->assertJsonPath('code', 'same_day_trip');
+        $book('WT-B', ['same_day_ok' => true])->assertStatus(201);
+    }
+
+    public function test_a_rejected_guide_is_told_why(): void
+    {
+        DB::table('tour_guides')->where('license_number', 'G-2')->update(['verification_status' => 'قيد المراجعة']);
+        $verify = fn (array $more = []) => $this->asToken($this->adminToken)->postJson('/api/guides/G-2/verify', ['verification_status' => 'مرفوض'] + $more);
+        $this->assertStringContainsString('سبب الرفض', $verify()->assertStatus(422)->json('error'));
+        $verify(['rejection_reason' => 'صورة الترخيص غير واضحة'])->assertStatus(200);
+        $this->assertStringContainsString('صورة الترخيص غير واضحة',
+            (string) DB::table('notifications')->where('dedupe_key', 'like', 'guide_rejected_G-2_%')->value('body'));
     }
 }

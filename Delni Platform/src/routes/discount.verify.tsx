@@ -65,7 +65,7 @@ function VerifyDiscountPage() {
                   <span className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 grid place-items-center shrink-0"><r.i className="w-4 h-4" aria-hidden="true" /></span>
                   <div className="min-w-0">
                     <div className="text-[11px] font-bold text-slate-500">{r.l}</div>
-                    <div className="font-black text-slate-900 truncate" dir={r.ltr ? "ltr" : "auto"}>{r.v}</div>
+                    <div className="font-black text-slate-900 break-words leading-snug" dir={r.ltr ? "ltr" : "auto"}>{r.v}</div>
                   </div>
                 </div>
               ))}

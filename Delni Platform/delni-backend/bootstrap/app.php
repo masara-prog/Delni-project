@@ -13,7 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [\App\Http\Middleware\RefuseBrokenText::class]);
-        $middleware->alias(['role' => \App\Http\Middleware\RequireRole::class, 'expiry.recheck' => \App\Http\Middleware\RecheckExpiryAlerts::class]);
+        $middleware->alias(['role' => \App\Http\Middleware\RequireRole::class, 'expiry.recheck' => \App\Http\Middleware\RecheckExpiryAlerts::class,
+            'one.assignment' => \App\Http\Middleware\OneAssignmentAtATime::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // A database error is written to the log only: the user gets an Arabic message, never the SQL text,
@@ -21,6 +22,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (\Illuminate\Database\QueryException $e, \Illuminate\Http\Request $request) {
             if ($request->is('api/*')) {
                 \Illuminate\Support\Facades\Log::error($e->getMessage());
+                // The same record was saved a moment ago (the form sent twice): the unique key kept only the first one
+                if ($e instanceof \Illuminate\Database\UniqueConstraintViolationException || in_array((int) ($e->errorInfo[1] ?? 0), [2601, 2627], true)) {
+                    $message = $request->is('api/auth/register/*')
+                        ? 'هذه البيانات مسجلة مسبقاً. إذا أرسلت الطلب للتو فقد وصل، ولا حاجة لإعادة التسجيل.'
+                        : 'هذا السجل محفوظ مسبقاً، ولم يُكرَّر.';
+                    return response()->json(['success' => false, 'status' => 'error', 'message' => $message, 'error' => $message], 409);
+                }
                 // The database refused a value the request sent (too long, out of range, not a date or number)
                 if (in_array((string) ($e->errorInfo[0] ?? $e->getCode()), ['22001', '22003', '22007', '22008', '22018', '22021'], true)) {
                     return response()->json(['success' => false, 'status' => 'error',

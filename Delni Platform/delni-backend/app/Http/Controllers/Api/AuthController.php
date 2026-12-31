@@ -163,10 +163,14 @@ class AuthController extends Controller
                     if ($user->verification_status !== 'موثق') {
                         // A rejected guide is told here and can resubmit (POST /auth/guide/resubmit)
                         $rejected = $user->verification_status === 'مرفوض';
+                        // The reason the admin wrote (a rejected guide cannot open the notifications)
+                        $why = $rejected ? (string) \App\Models\Notification::where('dedupe_key', 'like', "guide_rejected_{$user->license_number}_%")
+                            ->orderByDesc('created_at')->value('body') : '';
+                        $why = str_starts_with($why, 'سبب الرفض: ') ? rtrim($why, '. ') . '. ' : '';
                         return response()->json([
                             'status' => 'error',
                             'message' => match (true) {
-                                $rejected => 'تم رفض طلب اعتماد حسابك كمرشد سياحي. يمكنك تصحيح وثيقة الترخيص وإعادة تقديم الطلب.',
+                                $rejected => "تم رفض طلب اعتماد حسابك كمرشد سياحي. {$why}" . 'يمكنك تصحيح وثيقة الترخيص وإعادة تقديم الطلب.',
                                 $user->verification_status === 'موقوف' => 'تم تقييد حسابك كمرشد سياحي من قبل إدارة المنصة. يرجى التواصل مع الإدارة.',
                                 default => 'الحساب قيد المراجعة: لم تعتمد إدارة المنصة حسابك كمرشد سياحي بعد، ولا يمكنك الدخول إلى لوحتك قبل الاعتماد. سيتم إشعارك فور اعتماده.',
                             },

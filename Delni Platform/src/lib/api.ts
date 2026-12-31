@@ -977,12 +977,19 @@ async function bookTrip(kind: "daily" | "weekly", params: Record<string, any>): 
     ...(kind === "daily" ? { trip_date: params.trip_date } : {}),
     ...(params.senior_ack ? { senior_ack: true } : {}),
     ...(params.add_seats ? { add_seats: true } : {}),
+    ...(params.same_day_ok ? { same_day_ok: true } : {}),
   });
   // Already booked on this trip and date: more seats are added only when the tourist confirms it
   if (!res.ok && (res.body as any)?.code === "already_booked" && !params.add_seats) {
     const question = `${String((res.body as any).error).split(". ")[0]}.\nهل تريد حجز مقاعد إضافية (${params.number_of_seats}) في الرحلة نفسها؟`;
     if (!window.confirm(question)) return { status: "error", message: "لم يُسجَّل حجز جديد، وحجزك السابق كما هو." };
     return bookTrip(kind, { ...params, add_seats: true });
+  }
+  // Another trip on the same days: booked only when the tourist wants both
+  if (!res.ok && (res.body as any)?.code === "same_day_trip" && !params.same_day_ok) {
+    const question = `${String((res.body as any).error).split(". ")[0]}.\nهل تريد حجز الرحلتين معاً؟`;
+    if (!window.confirm(question)) return { status: "error", message: "لم يُسجَّل حجز جديد، ورحلتك السابقة كما هي." };
+    return bookTrip(kind, { ...params, same_day_ok: true });
   }
   if (!res.ok) return { status: "error", message: res.error };
   notifySeatsChanged();
@@ -1073,21 +1080,27 @@ export async function apiGetMyEventsWithStatus(): Promise<{ ads: any[]; status: 
 
 /** Delni discount pass (QR) for one hotel, restaurant or promoted event; the tourist must be signed in. */
 export type DiscountPass = {
-  code: string; verify_path: string; tourist_name: string; tourist_ref: string; place_name: string; place_kind: string;
+  code: string; verify_path: string; verify_url?: string | null; tourist_name: string; tourist_ref: string; place_name: string; place_kind: string;
   city: string; discount: number; expires_at: string;
 };
 export async function apiIssueDiscountPass(kind: "hotel" | "restaurant" | "event", id: string): Promise<{ ok: boolean; data?: DiscountPass; error?: string }> {
   const res = await laravelRequest<DiscountPass>("POST", "/discount-pass", { kind, id });
   return res.ok && res.data ? { ok: true, data: res.data } : { ok: false, error: (!res.ok && res.error) || "تعذر إصدار بطاقة الخصم" };
 }
-export async function apiVerifyDiscountPass(code: string): Promise<{ valid: boolean; data?: Omit<DiscountPass, "code" | "verify_path">; reason?: string } | null> {
-  try {
-    const r = await fetch(`${LARAVEL_API_URL}/discount-pass/${encodeURIComponent(code)}`, { headers: { Accept: "application/json" } });
-    const j = await r.json().catch(() => null);
-    return j && typeof j.valid === "boolean" ? { valid: j.valid, data: j.data, reason: j.reason } : null;
-  } catch {
-    return null;
+export async function apiVerifyDiscountPass(code: string): Promise<{ valid: boolean; data?: Omit<DiscountPass, "code" | "verify_path" | "verify_url">; reason?: string } | null> {
+  // First through the website's own address (serve-prod.mjs passes it on), because the staff's phone may not reach
+  // port 8000 (Windows Firewall); then straight to the API.
+  const bases = import.meta.env.VITE_API_URL ? [LARAVEL_API_URL] : [`${window.location.origin}/api`, LARAVEL_API_URL];
+  for (const base of bases) {
+    try {
+      const r = await fetch(`${base}/discount-pass/${encodeURIComponent(code)}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+      const j = await r.json().catch(() => null);
+      if (j && typeof j.valid === "boolean") return { valid: j.valid, data: j.data, reason: j.reason };
+    } catch {
+      // try the next address
+    }
   }
+  return null;
 }
 
 /** Libya's beaches and Libyan handicrafts (the admin passes all = true to see stopped ones too). */
@@ -1225,9 +1238,10 @@ export type BlockingGuideTrip = {
   vehicle_plate?: string;
 };
 
-export async function apiVerifyGuide(licenseNumber: string, status: "موثق" | "مرفوض" | "قيد المراجعة" | "موقوف") {
+export async function apiVerifyGuide(licenseNumber: string, status: "موثق" | "مرفوض" | "قيد المراجعة" | "موقوف", rejectionReason?: string) {
   const saved = await laravelRequest("POST", `/guides/${encodeURIComponent(licenseNumber)}/verify`, {
     verification_status: status,
+    ...(rejectionReason ? { rejection_reason: rejectionReason } : {}),
   });
   if (!saved.ok) {
     const rawBody = saved.body;

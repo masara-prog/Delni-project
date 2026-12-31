@@ -1284,14 +1284,14 @@ class _BookingSheetState extends State<_BookingSheet> {
     return left.clamp(0, 50);
   }
 
-  Future<void> _confirm({bool addSeats = false}) async {
+  Future<void> _confirm({bool addSeats = false, bool sameDayOk = false}) async {
     if (_sending) return;
     setState(() {
       _sending = true;
       _error = null;
     });
     final res = await ApiService.createBooking(
-        tripId: _trip.id, tripType: _trip.type, seats: _seats, tripDate: _date, seniorAck: _cautionAccepted, addSeats: addSeats);
+        tripId: _trip.id, tripType: _trip.type, seats: _seats, tripDate: _date, seniorAck: _cautionAccepted, addSeats: addSeats, sameDayOk: sameDayOk);
     if (!mounted) return;
     setState(() => _sending = false);
     // Already booked on this trip and date: more seats are added only when the tourist confirms it
@@ -1307,7 +1307,23 @@ class _BookingSheetState extends State<_BookingSheet> {
           ],
         ),
       );
-      if (more == true && mounted) return _confirm(addSeats: true);
+      if (more == true && mounted) return _confirm(addSeats: true, sameDayOk: sameDayOk);
+      return;
+    }
+    // Another trip on the same days: booked only when the tourist wants both
+    if (res.errorCode == 'same_day_trip' && !sameDayOk) {
+      final both = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(context.tr('لديك رحلة أخرى في الموعد نفسه', 'You have another trip on these dates')),
+          content: Text(res.message),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(context.tr('إلغاء', 'Cancel'))),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: Text(context.tr('احجز الرحلتين', 'Book both'))),
+          ],
+        ),
+      );
+      if (both == true && mounted) return _confirm(addSeats: addSeats, sameDayOk: true);
       return;
     }
     if (res.success) {

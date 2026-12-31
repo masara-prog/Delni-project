@@ -287,10 +287,14 @@ class PrivateTripController extends Controller
         if (in_array($trip->status_order, self::CLOSED, true)) {
             return $this->error('هذه الرحلة الخاصة ملغاة أو مرفوضة نهائياً ولا يمكن جدولتها أو تسعيرها مرة أخرى.', 409);
         }
-        if ($trip->status_order === self::CONFIRMED) {
+        // A guide restricted after accepting leaves the trip with nobody to lead it: it can then be given to another guide,
+        // who accepts it before the tourist confirms again
+        $guideLost = in_array($trip->status_order, [self::CONFIRMED, self::QUOTED], true) && $trip->guide_license_number
+            && DB::table('tour_guides')->where('license_number', $trip->guide_license_number)->value('verification_status') !== 'موثق';
+        if ($trip->status_order === self::CONFIRMED && !$guideLost) {
             return $this->error('هذه الرحلة الخاصة مؤكدة من السائح، ولا يمكن تعديل تسعيرتها بعد التأكيد.', 409);
         }
-        if ($trip->status_order === self::QUOTED) {
+        if ($trip->status_order === self::QUOTED && !$guideLost) {
             return $this->error('وافق المرشد على هذه الرحلة وأُرسل العرض للسائح، ولا يمكن تعديلها قبل رد السائح.', 409);
         }
         $this->mergeAliases($request, ['vehicle_plate' => ['vehicle_plate', 'assigned_vehicle', 'assigned_vehicle_plate']]);
@@ -403,7 +407,7 @@ class PrivateTripController extends Controller
             $values['customer_requirements'] = trim(($trip->customer_requirements ? $trip->customer_requirements . ' - ' : '') . "ملاحظات الإدارة: {$notes}");
         }
 
-        DB::transaction(function () use ($tripId, $trip, $values, $data, $request, $status) {
+        DB::transaction(function () use ($tripId, $trip, $values, $data, $request, $status, $guideLost) {
             DB::table('private_trips')->where('private_trip_id', $tripId)->update($values);
             if ($request->has('hotel_ids')) {
                 DB::table('hotels_trip_private')->where('private_trip_id', $tripId)->delete();
@@ -431,6 +435,12 @@ class PrivateTripController extends Controller
                     "سُحب طلب رحلة خاصة",
                     ($status === self::REJECTED ? 'رفضت الإدارة الطلب' : 'أسندته الإدارة لمرشد آخر') . "، ولم يعد بانتظار ردك.",
                     '/dashboard/guide?tab=assigned_trips');
+            }
+            if ($guideLost && $status === self::GUIDE_PENDING && $trip->tourist_id) {
+                $this->notify("priv-guide-replaced-{$tripId}-" . now()->timestamp, 'tourist', $trip->tourist_id, 'private_trip',
+                    "تغيير مرشد رحلتك الخاصة",
+                    "تعذّر على المرشد السابق مرافقتك، فاختارت الإدارة مرشداً آخر. يصلك العرض لتأكيده بعد موافقته.",
+                    '/dashboard/tourist?tab=private_trips');
             }
             if ($status === self::GUIDE_PENDING) {
                 $guide = $values['guide_license_number'];
@@ -525,10 +535,10 @@ class PrivateTripController extends Controller
                     '/dashboard/admin?tab=private_trips');
             } else {
                 $reason = trim((string) ($data['reason'] ?? ''));
-                $this->notify("admin-priv-guide-no-{$tripId}-{$trip->guide_license_number}-{$round}", 'admin', null, 'private_trip',
+                $this->notify(\App\Support\TripStaffing::guideKey('private', $tripId, $trip->guide_license_number, $trip->guide_requested_at ?? null), 'admin', null, 'private_trip',
                     "اعتذر مرشد عن رحلة خاصة",
-                    "{$guideName} اعتذر" . ($reason !== '' ? ": {$reason}" : '') . ". عيّن مرشداً آخر.",
-                    '/dashboard/admin?tab=private_trips');
+                    "{$guideName} اعتذر" . ($reason !== '' ? ": {$reason}" : '') . ". اضغط هنا لتعيين مرشد آخر.",
+                    \App\Support\TripStaffing::link('private', $tripId));
             }
             return true;
         });

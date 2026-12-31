@@ -83,6 +83,8 @@ class LicenceRules
             }
         }
         $sent += self::notifyRenewals($today);
+        // Trips of a guide, driver or company restricted here: the admin is asked to assign another (App\Support\TripStaffing)
+        TripStaffing::run();
         return [$sent, $restricted, $restored];
     }
 

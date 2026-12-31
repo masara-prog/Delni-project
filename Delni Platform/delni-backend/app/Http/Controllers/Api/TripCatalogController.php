@@ -54,6 +54,8 @@ class TripCatalogController extends Controller
         if (!($request->boolean('all') && Actor::isAdmin())) {
             $query->where('dt.is_active', true)
                 ->where(fn ($q) => $q->whereNull('dt.guide_approval_status')->orWhere('dt.guide_approval_status', DailyTrip::GUIDE_APPROVED));
+            // ... and whose guide, driver and transport company are not restricted
+            \App\Support\TripStaffing::onlyStaffed($query);
         }
         $trips = $query->get();
         $ids = $trips->pluck('daily_trip_id')->all();
@@ -444,6 +446,7 @@ class TripCatalogController extends Controller
             $query->where('wt.is_active', true)
                 ->where('wt.end_date', '>=', now('Africa/Tripoli')->toDateString())
                 ->where(fn ($q) => $q->whereNull('wt.guide_approval_status')->orWhere('wt.guide_approval_status', WeeklyTrip::GUIDE_APPROVED));
+            \App\Support\TripStaffing::onlyStaffed($query);
         }
         $trips = $query->get();
         $ids = $trips->pluck('weekly_trip_id')->all();
@@ -752,10 +755,11 @@ class TripCatalogController extends Controller
                 $this->notifyAssignment($tripId, $trip->trip_title, $kind === 'daily' ? 'رحلة يومية' : 'رحلة متعددة الأيام', null, $trip->vehicle_plate, null);
             } else {
                 $reason = trim((string) ($data['reason'] ?? ''));
-                $this->notify("admin-{$kind}-guide-no-{$tripId}-{$trip->guide_license_number}-{$round}", 'admin', null, 'trip',
+                // Opens this trip's edit window; repeated daily (same key) until it has another guide
+                $this->notify(\App\Support\TripStaffing::guideKey($kind, $tripId, $trip->guide_license_number, $trip->guide_requested_at ?? null), 'admin', null, 'trip',
                     "اعتذر مرشد عن رحلة",
-                    "{$guideName} اعتذر عن {$trip->trip_title}" . ($reason !== '' ? ": {$reason}" : '') . ". عيّن مرشداً آخر.",
-                    '/dashboard/admin?tab=trips');
+                    "{$guideName} اعتذر عن {$trip->trip_title}" . ($reason !== '' ? ": {$reason}" : '') . ". اضغط هنا لتعيين مرشد آخر.",
+                    \App\Support\TripStaffing::link($kind, $tripId));
             }
             return true;
         });

@@ -1174,6 +1174,34 @@ function AdminDashboard() {
   const [showAddWeeklyOffer, setShowAddWeeklyOffer] = useState(false);
   const [editingWeeklyOffer, setEditingWeeklyOffer] = useState<WeeklyOffer | null>(null);
 
+  // A notification about a trip left without a guide or vehicle (?trip=<id>&kind=daily|weekly|private&need=guide|vehicle):
+  // opens that trip's edit window at the field to change, once per clicked notification, as soon as the trips are loaded
+  const tripOpenedFor = useRef("");
+  useEffect(() => {
+    const tripId = searchParam(driverSearchStr, "trip");
+    const kind = searchParam(driverSearchStr, "kind");
+    if (!tripId || !["daily", "weekly", "private"].includes(kind)) return;
+    if (active !== (kind === "private" ? "private_trips" : "trips")) return;
+    const key = `${tripId}:${searchParam(driverSearchStr, "n")}`;
+    if (tripOpenedFor.current === key) return;
+    const daily = kind === "daily" ? dailyTrips.find((t) => String(t.daily_trip_id) === tripId) : undefined;
+    const weekly = kind === "weekly" ? weeklyTrips.find((t) => String(t.weekly_trip_id) === tripId) : undefined;
+    const priv = kind === "private" ? privateTrips.find((t) => String(t.private_trip_id) === tripId) : undefined;
+    if (!daily && !weekly && !priv) return;
+    tripOpenedFor.current = key;
+    setEditingDailyTrip(daily ?? null);
+    setEditingWeeklyTrip(weekly ?? null);
+    setEvaluatingPrivateTrip(priv ?? null);
+    const field = searchParam(driverSearchStr, "need") === "vehicle" ? "trip-vehicle-field" : "trip-guide-field";
+    window.setTimeout(() => {
+      const el = document.getElementById(field);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("ring-2", "ring-amber-500", "ring-offset-2");
+      window.setTimeout(() => el.classList.remove("ring-2", "ring-amber-500", "ring-offset-2"), 4000);
+    }, 500);
+  }, [driverSearchStr, active, dailyTrips, weeklyTrips, privateTrips]);
+
   /* ---- HANDLERS ---- */
   // Company handlers return an error message (or null) so the modal can stay open and show it when the save fails
   const handleAddCompany = async (c: any): Promise<string | null> => {
@@ -1204,9 +1232,10 @@ function AdminDashboard() {
     lic: string,
     status: "موثق" | "مرفوض" | "قيد المراجعة" | "موقوف",
     inline = false,
+    rejectionReason?: string,
   ): Promise<{ message: string; blockingTrips?: BlockingGuideTrip[] } | null> => {
     const targetGuide = guides.find(g => g.license_number === lic);
-    const res = await apiVerifyGuide(lic, status);
+    const res = await apiVerifyGuide(lic, status, rejectionReason);
     if (res.status !== "success") {
       const reason = res.message || "لم يتم تحديث حالة المرشد.";
       if (!inline) alert(" " + reason);
@@ -4590,7 +4619,7 @@ function AdminDashboard() {
         <GuideVerificationModal
           guide={viewingGuide}
           onClose={() => setViewingGuide(null)}
-          onVerify={(lic, st) => handleVerifyGuide(lic, st, true)}
+          onVerify={(lic, st, reason) => handleVerifyGuide(lic, st, true, reason)}
           onRenewalDone={(row) => {
             const g = mapGuideRow(row);
             setGuides((prev) => prev.map((x) => (x.license_number === g.license_number ? { ...x, ...g } : x)));
@@ -6235,18 +6264,26 @@ function GuideVerificationModal({
 }: {
   guide: Guide;
   onClose: () => void;
-  onVerify: (lic: string, status: "موثق" | "مرفوض" | "موقوف") => Promise<{ message: string; blockingTrips?: BlockingGuideTrip[] } | null>;
+  onVerify: (lic: string, status: "موثق" | "مرفوض" | "موقوف", rejectionReason?: string) => Promise<{ message: string; blockingTrips?: BlockingGuideTrip[] } | null>;
   onRenewalDone: (row: any) => void;
   onOpenBlockingTrip: (trip: BlockingGuideTrip) => void;
   onShowBlockingTrips: (trips: BlockingGuideTrip[]) => void;
 }) {
   const [busy, setBusy] = useState<"موثق" | "مرفوض" | "موقوف" | null>(null);
   const [problem, setProblem] = useState<{ message: string; blockingTrips?: BlockingGuideTrip[] } | null>(null);
+  // Rejecting asks for the reason first: it reaches the guide, who corrects the application and sends it again
+  const [rejecting, setRejecting] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
   const act = async (status: "موثق" | "مرفوض" | "موقوف") => {
     if (busy) return;
+    if (status === "مرفوض" && (!rejecting || rejectReason.trim().length < 5)) {
+      setRejecting(true);
+      if (rejecting) setProblem({ message: "اكتب سبب الرفض (5 أحرف على الأقل)، ليعرف المرشد ما عليه تصحيحه." });
+      return;
+    }
     setBusy(status);
     setProblem(null);
-    const err = await onVerify(guide.license_number, status);
+    const err = await onVerify(guide.license_number, status, status === "مرفوض" ? rejectReason.trim() : undefined);
     setBusy(null);
     if (err) setProblem(err);
   };
@@ -6431,6 +6468,20 @@ function GuideVerificationModal({
 
         {guide.pending_licence_at && <LicenceRenewalReview guide={guide} onDone={onRenewalDone} />}
 
+        {rejecting && (
+          <label className="block space-y-1.5 text-right">
+            <span className="text-xs font-black text-slate-800">سبب الرفض (يصل إلى المرشد)</span>
+            <textarea
+              autoFocus
+              rows={2}
+              maxLength={500}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="مثال: صورة الترخيص غير واضحة، أرسل نسخة مقروءة"
+              className="w-full p-3 rounded-xl border border-red-200 bg-white text-xs font-bold text-right"
+            />
+          </label>
+        )}
         {problem && (
           <div role="alert" className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-900 text-xs space-y-2.5">
             <div className="font-bold leading-relaxed flex items-start gap-2">
@@ -6483,7 +6534,7 @@ function GuideVerificationModal({
                 onClick={() => act("مرفوض")}
                 className="px-5 h-10 border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-black text-xs transition cursor-pointer disabled:opacity-60 disabled:cursor-wait"
               >
-                {working("مرفوض", "رفض الطلب", "جارٍ الرفض...")}
+                {working("مرفوض", rejecting ? "تأكيد الرفض" : "رفض الطلب", "جارٍ الرفض...")}
               </button>
               <button
                 type="button"
@@ -8470,6 +8521,29 @@ function CreateTripModal({
   );
 }
 
+// Why a trip has no guide to lead it, or null: its guide's account is restricted, or the guide declined or did not answer
+function guideNeeded(trip: any, guides: Guide[]): string | null {
+  const lic = String(trip.guide_license_number || trip.guide_license || trip.assigned_guide || "");
+  const g = guides.find((x) => x.license_number === lic);
+  const name = g?.full_name || trip.guide_name || lic;
+  if (lic && (trip.guide_approval_status === "اعتذر المرشد" || trip.status_order === "اعتذر المرشد")) return `اعتذر المرشد ${name} عن هذه الرحلة أو لم يرد في المهلة.`;
+  if (g && g.verification_status !== "موثق") return `حساب المرشد ${name} مقيَّد، والحجز على الرحلة متوقف.`;
+  return null;
+}
+
+// Shown over the guide list until another guide is chosen
+function GuideNeededNote({ trip, guides, chosen }: { trip: any; guides: Guide[]; chosen: string }) {
+  const why = guideNeeded(trip, guides);
+  const old = String(trip.guide_license_number || trip.guide_license || trip.assigned_guide || "");
+  if (!why || (chosen && chosen !== old)) return null;
+  return (
+    <div role="alert" className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-900 text-right">
+      <AppIcon name="alert" />
+      <span>{why} اختر مرشداً آخر من القائمة ثم احفظ، فيصله طلب الموافقة، وتعود الرحلة للحجز بعد موافقته.</span>
+    </div>
+  );
+}
+
 function DailyTripEditModal({
   trip,
   guides,
@@ -8772,18 +8846,20 @@ function DailyTripEditModal({
         </div>
 
         {/* Bus Capacity & Fleet Selector */}
-        <TripVehicleAndDriverSelector
-          vehicles={vehicles}
-          drivers={drivers}
-          busCapacity={busCapacity}
-          onCapacityChange={(cap) => setBusCapacity(cap)}
-          selectedPlate={selectedPlate}
-          onSelectPlate={setSelectedPlate}
-          departureCity={departureCity}
-          existingTrips={{ dailyTrips, weeklyTrips }}
-          currentTripId={trip.daily_trip_id || trip.id}
-          tripDays={recurringDays}
-        />
+        <div id="trip-vehicle-field" className="rounded-2xl">
+          <TripVehicleAndDriverSelector
+            vehicles={vehicles}
+            drivers={drivers}
+            busCapacity={busCapacity}
+            onCapacityChange={(cap) => setBusCapacity(cap)}
+            selectedPlate={selectedPlate}
+            onSelectPlate={setSelectedPlate}
+            departureCity={departureCity}
+            existingTrips={{ dailyTrips, weeklyTrips }}
+            currentTripId={trip.daily_trip_id || trip.id}
+            tripDays={recurringDays}
+          />
+        </div>
 
         {/* Multi-Select Restaurants & Cafes Filtered by Landmark / Destination */}
         <TripRestaurantSelector
@@ -8802,7 +8878,8 @@ function DailyTripEditModal({
           selectedRestaurant={selectedPrimaryRestaurant}
         />
 
-        <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+        <div id="trip-guide-field" className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+          <GuideNeededNote trip={trip} guides={guides} chosen={guide} />
           <div className="flex flex-wrap items-center justify-between gap-1 mb-0.5">
             <label className="text-xs font-bold text-slate-800 block">
               <AppIcon name="compass" /> المرشد السياحي المعين للرحلة {!showAllGuides && (
@@ -9210,19 +9287,21 @@ function WeeklyTripEditModal({
         </div>
 
         {/* Bus Capacity & Fleet */}
-        <TripVehicleAndDriverSelector
-          vehicles={vehicles}
-          drivers={drivers}
-          busCapacity={busCapacity}
-          onCapacityChange={(cap) => setBusCapacity(cap)}
-          selectedPlate={selectedPlate}
-          onSelectPlate={setSelectedPlate}
-          departureCity={departureCity}
-          startDate={startDate}
-          endDate={endDate}
-          existingTrips={{ dailyTrips, weeklyTrips }}
-          currentTripId={trip.weekly_trip_id || trip.id}
-        />
+        <div id="trip-vehicle-field" className="rounded-2xl">
+          <TripVehicleAndDriverSelector
+            vehicles={vehicles}
+            drivers={drivers}
+            busCapacity={busCapacity}
+            onCapacityChange={(cap) => setBusCapacity(cap)}
+            selectedPlate={selectedPlate}
+            onSelectPlate={setSelectedPlate}
+            departureCity={departureCity}
+            startDate={startDate}
+            endDate={endDate}
+            existingTrips={{ dailyTrips, weeklyTrips }}
+            currentTripId={trip.weekly_trip_id || trip.id}
+          />
+        </div>
 
         {/* Multi-Select Restaurants & Cafes Filtered by Destination Cities */}
         <TripRestaurantSelector
@@ -9251,7 +9330,8 @@ function WeeklyTripEditModal({
           dayCount={tripDayCount(startDate, endDate)}
         />
 
-        <div>
+        <div id="trip-guide-field" className="rounded-2xl space-y-2">
+          <GuideNeededNote trip={trip} guides={guides} chosen={guide} />
           <label className="text-xs font-bold mb-2 block">المرشد السياحي المعين</label>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
             {filteredGuidesList.length === 0 && (
@@ -9601,7 +9681,8 @@ function EvaluatePrivateTripModal({
         </div>
 
         {/* Tourist Selected Guide Display & Confirmation */}
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
+        <div id="trip-guide-field" className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
+          <GuideNeededNote trip={trip} guides={guides} chosen={guide} />
           <label className="text-xs font-black text-foreground block">
             <AppIcon name="car" /> المرشد السياحي المعين للرحلة:
           </label>
@@ -9661,7 +9742,7 @@ function EvaluatePrivateTripModal({
         </div>
 
         {/* Vehicle Selection - Admin Duty */}
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
+        <div id="trip-vehicle-field" className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
           <label className="text-xs font-black text-foreground block">
             <AppIcon name="bus" /> سيارة النقل المخصصة (تحديد الإدارة بحسب عدد الركاب والمسار):
           </label>

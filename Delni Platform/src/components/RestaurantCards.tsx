@@ -291,7 +291,11 @@ export function ShelfRow({ title, sub, icon = "pin", isAr, index = 0, children }
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
     const pos = Math.abs(el.scrollLeft); // negative in right-to-left
-    setEdges({ start: pos < 8, end: pos > max - 8 });
+    const start = pos < 8;
+    const end = pos > max - 8;
+    // Measured after every render: the same result must keep the same object, or the row would re-render without end
+    // (and closing a details window would crash and rebuild the whole page)
+    setEdges((was) => (was.start === start && was.end === end ? was : { start, end }));
   };
   useEffect(() => {
     measure();

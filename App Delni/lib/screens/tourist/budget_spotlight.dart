@@ -277,13 +277,17 @@ class _BudgetSpotlightState extends State<BudgetSpotlight> {
                           ),
                           onPressed: () => openBudgetPlanner(context, budget: budget, adults: _people, days: _days, stations: _days * 2),
                           icon: const Icon(Icons.calculate_rounded, size: 20, color: AppColors.primary),
-                          label: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(context.tr('احسب بالتفصيل في 8 خطوات', 'Plan it in detail: 8 steps')),
-                              const SizedBox(width: 6),
-                              const Icon(Icons.arrow_forward_rounded, size: 18),
-                            ],
+                          // shrinks on very narrow phones instead of running past the button
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(context.tr('احسب بالتفصيل في 8 خطوات', 'Plan it in detail: 8 steps')),
+                                const SizedBox(width: 6),
+                                const Icon(Icons.arrow_forward_rounded, size: 18),
+                              ],
+                            ),
                           ),
                         ),
                       ),

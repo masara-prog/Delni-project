@@ -57,6 +57,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // The website's public address (e.g. https://your-domain), used in the discount pass QR; empty on a local computer
+    'site_url' => env('SITE_URL', ''),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

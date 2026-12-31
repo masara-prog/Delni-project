@@ -127,6 +127,7 @@ class TripHighlight {
 class DiscountPass {
   final String code;
   final String verifyPath;
+  final String verifyUrl; // full link reachable from other phones ('' when the server does not know it)
   final String touristName;
   final String touristRef;
   final String placeName;
@@ -137,6 +138,7 @@ class DiscountPass {
   DiscountPass({
     required this.code,
     required this.verifyPath,
+    this.verifyUrl = '',
     required this.touristName,
     required this.touristRef,
     required this.placeName,
@@ -148,6 +150,7 @@ class DiscountPass {
   factory DiscountPass.fromJson(Map<String, dynamic> j) => DiscountPass(
         code: jStr(j['code']),
         verifyPath: jStr(j['verify_path']),
+        verifyUrl: jStr(j['verify_url']),
         touristName: jStr(j['tourist_name']),
         touristRef: jStr(j['tourist_ref']),
         placeName: jStr(j['place_name']),

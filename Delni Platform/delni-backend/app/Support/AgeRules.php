@@ -167,26 +167,11 @@ class AgeRules
                 $warned++;
             }
         }
-        if ($onlyLicense === null) {
-            self::remindAboutTrips($today);
+        // Each trip of a restricted guide: its own notification to the admin, repeated daily until it has another guide
+        if ($onlyLicense === null || $restricted) {
+            TripStaffing::run();
         }
         return [$warned, $restricted];
-    }
-
-    /** Once a day while a guide restricted for age still has upcoming trips: the admin is asked to choose another guide. */
-    private static function remindAboutTrips(Carbon $today): void
-    {
-        $guides = DB::table('tour_guides')->where('verification_status', 'موقوف')
-            ->whereNotNull('age_suspended_at')->where('age_suspended_at', '<', $today->format('Y-m-d H:i:s'))
-            ->get(['license_number', 'full_name']);
-        foreach ($guides as $g) {
-            if ($note = self::tripsNote($g->license_number)) {
-                self::send("guide-age-trips-{$g->license_number}-{$today->toDateString()}", 'admin', null,
-                    'رحلات بحاجة إلى مرشد بديل',
-                    "المرشد {$g->full_name} ({$g->license_number}) مقيَّد لتجاوز العمر.{$note}",
-                    "/dashboard/admin?tab=guides&focus={$g->license_number}");
-            }
-        }
     }
 
     /** « رحلاته القادمة…» with the titles of the guide's upcoming trips, or empty when there are none. */

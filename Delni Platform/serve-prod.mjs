@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
-const HOST = process.env.HOST || "127.0.0.1";
+const HOST = process.env.HOST || "0.0.0.0"; // every device on the Wi-Fi: the staff's phone opens the discount pass link
 const INNER = PORT - 1;
 const UPLOADS = path.join(here, "public", "uploads");
 const TYPES = {
@@ -43,8 +43,10 @@ http
       }
       res.writeHead(404); res.end(); return;
     }
+    // The discount pass check, passed to Laravel so a phone needs this port only
+    const toApi = req.method === "GET" && url.pathname.startsWith("/api/discount-pass/");
     const up = http.request(
-      { host: "127.0.0.1", port: INNER, path: req.url, method: req.method, headers: req.headers },
+      { host: "127.0.0.1", port: toApi ? Number(process.env.API_PORT || 8000) : INNER, path: req.url, method: req.method, headers: req.headers },
       (r) => { res.writeHead(r.statusCode || 502, r.headers); r.pipe(res); },
     );
     up.on("error", () => { if (!res.headersSent) res.writeHead(502); res.end(); });
