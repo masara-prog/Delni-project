@@ -114,7 +114,7 @@ class ApiService {
     return _m('تعذر إتمام العملية على خادم دلّني', 'The Delni server could not complete the request');
   }
 
-  static String get _offlineMessage =>
+  static String get offlineMessage =>
       _m('تعذر الاتصال بخادم دلّني، تحقق من اتصالك ثم أعد المحاولة', 'Could not reach the Delni server. Check your connection and try again');
 
   /// GET a JSON body. Returns null when the server cannot be reached or answers with an error.
@@ -161,7 +161,7 @@ class ApiService {
       }
       return ApiResult(false, await _tr(_errorMessage(res)), errorCode: _errorCode(res));
     } catch (_) {
-      return ApiResult(false, _offlineMessage);
+      return ApiResult(false, offlineMessage);
     }
   }
 
@@ -200,7 +200,7 @@ class ApiService {
       }
       return (types: null, error: await _tr(_errorMessage(res)));
     } catch (_) {
-      return (types: null, error: _offlineMessage);
+      return (types: null, error: offlineMessage);
     }
   }
 
@@ -397,9 +397,22 @@ class ApiService {
       }
       return (ok: false, isFavorite: false, message: await _tr(_errorMessage(res)));
     } catch (_) {
-      return (ok: false, isFavorite: false, message: _offlineMessage);
+      return (ok: false, isFavorite: false, message: offlineMessage);
     }
   }
+
+  // --- «حقيبتي»: the signed-in tourist's bag, the same one as on the platform ---
+  static Future<List<BagTrip>?> fetchBag() async => _isTourist ? _getList('/my/bag', BagTrip.fromJson, auth: true, seconds: 10) : null;
+
+  /// Puts a thing in the bag, takes it out ([inBag] false) or checks it ([packed]).
+  static Future<ApiResult> saveBagItem(String tripType, String tripId, String itemId, {bool? inBag, bool? packed}) =>
+      _send('POST', '/my/bag', {
+        'trip_type': tripType,
+        'trip_id': tripId,
+        'item_id': itemId,
+        if (inBag != null) 'in_bag': inBag,
+        if (packed != null) 'is_packed': packed,
+      });
 
   static Future<ApiResult> markNotificationRead(String id) => _send('POST', '/notifications/read', {'id': id});
 
@@ -585,7 +598,7 @@ class ApiService {
         canResubmit: data is Map && data['can_resubmit'] == true,
       );
     } catch (e) {
-      return AuthResult(success: false, message: _offlineMessage);
+      return AuthResult(success: false, message: offlineMessage);
     }
   }
 
@@ -614,7 +627,7 @@ class ApiService {
       }
       return ApiResult(false, await _tr(_errorMessage(res)));
     } catch (_) {
-      return ApiResult(false, _offlineMessage);
+      return ApiResult(false, offlineMessage);
     }
   }
 
@@ -663,7 +676,7 @@ class ApiService {
       }
       return AuthResult(success: false, message: await _tr(_errorMessage(res)));
     } catch (e) {
-      return AuthResult(success: false, message: _offlineMessage);
+      return AuthResult(success: false, message: offlineMessage);
     }
   }
 
@@ -727,7 +740,7 @@ class ApiService {
       }
       return AuthResult(success: false, message: await _tr(_errorMessage(res)));
     } catch (e) {
-      return AuthResult(success: false, message: _offlineMessage);
+      return AuthResult(success: false, message: offlineMessage);
     }
   }
 
@@ -753,7 +766,7 @@ class ApiService {
       }
       return ApiResult(false, await _tr(_errorMessage(res)));
     } catch (_) {
-      return ApiResult(false, _offlineMessage);
+      return ApiResult(false, offlineMessage);
     }
   }
 
@@ -776,7 +789,7 @@ class ApiService {
       }
       return (pass: null, error: await _tr(_errorMessage(res)));
     } catch (_) {
-      return (pass: null, error: _offlineMessage);
+      return (pass: null, error: offlineMessage);
     }
   }
 
@@ -820,7 +833,7 @@ class ApiService {
       }
       return AuthResult(success: false, message: await _tr(_errorMessage(res)));
     } catch (_) {
-      return AuthResult(success: false, message: _offlineMessage);
+      return AuthResult(success: false, message: offlineMessage);
     }
   }
 
@@ -846,7 +859,7 @@ class ApiService {
       }
       return ApiResult(false, await _tr(_errorMessage(res)));
     } catch (_) {
-      return ApiResult(false, _offlineMessage);
+      return ApiResult(false, offlineMessage);
     }
   }
 

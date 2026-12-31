@@ -1,18 +1,21 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'budget_planner.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../api_service.dart';
 import '../../core/age.dart';
+import '../../core/app_state.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../models_extra.dart';
 import '../../widgets/common.dart';
 import '../../widgets/delni_image.dart';
+import '../../widgets/motion.dart';
 import '../shared/login_prompt.dart';
+import 'bag_screen.dart';
 
 /* ========================================================================== */
 /* «تجارب السياح»: photos and comments of a trip, hotel, restaurant, mall, ad  */
@@ -642,7 +645,7 @@ class _TakeItem {
 }
 
 /// The categories as on the platform: label, icon and colour
-const Map<String, (String, String, IconData, Color)> _takeCategories = {
+const Map<String, (String, String, IconData, Color)> takeCategories = {
   'غرض': ('احمله معك', 'Carry with you', Icons.backpack_rounded, Color(0xFF0F766E)),
   'لباس': ('لباس مناسب', 'What to wear', Icons.checkroom_rounded, Color(0xFFBE123C)),
   'أكلة': ('أكلة تتذوّقها', 'A dish to taste', Icons.restaurant_rounded, Color(0xFFC2410C)),
@@ -653,7 +656,7 @@ const Map<String, (String, String, IconData, Color)> _takeCategories = {
 };
 
 /// The three moments of the trip the items belong to
-const List<(String, String, String, String, IconData, List<String>)> _takePhases = [
+const List<(String, String, String, String, IconData, List<String>)> takePhases = [
   ('قبل أن تخرج', 'Before you leave', 'احمله معك', 'Pack it', Icons.backpack_rounded, ['غرض', 'لباس']),
   ('في الطريق', 'On the way', 'جرّب وشاهد', 'Taste and see', Icons.auto_awesome_rounded, ['أكلة', 'أثر', 'تجربة', 'منظر']),
   ('عند العودة', 'Coming back', 'خذه معك', 'Bring it home', Icons.shopping_bag_rounded, ['هدية']),
@@ -670,9 +673,8 @@ class _SouvenirsSheet extends StatefulWidget {
 
 class _SouvenirsSheetState extends State<_SouvenirsSheet> {
   List<_TakeItem>? _items;
-  // «حقيبتي»: what the tourist already got ready, kept on the phone for this trip
-  Set<String> _done = {};
-  String get _bagKey => 'delni_bag_${widget.tripType}_${widget.tripId}';
+  // «حقيبتي»: the things of this trip being saved right now
+  final Set<String> _saving = {};
 
   @override
   void initState() {
@@ -685,26 +687,39 @@ class _SouvenirsSheetState extends State<_SouvenirsSheet> {
       final sv = (r[1] as List<Souvenir>?) ?? [];
       if (mounted) {
         setState(() => _items = [
-              for (final h in hl) _TakeItem('h${h.id}', _takeCategories.containsKey(h.category) ? h.category : 'تجربة', h.title, h.description, h.place, h.photo),
+              for (final h in hl) _TakeItem('h${h.id}', takeCategories.containsKey(h.category) ? h.category : 'تجربة', h.title, h.description, h.place, h.photo),
               for (final s in sv) _TakeItem('s${s.id}', 'هدية', s.name, '', s.place, s.photo),
             ]);
       }
     });
-    SharedPreferences.getInstance().then((p) {
-      if (mounted) setState(() => _done = (p.getStringList(_bagKey) ?? const []).toSet());
-    });
   }
 
+  /// Puts the thing in the tourist's bag, or takes it out.
   Future<void> _toggle(String id) async {
-    setState(() => _done.contains(id) ? _done.remove(id) : _done.add(id));
-    final p = await SharedPreferences.getInstance();
-    await p.setStringList(_bagKey, _done.toList());
+    final state = AppScope.read(context);
+    if (state.session?.isTourist != true) {
+      promptTouristLogin(context, reason: context.tr('سجّل الدخول كسائح لتحفظ حقيبتك وتجدها قبل رحلتك.', 'Sign in as a tourist to keep your bag and find it before your trip.'));
+      return;
+    }
+    if (_saving.contains(id)) return;
+    final inBag = state.bag.find(widget.tripType, widget.tripId, id) != null;
+    HapticFeedback.lightImpact();
+    setState(() => _saving.add(id));
+    final error = await state.bag.save(widget.tripType, widget.tripId, id, inBag: !inBag);
+    if (!mounted) return;
+    setState(() => _saving.remove(id));
+    if (error != null) showAppSnack(context, error, tone: Tone.danger);
   }
 
   @override
   Widget build(BuildContext context) {
+    final bag = AppScope.of(context).bag;
+    return ListenableBuilder(listenable: bag, builder: (context, _) => _list(context, bag));
+  }
+
+  Widget _list(BuildContext context, BagStore bag) {
     final items = _items ?? const <_TakeItem>[];
-    final ready = items.where((i) => _done.contains(i.id)).length;
+    final mine = items.where((i) => bag.find(widget.tripType, widget.tripId, i.id) != null).length;
     return ListView(
       padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.xl),
       children: [
@@ -722,44 +737,44 @@ class _SouvenirsSheetState extends State<_SouvenirsSheet> {
             child: Text(context.tr('لم تُضف اقتراحات لهذه الرحلة بعد.', 'No suggestions for this trip yet.'), style: AppText.bodyMuted, textAlign: TextAlign.center),
           ),
         if (items.isNotEmpty) ...[
-          // My bag: how much is ready
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF0B1727), Color(0xFF134E4A)]),
+          // My bag: opens the page where the things are checked before leaving
+          Pressable(
+            child: InkWell(
               borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(color: Color(0xFFFBBF24), shape: BoxShape.circle),
-                child: const Icon(Icons.luggage_rounded, color: Color(0xFF0B1727), size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(context.tr('حقيبتي', 'My bag'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14.5)),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: items.isEmpty ? 0 : ready / items.length),
-                      duration: const Duration(milliseconds: 450),
-                      builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 6, backgroundColor: Colors.white24, color: const Color(0xFFFBBF24)),
-                    ),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BagScreen())),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [Color(0xFF0B1727), Color(0xFF134E4A)]),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(color: Color(0xFFFBBF24), shape: BoxShape.circle),
+                    child: const Icon(Icons.luggage_rounded, color: Color(0xFF0B1727), size: 22),
                   ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(context.tr('افتح حقيبتي', 'Open my bag'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14.5)),
+                      Text(context.tr('أكّد ما فيها قبل أن تخرج', 'Check it before you leave'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    ]),
+                  ),
+                  const SizedBox(width: 12),
+                  Text('$mine', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.chevron_right_rounded, color: Colors.white70),
                 ]),
               ),
-              const SizedBox(width: 12),
-              Text('$ready / ${items.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
-            ]),
+            ),
           ),
           const SizedBox(height: 6),
-          Text(context.tr('اضغط على أي اقتراح لتضع عليه علامة «جاهز».', 'Tap a suggestion to mark it ready.'), style: AppText.caption),
+          Text(context.tr('اضغط على أي اقتراح لتضعه في حقيبتك.', 'Tap a suggestion to put it in your bag.'), style: AppText.caption),
           const SizedBox(height: Gap.md),
         ],
-        for (final phase in _takePhases)
+        for (final phase in takePhases)
           if (items.any((i) => phase.$6.contains(i.category))) ...[
             Row(children: [
               Icon(phase.$5, size: 20, color: AppColors.primary),
@@ -779,8 +794,9 @@ class _SouvenirsSheetState extends State<_SouvenirsSheet> {
   }
 
   Widget _takeTile(BuildContext context, _TakeItem it) {
-    final cat = _takeCategories[it.category]!;
-    final done = _done.contains(it.id);
+    final cat = takeCategories[it.category]!;
+    final done = AppScope.read(context).bag.find(widget.tripType, widget.tripId, it.id) != null;
+    final busy = _saving.contains(it.id);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -825,7 +841,6 @@ class _SouvenirsSheetState extends State<_SouvenirsSheet> {
                         fontSize: 14,
                         fontWeight: FontWeight.w900,
                         color: AppColors.navy,
-                        decoration: done ? TextDecoration.lineThrough : null,
                       )),
                   if (it.description.isNotEmpty) ...[
                     const SizedBox(height: 2),
@@ -842,16 +857,21 @@ class _SouvenirsSheetState extends State<_SouvenirsSheet> {
                 ]),
               ),
               const SizedBox(width: 8),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: done ? cat.$4 : Colors.transparent,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: done ? cat.$4 : AppColors.border, width: 2),
+              Semantics(
+                button: true,
+                label: done ? context.tr('إخراج من الحقيبة', 'Take out of the bag') : context.tr('ضعها في حقيبتي', 'Put in my bag'),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: done ? cat.$4 : cat.$4.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: busy
+                      ? Padding(padding: const EdgeInsets.all(10), child: CircularProgressIndicator(strokeWidth: 2, color: done ? Colors.white : cat.$4))
+                      : Icon(done ? Icons.check_rounded : Icons.add_rounded, size: 20, color: done ? Colors.white : cat.$4),
                 ),
-                child: done ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
               ),
             ]),
           ),

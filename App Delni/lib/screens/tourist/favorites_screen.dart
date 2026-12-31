@@ -222,7 +222,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   children: [
                     for (final f in _filters)
                       if (f.$1 == 'all' || count(f.$5) > 0)
-                        _FilterChip(
+                        CountFilterChip(
                           icon: f.$4,
                           label: context.tr(f.$2, f.$3),
                           count: count(f.$5),
@@ -272,7 +272,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   childCount: shown.length,
                   (context, i) {
                     final f = shown[i];
-                    return _Appear(
+                    return AppearIn(
                       key: ValueKey(f.key),
                       index: i,
                       child: AnimatedScale(
@@ -507,14 +507,14 @@ class _RemoveHeart extends StatelessWidget {
   }
 }
 
-class _FilterChip extends StatelessWidget {
+class CountFilterChip extends StatelessWidget {
   final IconData icon;
   final String label;
   final int count;
   final bool selected;
   final VoidCallback onTap;
 
-  const _FilterChip({required this.icon, required this.label, required this.count, required this.selected, required this.onTap});
+  const CountFilterChip({super.key, required this.icon, required this.label, required this.count, required this.selected, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -553,10 +553,10 @@ class _FilterChip extends StatelessWidget {
 }
 
 /// Cards rise and fade in one after another when the list appears.
-class _Appear extends StatelessWidget {
+class AppearIn extends StatelessWidget {
   final int index;
   final Widget child;
-  const _Appear({super.key, required this.index, required this.child});
+  const AppearIn({super.key, required this.index, required this.child});
 
   @override
   Widget build(BuildContext context) {

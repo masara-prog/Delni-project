@@ -13,6 +13,8 @@ import { ageFrom, touristAgeProblem, yearsLabel } from "@/lib/age";
 import { submitTripReview, fetchMyTripReviews } from "@/lib/reviews";
 import { useFavorites } from "@/lib/favorites";
 import { FavoritesWishlist } from "@/components/FavoritesWishlist";
+import { useBag } from "@/lib/bag";
+import { TravelBag } from "@/components/TravelBag";
 import { Star, Heart, Phone, Mail, Building2 } from "lucide-react";
 
 import { AppIcon } from "@/components/AppIcon";
@@ -120,6 +122,7 @@ function TouristDashboard() {
 
   // Real Favorites from DelniDB / Laravel
   const { favorites, isFavorite, toggle: toggleFav } = useFavorites();
+  const { remaining: bagRemaining } = useBag();
 
   // Review completed trips modal state
   const [reviewModalTicket, setReviewModalTicket] = useState<Ticket | null>(null);
@@ -317,6 +320,7 @@ function TouristDashboard() {
     { id: "event_tickets", label: isAr ? "تذاكر الفعاليات" : "Event tickets", icon: <AppIcon name="megaphone" />, badge: eventTicketsCount || undefined },
     { id: "history", label: isAr ? "سجل رحلاتي السابقة" : "My Trip History", icon: <AppIcon name="clock" />, badge: awaitingReview || historyBookings.length },
     { id: "favorites", label: isAr ? "عناصري المفضلة" : "My Wishlist", icon: <AppIcon name="heart" />, badge: favorites.size },
+    { id: "bag", label: isAr ? "حقيبتي" : "My Bag", icon: <AppIcon name="ticket" />, badge: bagRemaining || undefined },
     { id: "private_trips", label: isAr ? "رحلاتي الخاصة VIP" : "Custom Private Trips", icon: <AppIcon name="crown" />, badge: privateTrips.length },
     { id: "company_payment", label: isAr ? "تعليمات السداد" : "Payment Instructions", icon: <AppIcon name="building2" /> },
     { id: "profile", label: isAr ? "الملف الشخصي والحساب" : "My Profile & Account", icon: <AppIcon name="user" /> },
@@ -1080,6 +1084,16 @@ function TouristDashboard() {
           }
         >
           <FavoritesWishlist />
+        </SectionCard>
+      )}
+
+      {/* «حقيبتي»: what the tourist will take on each trip, checked before leaving */}
+      {active === "bag" && (
+        <SectionCard
+          title="حقيبتي"
+          action={<span className="text-xs font-bold text-muted-foreground">راجعها قبل أن تخرج</span>}
+        >
+          <TravelBag />
         </SectionCard>
       )}
 
